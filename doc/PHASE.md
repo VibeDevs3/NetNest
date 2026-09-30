@@ -1,226 +1,95 @@
-# NetNest Development Phases
+# NetNest Development Phases --- Five-Month Full Prototype
 
-## Phase 0 — Repository and engineering baseline
+## Target
 
-**Goal:** establish a reproducible development environment.
+Deliver an integrated Layer 1 + Layer 2 + Layer 3 prototype.
 
-Deliverables:
-- monorepo structure
-- README
-- architecture decision records
-- linting/formatting
-- unit test framework
-- CI test command
-- `.env.example` without secrets
-- development scripts
+## Phase 0 --- Engineering Baseline
 
-Suggested structure:
+Repository, README, ADRs, linting, tests, CI/test command, environment
+template, development scripts.
 
-```text
-netnest/
-├── apps/
-│   ├── parent-app/
-│   └── local-dashboard/        # optional
-├── services/
-│   ├── api/
-│   ├── guard/
-│   └── device-discovery/
-├── firmware/
-│   └── esp32s3/                # experimental
-├── hardware/
-│   ├── bom/
-│   ├── schematics/
-│   ├── enclosure/
-│   └── test-procedures/
-├── docs/
-├── tests/
-└── scripts/
-```
+## Phase 1 --- Networking Laboratory
 
-## Phase 1 — Networking laboratory
+Verify DHCP, DNS, gateway, LAN addressing, ARP/neighbour discovery,
+upstream DNS, IPv4/IPv6. Demonstrate a real client DNS query end-to-end.
 
-Learn and experimentally verify:
-- DHCP
-- DNS
-- gateway
-- LAN addressing
-- ARP/neighbour discovery
-- upstream DNS
-- IPv4/IPv6 basics
+## Phase 2 --- Guard Core
 
-Build a tiny DNS test service and verify it from a real phone/laptop.
+DNS listener, upstream forwarding, cache, domain matching, deterministic
+precedence, structured decisions. Verify with automated and real-client
+tests.
 
-**Exit criteria:** can explain and demonstrate a client DNS query end-to-end.
+## Phase 3 --- Device Identity
 
-## Phase 2 — NetNest Guard core
+Discovery adapters, MAC/IP/hostname ingestion, persistent registry,
+naming, profile association, identity limitations.
 
-Implement:
-- DNS listener
-- upstream forwarding
-- cache
-- domain matching
-- allow/deny policy
-- deterministic rule precedence
-- structured decision result
+## Phase 4 --- Scheduler and Categories
 
-**Exit criteria:** automated tests prove allow/block behavior.
+Weekly/cross-midnight schedules, curated category/service lists, safe
+parsing, bounded list loading.
 
-## Phase 3 — Device identity
+## Phase 5 --- Local API
 
-Implement:
-- device discovery adapter
-- MAC/IP/hostname ingestion
-- persistent device registry
-- manual device naming
-- device-to-profile association
+Authentication, authorization, devices, profiles, policies, schedules,
+status/events, validation, versioning.
 
-**Exit criteria:** test phone appears in dashboard with stable identity during normal LAN operation.
+## Phase 6 --- Parent App
 
-## Phase 4 — Scheduler and categories
+Setup, devices, profiles, policies, schedules, status/events,
+loading/error/empty states. Complete Layer 1 acceptance flow.
 
-Implement:
-- weekly schedules
-- schedule evaluation
-- category lists
-- service/domain lists
-- list update format
-- safe parsing and validation
+## Phase 7 --- Prototype Hardware
 
-Start with small version-controlled lists. Do not build a giant taxonomy first.
+Selected SBC bring-up, service startup, persistent storage, network
+configuration, watchdog/restart, recovery, power-cycle and thermal
+testing.
 
-**Exit criteria:** child profile can be blocked during a defined time window and category rules work.
+## Phase 8 --- Layer 2
 
-## Phase 5 — Local API
+Enforced DNS, bypass mitigation, DoH/DoT handling, IPv6 controls,
+gateway/firewall PoC where required, stronger security and recovery.
+Validate on real devices.
 
-Implement:
-- authentication
-- device endpoints
-- profile endpoints
-- policy endpoints
-- schedule endpoints
-- status/events
-- validation
-- API versioning
+## Phase 9 --- Layer 3
 
-**Exit criteria:** API can configure the entire prototype without direct database access.
+Device registration/trust, remote authentication, encrypted
+communication, remote status, remote policy/configuration,
+synchronization, offline handling, credential expiry.
 
-## Phase 6 — Parent UI
+## Phase 10 --- Full Integration
 
-Implement:
-- setup flow
-- device list
-- device details
-- profile/policy editor
-- schedule editor
-- activity/status
-- error states
+Integrate all layers, app and hardware. Run clean installation,
+multi-device, restart, network-failure, and remote-disconnect tests.
 
-Use mock data first, then connect to the real API.
+## Phase 11 --- Security/Bypass Lab
 
-**Exit criteria:** a parent can complete the capstone acceptance demo through the UI.
+Manual DNS, DoH, DoT, VPN/proxy where feasible, IPv6, API attacks,
+credential attacks, remote authentication, malformed input, resource
+exhaustion.
 
-## Phase 7 — Linux hardware appliance
+## Phase 12 --- Performance/Hardware Validation
 
-Bring the stack to the selected SBC.
+Measure latency, throughput, concurrency, rule capacity, CPU/RAM,
+storage, temperature, boot/recovery, remote latency/reconnect.
 
-Tasks:
-- service startup
-- persistent storage
-- network configuration
-- watchdog/restart
-- local recovery
-- power-cycle testing
-- optional Ethernet
+## Phase 13 --- Showcase
 
-**Exit criteria:** unplug/replug/reboot does not destroy policy configuration.
+Final build, clean-room setup, test checklist, architecture, BOM,
+limitations, security findings, benchmarks, repeatable demo.
 
-## Phase 8 — ESP32-S3 feasibility track
+## Five-Month Schedule
 
-Do not port everything blindly. Benchmark:
-- free RAM
-- DNS concurrency
-- rule-list size
-- cache size
-- flash writes
-- startup time
-- sustained query rate
-- OTA footprint
+-   Month 1: Phases 0--4
+-   Month 2: Phases 5--7; Layer 1 freeze
+-   Month 3: Phase 8; Layer 2
+-   Month 4: Phase 9; Layer 3
+-   Month 5: Phases 10--13; integration, security, performance, final
+    showcase
 
-**Exit criteria:** either a bounded embedded prototype passes agreed targets, or a documented engineering decision keeps Linux as the prototype/commercial base.
+## Priority Rule
 
-## Phase 9 — Security and bypass lab
-
-Test:
-- manual DNS change
-- DoH
-- DoT
-- VPN
-- IPv6
-- mobile data
-- API attacks
-- credential handling
-
-Classify each as:
-- mitigated in Layer 1
-- detected but not prevented
-- Layer 2 work
-- explicitly out of scope
-
-## Phase 10 — Capstone validation
-
-Run a clean-room installation with a fresh test network.
-
-Collect metrics:
-- discovery success
-- DNS latency
-- rule accuracy
-- schedule accuracy
-- restart recovery
-- resource usage
-- hardware stability
-
-Freeze the Layer 1 build and tag it.
-
-## Phase 11 — Layer 2 architecture
-
-Produce design documents and proof-of-concepts for:
-- gateway mode
-- secure boot
-- signed OTA
-- IPv6 enforcement
-- encrypted DNS controls
-- remote management
-- VPN/relay
-- production hardware
-- manufacturing/BOM
-- privacy model
-
-Do not let Layer 2 work destabilize the capstone release.
-
-## Phase 12 — Commercial validation
-
-After capstone:
-- user interviews
-- prototype trials
-- willingness-to-pay research
-- BOM validation
-- support cost estimation
-- manufacturing quotes
-- enclosure/PCB revision
-- production security review
-- legal/privacy review
-
-## Definition of Done — Layer 1
-
-Layer 1 is done when:
-
-- real client devices use NetNest DNS;
-- per-device policy works;
-- block/allow works;
-- schedule works;
-- configuration persists;
-- UI controls the system through API;
-- hardware survives repeated restart/power-cycle tests;
-- automated tests pass;
-- limitations are documented;
-- capstone demo is repeatable from a clean setup.
+If time is constrained: preserve complete Layer 1, then core Layer 2
+demonstrations, then one reliable Layer 3 end-to-end path. Cut optional
+features before cutting testing and integration.

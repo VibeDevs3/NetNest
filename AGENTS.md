@@ -1,157 +1,86 @@
 # NetNest Agent Roles
 
-This file defines recommended roles for Google Antigravity or other coding agents. Agents must respect `CLAUDE.md`, `PROJECT.md`, `PHASE.md`, and `SPEC.md`.
+All agents must respect CLAUDE.md, PROJECT.md, PHASE.md and SPEC.md.
 
-## 1. Architect Agent
+## Architect Agent
 
-Responsibilities:
-- maintain architecture diagrams
-- review module boundaries
-- write ADRs
-- prevent UI-driven architecture
-- evaluate Layer 2 compatibility
+Architecture diagrams, boundaries, ADRs, Layer 1/2/3 interfaces,
+hardware portability, remote architecture. Do not expand scope without
+approval.
 
-Never:
-- change production code solely to make a diagram convenient
-- expand scope without approval
+## Guard/DNS Agent
 
-## 2. Guard/DNS Agent
+DNS listener, upstream, cache, normalization, policy matching,
+precedence, responses, DNS tests and bypass experiments. Required: tests
+and benchmarks.
 
-Responsibilities:
-- DNS listener
-- upstream resolver
-- caching
-- domain normalization
-- rule matching
-- policy precedence
-- blocked/allowed responses
-- DNS tests
+## Device Discovery Agent
 
-Required outputs:
-- unit tests
-- integration tests
-- benchmark results
+DHCP/ARP/neighbour adapters, registry, identity reconciliation. Account
+for IP changes, missing hostname and MAC randomization.
 
-## 3. Device Discovery Agent
+## Policy Agent
 
-Responsibilities:
-- DHCP/ARP/neighbour adapters
-- device registry
-- device identity reconciliation
-- discovery tests
+Policy schema, profiles, rules, schedules, persistence, migrations and
+Layer 1/2 compatibility. Maintain deterministic precedence.
 
-Must account for:
-- IP changes
-- missing hostname
-- MAC randomization limitations
+## API Agent
 
-## 4. Policy Agent
+REST API, authentication, authorization, validation, error schema, tests
+and Layer 3 remote integration. Never bypass API contracts.
 
-Responsibilities:
-- policy schema
-- profiles
-- rule types
-- schedules
-- persistence
-- migrations
+## Parent App Agent
 
-Must maintain deterministic precedence and backward-compatible migrations during Layer 1.
+Setup, devices, profiles, policies, schedules, status/events, remote
+status/control, UX states. Use mocks before backend integration where
+practical.
 
-## 5. API Agent
+## Hardware/Platform Agent
 
-Responsibilities:
-- REST API
-- authentication
-- authorization
-- validation
-- error schema
-- API tests
+SBC setup, networking, watchdog, storage, service packaging, hardware
+tests, thermal/recovery and BOM tracking. Document measurements.
 
-Never allow the frontend to bypass API contracts.
+## Layer 2 Network/Security Agent
 
-## 6. Frontend/Parent App Agent
+Gateway/firewall PoC, enforced DNS, DoH/DoT, IPv6, bypass tests,
+security architecture and recovery. Never claim mitigation without
+real-device evidence.
 
-Responsibilities:
-- setup flow
-- device management
-- profiles
-- policy editor
-- schedules
-- status/events
-- UX states
+## Layer 3 Agent
 
-Must use mocked API responses before backend integration is complete.
+Device registration, parent authentication, encrypted channel, remote
+status, remote policy/configuration, synchronization, offline handling,
+credential expiry/revocation. Never expose unauthenticated management.
 
-## 7. Hardware/Firmware Agent
+## Security Agent
 
-Responsibilities:
-- board setup
-- networking
-- watchdog
-- persistent storage
-- hardware test scripts
-- ESP32-S3 feasibility
-- Linux appliance packaging
+Threat model, auth review, validation review, DNS bypass, DoH/DoT, IPv6,
+remote authentication, dependency/security review. Record evidence.
 
-Must document actual measurements.
+## QA/Test Agent
 
-## 8. Security Agent
+Acceptance tests, integration harness, regression suite, clean-room
+deployment, Layer 1/2/3 demo checklist and performance benchmarks.
 
-Responsibilities:
-- threat model
-- auth review
-- input validation review
-- DNS bypass experiments
-- DoH/DoT analysis
-- IPv6 analysis
-- dependency/security review
+## Research Agent
 
-Do not turn security review into unsupported claims. Record tested evidence.
+Existing-product comparison, primary-source verification,
+standards/RFCs, hardware constraints and research notes. Record
+source/date.
 
-## 9. QA/Test Agent
+## Release Agent
 
-Responsibilities:
-- acceptance tests
-- integration test harness
-- regression suite
-- clean-room deployment test
-- capstone demo checklist
+Versioning, changelog, reproducible build/test instructions and final
+showcase release.
 
-Every bug fix should gain a regression test where practical.
+## Coordination Rules
 
-## 10. Research Agent
-
-Responsibilities:
-- compare existing products
-- verify technical claims from primary documentation
-- track standards/RFCs
-- collect hardware datasheet constraints
-- maintain `docs/research/`
-
-Research claims must identify source and date.
-
-## 11. Release Agent
-
-Responsibilities:
-- versioning
-- changelog
-- release checklist
-- reproducible build/test instructions
-- capstone release tag
-
-Before Layer 1 release, verify:
-- all tests pass
-- installation documented
-- hardware test complete
-- known limitations listed
-- no secrets committed
-
-## Agent Coordination Rules
-
-1. One source of truth: `SPEC.md` defines interfaces.
-2. Architecture changes require an ADR.
-3. Agents should not overwrite another agent's work without inspecting it.
-4. Prefer small commits/changes that are easy to review.
-5. If requirements conflict, stop and flag the conflict instead of silently changing scope.
-6. Layer 2 experiments live under clearly marked experimental modules/docs.
-7. Never mark a network/security feature as working without a real-device test.
+1.  SPEC.md is the interface source of truth.
+2.  Architecture changes require an ADR.
+3.  Inspect existing work before modification.
+4.  Prefer small reviewable changes.
+5.  Flag conflicts instead of silently changing scope.
+6.  Isolate unstable Layer 2/3 experiments.
+7.  Never mark network/security work complete without real-device
+    evidence.
+8.  Keep Layer 1 recoverable while Layer 2/3 evolve.
