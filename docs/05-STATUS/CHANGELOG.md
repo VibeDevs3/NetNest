@@ -1,0 +1,43 @@
+# NetNest — Changelog
+
+## 1.0 — Documentation Architecture Baseline
+
+### Added
+
+- Locked architecture decision register.
+- System architecture document.
+- DNS architecture document.
+- Android architecture document.
+- Database architecture document.
+- API contract baseline.
+- Testing strategy.
+- Security baseline.
+- Current status tracking.
+- TODO tracking.
+
+### Preserved Decisions
+
+- NetNest is not the primary router.
+- Existing router remains the Wi-Fi/router gateway.
+- NetNest connects to router LAN.
+- Router DNS points to NetNest.
+- AdGuard Home is the DNS engine.
+- Layer 1 = DNS-Based Blocking.
+- Layer 2 = Policy-Based Blocking.
+- Layer 3 = Schedule-Based Blocking.
+- Android is the parent control application.
+- Core operation is local-first.
+
+## Change Log Rule
+
+Every architecture-affecting change must include:
+
+1. date;
+2. decision/reference;
+3. what changed;
+4. why it changed;
+5. affected documents;
+6. affected tests;
+7. migration/compatibility notes where applicable.
+
+Do not use this file as a replacement for the decision register.
