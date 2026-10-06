@@ -52,7 +52,7 @@ def _is_schedule_active(schedule: Schedule, current_datetime_utc: datetime) -> b
     if start < end:
         # Normal schedule (e.g., 08:00 to 20:00)
         if current_day in active_days:
-            if start <= current_time <= end:
+            if start <= current_time < end:
                 return True
     else:
         # Cross-midnight schedule (e.g., 22:00 to 07:00)
@@ -66,7 +66,7 @@ def _is_schedule_active(schedule: Schedule, current_datetime_utc: datetime) -> b
         # Check if we are in the morning block of the day AFTER an active day
         yesterday_dt = local_dt - timedelta(days=1)
         yesterday = yesterday_dt.weekday()
-        if yesterday in active_days and current_time <= end:
+        if yesterday in active_days and current_time < end:
             return True
             
     return False

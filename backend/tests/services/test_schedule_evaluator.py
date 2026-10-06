@@ -99,3 +99,97 @@ def test_is_policy_active_timezone(db):
     # 20:00 UTC is 02:00 Dhaka -> outside
     dt_outside_utc = datetime(2024, 1, 1, 20, 0, tzinfo=timezone.utc)
     assert is_policy_active(db, policy.id, dt_outside_utc) is False
+
+def test_is_policy_active_boundaries(db):
+    policy = Policy(name="Boundary Policy")
+    db.add(policy)
+    db.commit()
+    
+    # 08:00 to 12:00 UTC
+    schedule = Schedule(
+        name="Boundary Daytime",
+        policy_id=policy.id,
+        days="0,1,2,3,4,5,6",
+        start_time=time(8, 0),
+        end_time=time(12, 0),
+        timezone="UTC"
+    )
+    db.add(schedule)
+    db.commit()
+    
+    # 08:00 is START INCLUSIVE
+    dt_start = datetime(2024, 1, 1, 8, 0, tzinfo=timezone.utc)
+    assert is_policy_active(db, policy.id, dt_start) is True
+    
+    # 11:59 is ACTIVE
+    dt_inside = datetime(2024, 1, 1, 11, 59, 59, tzinfo=timezone.utc)
+    assert is_policy_active(db, policy.id, dt_inside) is True
+    
+    # 12:00 is END EXCLUSIVE
+    dt_end = datetime(2024, 1, 1, 12, 0, tzinfo=timezone.utc)
+    assert is_policy_active(db, policy.id, dt_end) is False
+    
+    # Cross midnight boundaries
+    # 22:00 to 07:00 on Monday
+    cm_policy = Policy(name="CM Boundary Policy")
+    db.add(cm_policy)
+    db.commit()
+    
+    cm_schedule = Schedule(
+        name="Nighttime",
+        policy_id=cm_policy.id,
+        days="0", # Monday only
+        start_time=time(22, 0),
+        end_time=time(7, 0),
+        timezone="UTC"
+    )
+    db.add(cm_schedule)
+    db.commit()
+    
+    # Monday 22:00 INCLUSIVE
+    dt_cm_start = datetime(2024, 1, 1, 22, 0, tzinfo=timezone.utc)
+    assert is_policy_active(db, cm_policy.id, dt_cm_start) is True
+    
+    # Tuesday 00:00 ACTIVE
+    dt_cm_mid = datetime(2024, 1, 2, 0, 0, tzinfo=timezone.utc)
+    assert is_policy_active(db, cm_policy.id, dt_cm_mid) is True
+    
+    # Tuesday 07:00 EXCLUSIVE
+    dt_cm_end = datetime(2024, 1, 2, 7, 0, tzinfo=timezone.utc)
+    assert is_policy_active(db, cm_policy.id, dt_cm_end) is False
+
+def test_is_policy_active_disabled_and_multiple(db):
+    policy = Policy(name="Multiple Policy")
+    db.add(policy)
+    db.commit()
+    
+    # Disabled schedule: should be ignored
+    s1 = Schedule(
+        name="Disabled",
+        policy_id=policy.id,
+        days="0,1,2,3,4,5,6",
+        start_time=time(0, 0),
+        end_time=time(23, 59),
+        timezone="UTC",
+        enabled=False
+    )
+    db.add(s1)
+    
+    # Enabled schedule: 10:00 to 12:00
+    s2 = Schedule(
+        name="Enabled",
+        policy_id=policy.id,
+        days="0,1,2,3,4,5,6",
+        start_time=time(10, 0),
+        end_time=time(12, 0),
+        timezone="UTC",
+        enabled=True
+    )
+    db.add(s2)
+    db.commit()
+    
+    # 09:00 -> False
+    assert is_policy_active(db, policy.id, datetime(2024, 1, 1, 9, 0, tzinfo=timezone.utc)) is False
+    
+    # 11:00 -> True
+    assert is_policy_active(db, policy.id, datetime(2024, 1, 1, 11, 0, tzinfo=timezone.utc)) is True
