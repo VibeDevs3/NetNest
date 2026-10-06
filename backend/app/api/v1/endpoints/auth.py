@@ -9,15 +9,37 @@ from app.core.security import verify_password, create_access_token
 
 router = APIRouter()
 
+from fastapi import Request
+
+# Simple in-memory rate limiter for login
+from collections import defaultdict
+import time
+
+login_attempts = defaultdict(list)
+MAX_ATTEMPTS = 5
+BLOCK_WINDOW = 300  # 5 minutes
+
 @router.post("/login", response_model=Token)
 def login_access_token(
-    session: SessionDep, form_data: Annotated[OAuth2PasswordRequestForm, Depends()]
+    request: Request,
+    session: SessionDep,
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()]
 ) -> Token:
     """
     OAuth2 compatible token login, get an access token for future requests
     """
+    client_ip = request.client.host if request.client else "unknown"
+    current_time = time.time()
+    
+    # Clean up old attempts
+    login_attempts[client_ip] = [t for t in login_attempts[client_ip] if current_time - t < BLOCK_WINDOW]
+    
+    if len(login_attempts[client_ip]) >= MAX_ATTEMPTS:
+        raise HTTPException(status_code=429, detail="Too many login attempts. Please try again later.")
+        
     admin = session.query(Admin).filter(Admin.username == form_data.username).first()
     if not admin or not verify_password(form_data.password, admin.hashed_password):
+        login_attempts[client_ip].append(current_time)
         raise HTTPException(status_code=400, detail="Incorrect username or password")
     
     return Token(

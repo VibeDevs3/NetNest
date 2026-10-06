@@ -3,8 +3,8 @@ Description=NetNest Backend Service
 After=network.target
 
 [Service]
-User=root
-Group=root
+User=netnest
+Group=netnest
 WorkingDirectory=/opt/netnest/backend
 Environment="PATH=/opt/netnest/backend/.venv/bin"
 EnvironmentFile=/opt/netnest/backend/.env
