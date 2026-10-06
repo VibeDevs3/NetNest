@@ -84,4 +84,4 @@ As of Phase 2, the DNS foundation is implemented using **AdGuard Home**:
 - **Upstream DNS**: Quad9 (`https://dns10.quad9.net/dns-query`) configured with `load_balance`.
 - **Filtering Engine**: `user_rules` configured manually to verify blocklists (e.g. `||test-blocked-domain.com^` returning `0.0.0.0`).
 - **Client Path**: Confirmed verifiable query logs per client IP from the network.
-- **Limitation / Router Integration**: Direct router configuration via the development environment is not available. To enforce this DNS server network-wide, the user **must manually configure their physical router** (e.g., Tenda) DHCP primary DNS server to point to the NetNest VM (`192.168.0.171`).
+- **Router Integration**: Network-wide enforcement is verified. The physical router (Tenda) DHCP primary DNS server is configured to point to the NetNest VM (`192.168.0.171`).

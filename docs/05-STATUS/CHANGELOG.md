@@ -50,8 +50,7 @@
 - Verified custom `user_rules` block configuration (`test-blocked-domain.com`).
 - Verified client-side DNS filtering logs from host testing.
 
-### Pending
-- Manual configuration of Tenda physical router DHCP primary DNS.
+- Verified network-wide DNS filtering via Tenda router DHCP configuration.
 
 ## Change Log Rule
 

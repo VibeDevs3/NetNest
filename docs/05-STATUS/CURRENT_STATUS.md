@@ -68,8 +68,7 @@ This documentation structure adds:
 - AdGuard Home: Installed and listening on ports 53 and 80.
 - Upstream DNS: Quad9.
 - Verified DNS: Resolved allowed domains and successfully blocked custom `user_rules` (`test-blocked-domain.com`).
-- Client Verification: Confirmed query path from Windows host to VM via logs.
-- Pending Manual Action: Physical router DHCP DNS configuration is still required to enforce network-wide.
+- Client Verification: Confirmed query path from Windows host to VM via logs. Network-wide DNS enforcement is verified via Tenda router DHCP configuration.
 
 Next pending phase is Phase 3 (Backend Foundation).
 

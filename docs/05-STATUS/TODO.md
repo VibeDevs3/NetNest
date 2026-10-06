@@ -11,13 +11,13 @@ This file tracks verified outstanding work.
 ## Architecture
 
 - [x] Freeze final hardware model and supported Linux image.
-- [ ] Validate actual DNS configuration flow on the target router/test network. (Testing from single client verified; router-wide enforcement pending manual configuration)
+- [x] Validate actual DNS configuration flow on the target router/test network. (Testing from Windows client verified; router-wide enforcement active)
 - [ ] Validate device identity behavior with modern Android clients.
 
 ## Phase 2 Prerequisites
 
 - [x] **BLOCKER**: Configure DHCP reservation/static lease on the physical router for the NetNest VM (`192.168.0.171`). (Completed by user)
-- [ ] **PENDING ACTION**: Manually configure the physical Tenda router's primary DHCP DNS to point to `192.168.0.171`.
+- [x] **PENDING ACTION**: Manually configure the physical Tenda router's primary DHCP DNS to point to `192.168.0.171`. (Completed by user)
 ## Backend
 
 - [ ] Implement API foundation.
