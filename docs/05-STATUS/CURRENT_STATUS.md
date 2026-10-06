@@ -89,9 +89,17 @@ This documentation structure adds:
 - Cross-midnight & Day-of-week Logic: Handled correctly via time boundary checks and spillover day logic in the `schedule_evaluator` service.
 - Evaluation Service: Separated `is_policy_active()` resolving strict WHEN constraints cleanly.
 - Policy Integration: Enforces the `WHEN` logic directly in `policy_evaluator` prior to rules.
-- Tests: 27/27 full backend tests passing successfully.
+- Tests: 29/29 full backend tests passing successfully.
 
-Next pending phase is Phase 6 (AdGuard Integration).
+**Phase 6 (Layer 4 Observability)**: Complete.
+- Database Models: `ActivityEvent` optimized for time-series with `device_id`, `domain`, `action`, and `category`.
+- Indexes: Applied on `timestamp`, `device_id`, and `action` for efficient queries.
+- API Endpoints: Authenticated CRUD endpoints for Paginated Activity and Aggregated Summaries.
+- Health Check: Structured health JSON representing independent API, Database, and DNS Engine availability.
+- Integration Placeholder: Explicit placeholder built for event ingestion (`ingest_event`), deferring physical AdGuard Home sync logic (Webhooks/Polling) until the DNS adapter specification is finalized.
+- Tests: 31/31 tests passing.
+
+Next pending phase is Phase 7 (DNS Integration & Synchronization).
 
 ## Rule
 

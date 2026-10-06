@@ -80,7 +80,17 @@
 - Native Python `tzdata` dependency for accurate IANA timezone conversions locally without internet calls.
 - Layer 3 Schedule logic cleanly integrated into Layer 2 via `evaluate_request` engine (prior to Domain/Category rule evaluation).
 - Authenticated `schedules` API endpoints for full CRUD.
-- Total pytest suite coverage reached 27 passing tests.
+- Total pytest suite coverage reached 29 passing tests, explicitly testing schedule boundaries.
+
+## 1.6 — Phase 6: Layer 4 Observability (Activity & Health)
+
+### Added
+- Created `ActivityEvent` database model optimized with indexes (`timestamp`, `device_id`, `action`) for time-series queries.
+- Built explicit placeholder API endpoint (`/api/v1/activity/ingest`) identifying the AdGuard integration gap, deferring event push/polling until Phase 7.
+- Developed activity filtering service for recent events and aggregated statistical counts.
+- Extended the `/api/v1/health` endpoint to return structured status for `api`, `database`, and `dns_engine`.
+- Added authentication protection for activity tracking, rejecting unauthorized access.
+- Expanded backend tests to include pagination, bounds checking, and summary aggregation for activities (31 passing tests).
 
 ## Change Log Rule
 

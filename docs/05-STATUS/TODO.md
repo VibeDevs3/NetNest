@@ -26,9 +26,9 @@ This file tracks verified outstanding work.
 - [x] Implement device/profile model.
 - [x] Implement policy engine.
 - [x] Implement schedule engine.
+- [x] Implement activity logging and health check layer.
 - [ ] Implement AdGuard adapter.
-- [ ] Implement activity logging.
-- [ ] Implement reconciliation and health checks.
+- [ ] Implement reconciliation.
 
 ## Android
 
