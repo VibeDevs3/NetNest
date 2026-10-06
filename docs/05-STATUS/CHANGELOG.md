@@ -52,6 +52,18 @@
 
 - Verified network-wide DNS filtering via Tenda router DHCP configuration.
 
+## 1.3 — Phase 3: Backend Foundation
+
+### Added
+
+- FastAPI application skeleton with Pydantic settings and `api/v1` router configuration.
+- Database foundation using SQLite, SQLAlchemy, and Alembic migrations.
+- Base admin model and initial schema migration setup.
+- Authentication implementation with raw `bcrypt` for password hashing and `pyjwt` for JWT session tokens.
+- Healthcheck and login/authentication endpoints.
+- Backend deployment scripts and systemd `.service` file configuration.
+- Pytest suite configured with passing unit tests for healthcheck and auth endpoints.
+
 ## Change Log Rule
 
 Every architecture-affecting change must include:

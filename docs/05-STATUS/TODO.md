@@ -20,9 +20,9 @@ This file tracks verified outstanding work.
 - [x] **PENDING ACTION**: Manually configure the physical Tenda router's primary DHCP DNS to point to `192.168.0.171`. (Completed by user)
 ## Backend
 
-- [ ] Implement API foundation.
-- [ ] Implement database migrations.
-- [ ] Implement authentication/session layer.
+- [x] Implement API foundation.
+- [x] Implement database migrations.
+- [x] Implement authentication/session layer.
 - [ ] Implement device/profile model.
 - [ ] Implement policy engine.
 - [ ] Implement schedule engine.

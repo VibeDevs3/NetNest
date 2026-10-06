@@ -70,7 +70,14 @@ This documentation structure adds:
 - Verified DNS: Resolved allowed domains and successfully blocked custom `user_rules` (`test-blocked-domain.com`).
 - Client Verification: Confirmed query path from Windows host to VM via logs. Network-wide DNS enforcement is verified via Tenda router DHCP configuration.
 
-Next pending phase is Phase 3 (Backend Foundation).
+**Phase 3 (Backend Foundation)**: Complete.
+- FastAPI skeleton established with `api/v1` versioning.
+- Database: SQLite with SQLAlchemy and Alembic migrations configured.
+- Authentication: Bcrypt password hashing, JWT token handling, login endpoints.
+- Tests: Pytest suite created with passing unit tests.
+- Deployment: `netnest-backend.service` created for systemd and deploy script prepared.
+
+Next pending phase is Phase 4 (Layer 2 Policy Engine).
 
 ## Rule
 
