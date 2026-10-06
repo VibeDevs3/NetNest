@@ -10,9 +10,13 @@ This file tracks verified outstanding work.
 
 ## Architecture
 
-- [ ] Freeze final hardware model and supported Linux image.
+- [x] Freeze final hardware model and supported Linux image.
 - [ ] Validate actual DNS configuration flow on the target router/test network.
 - [ ] Validate device identity behavior with modern Android clients.
+
+## Phase 2 Prerequisites
+
+- [ ] **BLOCKER**: Configure DHCP reservation/static lease on the physical router for the NetNest VM (`192.168.0.171`). The IP address changed from `192.168.0.8` to `192.168.0.171` during Phase 1. A stable LAN IP is strictly required before configuring DNS filtering (Phase 2).
 
 ## Backend
 

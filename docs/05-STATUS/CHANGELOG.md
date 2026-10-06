@@ -28,6 +28,17 @@
 - Android is the parent control application.
 - Core operation is local-first.
 
+## 1.1 — Phase 1: Linux Foundation
+
+### Added
+
+- Confirmed Debian 13 (trixie) environment on VirtualBox.
+- Configured static hostname (`netnest`).
+- Validated bridged networking with LAN IP `192.168.0.171`.
+- Configured timezone (`Asia/Dhaka`) with NTP active.
+- Installed required base dependencies (`git`, `curl`, `wget`, `openssh-server`, `sqlite3`, `python3`, `build-essential`).
+- Verified SSH access from host machine.
+
 ## Change Log Rule
 
 Every architecture-affecting change must include:
