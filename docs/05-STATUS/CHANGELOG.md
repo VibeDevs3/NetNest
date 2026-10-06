@@ -39,6 +39,20 @@
 - Installed required base dependencies (`git`, `curl`, `wget`, `openssh-server`, `sqlite3`, `python3`, `build-essential`).
 - Verified SSH access from host machine.
 
+## 1.2 — Phase 2: DNS Foundation
+
+### Added
+
+- Installed AdGuard Home as a system service.
+- Configured AdGuard Home for port 53 (DNS) and port 80 (Web Interface).
+- Configured Quad9 (`https://dns10.quad9.net/dns-query`) as upstream DNS with load balancing.
+- Verified DNS resolution via allowed domains.
+- Verified custom `user_rules` block configuration (`test-blocked-domain.com`).
+- Verified client-side DNS filtering logs from host testing.
+
+### Pending
+- Manual configuration of Tenda physical router DHCP primary DNS.
+
 ## Change Log Rule
 
 Every architecture-affecting change must include:

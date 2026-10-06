@@ -64,7 +64,14 @@ This documentation structure adds:
 - SSH: Configured and running
 - Core Dependencies: python 3.13.5, sqlite3 3.46.1, git 2.47.3
 
-Next pending phase is Phase 2 (DNS Foundation).
+**Phase 2 (DNS Foundation)**: Complete.
+- AdGuard Home: Installed and listening on ports 53 and 80.
+- Upstream DNS: Quad9.
+- Verified DNS: Resolved allowed domains and successfully blocked custom `user_rules` (`test-blocked-domain.com`).
+- Client Verification: Confirmed query path from Windows host to VM via logs.
+- Pending Manual Action: Physical router DHCP DNS configuration is still required to enforce network-wide.
+
+Next pending phase is Phase 3 (Backend Foundation).
 
 ## Rule
 
