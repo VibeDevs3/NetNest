@@ -13,7 +13,8 @@ def create_policy(*, db: SessionDep, policy_in: PolicyCreate, current_admin: Adm
         name=policy_in.name,
         safe_search_enabled=policy_in.safe_search_enabled,
         safe_browsing_enabled=policy_in.safe_browsing_enabled,
-        parental_control_enabled=policy_in.parental_control_enabled
+        parental_control_enabled=policy_in.parental_control_enabled,
+        enabled=policy_in.enabled
     )
     db.add(db_obj)
     db.commit()

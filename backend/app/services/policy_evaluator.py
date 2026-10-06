@@ -36,7 +36,7 @@ def evaluate_request(
         return "ALLOW"
         
     policy = db.query(Policy).filter(Policy.id == policy_id).first()
-    if not policy:
+    if not policy or not policy.enabled:
         return "ALLOW"
         
     # Find all active rules for this policy

@@ -28,6 +28,7 @@ class PolicyBase(BaseModel):
     safe_search_enabled: bool = False
     safe_browsing_enabled: bool = False
     parental_control_enabled: bool = False
+    enabled: bool = True
 
 class PolicyCreate(PolicyBase):
     rules: Optional[List[RuleCreate]] = None
@@ -37,6 +38,7 @@ class PolicyUpdate(BaseModel):
     safe_search_enabled: Optional[bool] = None
     safe_browsing_enabled: Optional[bool] = None
     parental_control_enabled: Optional[bool] = None
+    enabled: Optional[bool] = None
     # We won't support updating rules directly through the policy update for simplicity.
     # Rules should be managed individually or replaced entirely.
 

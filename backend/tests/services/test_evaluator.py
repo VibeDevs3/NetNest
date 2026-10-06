@@ -51,3 +51,16 @@ def test_evaluate_request_category_block(db):
 
     assert evaluate_request(db, "mac_3", "pornhub.com", ["adult"]) == "BLOCK"
     assert evaluate_request(db, "mac_3", "google.com", ["search"]) == "ALLOW"
+
+def test_evaluate_request_disabled_policy(db):
+    policy = Policy(name="Disabled Policy", enabled=False)
+    rule = Rule(type="DOMAIN", target="example.com", action="BLOCK")
+    policy.rules.append(rule)
+    db.add(policy)
+    db.commit()
+    
+    device = Device(name="Test Device 3", network_identifier="mac_4", override_policy_id=policy.id)
+    db.add(device)
+    db.commit()
+
+    assert evaluate_request(db, "mac_4", "example.com", []) == "ALLOW"
