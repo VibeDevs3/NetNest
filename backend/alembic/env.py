@@ -25,6 +25,7 @@ from app.models import admin
 from app.models import policy
 from app.models import profile
 from app.models import device
+from app.models import schedule
 
 config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
 target_metadata = Base.metadata

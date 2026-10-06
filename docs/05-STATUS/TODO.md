@@ -25,7 +25,7 @@ This file tracks verified outstanding work.
 - [x] Implement authentication/session layer.
 - [x] Implement device/profile model.
 - [x] Implement policy engine.
-- [ ] Implement schedule engine.
+- [x] Implement schedule engine.
 - [ ] Implement AdGuard adapter.
 - [ ] Implement activity logging.
 - [ ] Implement reconciliation and health checks.

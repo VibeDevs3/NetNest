@@ -72,6 +72,16 @@
 - Secure, authenticated API endpoints for creating, reading, updating, and deleting devices, profiles, and policies.
 - Comprehensive `pytest` test suite verifying policy precedence, authentication, and endpoint logic (19 passing tests).
 
+## 1.5 — Phase 5: Layer 3 Schedule Engine
+
+### Added
+- Created `Schedule` database model mapped to `Policy` with proper foreign key relationships, days-of-week strings, timezone logic, and strict time bounds.
+- Dedicated `schedule_evaluator` service handling cross-midnight time window wrapping and spillover day boundaries.
+- Native Python `tzdata` dependency for accurate IANA timezone conversions locally without internet calls.
+- Layer 3 Schedule logic cleanly integrated into Layer 2 via `evaluate_request` engine (prior to Domain/Category rule evaluation).
+- Authenticated `schedules` API endpoints for full CRUD.
+- Total pytest suite coverage reached 27 passing tests.
+
 ## Change Log Rule
 
 Every architecture-affecting change must include:

@@ -83,7 +83,15 @@ This documentation structure adds:
 - API Endpoints: Authenticated CRUD endpoints for Devices, Profiles, and Policies.
 - Tests: 19/19 backend tests passing, fully covering the evaluator and the new models.
 
-Next pending phase is Phase 5 (Layer 3 Schedule Engine).
+**Phase 5 (Layer 3 Schedule Engine)**: Complete.
+- Database Models: `Schedule` model securely mapped with proper relationships and timezone support.
+- Time Representation: Uses native Python `time` and timezone-aware `datetime` with `tzdata`.
+- Cross-midnight & Day-of-week Logic: Handled correctly via time boundary checks and spillover day logic in the `schedule_evaluator` service.
+- Evaluation Service: Separated `is_policy_active()` resolving strict WHEN constraints cleanly.
+- Policy Integration: Enforces the `WHEN` logic directly in `policy_evaluator` prior to rules.
+- Tests: 27/27 full backend tests passing successfully.
+
+Next pending phase is Phase 6 (AdGuard Integration).
 
 ## Rule
 

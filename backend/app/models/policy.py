@@ -15,7 +15,7 @@ class Policy(Base):
     updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     rules = relationship("Rule", back_populates="policy", cascade="all, delete-orphan")
-
+    schedules = relationship("Schedule", back_populates="policy", cascade="all, delete-orphan")
 
 class Rule(Base):
     __tablename__ = "rules"

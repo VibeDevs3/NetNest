@@ -39,6 +39,12 @@ def evaluate_request(
     if not policy or not policy.enabled:
         return "ALLOW"
         
+    from app.services.schedule_evaluator import is_policy_active
+    from datetime import datetime, timezone
+    
+    if not is_policy_active(db, policy.id, datetime.now(timezone.utc)):
+        return "ALLOW"
+        
     # Find all active rules for this policy
     rules = [r for r in policy.rules if r.enabled]
     
