@@ -1,0 +1,22 @@
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Index
+from datetime import datetime, timezone
+from app.core.database import Base
+
+class ActivityEvent(Base):
+    __tablename__ = "activity_events"
+
+    id = Column(Integer, primary_key=True, index=True)
+    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    
+    device_id = Column(Integer, ForeignKey("devices.id", ondelete="SET NULL"), nullable=True)
+    
+    domain = Column(String, nullable=False)
+    action = Column(String, nullable=False) # "ALLOW" or "BLOCK"
+    category = Column(String, nullable=True)
+    rule_source = Column(String, nullable=True)
+
+    __table_args__ = (
+        Index("ix_activity_timestamp", "timestamp"),
+        Index("ix_activity_device_id", "device_id"),
+        Index("ix_activity_action", "action"),
+    )
