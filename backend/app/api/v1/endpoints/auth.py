@@ -5,7 +5,12 @@ from app.api.deps import SessionDep, AdminDep
 from app.schemas.token import Token
 from app.schemas.admin import AdminResponse
 from app.models.admin import Admin
-from app.core.security import verify_password, create_access_token
+from app.core.security import verify_password, create_access_token, get_password_hash
+from pydantic import BaseModel
+
+class AdminCreate(BaseModel):
+    username: str
+    password: str
 
 router = APIRouter()
 
@@ -18,6 +23,23 @@ import time
 login_attempts = defaultdict(list)
 MAX_ATTEMPTS = 5
 BLOCK_WINDOW = 300  # 5 minutes
+
+@router.post("/setup", response_model=AdminResponse)
+def setup_admin(admin_in: AdminCreate, session: SessionDep) -> AdminResponse:
+    """
+    Create the first admin. Fails if an admin already exists.
+    """
+    if session.query(Admin).first():
+        raise HTTPException(status_code=400, detail="Admin account already exists")
+    
+    admin = Admin(
+        username=admin_in.username,
+        hashed_password=get_password_hash(admin_in.password)
+    )
+    session.add(admin)
+    session.commit()
+    session.refresh(admin)
+    return admin
 
 @router.post("/login", response_model=Token)
 def login_access_token(

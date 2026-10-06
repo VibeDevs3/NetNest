@@ -46,3 +46,50 @@ def test_read_users_me(client, test_admin):
     assert admin_data["username"] == "testadmin"
     assert "password" not in admin_data
     assert "hashed_password" not in admin_data
+
+def test_setup_success(client, db):
+    from app.models.admin import Admin
+    # Ensure clean state
+    db.query(Admin).delete()
+    db.commit()
+
+    setup_data = {
+        "username": "newadmin",
+        "password": "newpassword"
+    }
+    response = client.post("/api/v1/auth/setup", json=setup_data)
+    assert response.status_code == 200
+    assert response.json()["username"] == "newadmin"
+    
+    # Try setup again
+    response = client.post("/api/v1/auth/setup", json=setup_data)
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Admin account already exists"
+
+def test_missing_token(client):
+    response = client.get("/api/v1/auth/me")
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Not authenticated"
+
+def test_invalid_token(client):
+    response = client.get("/api/v1/auth/me", headers={"Authorization": "Bearer invalid.token.here"})
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Could not validate credentials"
+
+def test_rate_limit(client, test_admin):
+    from app.api.v1.endpoints.auth import login_attempts
+    login_attempts.clear()
+
+    login_data = {
+        "username": "testadmin",
+        "password": "wrongpassword"
+    }
+    # Fail 5 times
+    for _ in range(5):
+        response = client.post("/api/v1/auth/login", data=login_data)
+        assert response.status_code == 400
+        
+    # 6th time should be 429
+    response = client.post("/api/v1/auth/login", data=login_data)
+    assert response.status_code == 429
+    assert response.json()["detail"] == "Too many login attempts. Please try again later."
