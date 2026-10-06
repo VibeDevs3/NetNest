@@ -64,6 +64,14 @@
 - Backend deployment scripts and systemd `.service` file configuration.
 - Pytest suite configured with passing unit tests for healthcheck and auth endpoints.
 
+## 1.4 — Phase 4: Layer 2 Policy Engine
+
+### Added
+- Database models for `Device`, `Profile`, `Policy`, and `Rule` with SQLAlchemy and Alembic.
+- Deterministic policy evaluation service (`evaluate_request`) enforcing strict precedence between device overrides, profile policies, domains, and categories.
+- Secure, authenticated API endpoints for creating, reading, updating, and deleting devices, profiles, and policies.
+- Comprehensive `pytest` test suite verifying policy precedence, authentication, and endpoint logic (19 passing tests).
+
 ## Change Log Rule
 
 Every architecture-affecting change must include:

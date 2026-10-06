@@ -42,6 +42,8 @@ def client(db) -> Generator:
             pass
     
     app.dependency_overrides[get_db] = override_get_db
+    from app.api.v1.endpoints.auth import login_attempts
+    login_attempts.clear()
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

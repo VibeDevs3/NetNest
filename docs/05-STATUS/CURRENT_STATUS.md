@@ -73,11 +73,17 @@ This documentation structure adds:
 **Phase 3 (Backend Foundation)**: Complete.
 - FastAPI skeleton established with `api/v1` versioning.
 - Database: SQLite with SQLAlchemy and Alembic migrations configured.
-- Authentication: Bcrypt password hashing, JWT token handling, login endpoints.
+- Authentication: Bcrypt password hashing, JWT token handling, login endpoints, rate-limiting, and secure first-run setup endpoint.
 - Tests: Pytest suite created with passing unit tests.
-- Deployment: `netnest-backend.service` created for systemd and deploy script prepared.
+- Deployment: `netnest-backend.service` created for systemd running as an unprivileged user.
 
-Next pending phase is Phase 4 (Layer 2 Policy Engine).
+**Phase 4 (Layer 2 Policy Engine)**: Complete.
+- Database Models: `Profile`, `Device`, `Policy`, `Rule` properly mapped.
+- Deterministic Evaluation: `evaluate_request` engine built to correctly cascade device overrides, profile policies, and domain/category rules.
+- API Endpoints: Authenticated CRUD endpoints for Devices, Profiles, and Policies.
+- Tests: 19/19 backend tests passing, fully covering the evaluator and the new models.
+
+Next pending phase is Phase 5 (Layer 3 Schedule Engine).
 
 ## Rule
 

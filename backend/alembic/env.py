@@ -21,7 +21,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app.core.config import settings
 from app.core.database import Base
-from app.models import admin  # Import models here
+from app.models import admin
+from app.models import policy
+from app.models import profile
+from app.models import device
 
 config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
 target_metadata = Base.metadata

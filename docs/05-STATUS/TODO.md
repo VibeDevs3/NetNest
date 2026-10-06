@@ -23,8 +23,8 @@ This file tracks verified outstanding work.
 - [x] Implement API foundation.
 - [x] Implement database migrations.
 - [x] Implement authentication/session layer.
-- [ ] Implement device/profile model.
-- [ ] Implement policy engine.
+- [x] Implement device/profile model.
+- [x] Implement policy engine.
 - [ ] Implement schedule engine.
 - [ ] Implement AdGuard adapter.
 - [ ] Implement activity logging.
