@@ -171,19 +171,17 @@ Create an adapter layer.
 
 The product code must not spread AdGuard-specific API calls throughout the application.
 
-Example:
+Example (Phase 6 Activity Sync):
 
 ```text
-PolicyService
+ActivitySyncService
      |
-DnsPolicyPort
+AdGuardClient (Adapter)
      |
-AdGuardAdapter
-     |
-AdGuard Home
+AdGuard Home HTTP API (/control/querylog)
 ```
 
-If AdGuard configuration changes, only the adapter/integration layer should require major changes.
+The adapter handles authentication (HTTP Basic), parsing AdGuard's time format, mapping `FilteringReason` to NetNest actions, and generating a deterministic `source_fingerprint` for deduplication.
 
 ## 12. Configuration Synchronization
 
@@ -219,7 +217,10 @@ Separate:
 - security logs,
 - DNS activity.
 
-Implement retention.
+**Implementation (Phase 6)**:
+- DNS Activity is ingested via a background systemd oneshot timer (`netnest-activity-sync.timer`) polling AdGuard.
+- Deduplication relies on `source_fingerprint`.
+- **Retention**: Configured via `ACTIVITY_RETENTION_DAYS` (default 30). The sync worker cleans up expired rows in chunks during every run.
 
 ## 14. API Versioning
 

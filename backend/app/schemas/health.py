@@ -5,3 +5,4 @@ class HealthResponse(BaseModel):
     api: str
     database: str
     dns_engine: str
+    activity_sync: str

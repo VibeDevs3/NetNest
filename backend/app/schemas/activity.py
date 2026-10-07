@@ -1,23 +1,24 @@
-from pydantic import BaseModel, Field
-from typing import Optional, List, Dict
+from pydantic import BaseModel, Field, ConfigDict
+from typing import Optional, Dict
 from datetime import datetime
 
 class ActivityEventBase(BaseModel):
     timestamp: datetime
     device_id: Optional[int] = None
+    client_ip: Optional[str] = None
     domain: str
     action: str
     category: Optional[str] = None
     rule_source: Optional[str] = None
+    matched_rule: Optional[str] = None
 
 class ActivityEventCreate(ActivityEventBase):
-    pass
+    source_fingerprint: Optional[str] = None
 
 class ActivityEventResponse(ActivityEventBase):
     id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class ActivitySummaryResponse(BaseModel):
     total_queries: int = 0

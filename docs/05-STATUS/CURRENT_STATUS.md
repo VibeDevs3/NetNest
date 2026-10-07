@@ -91,15 +91,16 @@ This documentation structure adds:
 - Policy Integration: Enforces the `WHEN` logic directly in `policy_evaluator` prior to rules.
 - Tests: 29/29 full backend tests passing successfully.
 
-**Phase 6 (Layer 4 Observability)**: Complete.
-- Database Models: `ActivityEvent` optimized for time-series with `device_id`, `domain`, `action`, and `category`.
+**Phase 6 (Activity + Health)**: Complete.
+- Database Models: `ActivityEvent` optimized for time-series with `device_id`, `domain`, `action`, `category`, `matched_rule`, and `client_ip`.
+- Deduplication: `source_fingerprint` constraint applied for idempotent AdGuard sync.
 - Indexes: Applied on `timestamp`, `device_id`, and `action` for efficient queries.
-- API Endpoints: Authenticated CRUD endpoints for Paginated Activity and Aggregated Summaries.
-- Health Check: Structured health JSON representing independent API, Database, and DNS Engine availability.
-- Integration Placeholder: Explicit placeholder built for event ingestion (`ingest_event`), deferring physical AdGuard Home sync logic (Webhooks/Polling) until the DNS adapter specification is finalized.
-- Tests: 31/31 tests passing.
+- API Endpoints: Authenticated CRUD endpoints for Paginated Activity and Aggregated Summaries. `/ingest` removed.
+- Health Check: Structured health JSON representing independent API, Database, DNS Engine availability, and Activity Sync state (cached).
+- AdGuard Sync: `netnest-activity-sync` systemd oneshot timer deployed. Uses `AdGuardClient` to pull `/control/querylog`, maps rules and categories, and retains the last 30 days.
+- Tests: 38/38 tests passing.
 
-Next pending phase is Phase 7 (DNS Integration & Synchronization).
+Next pending phase is Phase 7 (Android App Foundation).
 
 ## Rule
 

@@ -77,11 +77,15 @@ DNS tests must cover:
 - upstream failure;
 - configuration reconciliation.
 
-## 8. Verified Implementation (Phase 2)
+## 8. Verified Implementation (Phase 2 & Phase 6)
 
 As of Phase 2, the DNS foundation is implemented using **AdGuard Home**:
-- **Listening Interfaces**: Port 53 (DNS) and Port 80 (Web UI).
-- **Upstream DNS**: Quad9 (`https://dns10.quad9.net/dns-query`) configured with `load_balance`.
-- **Filtering Engine**: `user_rules` configured manually to verify blocklists (e.g. `||test-blocked-domain.com^` returning `0.0.0.0`).
+- **Listening Interfaces**: Port 53 (DNS) and Port 80 (Web UI/API).
+- **Upstream DNS**: Quad9 (`https://dns10.quad9.net/dns-query`).
 - **Client Path**: Confirmed verifiable query logs per client IP from the network.
 - **Router Integration**: Network-wide enforcement is verified. The physical router (Tenda) DHCP primary DNS server is configured to point to the NetNest VM (`192.168.0.171`).
+
+As of Phase 6, Activity Sync is implemented:
+- **Mechanism**: A dedicated systemd timer (`netnest-activity-sync.timer`) triggers a background worker every 30 seconds. The worker uses the AdGuard HTTP API (`GET /control/querylog`) with Basic authentication.
+- **Mapping**: AdGuard's `FilteringReason` is mapped deterministically to `ALLOW` or `BLOCK` actions. `FilteredBlockedService` events correctly resolve to their respective NetNest categories.
+- **Failure Behavior**: The sync operation handles network unavailability, authentication errors, and schema changes gracefully. Failures are stored in `integration_sync_state` and exposed via the `/api/v1/health` endpoint without crashing the sync worker or API.

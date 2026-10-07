@@ -1,0 +1,68 @@
+import httpx
+from pydantic import ValidationError
+from .schemas import AdGuardStatus, QueryLogPage
+
+class AdGuardError(Exception):
+    pass
+
+class AdGuardUnavailableError(AdGuardError):
+    pass
+
+class AdGuardAuthError(AdGuardError):
+    pass
+
+class AdGuardResponseError(AdGuardError):
+    pass
+
+class AdGuardClient:
+    def __init__(self, base_url: str, username: str, password: str | None, timeout_seconds: int = 5):
+        self.base_url = base_url.rstrip("/")
+        self.auth = (username, password) if username and password else None
+        self.timeout = timeout_seconds
+
+    def _get_client(self) -> httpx.Client:
+        return httpx.Client(auth=self.auth, timeout=self.timeout, follow_redirects=False)
+
+    def get_status(self) -> AdGuardStatus:
+        if not self.auth:
+            raise AdGuardAuthError("AdGuard credentials not configured")
+        
+        try:
+            with self._get_client() as client:
+                resp = client.get(f"{self.base_url}/control/status")
+        except httpx.RequestError as e:
+            raise AdGuardUnavailableError("Failed to connect to AdGuard") from e
+
+        if resp.status_code == 401 or resp.status_code == 403:
+            raise AdGuardAuthError("AdGuard authentication failed")
+        if resp.status_code != 200:
+            raise AdGuardResponseError(f"AdGuard returned status {resp.status_code}")
+
+        try:
+            return AdGuardStatus.model_validate(resp.json())
+        except (ValueError, ValidationError) as e:
+            raise AdGuardResponseError("Invalid status response from AdGuard") from e
+
+    def get_querylog(self, limit: int = 500, older_than: str | None = None) -> QueryLogPage:
+        if not self.auth:
+            raise AdGuardAuthError("AdGuard credentials not configured")
+
+        params = {"limit": limit}
+        if older_than:
+            params["older_than"] = older_than
+
+        try:
+            with self._get_client() as client:
+                resp = client.get(f"{self.base_url}/control/querylog", params=params)
+        except httpx.RequestError as e:
+            raise AdGuardUnavailableError("Failed to connect to AdGuard") from e
+
+        if resp.status_code == 401 or resp.status_code == 403:
+            raise AdGuardAuthError("AdGuard authentication failed")
+        if resp.status_code != 200:
+            raise AdGuardResponseError(f"AdGuard returned status {resp.status_code}")
+
+        try:
+            return QueryLogPage.model_validate(resp.json())
+        except (ValueError, ValidationError) as e:
+            raise AdGuardResponseError("Invalid querylog response from AdGuard") from e

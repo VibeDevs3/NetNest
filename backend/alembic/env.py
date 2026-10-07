@@ -27,6 +27,7 @@ from app.models import profile
 from app.models import device
 from app.models import schedule
 from app.models import activity
+from app.models import integration_sync_state
 
 config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
 target_metadata = Base.metadata

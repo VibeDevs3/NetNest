@@ -25,6 +25,27 @@ def deploy():
     print("Verifying SSH connectivity...")
     run_cmd(["ssh", "-o", "ConnectTimeout=5", f"{VM_USER}@{VM_IP}", "echo", "SSH Connection Successful"])
 
+    # 1.5 Secure .env configuration on VM
+    print("Securing .env on the VM...")
+    secure_env_cmds = f"""
+    mkdir -p {REMOTE_DIR}
+    cd {REMOTE_DIR}
+    if [ ! -f .env ]; then
+        echo "Creating new .env file on VM..."
+        touch .env
+    fi
+    chown root:root .env
+    chmod 600 .env
+    if grep -q "development_secret_key_change_me_in_production" .env || ! grep -q "SECRET_KEY=" .env; then
+        echo "Generating secure SECRET_KEY on VM..."
+        NEW_KEY=$(python3 -c "import secrets; print(secrets.token_hex(32))")
+        # Remove old SECRET_KEY if present
+        sed -i '/^SECRET_KEY=/d' .env
+        echo "SECRET_KEY=\\"$NEW_KEY\\"" >> .env
+    fi
+    """
+    run_cmd(["ssh", f"{VM_USER}@{VM_IP}", secure_env_cmds])
+
     # 2. Package the backend locally
     print("Packaging backend...")
     if os.path.exists(TAR_FILE):
@@ -38,6 +59,8 @@ def deploy():
         "--exclude=.pytest_cache",
         "--exclude=*.sqlite3",
         "--exclude=netnest.db",
+        "--exclude=.env",
+        "--exclude=tests",
         "-C", LOCAL_DIR, "."
     ]
     run_cmd(tar_cmd)
@@ -47,6 +70,7 @@ def deploy():
     prep_cmds = f"""
     id -u netnest &>/dev/null || useradd -r -s /bin/false netnest
     mkdir -p {REMOTE_DIR}
+    chown netnest:netnest {REMOTE_DIR}/.env || true
     """
     run_cmd(["ssh", f"{VM_USER}@{VM_IP}", prep_cmds])
 
@@ -82,13 +106,20 @@ def deploy():
     """
     run_cmd(["ssh", f"{VM_USER}@{VM_IP}", migrate_cmds])
 
-    # 7. Setup systemd service
-    print("Setting up systemd service...")
+    # 7. Setup systemd services
+    print("Setting up systemd services...")
     systemd_cmds = f"""
     cp {REMOTE_DIR}/netnest-backend.service /etc/systemd/system/
+    if [ -f {REMOTE_DIR}/netnest-activity-sync.service ]; then
+        cp {REMOTE_DIR}/netnest-activity-sync.service /etc/systemd/system/
+        cp {REMOTE_DIR}/netnest-activity-sync.timer /etc/systemd/system/
+    fi
     systemctl daemon-reload
     systemctl enable netnest-backend.service
     systemctl restart netnest-backend.service
+    if [ -f /etc/systemd/system/netnest-activity-sync.timer ]; then
+        systemctl enable --now netnest-activity-sync.timer
+    fi
     """
     run_cmd(["ssh", f"{VM_USER}@{VM_IP}", systemd_cmds])
 

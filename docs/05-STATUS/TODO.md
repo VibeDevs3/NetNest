@@ -27,7 +27,7 @@ This file tracks verified outstanding work.
 - [x] Implement policy engine.
 - [x] Implement schedule engine.
 - [x] Implement activity logging and health check layer.
-- [ ] Implement AdGuard adapter.
+- [x] Implement AdGuard adapter.
 - [ ] Implement reconciliation.
 
 ## Android

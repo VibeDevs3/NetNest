@@ -82,15 +82,17 @@
 - Authenticated `schedules` API endpoints for full CRUD.
 - Total pytest suite coverage reached 29 passing tests, explicitly testing schedule boundaries.
 
-## 1.6 — Phase 6: Layer 4 Observability (Activity & Health)
+## 1.6 — Phase 6: Activity & Health (Observability)
 
 ### Added
 - Created `ActivityEvent` database model optimized with indexes (`timestamp`, `device_id`, `action`) for time-series queries.
-- Built explicit placeholder API endpoint (`/api/v1/activity/ingest`) identifying the AdGuard integration gap, deferring event push/polling until Phase 7.
+- Added `IntegrationSyncState` model to track the AdGuard query log cursor and failures.
+- Removed placeholder `/ingest` API endpoint. Activity is now synced automatically in the background directly from AdGuard Home.
+- Deployed `netnest-activity-sync.service` and `netnest-activity-sync.timer` to poll the AdGuard Home HTTP API every 30 seconds.
+- Implemented `AdGuardClient` HTTP adapter with `source_fingerprint` constraint for idempotent event insertion.
 - Developed activity filtering service for recent events and aggregated statistical counts.
-- Extended the `/api/v1/health` endpoint to return structured status for `api`, `database`, and `dns_engine`.
-- Added authentication protection for activity tracking, rejecting unauthorized access.
-- Expanded backend tests to include pagination, bounds checking, and summary aggregation for activities (31 passing tests).
+- Extended the `/api/v1/health` endpoint to return structured status for `api`, `database`, `dns_engine`, and `activity_sync`.
+- Expanded backend tests to include integration adapter tests, background worker deduplication logic, and summary aggregation for activities (38 passing tests).
 
 ## Change Log Rule
 

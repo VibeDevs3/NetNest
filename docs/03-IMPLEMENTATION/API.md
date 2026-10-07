@@ -17,8 +17,9 @@ This document defines the contract boundary between Android and NetNest Guard.
 ## 2. Resource Areas
 
 ### System
-- `GET /api/v1/status`
-- health/readiness information
+- `GET /api/v1/health`
+  - Unauthenticated JSON endpoint showing component status.
+  - Returns `{"status": "ok|degraded", "api": "healthy", "database": "healthy", "dns_engine": "healthy|unhealthy|unconfigured", "activity_sync": "healthy|stale|failing|never_run"}`
 
 ### Authentication
 - login/session lifecycle
@@ -48,9 +49,11 @@ This document defines the contract boundary between Android and NetNest Guard.
 - temporary overrides
 
 ### Activity
-- filtered activity
-- summaries/counts
-- bounded history
+- `GET /api/v1/activity/` — Paginated history
+  - Filters: `device_id`, `action` (`ALLOW`|`BLOCK`), `category`, `start_time`, `end_time`
+- `GET /api/v1/activity/summary` — Aggregated counts
+  - Filters: `device_id`, `start_time`, `end_time`
+- Note: There is NO `POST /api/v1/activity/ingest` endpoint. Activity is synced automatically in the background directly from AdGuard Home.
 
 ### Administration
 - service health

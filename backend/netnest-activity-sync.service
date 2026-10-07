@@ -1,0 +1,16 @@
+[Unit]
+Description=NetNest Activity Sync Worker
+After=network.target netnest-backend.service
+
+[Service]
+Type=oneshot
+User=netnest
+Group=netnest
+WorkingDirectory=/opt/netnest/backend
+EnvironmentFile=/opt/netnest/backend/.env
+ExecStart=/opt/netnest/backend/.venv/bin/python -m app.workers.activity_sync
+TimeoutStartSec=120
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/netnest/backend
+PrivateTmp=true

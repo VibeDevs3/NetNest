@@ -1,0 +1,69 @@
+import pytest
+import httpx
+from unittest.mock import MagicMock, patch
+from app.integrations.adguard.client import AdGuardClient, AdGuardAuthError, AdGuardResponseError, AdGuardUnavailableError
+
+@pytest.fixture
+def client():
+    return AdGuardClient("http://127.0.0.1", "admin", "secret")
+
+def test_auth_missing():
+    client = AdGuardClient("http://127.0.0.1", "", "")
+    with pytest.raises(AdGuardAuthError):
+        client.get_status()
+
+def test_get_status_success(client):
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.json.return_value = {
+        "running": True,
+        "protection_enabled": True,
+        "version": "v0.107.79",
+        "dns_port": 53
+    }
+    
+    with patch("httpx.Client.get", return_value=mock_resp):
+        status = client.get_status()
+        assert status.running is True
+
+def test_get_status_auth_error(client):
+    mock_resp = MagicMock()
+    mock_resp.status_code = 401
+    with patch("httpx.Client.get", return_value=mock_resp):
+        with pytest.raises(AdGuardAuthError):
+            client.get_status()
+
+def test_get_status_unavailable(client):
+    with patch("httpx.Client.get", side_effect=httpx.ConnectError("Connection refused")):
+        with pytest.raises(AdGuardUnavailableError):
+            client.get_status()
+
+def test_get_querylog_success(client):
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.json.return_value = {
+        "oldest": "2023-11-20T10:00:00Z",
+        "data": [
+            {
+                "time": "2023-11-20T15:00:00Z",
+                "client": "10.0.0.1",
+                "question": {"class": "IN", "name": "test.com", "type": "A"},
+                "reason": "NotFilteredNotFound"
+            }
+        ]
+    }
+    
+    with patch("httpx.Client.get", return_value=mock_resp):
+        page = client.get_querylog(limit=10)
+        assert len(page.data) == 1
+        assert page.oldest == "2023-11-20T10:00:00Z"
+        assert page.data[0].question.name == "test.com"
+
+def test_get_querylog_invalid_json(client):
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.json.return_value = {"data": "not_a_list"}
+    
+    with patch("httpx.Client.get", return_value=mock_resp):
+        with pytest.raises(AdGuardResponseError):
+            client.get_querylog()

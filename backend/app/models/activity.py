@@ -9,11 +9,14 @@ class ActivityEvent(Base):
     timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     
     device_id = Column(Integer, ForeignKey("devices.id", ondelete="SET NULL"), nullable=True)
+    client_ip = Column(String(45), nullable=True)
     
     domain = Column(String, nullable=False)
     action = Column(String, nullable=False) # "ALLOW" or "BLOCK"
     category = Column(String, nullable=True)
     rule_source = Column(String, nullable=True)
+    matched_rule = Column(String(1024), nullable=True)
+    source_fingerprint = Column(String(64), unique=True, nullable=True)
 
     __table_args__ = (
         Index("ix_activity_timestamp", "timestamp"),
