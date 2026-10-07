@@ -6,6 +6,13 @@ from app.core.database import SessionLocal
 from app.core.config import settings
 from app.integrations.adguard.client import AdGuardClient, AdGuardError
 from app.services.activity_sync_service import run_activity_sync
+import app.models.profile
+import app.models.policy
+import app.models.schedule
+import app.models.admin
+import app.models.device
+import app.models.activity
+import app.models.integration_sync_state
 
 logging.basicConfig(
     level=logging.INFO,

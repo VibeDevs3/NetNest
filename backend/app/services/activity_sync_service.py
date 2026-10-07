@@ -32,6 +32,8 @@ def run_activity_sync(db: Session, client: AdGuardClient, now: datetime) -> Sync
     sync_state.last_attempt_at = now
     
     cursor = sync_state.last_event_time
+    if cursor and cursor.tzinfo is None:
+        cursor = cursor.replace(tzinfo=timezone.utc)
     if not cursor:
         cursor = now - timedelta(hours=settings.ACTIVITY_SYNC_INITIAL_LOOKBACK_HOURS)
     
@@ -54,6 +56,8 @@ def run_activity_sync(db: Session, client: AdGuardClient, now: datetime) -> Sync
 
     older_than = None
     max_event_time = sync_state.last_event_time
+    if max_event_time and max_event_time.tzinfo is None:
+        max_event_time = max_event_time.replace(tzinfo=timezone.utc)
     
     try:
         for page in range(settings.ACTIVITY_SYNC_MAX_PAGES):
