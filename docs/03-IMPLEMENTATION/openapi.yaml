@@ -1,0 +1,1211 @@
+openapi: 3.0.3
+info:
+  title: NetNest Local Box API
+  version: 1.0.0
+  description: 'API contract for the NetNest Box. Represents local functionality (DNS,
+    Policy, Schedule, Activity). Cloud functionality is intentionally excluded as
+    Future/TBD.
+
+    '
+servers:
+- url: /api/v1
+  description: NetNest Local API Base URL
+paths:
+  /health:
+    get:
+      tags:
+      - health
+      summary: Get system health
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '400':
+          description: Bad Request
+      security: []
+      operationId: get_health
+  /auth/setup:
+    post:
+      tags:
+      - auth
+      summary: Setup initial admin account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminResponse'
+        '400':
+          description: Admin account already exists
+      security: []
+      operationId: post_auth_setup
+  /auth/login:
+    post:
+      tags:
+      - auth
+      summary: OAuth2 Login (Password Flow)
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+              required:
+              - username
+              - password
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Token'
+        '400':
+          description: Incorrect username or password
+        '429':
+          description: Too many login attempts
+      security: []
+      operationId: post_auth_login
+  /auth/me:
+    get:
+      tags:
+      - auth
+      summary: Get current admin
+      security:
+      - OAuth2PasswordBearer: []
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminResponse'
+        '400':
+          description: Bad Request
+      operationId: get_auth_me
+  /devices:
+    get:
+      tags:
+      - devices
+      summary: List devices
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: skip
+        in: query
+        schema:
+          type: integer
+          default: 0
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          default: 100
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeviceResponse'
+        '400':
+          description: Bad Request
+      operationId: get_devices
+    post:
+      tags:
+      - devices
+      summary: Create device
+      security:
+      - OAuth2PasswordBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceResponse'
+        '400':
+          description: Bad Request (Network identifier exists, or foreign key not
+            found)
+      operationId: post_devices
+  /devices/{device_id}:
+    get:
+      tags:
+      - devices
+      summary: Read device
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceResponse'
+        '404':
+          description: Device not found
+      operationId: get_devices_by_device_id
+    put:
+      tags:
+      - devices
+      summary: Update device
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceResponse'
+        '404':
+          description: Device not found
+      operationId: put_devices_by_device_id
+    delete:
+      tags:
+      - devices
+      summary: Delete device
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+        '404':
+          description: Device not found
+      operationId: delete_devices_by_device_id
+  /profiles:
+    get:
+      tags:
+      - profiles
+      summary: List profiles
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: skip
+        in: query
+        schema:
+          type: integer
+          default: 0
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          default: 100
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProfileResponse'
+        '400':
+          description: Bad Request
+      operationId: get_profiles
+    post:
+      tags:
+      - profiles
+      summary: Create profile
+      security:
+      - OAuth2PasswordBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        '400':
+          description: Bad Request
+      operationId: post_profiles
+  /profiles/{profile_id}:
+    get:
+      tags:
+      - profiles
+      summary: Read profile
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: profile_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        '404':
+          description: Profile not found
+      operationId: get_profiles_by_profile_id
+    put:
+      tags:
+      - profiles
+      summary: Update profile
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: profile_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        '404':
+          description: Profile not found
+      operationId: put_profiles_by_profile_id
+    delete:
+      tags:
+      - profiles
+      summary: Delete profile
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: profile_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+        '404':
+          description: Profile not found
+      operationId: delete_profiles_by_profile_id
+  /policies:
+    get:
+      tags:
+      - policies
+      summary: List policies
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: skip
+        in: query
+        schema:
+          type: integer
+          default: 0
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          default: 100
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PolicyResponse'
+        '400':
+          description: Bad Request
+      operationId: get_policies
+    post:
+      tags:
+      - policies
+      summary: Create policy
+      security:
+      - OAuth2PasswordBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PolicyCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyResponse'
+        '400':
+          description: Bad Request
+      operationId: post_policies
+  /policies/{policy_id}:
+    get:
+      tags:
+      - policies
+      summary: Read policy
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: policy_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyResponse'
+        '404':
+          description: Policy not found
+      operationId: get_policies_by_policy_id
+    put:
+      tags:
+      - policies
+      summary: Update policy
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: policy_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PolicyUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyResponse'
+        '404':
+          description: Policy not found
+      operationId: put_policies_by_policy_id
+    delete:
+      tags:
+      - policies
+      summary: Delete policy
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: policy_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+        '404':
+          description: Policy not found
+      operationId: delete_policies_by_policy_id
+  /policies/{policy_id}/rules:
+    post:
+      tags:
+      - policies
+      summary: Create rule for policy
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: policy_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleResponse'
+        '404':
+          description: Policy not found
+      operationId: post_policies_rules_by_policy_id
+  /policies/rules/{rule_id}:
+    delete:
+      tags:
+      - policies
+      summary: Delete rule
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: rule_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+        '404':
+          description: Rule not found
+      operationId: delete_policies_rules_by_rule_id
+  /schedules:
+    get:
+      tags:
+      - schedules
+      summary: List schedules
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: skip
+        in: query
+        schema:
+          type: integer
+          default: 0
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          default: 100
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScheduleResponse'
+        '400':
+          description: Bad Request
+      operationId: get_schedules
+    post:
+      tags:
+      - schedules
+      summary: Create schedule
+      security:
+      - OAuth2PasswordBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleCreate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleResponse'
+        '400':
+          description: Policy not found
+      operationId: post_schedules
+  /schedules/{schedule_id}:
+    get:
+      tags:
+      - schedules
+      summary: Read schedule
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: schedule_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleResponse'
+        '404':
+          description: Schedule not found
+      operationId: get_schedules_by_schedule_id
+    put:
+      tags:
+      - schedules
+      summary: Update schedule
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: schedule_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleResponse'
+        '404':
+          description: Schedule not found
+      operationId: put_schedules_by_schedule_id
+    delete:
+      tags:
+      - schedules
+      summary: Delete schedule
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: schedule_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+        '404':
+          description: Schedule not found
+      operationId: delete_schedules_by_schedule_id
+  /activity:
+    get:
+      tags:
+      - activity
+      summary: Read activity history
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: skip
+        in: query
+        schema:
+          type: integer
+          default: 0
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          default: 100
+      - name: device_id
+        in: query
+        schema:
+          type: integer
+      - name: action
+        in: query
+        schema:
+          type: string
+          enum:
+          - ALLOW
+          - BLOCK
+      - name: category
+        in: query
+        schema:
+          type: string
+      - name: start_time
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: end_time
+        in: query
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActivityEventResponse'
+        '400':
+          description: Bad Request
+      operationId: get_activity
+  /activity/summary:
+    get:
+      tags:
+      - activity
+      summary: Read activity summary
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: device_id
+        in: query
+        schema:
+          type: integer
+      - name: start_time
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: end_time
+        in: query
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivitySummaryResponse'
+        '400':
+          description: Bad Request
+      operationId: get_activity_summary
+components:
+  securitySchemes:
+    OAuth2PasswordBearer:
+      type: oauth2
+      flows:
+        password:
+          tokenUrl: /api/v1/auth/login
+          scopes: {}
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        api:
+          type: string
+        database:
+          type: string
+        dns_engine:
+          type: string
+        activity_sync:
+          type: string
+      required:
+      - status
+      - api
+      - database
+      - dns_engine
+      - activity_sync
+    Token:
+      type: object
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          default: bearer
+      required:
+      - access_token
+    AdminCreate:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required:
+      - username
+      - password
+    AdminResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+      required:
+      - id
+      - username
+    DeviceCreate:
+      type: object
+      properties:
+        name:
+          type: string
+        ip_address:
+          type: string
+          nullable: true
+        network_identifier:
+          type: string
+        profile_id:
+          type: integer
+          nullable: true
+        override_policy_id:
+          type: integer
+          nullable: true
+        enabled:
+          type: boolean
+          default: true
+      required:
+      - name
+      - network_identifier
+    DeviceUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          nullable: true
+        ip_address:
+          type: string
+          nullable: true
+        network_identifier:
+          type: string
+          nullable: true
+        profile_id:
+          type: integer
+          nullable: true
+        override_policy_id:
+          type: integer
+          nullable: true
+        enabled:
+          type: boolean
+          nullable: true
+    DeviceResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        ip_address:
+          type: string
+          nullable: true
+        network_identifier:
+          type: string
+        profile_id:
+          type: integer
+          nullable: true
+        override_policy_id:
+          type: integer
+          nullable: true
+        enabled:
+          type: boolean
+        last_seen:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - name
+      - network_identifier
+      - enabled
+      - created_at
+      - updated_at
+    ProfileCreate:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        enabled:
+          type: boolean
+          default: true
+        policy_id:
+          type: integer
+          nullable: true
+      required:
+      - name
+    ProfileUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        enabled:
+          type: boolean
+          nullable: true
+        policy_id:
+          type: integer
+          nullable: true
+    ProfileResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        enabled:
+          type: boolean
+        policy_id:
+          type: integer
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - name
+      - enabled
+      - created_at
+      - updated_at
+    RuleCreate:
+      type: object
+      properties:
+        type:
+          type: string
+        target:
+          type: string
+        action:
+          type: string
+        enabled:
+          type: boolean
+          default: true
+      required:
+      - type
+      - target
+      - action
+    RuleResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        policy_id:
+          type: integer
+        type:
+          type: string
+        target:
+          type: string
+        action:
+          type: string
+        enabled:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - policy_id
+      - type
+      - target
+      - action
+      - enabled
+      - created_at
+    PolicyCreate:
+      type: object
+      properties:
+        name:
+          type: string
+        safe_search_enabled:
+          type: boolean
+          default: false
+        safe_browsing_enabled:
+          type: boolean
+          default: false
+        parental_control_enabled:
+          type: boolean
+          default: false
+        enabled:
+          type: boolean
+          default: true
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleCreate'
+          nullable: true
+      required:
+      - name
+    PolicyUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          nullable: true
+        safe_search_enabled:
+          type: boolean
+          nullable: true
+        safe_browsing_enabled:
+          type: boolean
+          nullable: true
+        parental_control_enabled:
+          type: boolean
+          nullable: true
+        enabled:
+          type: boolean
+          nullable: true
+    PolicyResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        safe_search_enabled:
+          type: boolean
+        safe_browsing_enabled:
+          type: boolean
+        parental_control_enabled:
+          type: boolean
+        enabled:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleResponse'
+      required:
+      - id
+      - name
+      - safe_search_enabled
+      - safe_browsing_enabled
+      - parental_control_enabled
+      - enabled
+      - created_at
+      - updated_at
+      - rules
+    ScheduleCreate:
+      type: object
+      properties:
+        name:
+          type: string
+        policy_id:
+          type: integer
+        days:
+          type: string
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        timezone:
+          type: string
+          default: UTC
+        enabled:
+          type: boolean
+          default: true
+      required:
+      - name
+      - policy_id
+      - days
+      - start_time
+      - end_time
+    ScheduleUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          nullable: true
+        policy_id:
+          type: integer
+          nullable: true
+        days:
+          type: string
+          nullable: true
+        start_time:
+          type: string
+          format: time
+          nullable: true
+        end_time:
+          type: string
+          format: time
+          nullable: true
+        timezone:
+          type: string
+          nullable: true
+        enabled:
+          type: boolean
+          nullable: true
+    ScheduleResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        policy_id:
+          type: integer
+        days:
+          type: string
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        timezone:
+          type: string
+        enabled:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - name
+      - policy_id
+      - days
+      - start_time
+      - end_time
+      - timezone
+      - enabled
+      - created_at
+      - updated_at
+    ActivityEventResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        timestamp:
+          type: string
+          format: date-time
+        device_id:
+          type: integer
+          nullable: true
+        client_ip:
+          type: string
+          nullable: true
+        domain:
+          type: string
+        action:
+          type: string
+        category:
+          type: string
+          nullable: true
+        rule_source:
+          type: string
+          nullable: true
+        matched_rule:
+          type: string
+          nullable: true
+      required:
+      - id
+      - timestamp
+      - domain
+      - action
+    ActivitySummaryResponse:
+      type: object
+      properties:
+        total_queries:
+          type: integer
+        blocked_queries:
+          type: integer
+        allowed_queries:
+          type: integer
+        blocked_by_category:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+      - total_queries
+      - blocked_queries
+      - allowed_queries
+      - blocked_by_category

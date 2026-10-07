@@ -14,7 +14,12 @@ This document defines the contract boundary between Android and NetNest Guard.
 - No direct database access from Android.
 - No direct AdGuard configuration manipulation from Android.
 
-## 2. Resource Areas
+## 2. Local Box API (Current)
+
+The Local Box API is the currently implemented API. The NetNest Box remains authoritative for local control.
+For a complete, machine-readable definition of all currently implemented endpoints, see the OpenAPI contract:
+
+👉 **[docs/03-IMPLEMENTATION/openapi.yaml](openapi.yaml)**
 
 ### System
 - `GET /api/v1/health`
@@ -27,14 +32,12 @@ This document defines the contract boundary between Android and NetNest Guard.
 - logout/revocation where supported
 
 ### Devices
-- list devices
-- get device
-- register/update device
-- assign profile
+- list/get/register/update
+- profile assignment
 - enable/disable controls
 
 ### Profiles
-- list/create/update/delete profiles
+- list/create/update/delete
 - profile policy configuration
 
 ### Policies
@@ -53,20 +56,23 @@ This document defines the contract boundary between Android and NetNest Guard.
   - Filters: `device_id`, `action` (`ALLOW`|`BLOCK`), `category`, `start_time`, `end_time`
 - `GET /api/v1/activity/summary` — Aggregated counts
   - Filters: `device_id`, `start_time`, `end_time`
-- Note: There is NO `POST /api/v1/activity/ingest` endpoint. Activity is synced automatically in the background directly from AdGuard Home.
+- Note: There is NO `POST /api/v1/activity/ingest` endpoint. Activity is synced automatically in the background directly from AdGuard Home. Activity is purely for tracking and is NOT Layer 4.
 
 ### Administration
 - service health
 - configuration status
 - controlled recovery operations where approved
 
-### Cloud APIs (Future / TBD)
-- Parent account registration and authentication
-- NetNest Box ownership / pairing registration
-- Telemetry ingestion
+## 3. NetNest Cloud API (Future / TBD)
+
+Cloud APIs are outside the current OpenAPI contract.
+- Parent Account / Cloud identity remains future design.
+- Secure pairing protocol remains future design.
+- Telemetry ingestion is TBD.
+
 *(Note: Cloud APIs are an architecturally distinct boundary. Exact endpoints are pending future design phases.)*
 
-## 3. Error Contract
+## 4. Error Contract
 
 Errors must be machine-readable and human-readable.
 
@@ -84,19 +90,19 @@ A baseline shape:
 
 Do not expose stack traces, secrets or internal filesystem details.
 
-## 4. Idempotency
+## 5. Idempotency
 
 Configuration operations that may be retried must be designed to avoid accidental duplicate state.
 
-## 5. Versioning
+## 6. Versioning
 
 Breaking API changes require an explicit versioning decision.
 
-## 6. Authentication
+## 7. Authentication
 
 The API must authenticate administrative requests and enforce authorization before performing privileged actions.
 
-## 7. Validation
+## 8. Validation
 
 Validate:
 
@@ -110,7 +116,7 @@ Validate:
 - payload size;
 - unsupported fields.
 
-## 8. Documentation Requirement
+## 9. Documentation Requirement
 
 Every implemented endpoint must have:
 
