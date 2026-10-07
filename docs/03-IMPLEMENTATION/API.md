@@ -60,6 +60,12 @@ This document defines the contract boundary between Android and NetNest Guard.
 - configuration status
 - controlled recovery operations where approved
 
+### Cloud APIs (Future / TBD)
+- Parent account registration and authentication
+- NetNest Box ownership / pairing registration
+- Telemetry ingestion
+*(Note: Cloud APIs are an architecturally distinct boundary. Exact endpoints are pending future design phases.)*
+
 ## 3. Error Contract
 
 Errors must be machine-readable and human-readable.

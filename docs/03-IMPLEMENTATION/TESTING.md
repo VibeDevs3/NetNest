@@ -50,7 +50,8 @@ Restart, service recovery, network interruption and configuration reconciliation
 - unauthorized request;
 - expired session;
 - database migration;
-- activity retention.
+- activity retention;
+- cloud outage simulation (local resilience).
 
 ## 4. Test Environment
 

@@ -68,8 +68,9 @@ The NetNest Box is responsible for:
 
 The Android application is responsible for:
 
+- Cloud identity authentication (Parent Account)
+- Local NetNest Box pairing and authentication
 - Setup
-- Authentication
 - Device management
 - Profile management
 - Policy configuration
@@ -714,6 +715,12 @@ The Android application should:
 5. Attach the token to authorized requests.
 6. Handle token/session expiry.
 7. Require re-authentication when necessary.
+
+**Future Architecture (Hybrid Local-First):**
+- Parent Account / Cloud identity is an additional identity context.
+- Local NetNest Box authentication remains required for local network-control operations.
+- Secure pairing between the app and Box is future design/TBD.
+- The exact relationship between cloud identity and local Box credentials is not yet specified.
 
 Sensitive credentials must not be:
 

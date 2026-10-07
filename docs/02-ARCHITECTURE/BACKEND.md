@@ -4,7 +4,11 @@
 
 This document defines how the local NetNest backend must be engineered.
 
-The backend runs on the NetNest Box and is responsible for product logic, persistence, authentication, scheduling, DNS integration, and system status.
+The backend runs on the NetNest Box and is the locally authoritative control plane responsible for product logic, persistence, authentication, scheduling, DNS integration, and system status.
+
+**Architectural Distinction:**
+- **Local NetNest Backend:** The service described in this document. It enforces rules and manages the Box.
+- **NetNest Cloud (Future):** An architecturally distinct service providing account identity, telemetry, and pairing metadata. This document does NOT specify the cloud backend design or implementation.
 
 ## 2. Recommended Stack
 

@@ -39,11 +39,18 @@ The formal SRS is:
 - Cross-midnight handling.
 - Local timezone.
 
+### Cloud Account & Identity
+
+- Parent/User account (cloud identity).
+- Cloud authentication.
+- NetNest ownership/pairing.
+- Cloud service boundary definition.
+
 ### Android
 
 - Discovery.
 - Setup wizard.
-- Authentication.
+- Dual Authentication (Cloud identity and Local Box).
 - Dashboard.
 - Devices.
 - Profiles.
@@ -63,5 +70,6 @@ The formal SRS is:
 - Testability.
 - Resource efficiency.
 - Local-first operation.
+- Cloud outage resilience for core control.
 
 For exact FR/NFR IDs and acceptance criteria, use the official SRS v1.0 file outside this condensed reference.

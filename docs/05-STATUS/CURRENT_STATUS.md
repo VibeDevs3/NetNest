@@ -5,9 +5,9 @@
 
 ## Architecture
 
-LOCKED.
+LOCKED: Hybrid Local-First Architecture.
 
-NetNest is a local parental-control appliance connected to the existing home router by LAN. Router DNS is configured to advertise NetNest as DNS.
+NetNest is a local parental-control appliance connected to the existing home router by LAN, serving as the authoritative DNS and policy engine. A distinct NetNest Cloud boundary exists solely for identity, pairing, and telemetry.
 
 ## Three Layers
 
@@ -99,6 +99,8 @@ This documentation structure adds:
 - Health Check: Structured health JSON representing independent API, Database, DNS Engine availability, and Activity Sync state (cached).
 - AdGuard Sync: `netnest-activity-sync` systemd oneshot timer deployed. Uses `AdGuardClient` to pull `/control/querylog`, maps rules and categories, and retains the last 30 days.
 - Tests: 38/38 tests passing.
+
+**Note on Architecture:** The documentation has been migrated to reflect the newly approved Hybrid Local-First Architecture. Implementation of the new cloud/account functionality has NOT started.
 
 Next pending phase is Phase 7 (Android App Foundation).
 

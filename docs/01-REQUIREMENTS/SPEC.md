@@ -60,7 +60,14 @@ Required screens:
 9. Activity.
 10. Settings/System status.
 
-## 4. Setup Requirements
+## 4. Architecture Roles and Identity Models
+
+- **Parent/User Account:** The cloud identity belonging to the person who owns/manages NetNest. Stores authentication and ownership metadata in the NetNest Cloud.
+- **NetNest Box:** The physical/local control system. Locally authoritative for all network-control data.
+- **Child Profile:** A profile inside NetNest Box used to group devices and apply parental policies. This is NOT a cloud user account.
+- **Device:** A physical client device on the home network managed by the NetNest Box.
+
+## 6. Setup Requirements
 
 The setup wizard must:
 
@@ -75,7 +82,7 @@ The setup wizard must:
 9. Register first device.
 10. Enable initial protection.
 
-## 5. Device Model
+## 6. Device Model
 
 Minimum device data:
 
@@ -93,7 +100,7 @@ updated_at
 
 The implementation must not assume that MAC addresses are always observable. Router behavior can affect client identity.
 
-## 6. Profile Model
+## 7. Profile Model
 
 ```text
 id
@@ -104,7 +111,7 @@ created_at
 updated_at
 ```
 
-## 7. Policy Model
+## 8. Policy Model
 
 A policy must represent:
 
@@ -115,7 +122,7 @@ A policy must represent:
 - domain rules,
 - schedule association.
 
-## 8. Rule Model
+## 9. Rule Model
 
 ```text
 domain
@@ -133,7 +140,7 @@ BLOCK
 
 The implementation must document precedence.
 
-## 9. Schedule Model
+## 10. Schedule Model
 
 ```text
 id
@@ -148,7 +155,7 @@ action/policy
 
 Cross-midnight schedules must be handled explicitly.
 
-## 10. Activity Model
+## 11. Activity Model
 
 Activity is DNS-level activity, not a complete browsing history.
 
@@ -163,7 +170,7 @@ category
 rule_source
 ```
 
-## 11. API Contract
+## 12. API Contract
 
 Base path:
 
@@ -195,7 +202,7 @@ API requirements:
 - Idempotent behavior where appropriate.
 - No sensitive data in errors.
 
-## 12. Error Contract
+## 13. Error Contract
 
 Use a consistent shape such as:
 
@@ -211,7 +218,7 @@ Use a consistent shape such as:
 
 Never expose stack traces to the Android client.
 
-## 13. Policy Evaluation
+## 14. Policy Evaluation
 
 The final policy evaluator must be deterministic.
 
@@ -229,7 +236,7 @@ Recommended evaluation:
 
 The exact precedence must be implemented as a single testable component, not duplicated throughout the codebase.
 
-## 14. Persistence
+## 15. Persistence
 
 Configuration must survive:
 - API restart.
@@ -238,7 +245,7 @@ Configuration must survive:
 
 Use transactions for multi-table policy updates.
 
-## 15. Idempotency
+## 16. Idempotency
 
 Repeated operations should not create duplicates.
 
@@ -247,7 +254,7 @@ Examples:
 - Re-applying the same policy.
 - Re-saving an unchanged schedule.
 
-## 16. Configuration Synchronization
+## 17. Configuration Synchronization
 
 The backend is the source of truth for NetNest product configuration.
 
@@ -255,7 +262,7 @@ The DNS engine is an implementation dependency.
 
 Do not make the Android app directly manipulate raw DNS-engine configuration.
 
-## 17. Health Model
+## 18. Health Model
 
 Expose health independently for:
 
@@ -269,7 +276,7 @@ Storage
 
 Overall health should not hide component failures.
 
-## 18. Production Quality Rules
+## 19. Production Quality Rules
 
 - Type hints.
 - Structured logging.

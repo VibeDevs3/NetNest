@@ -94,6 +94,15 @@
 - Extended the `/api/v1/health` endpoint to return structured status for `api`, `database`, `dns_engine`, and `activity_sync`.
 - Expanded backend tests to include integration adapter tests, background worker deduplication logic, and summary aggregation for activities (38 passing tests).
 
+## 1.7 — Architecture: Hybrid Local-First
+
+### Added
+- **Decision:** Adopted Hybrid Local-First architecture (ADR-015).
+- **What Changed:** Formalized the boundary between NetNest Cloud (identity, pairing, telemetry) and NetNest Box (local enforcement).
+- **Why:** Full local-only architecture fails to support commercial consumer features (remote identity, subscriptions), but full cloud architecture introduces DNS latency and breaks during outages.
+- **Affected Documents:** `PROJECT.md`, `DECISIONS.md`, `SRS.md`, `SPEC.md`, `ARCHITECTURE.md`, `BACKEND.md`, `DATABASE.md`, `DNS.md`, `ANDROID.md`, `API.md`, `SECURITY.md`, `TESTING.md`, `PHASE.md`, `CURRENT_STATUS.md`, `TODO.md`, `RESEARCH_NOTES.md`, `README.md`.
+- **Implementation Status:** Documentation-only update. Code implementation of Cloud features is pending future phases (Phase 13).
+
 ## Change Log Rule
 
 Every architecture-affecting change must include:

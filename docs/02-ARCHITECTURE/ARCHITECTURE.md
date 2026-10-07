@@ -7,9 +7,10 @@
 
 NetNest consists of:
 
-1. NetNest Box — Linux-based local appliance.
+1. NetNest Box — Linux-based local appliance (authoritative local control plane).
 2. NetNest Guard — backend, DNS integration, policy and schedule services running on the box.
-3. NetNest App — Android parent-control client.
+3. NetNest Cloud — Account identity, pairing metadata, and telemetry.
+4. NetNest App — Android parent-control client.
 
 The existing home router remains the network gateway and Wi-Fi provider.
 
@@ -36,6 +37,12 @@ The NetNest box is connected to the router's LAN.
 
 The router advertises NetNest's local IP as DNS through DHCP.
 
+### Hybrid Local-First Boundaries
+
+- **Android ↔ Cloud:** Parent Account / identity services.
+- **Android ↔ NetNest Box:** Local control and authentication.
+- **Cloud ↔ NetNest Box:** Future service integration boundary, details TBD.
+
 ## 3. Request Flow
 
 1. A client requests DNS for a domain.
@@ -50,13 +57,21 @@ The router advertises NetNest's local IP as DNS through DHCP.
 
 ### Android
 Responsible for:
-- setup guidance;
-- authentication;
+- cloud identity authentication;
+- setup guidance and secure Box pairing;
+- local authentication;
 - device/profile management;
 - policy configuration;
 - schedules;
 - temporary controls;
 - activity/status presentation.
+
+### NetNest Cloud (Future)
+Responsible for:
+- parent account identity;
+- authentication services;
+- ownership / pairing metadata;
+- crash and error telemetry.
 
 ### REST API
 Responsible for:

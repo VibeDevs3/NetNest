@@ -147,7 +147,16 @@ The prototype should minimize additional cost by reusing:
 - HDMI,
 - keyboard/mouse.
 
-## 12. Official/Primary References
+## 12. Hybrid Local-First Rationale
+
+A fully cloud-controlled architecture introduces unmanageable latency for DNS and renders the product useless during ISP outages. A fully self-hosted, zero-cloud architecture is robust locally but fails to support commercial requirements like remote identity, subscription roaming, or crash telemetry without requiring parents to manage local dynamic DNS or port forwarding.
+
+The Hybrid Local-First architecture resolves this by strictly isolating responsibilities:
+- **Cloud** handles identity, pairing, and telemetry.
+- **Local Box** handles DNS, policies, and schedules.
+This ensures the core value (protecting children) remains resilient, while unlocking standard consumer product features.
+
+## 13. Official/Primary References
 
 Use primary documentation during implementation:
 
@@ -169,7 +178,7 @@ Use primary documentation during implementation:
 - Orange Pi:
   https://www.orangepi.org/
 
-## 13. Research Rule
+## 14. Research Rule
 
 When a future implementation decision depends on current:
 - library APIs,

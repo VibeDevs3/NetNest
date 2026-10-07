@@ -2,12 +2,13 @@
 
 ## 1. Purpose
 
-NetNest is a local-first parental network guardian for a home network.
+NetNest is a Hybrid Local-First parental network guardian for a home network.
 
-The project has two primary software components:
+The project has three primary software components:
 
-1. NetNest Box — Linux-based local appliance.
-2. NetNest Android App — parent control application.
+1. NetNest Box — Linux-based local appliance (authoritative local control plane).
+2. NetNest Cloud — Account identity, pairing metadata, and telemetry.
+3. NetNest Android App — parent control application.
 
 The existing home router remains the gateway, Wi-Fi provider, DHCP provider, NAT device, and Internet connection point.
 
@@ -54,10 +55,10 @@ Existing Home Router
                        +-- DNS filtering
                        +-- Policy engine
                        +-- Schedule engine
-                       +-- FastAPI
+                       +-- FastAPI (Local API)
                        +-- SQLite
                        |
-                       +<-- Android App
+                       +<-- Android App --> NetNest Cloud (Identity/Telemetry)
 ```
 
 NetNest is NOT the gateway in the capstone.
@@ -76,7 +77,7 @@ Those are future directions only.
 - Centralized parental DNS control.
 - Device/profile-specific policies.
 - Time-based restrictions.
-- Local-first operation.
+- Hybrid Local-First operation (core parental control is not cloud-dependent).
 - Android-only parent UI.
 - Low-cost prototype.
 - Secure implementation.
@@ -98,7 +99,7 @@ Those are future directions only.
 | Network | Ethernet |
 | Prototype SBC | Orange Pi One, 1GB preferred |
 | Storage | Existing 16GB microSD |
-| Cloud | Not required |
+| Cloud | Identity, telemetry, and pairing metadata |
 | Web app | Out of scope |
 
 ## 6. Engineering Principles

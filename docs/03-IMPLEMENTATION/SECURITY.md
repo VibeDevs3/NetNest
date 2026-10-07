@@ -51,20 +51,32 @@ Avoid shell execution. If system commands are unavoidable, use fixed argument li
 - avoid running unnecessary services;
 - no debug credentials in production builds.
 
-## 8. Privacy
+## 8. Dual-Trust Boundary & Cloud Security
 
-NetNest is local-first.
+NetNest implements a Hybrid Local-First model, establishing two distinct trust domains:
+- Cloud provides Parent Account identity and approved cloud services.
+- NetNest Box remains the authoritative local control plane.
+
+Security requirements for this boundary:
+- Secure pairing between the Android app and NetNest Box is a future design item.
+- The detailed role of the Cloud in the pairing flow is TBD.
+- Cloud and Local Box authentication must remain clearly separated; the exact credential/token relationship is future design/TBD.
+- The NetNest Box must continue enforcing locally stored DNS, policy, and schedule rules when the Cloud is unreachable.
+
+## 9. Privacy
+
+NetNest is Hybrid Local-First.
 
 Do not introduce:
 
-- mandatory cloud telemetry;
+- mandatory cloud telemetry that exposes raw DNS query logs;
 - unnecessary personal data collection;
 - contacts/SMS/location/photo permissions;
-- third-party analytics that are not required.
+- third-party analytics that are not explicitly approved.
 
-Activity retention must be bounded.
+Activity retention must be bounded on the local Box. Data minimization must be strictly applied to any approved cloud telemetry.
 
-## 9. Threat Model
+## 10. Threat Model
 
 Consider at least:
 
@@ -77,11 +89,11 @@ Consider at least:
 - DNS bypass;
 - service compromise.
 
-## 10. Security Limitation
+## 11. Security Limitation
 
 The prototype cannot guarantee prevention of every network bypass technique. This must be stated clearly in project documentation and demonstrations.
 
-## 11. Security Verification
+## 12. Security Verification
 
 Before release:
 

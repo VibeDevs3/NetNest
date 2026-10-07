@@ -23,6 +23,7 @@ The DNS subsystem must support:
 - upstream forwarding;
 - caching;
 - health reporting;
+- cloud independence (DNS evaluation and activity logging must function autonomously during cloud outages);
 - activity integration.
 
 ## 4. Policy Context

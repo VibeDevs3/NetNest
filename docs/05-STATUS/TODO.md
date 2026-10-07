@@ -30,16 +30,23 @@ This file tracks verified outstanding work.
 - [x] Implement AdGuard adapter.
 - [ ] Implement reconciliation.
 
+## Cloud Identity & Pairing (Future Phase)
+
+- [ ] Design cloud account architecture (auth/metadata).
+- [ ] Design secure Box pairing protocol.
+- [ ] Define telemetry privacy constraints.
+
 ## Android
 
+- [ ] Implement dual-authentication (Cloud + Local Box).
+- [ ] Implement secure pairing flow.
 - [ ] Implement discovery/setup.
-- [ ] Implement authentication.
 - [ ] Implement dashboard.
 - [ ] Implement device/profile management.
 - [ ] Implement policy management.
 - [ ] Implement schedules.
 - [ ] Implement activity/status.
-- [ ] Implement failure/offline states.
+- [ ] Implement failure/offline states (Cloud vs Box disconnect).
 
 ## Verification
 

@@ -46,9 +46,9 @@ Meaning:
 
 These definitions MUST NOT be reinterpreted.
 
-## ADR-006 — Local-First
+## ADR-006 — Local-First Resilience
 
-Core parental-control functionality must work locally without a mandatory cloud service or subscription.
+Core parental-control functionality must work locally and enforce policies without disruption during cloud outages.
 
 ## ADR-007 — Android Client
 
@@ -104,4 +104,13 @@ A proposed change must first:
 ## ADR-014 — Source of Truth
 
 When documents conflict, the agent must STOP and report the conflict rather than silently choosing a convenient interpretation.
+
+## ADR-015 — Hybrid Local-First Architecture
+
+NetNest officially adopts a Hybrid Local-First Architecture.
+
+- A fully cloud-controlled architecture is not desired due to latency, privacy concerns, and reliability during internet outages.
+- A zero-cloud architecture is insufficient for commercial product direction (subscription management, roaming identity).
+- Therefore, NetNest Cloud provides Parent Account/Identity, authentication services, pairing metadata, product analytics, and crash/error telemetry.
+- The NetNest Box remains the authoritative local control plane. Core parental-control functionality (DNS filtering, policy evaluation, schedule enforcement) must continue working locally even if the cloud is temporarily unavailable.
 

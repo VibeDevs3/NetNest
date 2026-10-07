@@ -6,9 +6,29 @@ SQLite is the baseline persistent database.
 
 All schema changes must be migration-controlled.
 
-## 2. Core Entities
+## 2. Data Ownership (Hybrid Architecture)
 
-The baseline model includes:
+**LOCAL DATA (NetNest Box)**
+The local Box database is authoritative for:
+- devices and device names;
+- child profiles;
+- parental policies and rules;
+- schedules and temporary overrides;
+- DNS filtering configuration and DNS activity/events;
+- local system configuration and operational state;
+- existing local authentication/session data.
+
+**CLOUD DATA (NetNest Cloud - Future/TBD)**
+The cloud service will store:
+- parent account identity (e.g., email, Google Sign-In);
+- account authentication metadata;
+- NetNest ownership/pairing metadata;
+- product/service metadata and telemetry as approved.
+*Note: Exact cloud database schemas are pending future design phases.*
+
+## 4. Local Core Entities
+
+The baseline local model includes:
 
 - admin/authentication metadata;
 - devices;
@@ -23,7 +43,7 @@ The baseline model includes:
 
 The exact schema must remain aligned with SRS/SPEC and implementation needs.
 
-## 3. Design Principles
+## 4. Design Principles
 
 - normalized relational model where practical;
 - explicit primary keys;
@@ -33,7 +53,7 @@ The exact schema must remain aligned with SRS/SPEC and implementation needs.
 - deterministic status fields;
 - migrations for every schema change.
 
-## 4. Security
+## 5. Security
 
 - Parameterized queries only.
 - No string-concatenated SQL from user input.
@@ -41,21 +61,21 @@ The exact schema must remain aligned with SRS/SPEC and implementation needs.
 - Secrets must not be stored in plaintext.
 - Logs must not expose sensitive database contents.
 
-## 5. Transaction Rules
+## 6. Transaction Rules
 
 Operations that modify multiple related records must use appropriate transactions.
 
 A failed transaction must leave the database in a valid state.
 
-## 6. Retention
+## 7. Retention
 
 Activity/event retention must be bounded and configurable according to the product privacy requirements.
 
-## 7. Backup/Recovery
+## 8. Backup/Recovery
 
 The implementation must document what configuration is recoverable and provide safe behavior after database or filesystem failure.
 
-## 8. Testing
+## 9. Testing
 
 Test:
 
