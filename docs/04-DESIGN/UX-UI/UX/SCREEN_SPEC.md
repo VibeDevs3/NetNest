@@ -9,7 +9,7 @@
 7. Child Detail — protection, devices, schedules, activity, pause.
 8. Devices — assigned/unassigned/unknown devices.
 9. Device Detail — identity, assignment, state.
-10. Protection — categories, website rules, safe search/browsing, enabled state.
+10. Protection — categories, website rules, enabled state.
 11. Categories — supported category controls.
 12. Website Rules — allowed/blocked domains.
 13. Schedules — list, status, add/edit/delete.

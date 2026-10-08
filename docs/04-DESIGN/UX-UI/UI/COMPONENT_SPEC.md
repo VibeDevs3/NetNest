@@ -6,7 +6,7 @@ Buttons: Filled primary; Filled Tonal/Outlined secondary; Text low emphasis; Ico
 
 FAB: only for a clear primary creation action; never universal.
 
-Switch: persistent binary settings such as protection/safe search/schedule enabled.
+Switch: persistent binary settings such as protection/schedule enabled.
 
 Checkbox: independent multi-selection.
 

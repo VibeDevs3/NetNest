@@ -12,3 +12,4 @@ DD-009 Light + Dark mandatory.
 DD-010 Local-first states distinguish Box/Cloud/DNS/session failures.
 DD-011 No unsupported surveillance/network capabilities.
 DD-012 Prototype gates Phase 7.
+DD-013 Safe Search / Safe Browsing is deferred to a future API capability and is excluded from the current UI/UX prototype scope.

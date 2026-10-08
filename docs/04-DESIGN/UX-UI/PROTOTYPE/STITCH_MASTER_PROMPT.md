@@ -2,16 +2,46 @@
 
 Design a high-fidelity Android parent-control prototype for NetNest using Material 3 Expressive and the approved NetNest brand.
 
-Brand: #7C3AED primary, #FB7185 restrained accent. Logo: Shield + Check.
+## 1. Brand & Theme
+Brand: #7C3AED primary, #FB7185 restrained accent. 
+Logo: NetNest Shield Check (Violet shield, Coral check).
+Theme: Both Light and Dark themes mandatory.
 
-Navigation: Home | Children | Devices | Activity | More.
+## 2. Navigation & Architecture
+Bottom Navigation: Home | Children | Devices | Activity | More.
+System Status and Settings reside inside the 'More' tab.
 
-Use standard Material components: app bars, badges, buttons, cards only for meaningful grouping, FABs only for primary creation, checkboxes for independent multi-select, chips for filters, dialogs for destructive confirmation, bottom sheets for temporary pause, lists for repeated content, switches for binary settings, text fields, menus, search, snackbars, progress, date/time pickers where required.
+Mental Model:
+- WHAT: Protection / Categories / Website Rules
+- WHO: Child / Profile / Device
+- WHEN: Schedules / Temporary Override
 
-Do not add SMS/message monitoring, location, contacts, guaranteed app blocking, VPN detection, firewall/gateway claims, iOS/web dashboards or mandatory cloud control.
+Architecture Rules:
+- Layer 1 = DNS-Based Blocking
+- Layer 2 = Policy-Based Blocking
+- Layer 3 = Schedule-Based Blocking
+- Activity is observability (Not Layer 4).
+- Do not add SMS/message monitoring, location, contacts, guaranteed app blocking, VPN detection, firewall/gateway claims, iOS/web dashboards or mandatory cloud control.
 
-Do not use nested cards, decorative shadows, glassmorphism, neon cyber styling, excessive gradients or 3D.
+## 3. Components & Visual Language
+Use standard Material components: app bars, badges, buttons, cards (for meaningful grouping only), FABs (for primary creation), checkboxes (independent multi-select), chips (filters), dialogs (destructive confirmation), bottom sheets (temporary pause), lists (repeated content), switches (binary settings), text fields, menus, search, snackbars, progress, date/time pickers where required.
 
-Layer 1 = WHAT; Layer 2 = WHO; Layer 3 = WHEN. Activity is not Layer 4.
+Strict UI Constraints:
+- Do NOT use nested cards.
+- Do NOT use decorative shadows, glassmorphism, neon cyber styling, excessive gradients or 3D.
+- Use Material 3 elevation only when semantically required.
+- Clear screen transitions (e.g. lateral movement for peer screens, Z-axis for detail screens).
 
-Create both Light and Dark themes and all critical states. Follow the supplied screen specification and component matrix exactly.
+## 4. Required Screens & States
+Critical flow: Discovery -> Setup -> Login -> Home -> Create Child -> Assign Device -> Protection -> Categories -> Website Rule -> Bedtime Schedule -> Activity -> System Status.
+
+Must include states: loading, empty, success, error, offline, session-expired, DNS-not-configured, unknown-device.
+
+## 5. Realistic Sample Content
+Use realistic family-centric sample data in the prototype:
+- Children: "Leo", "Emma"
+- Devices: "Leo's iPad", "Emma's Chromebook", "Living Room Apple TV"
+- Categories: "Social Media", "Gaming", "Adult Content", "Streaming"
+- Website Rules: "youtube.com" (Allowed), "tiktok.com" (Blocked)
+- Schedules: "School Night Bedtime" (9 PM - 7 AM), "Homework Focus" (3 PM - 5 PM)
+- Activity: "Blocked tiktok.com on Leo's iPad at 8:45 PM"
