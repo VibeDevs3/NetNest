@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<meta content="mobile_stack" name="shell-type"/>
+<title>Website Rules - NetNest</title>
+<!-- Google Fonts: Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined / Rounded -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#7C3AED",
+            "primary-container": "#EDE9FE",
+            "on-primary": "#FFFFFF",
+            "on-primary-container": "#4C1D95",
+            "surface": "#FCF8FF",
+            "surface-dim": "#DED8E1",
+            "surface-bright": "#FCF8FF",
+            "surface-container-lowest": "#FFFFFF",
+            "surface-container-low": "#F7F2FA",
+            "surface-container": "#F2ECF8",
+            "surface-container-high": "#ECE6F0",
+            "surface-container-highest": "#E6E0E9",
+            "on-surface": "#1B1B23",
+            "on-surface-variant": "#4A4455",
+            "outline": "#79747E",
+            "outline-variant": "#CAC4D0",
+            "secondary": "#A93349",
+            "secondary-container": "#FFDADE",
+            "on-secondary-container": "#400010",
+            "tertiary": "#005952",
+            "tertiary-container": "#89F5E7",
+            "tertiary-fixed": "#89F5E7",
+            "on-tertiary": "#FFFFFF",
+            "on-tertiary-container": "#00201D",
+            "error": "#BA1A1A",
+            "error-container": "#FFDAD6",
+            "on-error": "#FFFFFF",
+            "on-error-container": "#410002",
+            "success-teal": "#0D9488",
+            "shield-violet": "#7C3AED"
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          spacing: {
+            gutter: "1rem",
+            margin: "1rem"
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    @layer base {
+      html, body {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background-color: #FCF8FF;
+        color: #1B1B23;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        overscroll-behavior: none;
+      }
+      .pb-safe {
+        padding-bottom: env(safe-area-inset-bottom, 16px);
+      }
+      .pt-safe {
+        padding-top: env(safe-area-inset-top, 0px);
+      }
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .material-symbols-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col">
+<!-- Top App Bar (Material 3 Style) -->
+<header class="sticky top-0 z-40 w-full bg-surface/90 backdrop-blur-md border-b border-surface-container-high transition-colors pt-safe">
+<div class="h-16 px-4 flex items-center justify-between gap-2 max-w-2xl mx-auto w-full">
+<div class="flex items-center gap-2 min-w-0">
+<button aria-label="Go back" class="w-10 h-10 -ml-1 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-highest/60 active:bg-surface-container-highest transition-colors shrink-0" onclick="history.back()" type="button">
+<span class="material-symbols-outlined text-[24px]">arrow_back</span>
+</button>
+<img alt="NetNest" class="h-8 w-8 object-contain shrink-0 rounded-lg drop-shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAqw1y-aJg_DvlM1YL_NYnohkn4BUKO6smQXqNU4gPxg8_Fg-eTvX33ilkqBVEs3_cM4uQ-ODzWraXRdZ6P5THikEzlIu_Lntm2BLI4Wagk9V1R-wC1XqScwqJkH_xhYlaGXzwrCYU8sGfJQdCb9dOv-O34xwiQU9nga56RnWlA30p_xyA-657XD2slek8rLb_xfam-EXLEZr3gtMr13SLRG8MDYEiggASKE_0QgmUnPrpynqAIG_9X"/>
+<h1 class="text-xl font-bold tracking-tight text-on-surface truncate ml-1">Website Rules</h1>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button aria-label="Contextual options" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest/60 transition-colors" type="button">
+<span class="material-symbols-outlined text-[22px]">more_vert</span>
+</button>
+<div class="w-9 h-9 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 text-primary">
+<span class="material-symbols-outlined text-[20px]">person</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Content Container -->
+<main class="flex-1 w-full max-w-2xl mx-auto px-4 py-4 pb-safe flex flex-col gap-4">
+<!-- Header Card: Leo's Device Profile & Add Rule Button -->
+<div class="bg-surface-container-lowest border border-surface-container-high rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+<div class="flex items-center gap-3.5 min-w-0">
+<div class="relative w-11 h-11 rounded-full bg-primary/10 text-primary font-bold text-lg flex items-center justify-center shrink-0 border border-primary/20">
+<span>L</span>
+<span class="absolute bottom-0 right-0 w-3.5 h-3.5 bg-success-teal border-2 border-surface-container-lowest rounded-full" title="Active"></span>
+</div>
+<div class="min-w-0">
+<h2 class="text-base font-bold text-on-surface truncate leading-tight">Leo's device profile</h2>
+<p class="text-xs font-medium text-on-surface-variant mt-0.5 flex items-center gap-1.5 truncate">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-success-teal"></span>
+            Protection active • 2 assigned devices
+          </p>
+</div>
+</div>
+<button aria-label="Add website rule" class="h-10 px-4 rounded-full bg-primary text-white flex items-center gap-1.5 font-semibold text-sm shadow-sm hover:bg-primary/90 active:scale-95 transition-all shrink-0" id="open-add-modal-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>Add rule</span>
+</button>
+</div>
+<!-- Educational Reassurance Card: DNS-level Protection -->
+<div class="bg-surface-container-low rounded-2xl p-4 border border-surface-container-high/80 flex items-start gap-3.5">
+<div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined material-symbols-filled text-[22px]">shield</span>
+</div>
+<div class="flex-1 min-w-0">
+<h3 class="text-sm font-bold text-on-surface leading-snug">DNS-level protection</h3>
+<p class="text-xs text-on-surface-variant leading-relaxed mt-1">
+          DNS-level protection: Rules apply to DNS lookups across Leo's assigned devices. NetNest filters DNS requests and does not inspect web page contents, messages, or full URLs.
+        </p>
+</div>
+</div>
+<!-- Segmented Control / Filter Tabs -->
+<div aria-label="Rule filters" class="bg-surface-container rounded-full p-1 flex items-center gap-1" role="tablist">
+<button aria-selected="true" class="tab-btn flex-1 py-2 px-3 rounded-full text-center transition-all bg-surface-container-lowest text-primary shadow-sm font-semibold text-xs tracking-wide" id="tab-all" onclick="filterRules('all')" role="tab" type="button">
+        All rules (<span id="count-all">3</span>)
+      </button>
+<button aria-selected="false" class="tab-btn flex-1 py-2 px-3 rounded-full text-center transition-all text-on-surface-variant hover:text-on-surface font-medium text-xs tracking-wide" id="tab-blocked" onclick="filterRules('blocked')" role="tab" type="button">
+        Blocked (<span id="count-blocked">2</span>)
+      </button>
+<button aria-selected="false" class="tab-btn flex-1 py-2 px-3 rounded-full text-center transition-all text-on-surface-variant hover:text-on-surface font-medium text-xs tracking-wide" id="tab-allowed" onclick="filterRules('allowed')" role="tab" type="button">
+        Allowed (<span id="count-allowed">1</span>)
+      </button>
+</div>
+<!-- Domain Rules List Container (Material 3 Card) -->
+<div class="bg-surface-container-lowest border border-surface-container-high rounded-2xl px-4 py-1 divide-y divide-surface-container-high shadow-sm">
+<!-- Row 1: tiktok.com -->
+<div class="rule-item group flex items-center justify-between py-3.5 gap-3 transition-opacity duration-200" data-type="blocked" id="rule-tiktok">
+<div class="flex items-center gap-3.5 min-w-0 flex-1">
+<div class="w-10 h-10 rounded-full bg-error-container text-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px]">block</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-sm font-bold text-on-surface truncate">tiktok.com</span>
+<span class="text-xs text-on-surface-variant mt-0.5 truncate">Blocked • Added by parent</span>
+</div>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Edit rule for tiktok.com" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" onclick="openEditDialog('tiktok.com', 'blocked')" type="button">
+<span class="material-symbols-outlined text-[20px]">edit</span>
+</button>
+<button aria-label="Delete rule for tiktok.com" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-error-container/40 transition-colors" onclick="deleteRule('rule-tiktok')" type="button">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+</button>
+</div>
+</div>
+<!-- Row 2: youtube.com -->
+<div class="rule-item group flex items-center justify-between py-3.5 gap-3 transition-opacity duration-200" data-type="allowed" id="rule-youtube">
+<div class="flex items-center gap-3.5 min-w-0 flex-1">
+<div class="w-10 h-10 rounded-full bg-tertiary-fixed text-tertiary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined material-symbols-filled text-[22px]">check_circle</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-sm font-bold text-on-surface truncate">youtube.com</span>
+<span class="text-xs text-on-surface-variant mt-0.5 truncate">Allowed • Added by parent</span>
+</div>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Edit rule for youtube.com" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" onclick="openEditDialog('youtube.com', 'allowed')" type="button">
+<span class="material-symbols-outlined text-[20px]">edit</span>
+</button>
+<button aria-label="Delete rule for youtube.com" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-error-container/40 transition-colors" onclick="deleteRule('rule-youtube')" type="button">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+</button>
+</div>
+</div>
+<!-- Row 3: example.com -->
+<div class="rule-item group flex items-center justify-between py-3.5 gap-3 transition-opacity duration-200" data-type="blocked" id="rule-example">
+<div class="flex items-center gap-3.5 min-w-0 flex-1">
+<div class="w-10 h-10 rounded-full bg-error-container text-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px]">block</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-sm font-bold text-on-surface truncate">example.com</span>
+<span class="text-xs text-on-surface-variant mt-0.5 truncate">Blocked • Added by parent</span>
+</div>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Edit rule for example.com" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors" onclick="openEditDialog('example.com', 'blocked')" type="button">
+<span class="material-symbols-outlined text-[20px]">edit</span>
+</button>
+<button aria-label="Delete rule for example.com" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-error-container/40 transition-colors" onclick="deleteRule('rule-example')" type="button">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Bottom Helper Note -->
+<div class="p-3.5 rounded-2xl bg-surface-container-high/60 border border-surface-container-high flex items-start gap-3 mt-1">
+<div class="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">lightbulb</span>
+</div>
+<p class="text-xs text-on-surface-variant leading-relaxed">
+        Block DNS requests for this domain. Wildcard subdomains like <code class="font-mono bg-surface-container px-1 py-0.5 rounded text-on-surface font-semibold">*.example.com</code> are covered.
+      </p>
+</div>
+</main>
+<!-- Add/Edit Rule Bottom Sheet Modal Backdrop -->
+<div aria-labelledby="modal-headline" aria-modal="true" class="fixed inset-0 z-50 bg-on-surface/40 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-200 flex items-end sm:items-center justify-center p-0 sm:p-4" id="rule-modal" role="dialog">
+<!-- Modal Card -->
+<div class="w-full sm:max-w-md bg-surface-container-lowest rounded-t-[28px] sm:rounded-3xl p-6 shadow-2xl transform translate-y-full sm:translate-y-0 sm:scale-95 transition-all duration-300 flex flex-col border border-surface-container-high" id="rule-modal-card">
+<!-- Handle -->
+<div class="w-10 h-1 bg-outline-variant/60 rounded-full mx-auto mb-4 sm:hidden"></div>
+<!-- Header -->
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-lg font-bold text-on-surface" id="modal-headline">Add website rule</h3>
+<button aria-label="Close dialog" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container transition-colors" id="close-modal-btn" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</div>
+<!-- Domain Input -->
+<div class="flex flex-col mb-4">
+<label class="text-xs font-semibold text-on-surface-variant mb-1.5" for="domain-input">Website domain</label>
+<div class="relative">
+<input autocapitalize="none" autocomplete="off" class="w-full h-12 px-4 rounded-xl bg-surface-container-low border border-surface-container-high text-on-surface placeholder:text-outline/70 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all" id="domain-input" placeholder="e.g. roblox.com" type="text"/>
+</div>
+<p class="text-xs text-on-surface-variant mt-1.5 flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">info</span>
+          Block or allow DNS queries for this domain.
+        </p>
+</div>
+<!-- Policy Choice -->
+<fieldset class="mb-6">
+<legend class="text-xs font-semibold text-on-surface-variant mb-2">Policy action</legend>
+<div class="grid grid-cols-2 gap-3">
+<!-- Option: Block -->
+<label class="cursor-pointer flex items-center gap-3 p-3 rounded-xl border border-surface-container-high bg-surface-container-lowest hover:bg-surface-container-low transition-colors has-[:checked]:border-error has-[:checked]:bg-error-container/40">
+<input checked="" class="accent-error w-4 h-4 cursor-pointer" name="rule-policy" type="radio" value="blocked"/>
+<div class="flex flex-col">
+<span class="text-xs font-bold text-on-surface">Block domain</span>
+<span class="text-[11px] text-on-surface-variant">Prevent access</span>
+</div>
+</label>
+<!-- Option: Allow -->
+<label class="cursor-pointer flex items-center gap-3 p-3 rounded-xl border border-surface-container-high bg-surface-container-lowest hover:bg-surface-container-low transition-colors has-[:checked]:border-tertiary has-[:checked]:bg-tertiary-container/30">
+<input class="accent-tertiary w-4 h-4 cursor-pointer" name="rule-policy" type="radio" value="allowed"/>
+<div class="flex flex-col">
+<span class="text-xs font-bold text-on-surface">Allow domain</span>
+<span class="text-[11px] text-on-surface-variant">Permit access</span>
+</div>
+</label>
+</div>
+</fieldset>
+<!-- Buttons -->
+<div class="flex items-center justify-end gap-2.5 pt-2">
+<button class="h-11 px-5 rounded-full text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors" id="cancel-modal-btn" type="button">
+          Cancel
+        </button>
+<button class="h-11 px-6 rounded-full bg-primary text-white text-sm font-semibold hover:bg-primary/95 active:scale-95 transition-all flex items-center gap-1.5 shadow-sm" id="submit-rule-btn" type="button">
+<span class="material-symbols-outlined text-[18px]">done</span>
+<span>Save rule</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Interactive JavaScript Logic -->
+<script>
+    function filterRules(category) {
+      const tabs = {
+        'all': document.getElementById('tab-all'),
+        'blocked': document.getElementById('tab-blocked'),
+        'allowed': document.getElementById('tab-allowed')
+      };
+
+      Object.keys(tabs).forEach(key => {
+        const btn = tabs[key];
+        const isSelected = key === category;
+        btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+        if (isSelected) {
+          btn.className = 'tab-btn flex-1 py-2 px-3 rounded-full text-center transition-all bg-surface-container-lowest text-primary shadow-sm font-semibold text-xs tracking-wide';
+        } else {
+          btn.className = 'tab-btn flex-1 py-2 px-3 rounded-full text-center transition-all text-on-surface-variant hover:text-on-surface font-medium text-xs tracking-wide';
+        }
+      });
+
+      const items = document.querySelectorAll('.rule-item');
+      items.forEach((item) => {
+        const type = item.getAttribute('data-type');
+        if (category === 'all' || type === category) {
+          item.style.display = 'flex';
+        } else {
+          item.style.display = 'none';
+        }
+      });
+    }
+
+    function deleteRule(rowId) {
+      const row = document.getElementById(rowId);
+      if (!row) return;
+
+      row.style.opacity = '0';
+      row.style.transform = 'scale(0.96)';
+      setTimeout(() => {
+        row.remove();
+        updateCounts();
+      }, 200);
+    }
+
+    function updateCounts() {
+      const blockedCount = document.querySelectorAll('.rule-item[data-type="blocked"]').length;
+      const allowedCount = document.querySelectorAll('.rule-item[data-type="allowed"]').length;
+      const total = blockedCount + allowedCount;
+
+      const elBlocked = document.getElementById('count-blocked');
+      const elAllowed = document.getElementById('count-allowed');
+      const elAll = document.getElementById('count-all');
+
+      if (elBlocked) elBlocked.textContent = blockedCount;
+      if (elAllowed) elAllowed.textContent = allowedCount;
+      if (elAll) elAll.textContent = total;
+    }
+
+    // Modal Handling
+    const modal = document.getElementById('rule-modal');
+    const modalCard = document.getElementById('rule-modal-card');
+    const openModalBtn = document.getElementById('open-add-modal-btn');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+    const cancelModalBtn = document.getElementById('cancel-modal-btn');
+    const submitRuleBtn = document.getElementById('submit-rule-btn');
+    const domainInput = document.getElementById('domain-input');
+
+    function showModal(isEdit = false, domainVal = '', policyVal = 'blocked') {
+      document.getElementById('modal-headline').textContent = isEdit ? 'Edit website rule' : 'Add website rule';
+      domainInput.value = domainVal;
+      
+      const radios = document.querySelectorAll('input[name="rule-policy"]');
+      radios.forEach(r => {
+        r.checked = (r.value === policyVal);
+      });
+
+      modal.classList.remove('opacity-0', 'pointer-events-none');
+      modalCard.classList.remove('translate-y-full', 'sm:scale-95');
+      modalCard.classList.add('translate-y-0', 'sm:scale-100');
+      setTimeout(() => domainInput.focus(), 150);
+    }
+
+    function hideModal() {
+      modal.classList.add('opacity-0', 'pointer-events-none');
+      modalCard.classList.add('translate-y-full', 'sm:scale-95');
+      modalCard.classList.remove('translate-y-0', 'sm:scale-100');
+      domainInput.value = '';
+    }
+
+    function openEditDialog(domain, policy) {
+      showModal(true, domain, policy);
+    }
+
+    openModalBtn.addEventListener('click', () => showModal(false));
+    closeModalBtn.addEventListener('click', hideModal);
+    cancelModalBtn.addEventListener('click', hideModal);
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) hideModal();
+    });
+
+    submitRuleBtn.addEventListener('click', () => {
+      const domain = domainInput.value.trim().toLowerCase();
+      if (!domain) {
+        domainInput.focus();
+        return;
+      }
+      hideModal();
+    });
+  </script>
+</body></html>
