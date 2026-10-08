@@ -13,7 +13,7 @@ Read, in order:
 5. `/docs/01-REQUIREMENTS/SRS.md`
 6. `/docs/01-REQUIREMENTS/SPEC.md`
 7. `/docs/02-ARCHITECTURE/ARCHITECTURE.md`
-8. `/docs/05-STATUS/CURRENT_STATUS.md`
+8. `/docs/06-STATUS/CURRENT_STATUS.md`
 
 Then read the relevant subsystem documentation.
 
@@ -39,7 +39,7 @@ A feature is complete only when implementation, persistence, security, tests, er
 
 ## Status rule
 
-Update `/docs/05-STATUS/CURRENT_STATUS.md`, `/docs/05-STATUS/TODO.md`, and `/docs/05-STATUS/CHANGELOG.md` after meaningful milestones or architecture changes.
+Update `/docs/06-STATUS/CURRENT_STATUS.md`, `/docs/06-STATUS/TODO.md`, and `/docs/06-STATUS/CHANGELOG.md` after meaningful milestones or architecture changes.
 
 ## Security rule
 

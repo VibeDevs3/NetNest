@@ -11,7 +11,7 @@ For any implementation task:
 5. `/docs/01-REQUIREMENTS/SRS.md`
 6. `/docs/01-REQUIREMENTS/SPEC.md`
 7. `/docs/02-ARCHITECTURE/ARCHITECTURE.md`
-8. `/docs/05-STATUS/CURRENT_STATUS.md`
+8. `/docs/06-STATUS/CURRENT_STATUS.md`
 
 Then read the subsystem documents relevant to the task.
 
@@ -25,4 +25,4 @@ Then read the subsystem documents relevant to the task.
 - Testing → `03-IMPLEMENTATION/TESTING.md`
 - Security → `03-IMPLEMENTATION/SECURITY.md`
 - Implementation order → `03-IMPLEMENTATION/PHASE.md`
-- Research → `04-RESEARCH/RESEARCH_NOTES.md`
+- Research → `05-RESEARCH/RESEARCH_NOTES.md`
