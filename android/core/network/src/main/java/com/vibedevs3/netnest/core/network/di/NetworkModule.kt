@@ -27,6 +27,7 @@ object NetworkModule {
     fun provideOkHttpClient(authInterceptor: com.vibedevs3.netnest.core.network.interceptor.AuthInterceptor): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BODY
+            redactHeader("Authorization")
         }
         return OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
