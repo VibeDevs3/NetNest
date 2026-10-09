@@ -14,7 +14,14 @@ class AndroidKeyStoreCipherManager : CipherManager {
     private val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
 
     private fun getSecretKey(): SecretKey {
-        return (keyStore.getEntry(keyAlias, null) as? KeyStore.SecretKeyEntry)?.secretKey ?: createSecretKey()
+        return try {
+            (keyStore.getEntry(keyAlias, null) as? KeyStore.SecretKeyEntry)?.secretKey ?: createSecretKey()
+        } catch (e: Exception) {
+            // If the Keystore is corrupted, delete the alias and create a new key.
+            // This will cause old encrypted data to fail decryption (safe wipe).
+            keyStore.deleteEntry(keyAlias)
+            createSecretKey()
+        }
     }
 
     private fun createSecretKey(): SecretKey {

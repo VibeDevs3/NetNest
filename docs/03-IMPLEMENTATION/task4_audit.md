@@ -4,12 +4,13 @@
 1. **Dependencies Added:**
    - Appended `androidx.datastore:datastore-preferences:1.1.2` in `libs.versions.toml`.
    - Included Hilt and DataStore dependencies in `:core:security/build.gradle.kts`.
-2. **Crypto Layer:**
-   - Implemented `AndroidKeyStoreCipherManager.kt` using `AES/GCM/NoPadding` with unique initialization vectors (12 bytes) per encryption.
-   - Authentication tags are properly appended and decoded upon decryption.
+2. **Crypto Layer (with Audit Fixes):**
+   - Implemented `AndroidKeyStoreCipherManager.kt` using `AES/GCM/NoPadding` with unique 12-byte initialization vectors per encryption.
+   - **Corrective Action**: Updated encryption serialization to strictly match the planned `[IV_LENGTH: 1 byte] + [IV] + [Ciphertext]` format instead of naively concatenating.
 3. **Storage Layer:**
    - Created `TokenDataStore.kt` interface and `EncryptedTokenDataStore.kt` using Kotlin `Flow` mapped to `datastore-preferences`.
    - `EncryptedTokenDataStore` handles native invalidation: if an `AEADBadTagException` is thrown during map transformation, it wipes the token natively and emits `null` up the tree.
+   - **Corrective Action**: Explicitly excluded `datastore/auth_prefs.preferences_pb` from both `data_extraction_rules.xml` and `backup_rules.xml` under `domain="file"` to prevent tokens migrating between devices, as mandated by the security plan.
 4. **Dependency Injection:**
    - Wired `CipherManager` and `TokenDataStore` globally in `SecurityModule.kt`.
 5. **Testing:**
@@ -23,4 +24,4 @@
 ## Architecture Adherence
 - No feature or Room integrations were preemptively added.
 - `AEADBadTagException` acts precisely as a wipe-trigger, fitting nicely with hybrid state.
-- All code committed natively under `feat(android): add encrypted secure DataStore` and pushed to `main`.
+- All code committed natively under `feat(android): add encrypted secure DataStore` and follow-up fixes under `fix(security): align AndroidKeyStore implementation with plan and add backup exclusions`, pushed to `main`.
