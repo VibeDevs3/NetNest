@@ -18,6 +18,7 @@ android {
 }
 
 dependencies {
+    androidTestImplementation(libs.androidx.test.runner)
     implementation(project(":core:common"))
     implementation(libs.androidx.core.ktx)
     
@@ -25,3 +26,4 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 }
+

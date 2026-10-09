@@ -18,6 +18,7 @@ android {
 }
 
 dependencies {
+    androidTestImplementation(libs.androidx.test.runner)
     implementation(libs.androidx.core.ktx)
     
     // Room
@@ -32,3 +33,4 @@ dependencies {
     // Testing
     testImplementation(libs.junit)
 }
+

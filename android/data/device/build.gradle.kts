@@ -19,6 +19,7 @@ android {
 }
 
 dependencies {
+    androidTestImplementation(libs.androidx.test.runner)
     implementation(project(":domain:device"))
     implementation(project(":core:database"))
     implementation(project(":core:network"))
@@ -46,3 +47,4 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.1")
 }
+
