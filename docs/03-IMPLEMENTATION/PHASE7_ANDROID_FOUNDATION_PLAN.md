@@ -91,7 +91,7 @@ The Android app is **not** the source of truth for protection configurations.
   - *Action:* Implement `AuthInterceptor` to inject secure tokens, configure `NetworkModule`, and create `:data:auth` / `:domain:auth` for API integration of `/auth/login` and token lifecycle.
   - *Acceptance:* Unit tests via MockWebServer prove `Authorization: Bearer` is injected without logging secrets, unauthenticated endpoints are excluded, and `401 Unauthorized` triggers token clearance. E2E API tests yield 200 OK.
 
-- [ ] **Task 7: Foundation Verification & Integration**
+- [x] **Task 7: Foundation Verification & Integration**
   - *Action:* Verify the end-to-end integration of the Android Foundation layer (DI, Network, Database, Security). Do not implement product UI screens.
   - *Acceptance:*
     1. **Hilt DI:** Core networking, database, and security dependencies are successfully injected into a central component (e.g., a dummy test or entry point).
