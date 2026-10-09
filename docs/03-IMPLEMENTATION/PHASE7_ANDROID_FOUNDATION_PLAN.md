@@ -76,7 +76,7 @@ The Android app is **not** the source of truth for protection configurations.
   - *Acceptance:* The dependency graph compiles and a mock string can be successfully `@Inject`ed into `MainActivity`.
 
 - [ ] **Task 3: Design System Base**
-  - *Action:* Implement `NetNestTheme` with Violet (`#7C3AED`) and Coral (`#FB7185`), typography, and Navigation 3 (`3.0.0`) foundation.
+  - *Action:* Implement `NetNestTheme` with Violet (`#7C3AED`) and Coral (`#FB7185`), typography, and Navigation Compose (`2.10.2`) foundation.
   - *Acceptance:* Compose `@Preview` validates the color and typography tokens match the HTML UI specification.
 
 - [ ] **Task 4: Secure Datastore & AES/GCM Lifecycle**
