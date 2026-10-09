@@ -67,23 +67,23 @@ The Android app is **not** the source of truth for protection configurations.
 
 ## 9. Ordered Implementation Tasks
 
-- [ ] **Task 1: Environment & Build Configuration**
+- [x] **Task 1: Environment & Build Configuration**
   - *Action:* Update `app/build.gradle.kts` to `compileSdk = 37` (keeping `targetSdk = 36`). Update `sourceCompatibility` and `targetCompatibility` to `JavaVersion.VERSION_21`. Setup KSP (`2.3.9`).
   - *Acceptance:* `./gradlew assembleDebug` completes with 0 build errors. `./gradlew lintDebug` produces 0 fatal/error violations.
 
-- [ ] **Task 2: Core Modules & Dependency Injection**
+- [x] **Task 2: Core Modules & Dependency Injection**
   - *Action:* Create the `:core:*` modules. Wire Hilt `@HiltAndroidApp` (`2.51.1`) in `:app`.
   - *Acceptance:* The dependency graph compiles and a mock string can be successfully `@Inject`ed into `MainActivity`.
 
-- [ ] **Task 3: Design System Base**
+- [x] **Task 3: Design System Base**
   - *Action:* Implement `NetNestTheme` with Violet (`#7C3AED`) and Coral (`#FB7185`), typography, and Navigation Compose (`2.10.2`) foundation.
   - *Acceptance:* Compose `@Preview` validates the color and typography tokens match the HTML UI specification.
 
-- [ ] **Task 4: Secure Datastore & AES/GCM Lifecycle**
+- [x] **Task 4: Secure Datastore & AES/GCM Lifecycle**
   - *Action:* Implement the `AndroidKeyStore` cipher manager (without lockscreen constraints) and token DataStore. 
   - *Acceptance:* Unit tests successfully encrypt a mock token, append the unique IV, and decrypt it. A simulated `AEADBadTagException` triggers the explicit wipe-and-logout sequence.
 
-- [ ] **Task 5: Network, Room & Repositories**
+- [x] **Task 5: Network, Room & Repositories**
   - *Action:* Implement Retrofit (`2.11.0`), OkHttp (`4.12.0`), Room (`2.6.1`). Map the offline-read/online-write patterns.
   - *Acceptance:* A successful mocked `POST` mutation correctly triggers the follow-up `GET` sync and updates the Room cache.
 
@@ -110,4 +110,4 @@ The Android app is **not** the source of truth for protection configurations.
 - Automated Lint passes with 0 error violations.
 
 ---
-*Awaiting review and approval to begin execution.*
+*Phase 7 is fully AUDITED and CLOSED.*
