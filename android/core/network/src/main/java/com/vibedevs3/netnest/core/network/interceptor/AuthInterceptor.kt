@@ -30,13 +30,12 @@ class AuthInterceptor @Inject constructor(
         // Fetch token synchronously for the OkHttp thread
         val token = runBlocking { tokenDataStore.getToken() }
 
-        val finalRequest = if (!token.isNullOrBlank()) {
+        val finalRequest = if (!token.isNullOrBlank() && request.header("Authorization") == null) {
             request.newBuilder()
-                .addHeader("Authorization", "Bearer $token")
+                .header("Authorization", "Bearer $token")
                 .build()
         } else {
-            // Missing token but required by endpoint: proceed without it
-            // API will return 401
+            // Missing token or header already present
             request
         }
 

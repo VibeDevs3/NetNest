@@ -120,4 +120,22 @@ class AuthInterceptorTest {
 
         coVerify(exactly = 0) { tokenDataStore.clearToken() }
     }
+
+    @Test
+    fun `intercept does not overwrite existing Authorization header`() = runTest {
+        val testToken = "test_jwt_token"
+        coEvery { tokenDataStore.getToken() } returns testToken
+
+        mockWebServer.enqueue(MockResponse().setResponseCode(200))
+
+        val request = Request.Builder()
+            .url(mockWebServer.url("/devices"))
+            .addHeader("Authorization", "Bearer existing_token")
+            .build()
+
+        okHttpClient.newCall(request).execute()
+
+        val recordedRequest = mockWebServer.takeRequest()
+        assertEquals("Bearer existing_token", recordedRequest.getHeader("Authorization"))
+    }
 }
