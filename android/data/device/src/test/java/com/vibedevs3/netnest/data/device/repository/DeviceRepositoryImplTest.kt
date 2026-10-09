@@ -1,28 +1,45 @@
 package com.vibedevs3.netnest.data.device.repository
 
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vibedevs3.netnest.core.database.DeviceDao
-import com.vibedevs3.netnest.core.database.entity.DeviceEntity
+import com.vibedevs3.netnest.core.database.NetNestDatabase
 import com.vibedevs3.netnest.data.device.remote.CreateDeviceRequest
 import com.vibedevs3.netnest.data.device.remote.DeviceApi
 import com.vibedevs3.netnest.data.device.remote.DeviceDto
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import com.vibedevs3.netnest.domain.device.model.Device
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
 import retrofit2.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 
-import com.vibedevs3.netnest.domain.device.model.Device
-
+@RunWith(AndroidJUnit4::class)
 class DeviceRepositoryImplTest {
 
-    private val fakeDao = object : DeviceDao {
-        val inserted = mutableListOf<DeviceEntity>()
-        override fun observeAll(): Flow<List<DeviceEntity>> = flowOf(inserted)
-        override fun insertAll(devices: List<DeviceEntity>) {
-            inserted.addAll(devices)
-        }
+    private lateinit var database: NetNestDatabase
+    private lateinit var dao: DeviceDao
+
+    @Before
+    fun setup() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        database = Room.inMemoryDatabaseBuilder(
+            context,
+            NetNestDatabase::class.java
+        ).allowMainThreadQueries().build()
+        dao = database.deviceDao()
+    }
+
+    @After
+    fun teardown() {
+        database.close()
     }
 
     private val fakeApi = object : DeviceApi {
@@ -57,10 +74,11 @@ class DeviceRepositoryImplTest {
 
     @Test
     fun `addDevice successful POST triggers GET and updates Room`() = runTest {
-        val repository = DeviceRepositoryImpl(fakeApi, fakeDao)
+        val repository = DeviceRepositoryImpl(fakeApi, dao)
         
         // Initial state
-        assertTrue(fakeDao.inserted.isEmpty())
+        val initialCache = repository.observeDevices().first()
+        assertTrue(initialCache.isEmpty())
         
         // Execute
         val newDevice = Device(
@@ -87,8 +105,44 @@ class DeviceRepositoryImplTest {
         assertTrue(fakeApi.getCalled)
         
         // Verify Room cache was updated via DAO
-        assertEquals(1, fakeDao.inserted.size)
-        assertEquals("Test Router", fakeDao.inserted[0].name)
-        assertEquals("00:11:22:33:44:55", fakeDao.inserted[0].networkIdentifier)
+        val updatedCache = repository.observeDevices().first()
+        assertEquals(1, updatedCache.size)
+        assertEquals("Test Router", updatedCache[0].name)
+        assertEquals("00:11:22:33:44:55", updatedCache[0].networkIdentifier)
+    }
+
+    @Test
+    fun `addDevice failed POST does not trigger GET or update Room`() = runTest {
+        val repository = DeviceRepositoryImpl(fakeApi, dao)
+        
+        // Setup failed POST
+        fakeApi.nextCreateResponse = Response.error(400, "Error".toResponseBody(null))
+        
+        val newDevice = Device(
+            id = 0,
+            name = "Test Router",
+            ipAddress = "",
+            networkIdentifier = "00:11:22:33:44:55",
+            profileId = null,
+            overridePolicyId = null,
+            enabled = true,
+            lastSeen = null,
+            createdAt = "",
+            updatedAt = ""
+        )
+        val result = repository.addDevice(newDevice)
+        
+        // Verify failure
+        assertTrue(result.isFailure)
+        
+        // Verify POST was called
+        assertTrue(fakeApi.createCalled)
+        
+        // Verify GET was NOT called
+        assertTrue(!fakeApi.getCalled)
+        
+        // Verify Room cache was NOT updated
+        val updatedCache = repository.observeDevices().first()
+        assertTrue(updatedCache.isEmpty())
     }
 }
