@@ -1,0 +1,62 @@
+package com.vibedevs3.netnest.core.security.crypto
+
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+class AndroidKeyStoreCipherManager : CipherManager {
+
+    private val keyAlias = "netnest_auth_key"
+    private val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+
+    private fun getSecretKey(): SecretKey {
+        return (keyStore.getEntry(keyAlias, null) as? KeyStore.SecretKeyEntry)?.secretKey ?: createSecretKey()
+    }
+
+    private fun createSecretKey(): SecretKey {
+        val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        val spec = KeyGenParameterSpec.Builder(
+            keyAlias,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+        )
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            // No lockscreen constraints as per Task 4 explicitly requested
+            .build()
+
+        keyGenerator.init(spec)
+        return keyGenerator.generateKey()
+    }
+
+    override fun encrypt(plaintext: String): ByteArray {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, getSecretKey())
+        
+        val iv = cipher.iv
+        val ciphertext = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
+        
+        // Return IV + Ciphertext (GCM IV is 12 bytes)
+        return iv + ciphertext
+    }
+
+    override fun decrypt(ciphertext: ByteArray): String {
+        if (ciphertext.size < 12) {
+            throw IllegalArgumentException("Ciphertext too short to contain an IV")
+        }
+        
+        val iv = ciphertext.copyOfRange(0, 12)
+        val actualCiphertext = ciphertext.copyOfRange(12, ciphertext.size)
+        
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        val spec = GCMParameterSpec(128, iv)
+        cipher.init(Cipher.DECRYPT_MODE, getSecretKey(), spec)
+        
+        val plaintextBytes = cipher.doFinal(actualCiphertext)
+        return String(plaintextBytes, Charsets.UTF_8)
+    }
+}
