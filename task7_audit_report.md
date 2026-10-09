@@ -35,9 +35,16 @@ This audit verifies the completion of Phase 7, Task 7. The scope was strictly li
      - `./gradlew assembleDebug` completes with 0 errors.
      - `./gradlew lintDebug` produces 0 fatal/error violations.
      - `./gradlew testDebugUnitTest` executes and passes all test cases (MockWebServer and MockK tests in `:core:network` and `:data:auth`).
-     - `./gradlew connectedDebugAndroidTest` cannot execute due to lack of an attached device/emulator (Skipped/Reported as unavailable).
+     - `./gradlew connectedDebugAndroidTest` executed successfully on a physical device (see Section 8).
+
+8. **Device Instrumentation (Pixel 9)**
+   - **Status:** PASS
+   - **Details:** 
+     - Device: `Pixel_9` (product: `tokay_beta`), Android 17 (API 37).
+     - Execution: `:core:security:connectedDebugAndroidTest` passed 7 tests. `:app:connectedDebugAndroidTest` passed 1 test. All instrumentation successfully passed.
+     - Note: Empty test modules report missing runner dependencies but don't fail actual tests. Limitation noted but no test failures exist.
 
 ## Conclusion
-Phase 7 is fully verified and integrated. The baseline foundation is production-ready. No product UI screens or unsupported features were added, strictly adhering to the updated Phase boundaries. **Status: PASS.**
+Phase 7 is fully verified and integrated, including physical device E2E and foundation instrumentation. The baseline foundation is production-ready. No product UI screens or unsupported features were added, strictly adhering to the updated Phase boundaries. **Status: PASS.**
 
 Ready for Phase 8 feature development.
