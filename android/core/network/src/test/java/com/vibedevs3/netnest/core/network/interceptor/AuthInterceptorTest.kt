@@ -1,0 +1,123 @@
+package com.vibedevs3.netnest.core.network.interceptor
+
+import com.vibedevs3.netnest.core.security.storage.TokenDataStore
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+
+class AuthInterceptorTest {
+
+    private lateinit var mockWebServer: MockWebServer
+    private lateinit var tokenDataStore: TokenDataStore
+    private lateinit var okHttpClient: OkHttpClient
+
+    @Before
+    fun setUp() {
+        mockWebServer = MockWebServer()
+        mockWebServer.start()
+
+        tokenDataStore = mockk(relaxed = true)
+
+        val authInterceptor = AuthInterceptor(tokenDataStore)
+        okHttpClient = OkHttpClient.Builder()
+            .addInterceptor(authInterceptor)
+            .build()
+    }
+
+    @After
+    fun tearDown() {
+        mockWebServer.shutdown()
+    }
+
+    @Test
+    fun `intercept adds Authorization header when token exists`() = runTest {
+        val testToken = "test_jwt_token"
+        coEvery { tokenDataStore.getToken() } returns testToken
+
+        mockWebServer.enqueue(MockResponse().setResponseCode(200))
+
+        val request = Request.Builder()
+            .url(mockWebServer.url("/devices"))
+            .build()
+
+        okHttpClient.newCall(request).execute()
+
+        val recordedRequest = mockWebServer.takeRequest()
+        assertEquals("Bearer $testToken", recordedRequest.getHeader("Authorization"))
+    }
+
+    @Test
+    fun `intercept skips Authorization header for unauthenticated endpoints`() = runTest {
+        coEvery { tokenDataStore.getToken() } returns "some_token"
+
+        mockWebServer.enqueue(MockResponse().setResponseCode(200))
+
+        val request = Request.Builder()
+            .url(mockWebServer.url("/auth/login"))
+            .build()
+
+        okHttpClient.newCall(request).execute()
+
+        val recordedRequest = mockWebServer.takeRequest()
+        assertNull(recordedRequest.getHeader("Authorization"))
+        
+        // Ensure token was never even fetched from datastore
+        coVerify(exactly = 0) { tokenDataStore.getToken() }
+    }
+
+    @Test
+    fun `intercept proceeds without Authorization header when token is null`() = runTest {
+        coEvery { tokenDataStore.getToken() } returns null
+
+        mockWebServer.enqueue(MockResponse().setResponseCode(401))
+
+        val request = Request.Builder()
+            .url(mockWebServer.url("/devices"))
+            .build()
+
+        okHttpClient.newCall(request).execute()
+
+        val recordedRequest = mockWebServer.takeRequest()
+        assertNull(recordedRequest.getHeader("Authorization"))
+    }
+
+    @Test
+    fun `intercept clears token when 401 Unauthorized is returned`() = runTest {
+        coEvery { tokenDataStore.getToken() } returns "invalid_token"
+
+        mockWebServer.enqueue(MockResponse().setResponseCode(401))
+
+        val request = Request.Builder()
+            .url(mockWebServer.url("/devices"))
+            .build()
+
+        okHttpClient.newCall(request).execute()
+
+        coVerify(exactly = 1) { tokenDataStore.clearToken() }
+    }
+
+    @Test
+    fun `intercept does not clear token on 200 OK`() = runTest {
+        coEvery { tokenDataStore.getToken() } returns "valid_token"
+
+        mockWebServer.enqueue(MockResponse().setResponseCode(200))
+
+        val request = Request.Builder()
+            .url(mockWebServer.url("/devices"))
+            .build()
+
+        okHttpClient.newCall(request).execute()
+
+        coVerify(exactly = 0) { tokenDataStore.clearToken() }
+    }
+}

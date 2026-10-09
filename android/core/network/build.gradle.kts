@@ -23,6 +23,7 @@ android {
 
 dependencies {
     implementation(project(":core:common"))
+    implementation(project(":core:security"))
     implementation(libs.androidx.core.ktx)
     
     // Networking
@@ -37,4 +38,7 @@ dependencies {
     ksp(libs.hilt.compiler)
     
     testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation("io.mockk:mockk:1.13.10")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 }
