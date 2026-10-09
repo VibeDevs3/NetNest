@@ -19,7 +19,7 @@ This audit evaluates the completion of Phase 7, Task 6. The task was restricted 
 ## Acceptance Criteria Check
 | Criteria | Status | Notes |
 |----------|--------|-------|
-| Authenticate outbound requests | **PASS** | `AuthInterceptor` correctly loads and sets the `Authorization: Bearer <token>` header. |
+| Authenticate outbound requests | **PASS** | `AuthInterceptor` correctly loads and sets the `Authorization: Bearer <token>` header. It was explicitly verified not to overwrite an existing Authorization header. |
 | Exclude public endpoints | **PASS** | `/auth/login`, `/auth/setup`, and `/health` requests omit the header. |
 | Avoid token logging | **PASS** | `AuthInterceptor` manages tokens directly; HTTP logging interceptor only logs request bodies, preventing secret leakage. |
 | Clean UI/Navigation coupling | **PASS** | `AuthInterceptor` strictly limits its UI integration to triggering state changes (clearing the token), allowing decoupled UI modules to watch for `TokenDataStore` updates and handle database wiping and navigation routing seamlessly. |
@@ -27,6 +27,6 @@ This audit evaluates the completion of Phase 7, Task 6. The task was restricted 
 | Tests Passing | **PASS** | `AuthInterceptorTest` (using MockWebServer) and `AuthRepositoryImplTest` (using MockK) prove correctness. Tests execute successfully under `./gradlew testDebugUnitTest`. |
 
 ## Conclusion
-Task 6 constraints have been fully satisfied. The network interceptor and auth modules are properly configured. All test cases run locally and assert proper HTTP header mutations and lifecycle behaviors. **Status: PASS.**
+Task 6 constraints have been fully satisfied. The network interceptor and auth modules are properly configured. All test cases run locally and assert proper HTTP header mutations and lifecycle behaviors. `POST /auth/login` and OAuth2 Password Flow are explicitly specified by the `openapi.yaml`. **Status: PASS.**
 
 Ready for explicit approval to advance to Task 7.
