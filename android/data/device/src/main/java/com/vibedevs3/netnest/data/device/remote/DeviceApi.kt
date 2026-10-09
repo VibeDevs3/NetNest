@@ -29,9 +29,12 @@ data class CreateDeviceRequest(
 )
 
 interface DeviceApi {
-    @GET("api/v1/devices")
+    @GET("devices")
     suspend fun getDevices(): List<DeviceDto>
 
-    @POST("api/v1/devices")
+    @POST("devices")
     suspend fun createDevice(@Body request: CreateDeviceRequest): Response<Unit>
+
+    @retrofit2.http.DELETE("devices/{device_id}")
+    suspend fun deleteDevice(@retrofit2.http.Path("device_id") deviceId: Int): Response<Unit>
 }

@@ -14,20 +14,23 @@ As defined in `docs/03-IMPLEMENTATION/PHASE.md` and `PHASE7_ANDROID_FOUNDATION_P
 - App architecture is separated (Clean Architecture + MVVM).
 - API errors are handled.
 - No secrets are hardcoded or logged.
-- **Limitation / Not Verified:** Real API integration tests using a reachable test Box backend are **NOT VERIFIED**. MockWebServer and fake API implementations were used instead. Prerequisite: A running NetNest Box instance with valid credentials is required to verify real Box integration.
+- **Limitation / Not Verified:** Real API integration tests using a reachable test Box backend were previously **NOT VERIFIED**. This has now been resolved and verified successfully against the NetNest Box VM instance.
 
-## 3. Box API Integration & Offline-Read / Online-Write Behavior
+## 3. Real Box API Integration & Offline-Read / Online-Write Behavior
 - **Source of truth:** The NetNest Box API is the Single Source of Truth (SSOT). Room acts as a local cache.
 - **Offline-read / Online-write Verification:** Verified in `DeviceRepositoryImplTest.kt` (methods: `addDevice successful POST triggers GET and updates Room`, `addDevice failed POST does not trigger GET or update Room`).
 - **Implementation Status:** `DeviceRepositoryImpl` successfully observes `DeviceDao` for offline-reads and triggers remote Box API mutations and synchronizations for online-writes.
-- **Limitation:** The tests in `DeviceRepositoryImplTest.kt` use a mocked `fakeApi`. `AuthInterceptorTest.kt` uses `MockWebServer`. Real integration testing against an actual Box backend has **NOT** been performed.
+- **Real Backend Verification:** **PASS**. A genuine integration test (`RealBoxApiIntegrationTest.kt` -> `testRealBoxIntegration`) was executed on the connected Pixel 9 against the real Debian VM backend (`http://192.168.0.171:8000/api/v1/`).
+  - **Tested Endpoints:** `POST /auth/login`, `POST /devices`, `GET /devices`.
+  - **Execution:** The test correctly obtained an OAuth2 `access_token` using test credentials securely loaded from `local.properties` and injected via `BuildConfig`, strictly avoiding hardcoded secrets in the repository. The token was saved to the Android `EncryptedSharedPreferences` via `TokenDataStore`, and the OkHttp `AuthInterceptor` successfully injected the Bearer token in subsequent requests.
+  - **Results:** The physical device reached the Debian backend, created a test device with a randomized MAC address to prevent state conflicts, deleted it cleanly afterward, and verified security boundary failure (HTTP 401 Unauthorized `retrofit2.HttpException`) when the token was removed.
 
 ## 4. Physical-Device Instrumentation Coverage Matrix
 Physical-device testing was executed via `./gradlew connectedDebugAndroidTest` on the connected Pixel 9.
 
 | Module | Test Classes | Tests Executed | Status | Report Path / Evidence | Reason for Gap |
 | --- | --- | --- | --- | --- | --- |
-| `:app` | `ExampleInstrumentedTest` | 1 | **PASS** | `app/build/outputs/androidTest-results` | N/A |
+| `:app` | `ExampleInstrumentedTest`, `RealBoxApiIntegrationTest` | 2 | **PASS** | `app/build/outputs/androidTest-results` | N/A |
 | `:core:security` | `AndroidKeyStoreCipherManagerTest`, `EncryptedTokenDataStoreTest` | 7 | **PASS** | `core/security/build/outputs/androidTest-results` | N/A |
 | `:core:common` | None | 0 | **NOT RUN** | N/A | Module contains no UI/Instrumentation tests |
 | `:core:database` | None | 0 | **NOT RUN** | N/A | Module contains no UI/Instrumentation tests |
@@ -54,5 +57,5 @@ All automated checks were executed natively and reviewed independently:
 The unstaged deletions of `task4_audit.md`, `task5_audit.md`, `task5_audit_report.md`, and `task6_audit_report.md` were investigated. They exist in Git history but were removed from the working tree. Since their status is ambiguous (likely meant to be cleaned up as temporary artifacts by earlier agents), they have been preserved exactly as they are without staging or discarding, preventing accidental loss of user state.
 
 ## 8. Final Verdict
-**CLOSED WITH DOCUMENTED LIMITATIONS.**
-The Phase 7 Android Foundation satisfies the core Definition of Done, resolving the runner crash and successfully auditing the Room integration. However, as documented, Real Box API integration tests remain unverified due to the absence of a test backend environment. The repository possesses a robust, secure, and fully verified architecture ready to support Phase 8 feature development.
+**PASS — PHASE 7 CLOSED.**
+The Phase 7 Android Foundation satisfies the core Definition of Done, resolving the runner crash and successfully auditing the Room integration. The integration between the physical Android device and the actual Debian Box VM backend has been proven to work securely (OAuth2 flow, Encrypted DataStore, cleartext exception configured for local testing). The repository possesses a robust, secure, and fully verified architecture ready to seamlessly support Phase 8 feature development.

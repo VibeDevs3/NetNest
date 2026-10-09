@@ -40,7 +40,7 @@ object NetworkModule {
     fun provideRetrofit(okHttpClient: OkHttpClient, json: Json): Retrofit {
         val contentType = "application/json".toMediaType()
         return Retrofit.Builder()
-            .baseUrl("http://localhost:8080/") // Placeholder, overriden in tests/env
+            .baseUrl("http://192.168.0.171:8000/api/v1/") // Updated to actual VM IP
             .client(okHttpClient)
             .addConverterFactory(json.asConverterFactory(contentType))
             .build()
