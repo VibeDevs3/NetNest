@@ -67,3 +67,6 @@ Thumbs.db
 *.png
 *.jpg
 *.log
+
+# Graphify
+graphify-out/
