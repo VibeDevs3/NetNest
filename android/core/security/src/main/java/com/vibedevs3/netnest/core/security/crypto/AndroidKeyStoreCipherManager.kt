@@ -40,17 +40,27 @@ class AndroidKeyStoreCipherManager : CipherManager {
         val iv = cipher.iv
         val ciphertext = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
         
-        // Return IV + Ciphertext (GCM IV is 12 bytes)
-        return iv + ciphertext
+        // Payload format: [IV_LENGTH: 1 byte] + [IV] + [Ciphertext]
+        val payload = ByteArray(1 + iv.size + ciphertext.size)
+        payload[0] = iv.size.toByte()
+        System.arraycopy(iv, 0, payload, 1, iv.size)
+        System.arraycopy(ciphertext, 0, payload, 1 + iv.size, ciphertext.size)
+        
+        return payload
     }
 
     override fun decrypt(ciphertext: ByteArray): String {
-        if (ciphertext.size < 12) {
-            throw IllegalArgumentException("Ciphertext too short to contain an IV")
+        if (ciphertext.isEmpty()) {
+            throw IllegalArgumentException("Ciphertext is empty")
         }
         
-        val iv = ciphertext.copyOfRange(0, 12)
-        val actualCiphertext = ciphertext.copyOfRange(12, ciphertext.size)
+        val ivLength = ciphertext[0].toInt()
+        if (ivLength <= 0 || ciphertext.size < 1 + ivLength) {
+            throw IllegalArgumentException("Ciphertext too short to contain a valid IV")
+        }
+        
+        val iv = ciphertext.copyOfRange(1, 1 + ivLength)
+        val actualCiphertext = ciphertext.copyOfRange(1 + ivLength, ciphertext.size)
         
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         val spec = GCMParameterSpec(128, iv)
