@@ -24,4 +24,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "NetNest"
 include(":app")
- 
+include(":core:common")
+include(":core:ui")
+include(":core:network")
+include(":core:security")
