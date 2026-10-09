@@ -87,13 +87,20 @@ The Android app is **not** the source of truth for protection configurations.
   - *Action:* Implement Retrofit (`2.11.0`), OkHttp (`4.12.0`), Room (`2.6.1`). Map the offline-read/online-write patterns.
   - *Acceptance:* A successful mocked `POST` mutation correctly triggers the follow-up `GET` sync and updates the Room cache.
 
-- [ ] **Task 6: Real Authentication & Navigation Flow**
-  - *Action:* Implement the Login and App Navigation container. Wire real Retrofit requests to the `/auth/login` Box endpoint.
-  - *Acceptance:* E2E tests against a real or staged Box API yield a `200 OK` and store the JWT. (Mocked Navigation UI tests are kept strictly separate from network tests).
+- [x] **Task 6: Authentication Infrastructure & Interceptors**
+  - *Action:* Implement `AuthInterceptor` to inject secure tokens, configure `NetworkModule`, and create `:data:auth` / `:domain:auth` for API integration of `/auth/login` and token lifecycle.
+  - *Acceptance:* Unit tests via MockWebServer prove `Authorization: Bearer` is injected without logging secrets, unauthenticated endpoints are excluded, and `401 Unauthorized` triggers token clearance. E2E API tests yield 200 OK.
 
-- [ ] **Task 7: UI Feature Screens**
-  - *Action:* Translate HTML prototypes to Jetpack Compose (`:feature:home`, `:feature:devices`, etc.).
-  - *Acceptance:* UI fully implements offline banners and reactive Room states. All screens match the prototype layout.
+- [ ] **Task 7: Foundation Verification & Integration**
+  - *Action:* Verify the end-to-end integration of the Android Foundation layer (DI, Network, Database, Security). Do not implement product UI screens.
+  - *Acceptance:*
+    1. **Hilt DI:** Core networking, database, and security dependencies are successfully injected into a central component (e.g., a dummy test or entry point).
+    2. **Retrofit/OkHttp & Room:** Repositories correctly compile with integrated local (Room) and remote (Retrofit) sources.
+    3. **Secure Token Lifecycle:** The authentication interceptor correctly reads from `EncryptedTokenDataStore` without thread-blocking issues.
+    4. **Authentication State:** A clear path exists for UI/Navigation to observe token clearance (e.g., on `401 Unauthorized`).
+    5. **Navigation Integration:** Navigation Compose infrastructure is present and compiles.
+    6. **Error Handling:** Domain `Result` or `Either` types map correctly across layer boundaries.
+    7. **Build & Test:** `./gradlew assembleDebug`, `./gradlew lintDebug`, and `./gradlew testDebugUnitTest` complete with 0 errors across all modules.
 
 ## 10. Phase 7 Definition of Done
 - SDK 37 is utilized strictly for compilation; Java 21 aligns daemon and compilation; versions are strictly pinned to compatible KSP/Kotlin releases.

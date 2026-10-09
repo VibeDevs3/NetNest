@@ -164,15 +164,15 @@ Exit criteria:
 Create production-quality Android architecture.
 
 Tasks:
-- Kotlin.
-- Compose.
-- Navigation.
-- ViewModels.
-- Repository layer.
-- API client.
-- Authentication state.
+- Kotlin and Gradle environment.
+- Compose theme and design system tokens.
+- Navigation architecture setup.
+- Base ViewModel and architecture patterns.
+- Repository and database layer.
+- API client and network interceptors.
+- Authentication infrastructure and token lifecycle.
 - Error model.
-- Secure local storage.
+- Secure local storage (AES/GCM).
 
 Exit criteria:
 - App architecture is separated.
@@ -187,7 +187,7 @@ Implement in this order:
 
 1. Discovery.
 2. Setup wizard.
-3. Authentication.
+3. Authentication (Login UX).
 4. Dashboard.
 5. Devices.
 6. Profiles.
