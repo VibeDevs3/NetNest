@@ -1,0 +1,37 @@
+package com.vibedevs3.netnest.data.device.remote
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
+
+@Serializable
+data class DeviceDto(
+    val id: Int,
+    val name: String,
+    @SerialName("ip_address") val ipAddress: String? = null,
+    @SerialName("network_identifier") val networkIdentifier: String,
+    @SerialName("profile_id") val profileId: Int? = null,
+    @SerialName("override_policy_id") val overridePolicyId: Int? = null,
+    val enabled: Boolean,
+    @SerialName("last_seen") val lastSeen: String? = null,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("updated_at") val updatedAt: String
+)
+
+@Serializable
+data class CreateDeviceRequest(
+    val name: String,
+    @SerialName("network_identifier") val networkIdentifier: String,
+    @SerialName("profile_id") val profileId: Int? = null
+)
+
+interface DeviceApi {
+    @GET("api/v1/devices")
+    suspend fun getDevices(): List<DeviceDto>
+
+    @POST("api/v1/devices")
+    suspend fun createDevice(@Body request: CreateDeviceRequest): Response<Unit>
+}

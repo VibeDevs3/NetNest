@@ -1,0 +1,84 @@
+package com.vibedevs3.netnest.data.device.repository
+
+import com.vibedevs3.netnest.core.database.DeviceDao
+import com.vibedevs3.netnest.core.database.entity.DeviceEntity
+import com.vibedevs3.netnest.data.device.remote.DeviceApi
+import com.vibedevs3.netnest.data.device.remote.DeviceDto
+import com.vibedevs3.netnest.data.device.remote.CreateDeviceRequest
+import com.vibedevs3.netnest.domain.device.model.Device
+import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class DeviceRepositoryImpl @Inject constructor(
+    private val deviceApi: DeviceApi,
+    private val deviceDao: DeviceDao
+) : DeviceRepository {
+
+    override fun observeDevices(): Flow<List<Device>> {
+        return deviceDao.observeAll().map { entities ->
+            entities.map { it.toDomain() }
+        }
+    }
+
+    override suspend fun syncDevices(): Result<Unit> {
+        return try {
+            val dtos = deviceApi.getDevices()
+            deviceDao.insertAll(dtos.map { it.toEntity() })
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun addDevice(device: Device): Result<Unit> {
+        return try {
+            val response = deviceApi.createDevice(
+                CreateDeviceRequest(name = device.name, networkIdentifier = device.networkIdentifier)
+            )
+            if (response.isSuccessful) {
+                // Fulfill the requirement: subsequent GET to hydrate Room
+                syncDevices()
+            } else {
+                Result.failure(Exception("Failed to add device: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+}
+
+// Mappers
+
+fun DeviceEntity.toDomain(): Device {
+    return Device(
+        id = id,
+        name = name,
+        ipAddress = ipAddress,
+        networkIdentifier = networkIdentifier,
+        profileId = profileId,
+        overridePolicyId = overridePolicyId,
+        enabled = enabled,
+        lastSeen = lastSeen,
+        createdAt = createdAt,
+        updatedAt = updatedAt
+    )
+}
+
+fun DeviceDto.toEntity(): DeviceEntity {
+    return DeviceEntity(
+        id = id,
+        name = name,
+        ipAddress = ipAddress,
+        networkIdentifier = networkIdentifier,
+        profileId = profileId,
+        overridePolicyId = overridePolicyId,
+        enabled = enabled,
+        lastSeen = lastSeen,
+        createdAt = createdAt,
+        updatedAt = updatedAt
+    )
+}
