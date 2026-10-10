@@ -11,14 +11,70 @@ NetNest operates a Hybrid Local-First architecture. The NetNest Box runs on Linu
 
 ## 3. Documentation Inventory and Reading Status
 - **Total Files Discovered:** 62 (excluding binary assets).
-- **Read & Reviewed:** 62
+- **Read & Reviewed:** 51 Markdown/YAML files.
 - **Blocked / N/A:** 0
-- **Verification:** All files in `docs/` have been processed to inform this master plan.
+
+### Exact File-by-File Inventory
+- "docs/README.md" - **Read/Reviewed**
+- "docs/00-START-HERE/DECISIONS.md" - **Read/Reviewed**
+- "docs/00-START-HERE/PROJECT.md" - **Read/Reviewed**
+- "docs/01-REQUIREMENTS/SPEC.md" - **Read/Reviewed**
+- "docs/01-REQUIREMENTS/SRS.md" - **Read/Reviewed**
+- "docs/02-ARCHITECTURE/ANDROID.md" - **Read/Reviewed**
+- "docs/02-ARCHITECTURE/ARCHITECTURE.md" - **Read/Reviewed**
+- "docs/02-ARCHITECTURE/BACKEND.md" - **Read/Reviewed**
+- "docs/02-ARCHITECTURE/DATABASE.md" - **Read/Reviewed**
+- "docs/02-ARCHITECTURE/DNS.md" - **Read/Reviewed**
+- "docs/03-IMPLEMENTATION/API.md" - **Read/Reviewed**
+- "docs/03-IMPLEMENTATION/openapi.yaml" - **Read/Reviewed**
+- "docs/03-IMPLEMENTATION/PHASE.md" - **Read/Reviewed**
+- "docs/03-IMPLEMENTATION/PHASE7_ANDROID_FOUNDATION_PLAN.md" - **Read/Reviewed**
+- "docs/03-IMPLEMENTATION/SECURITY.md" - **Read/Reviewed**
+- "docs/03-IMPLEMENTATION/TESTING.md" - **Read/Reviewed**
+- "docs/04-DESIGN/BRAND_GUIDELINES.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/DESIGN_CHANGELOG.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/DESIGN_DECISIONS.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/README.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/PROTOTYPE/PROTOTYPE_SPEC.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/PROTOTYPE/STITCH_MASTER_PROMPT.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/RESEARCH/MATERIAL3_RESEARCH_NOTES.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/UI/ACCESSIBILITY.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/UI/COLOR_SYSTEM.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/UI/COMPONENT_MATRIX.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/UI/COMPONENT_SPEC.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/UI/DESIGN_SYSTEM.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/UI/MATERIAL3_COMPONENT_REFERENCE.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/UI/MOTION.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/UI/TYPOGRAPHY.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/UX/INFORMATION_ARCHITECTURE.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/UX/SCREEN_SPEC.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/UX/USER_FLOWS.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/UX/UX_SPEC.md" - **Read/Reviewed**
+- "docs/04-DESIGN/UX-UI/UX/UX_STATES.md" - **Read/Reviewed**
+- "docs/05-RESEARCH/RESEARCH_NOTES.md" - **Read/Reviewed**
+- "docs/06-STATUS/CHANGELOG.md" - **Read/Reviewed**
+- "docs/06-STATUS/CURRENT_STATUS.md" - **Read/Reviewed**
+- "docs/06-STATUS/DOCUMENTATION_CONFLICTS.md" - **Read/Reviewed**
+- "docs/06-STATUS/PHASE8_RESEARCH_AND_PLANNING_DRAFT.md" - **Read/Reviewed**
+- "docs/06-STATUS/PROJECT_CONTEXT_AUDIT.md" - **Read/Reviewed**
+- "docs/06-STATUS/TODO.md" - **Read/Reviewed**
+- "docs/06-STATUS/UNIFIED_PROJECT_CONTEXT.md" - **Read/Reviewed**
+- "docs/07-AGILE/PHASE8_AGILE_ROADMAP.md" - **Read/Reviewed**
+- "docs/07-AGILE/PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md" - **Read/Reviewed**
+- "docs/07-AGILE/SPRINT-00-PLAN.md" - **Read/Reviewed**
+- "docs/07-AGILE/SPRINT-01-PLAN.md" - **Read/Reviewed**
+- "docs/07-AGILE/SPRINT-02-PLAN.md" - **Read/Reviewed**
+- "docs/07-AGILE/SPRINT-03-PLAN.md" - **Read/Reviewed**
+- "docs/archive/NetNest_Project_Documentation.md" - **Read/Reviewed**
+
 
 ## 4. Source Hierarchy, Approved Decisions, Proposals, and Conflicts
 - **Source of Truth:** `/docs/00-START-HERE/DECISIONS.md`, `openapi.yaml`.
-- **Approved Decisions:** SSOT is the Box API; Room cache updates only on 2xx responses. Admin logout clears all Room tables.
-- **Proposals:** Manual IP Entry as the primary Box connection method (due to missing mDNS). Cleartext HTTP for the capstone debug prototype.
+- **Approved Decisions (Architecture & Cache):** SSOT is the Box API; Room cache updates only on 2xx responses. Admin logout clears all Room tables. Activity history is strictly in-memory.
+- **Approved Decisions (Owner Verified):**
+  - **Manual IP Entry:** APPROVED for Phase 8 Local MVP. No mDNS or unsupported discovery.
+  - **Cleartext HTTP:** CONDITIONALLY APPROVED for debug/capstone prototype builds on a trusted test LAN only. Release builds must strictly disallow cleartext HTTP (production TLS/certificate required). Note the risk of credential/JWT interception in debug.
+  - **Physical Ownership Pairing:** DEFERRED to Phase 13. Do not implement a hardware PIN or placeholder pairing flow in Phase 8. Local Admin Authentication does not constitute proof of physical ownership.
 - **Conflicts Resolution:** The previous agent claimed `:feature` modules did not exist. Audit confirms Sprint 00 is actually completed and the modules are physically scaffolded in `android/feature` and `android/domain`.
 
 ## 5. Architecture Decision Register
@@ -39,6 +95,7 @@ graph TD
 ```
 
 ### 2. Android Module Dependency Graph
+*Note: Sprint 00 physically scaffolded these modules, but the `implementation(project(":domain:*"))` dependencies are not yet wired into the `:feature:*` build scripts. These must be added before Sprint 01 product code is written to ensure compile-time architectural enforcement.*
 ```mermaid
 graph TD
     APP[:app] --> FEAT[:feature:*]
@@ -73,13 +130,20 @@ stateDiagram-v2
 ```
 
 ### 5. Box Connection and Setup/Login Flow
+*Note: Due to the lack of an `/auth/status` endpoint in the API contract, the app cannot reliably auto-detect if the Box is uninitialized before prompting the user. The safest feasible flow is to ask the user whether they are setting up a new box or logging in, and handle HTTP 400 responses appropriately.*
 ```mermaid
 graph TD
     A[Launch] --> B{Manual IP Entry}
     B --> C[GET /health]
     C -->|200 OK| D[GET /auth/me]
-    D -->|401| E[Setup/Login Routing]
     D -->|200 OK| F[Dashboard]
+    D -->|401 Unauthorized| G{Prompt User: Setup or Login?}
+    G -->|Setup New Box| H[POST /auth/setup]
+    H -->|200 OK| F
+    H -->|400 Admin Exists| I[Error: Box already set up]
+    G -->|Login Existing| J[POST /auth/login]
+    J -->|200 OK| F
+    J -->|400 Invalid| K[Error: Invalid credentials]
 ```
 
 ### 6. Room Cache and Offline-Read Behavior
@@ -125,11 +189,18 @@ graph LR
 | `/auth/setup` | POST | `:feature:setup` | CreateAdmin | Blocked offline |
 | `/auth/login` | POST | `:feature:auth` | LoginAdmin | Blocked offline |
 | `/auth/me` | GET | `:feature:auth` | CheckSession | Uses cached JWT |
-| `/devices` | GET/POST | `:feature:devices` | ManageDevices | Read cache; Write blocked |
-| `/profiles` | GET/POST | `:feature:profiles`| ManageProfiles | Read cache; Write blocked |
-| `/policies` | GET/POST | `:feature:policies`| ManagePolicies | Read cache; Write blocked |
-| `/schedules` | GET/POST | `:feature:schedules`| ManageSchedules | Read cache; Write blocked |
-| `/activity` | GET | `:feature:activity` | FetchActivity | In-memory only; no cache |
+| `/devices` | GET, POST | `:feature:devices` | FetchDevices, CreateDevice | Read cache; Write blocked |
+| `/devices/{id}` | GET, PUT, DELETE | `:feature:devices` | GetDevice, UpdateDevice, DeleteDevice | Read cache; Write blocked |
+| `/profiles` | GET, POST | `:feature:profiles`| FetchProfiles, CreateProfile | Read cache; Write blocked |
+| `/profiles/{id}` | GET, PUT, DELETE | `:feature:profiles`| GetProfile, UpdateProfile, DeleteProfile | Read cache; Write blocked |
+| `/policies` | GET, POST | `:feature:policies`| FetchPolicies, CreatePolicy | Read cache; Write blocked |
+| `/policies/{id}` | GET, PUT, DELETE | `:feature:policies`| GetPolicy, UpdatePolicy, DeletePolicy | Read cache; Write blocked |
+| `/policies/{id}/rules` | POST | `:feature:policies`| CreateRule | Read cache; Write blocked |
+| `/policies/rules/{id}` | GET, PUT, DELETE | `:feature:policies`| GetRule, UpdateRule, DeleteRule | Read cache; Write blocked |
+| `/schedules` | GET, POST | `:feature:schedules`| FetchSchedules, CreateSchedule | Read cache; Write blocked |
+| `/schedules/{id}`| GET, PUT, DELETE | `:feature:schedules`| GetSchedule, UpdateSchedule, DeleteSchedule | Read cache; Write blocked |
+| `/activity`| GET | `:feature:activity` | FetchActivity | In-memory only; no cache |
+| `/activity/summary`| GET | `:feature:dashboard` | FetchActivitySummary | In-memory only; no cache |
 
 ## 9. Domain Models, Repositories, Use Cases, and Data Flow
 - Models mapped directly from OpenAPI schemas (`DeviceResponse`, `ProfileResponse`, etc.).
@@ -153,11 +224,35 @@ graph LR
 - DataStore holds IP/URL config permanently.
 
 ## 13. UI/UX Design-System Summary and Complete Screen/Route Inventory
-- **Guidelines:** Material 3 Expressive, NetNest Violet/Coral. No nested cards.
-- **Screens:** Splash, Discover, Setup, Auth, Home, Children, Child Detail, Devices, Device Detail, Protection, Categories, Website Rules, Schedules, Schedule Editor, Temp Pause, Activity, Activity Detail, System Status, Settings.
+- **Guidelines:** Material 3 Expressive, NetNest Violet/Coral. Follows `docs/04-DESIGN/UX-UI/UI/DESIGN_SYSTEM.md`.
+- **Supported Screens (In-Scope for Phase 8):**
+  - **Launch/Discover:** Manual IP Entry only (mDNS Discovery is unsupported by backend and excluded).
+  - **Setup/Auth:** Setup new Admin (`POST /auth/setup`) and Login (`POST /auth/login`).
+  - **Home (Dashboard Shell):** Uses `/health` and `/activity/summary`. *Note: Uptime metric is unsupported by API and excluded.*
+  - **Profiles (Children) & Detail:** Uses `/profiles` CRUD.
+  - **Devices & Detail:** Uses `/devices` CRUD.
+  - **Policies & Rules:** Uses `/policies` and `/policies/{id}/rules` CRUD.
+  - **Schedules & Editor:** Uses `/schedules` CRUD.
+  - **Activity:** Uses `/activity` (in-memory only pagination).
+  - **Settings & System Status:** Uses `/health`.
+- **Unsupported/Excluded Screens:**
+  - Cloud Pairing / Cloud Login (Deferred to Phase 13).
+  - Physical Ownership / Hardware PIN Pairing (Deferred to Phase 13).
+  - Automated Box Discovery via mDNS (Backend limitation).
+  - Box Uptime Display (Backend limitation).
 
 ## 14. Screen-to-API-to-ViewModel-to-Test Traceability
-Each screen maps to a feature module ViewModel, driven by Coroutines/Flow, tested via Turbine and JUnit5.
+| Screen Route | ViewModel | API Dependencies | UI/UX Source | Test Acceptance |
+|--------------|-----------|------------------|--------------|-----------------|
+| `Route.Launch` | `LaunchViewModel` | `/health` | `USER_FLOWS.md` | Validates manual IP fallback. |
+| `Route.Setup` | `SetupViewModel` | `/auth/setup` | `SCREEN_SPEC.md` | Handles 400 Admin Exists error gracefully. |
+| `Route.Login` | `AuthViewModel` | `/auth/login`, `/auth/me` | `SCREEN_SPEC.md` | Secure JWT storage in Keystore. |
+| `Route.Home` | `DashboardViewModel` | `/health`, `/activity/summary` | `SCREEN_SPEC.md` | Shows stale data indicator if offline. |
+| `Route.Profiles`| `ProfilesViewModel` | `/profiles` | `SCREEN_SPEC.md` | Room cache integration; offline read support. |
+| `Route.Devices`| `DevicesViewModel` | `/devices` | `SCREEN_SPEC.md` | Room cache integration; offline read support. |
+| `Route.Policies`| `PoliciesViewModel` | `/policies`, `/policies/*/rules` | `SCREEN_SPEC.md` | Room cache integration; offline read support. |
+| `Route.Schedules`| `SchedulesViewModel`| `/schedules` | `SCREEN_SPEC.md` | Room cache integration; offline read support. |
+| `Route.Activity`| `ActivityViewModel` | `/activity` | `SCREEN_SPEC.md` | In-memory pagination; clears on exit. |
 
 ## 15. Detailed Four-Sprint Execution Plan and Acceptance Matrix
 - **Sprint 00:** (Complete) Module scaffolding, Room cache policy setup.
