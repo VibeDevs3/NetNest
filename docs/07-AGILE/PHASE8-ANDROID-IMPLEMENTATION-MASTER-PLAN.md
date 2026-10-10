@@ -130,7 +130,7 @@ stateDiagram-v2
 ```
 
 ### 5. Box Connection and Setup/Login Flow
-*Note: Due to the lack of an `/auth/status` endpoint in the API contract, the app cannot reliably auto-detect if the Box is uninitialized before prompting the user. The safest feasible flow is to ask the user whether they are setting up a new box or logging in, and handle HTTP 400 responses appropriately.*
+*Note: Due to the lack of an `/auth/status` endpoint in the API contract, the app cannot reliably auto-detect if the Box is uninitialized before prompting the user. The safest feasible flow is to ask the user whether they are setting up a new box or logging in, and handle the specific HTTP 400 response payloads (as implemented in `backend/app/api/v1/endpoints/auth.py`).*
 ```mermaid
 graph TD
     A[Launch] --> B{Manual IP Entry}
@@ -140,10 +140,10 @@ graph TD
     D -->|401 Unauthorized| G{Prompt User: Setup or Login?}
     G -->|Setup New Box| H[POST /auth/setup]
     H -->|200 OK| F
-    H -->|400 Admin Exists| I[Error: Box already set up]
+    H -->|400 'Admin account already exists'| I[Error: Box already set up]
     G -->|Login Existing| J[POST /auth/login]
     J -->|200 OK| F
-    J -->|400 Invalid| K[Error: Invalid credentials]
+    J -->|400 'Incorrect username or password'| K[Error: Invalid credentials]
 ```
 
 ### 6. Room Cache and Offline-Read Behavior
@@ -196,7 +196,7 @@ graph LR
 | `/policies` | GET, POST | `:feature:policies`| FetchPolicies, CreatePolicy | Read cache; Write blocked |
 | `/policies/{id}` | GET, PUT, DELETE | `:feature:policies`| GetPolicy, UpdatePolicy, DeletePolicy | Read cache; Write blocked |
 | `/policies/{id}/rules` | POST | `:feature:policies`| CreateRule | Read cache; Write blocked |
-| `/policies/rules/{id}` | GET, PUT, DELETE | `:feature:policies`| GetRule, UpdateRule, DeleteRule | Read cache; Write blocked |
+| `/policies/rules/{id}` | DELETE | `:feature:policies`| DeleteRule | Read cache; Write blocked |
 | `/schedules` | GET, POST | `:feature:schedules`| FetchSchedules, CreateSchedule | Read cache; Write blocked |
 | `/schedules/{id}`| GET, PUT, DELETE | `:feature:schedules`| GetSchedule, UpdateSchedule, DeleteSchedule | Read cache; Write blocked |
 | `/activity`| GET | `:feature:activity` | FetchActivity | In-memory only; no cache |
@@ -284,8 +284,9 @@ graph LR
 - These features are excluded from Android Phase 8 UI.
 
 ## 21. Risks, Mitigations, Dependencies, and Owner Decisions
-- **Risk:** TLS setup friction. **Decision:** Owner must approve Cleartext HTTP for prototype.
-- **Risk:** Device discovery fails. **Decision:** Owner must approve Manual IP entry fallback.
+- **Risk:** TLS setup friction on Local Box. **Decision:** Owner approved Cleartext HTTP exclusively for debug/capstone prototype on trusted LAN. Release builds must strictly enforce TLS.
+- **Risk:** Device discovery is unsupported by backend. **Decision:** Owner approved Manual IP entry as the sole method for Phase 8.
+- **Risk:** Physical ownership authentication. **Decision:** Deferred to Phase 13.
 
 ## 22. Step-by-Step Implementation Sequence with Verifiable Outputs
 - One Sprint at a time. Do not proceed to the next until Owner approves the Physical Device UI test checklist.
@@ -299,4 +300,5 @@ graph LR
 ## 25. Pre-Sprint-01 Readiness Checklist
 - [x] Sprint 00 Modules Scaffolded
 - [x] Master Plan Created
-- [ ] Owner Approves Master Plan (Blocking Sprint 01)
+- [x] Owner Approves Architecture, Cache, and Security Policies
+- [ ] Owner Performs Final Sign-off on Master Plan (Blocking Sprint 01)
