@@ -49,7 +49,7 @@ fun OnboardingScreen(
                 .fillMaxWidth()
                 .fillMaxHeight(0.45f),
             shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = MaterialTheme.colorScheme.surface,
             shadowElevation = 8.dp
         ) {}
 

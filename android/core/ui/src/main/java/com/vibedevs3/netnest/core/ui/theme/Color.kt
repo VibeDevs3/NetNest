@@ -50,10 +50,10 @@ val OnErrorDark = Color(0xFF601410)
 val ErrorContainerDark = Color(0xFF8C1D18)
 val OnErrorContainerDark = Color(0xFFF9DEDC)
 
-val BackgroundDark = Color(0xFF1C1B1F)
+val BackgroundDark = Color(0xFF000000) // True OLED Black for premium contrast
 val OnBackgroundDark = Color(0xFFE6E1E5)
-val SurfaceDark = Color(0xFF1C1B1F)
+val SurfaceDark = Color(0xFF1C1B1F) // Elevated surface color
 val OnSurfaceDark = Color(0xFFE6E1E5)
-val SurfaceVariantDark = Color(0xFF49454F)
+val SurfaceVariantDark = Color(0xFF2C2A33) // Moderately elevated variant instead of muddy grey
 val OnSurfaceVariantDark = Color(0xFFCAC4D0)
 val OutlineDark = Color(0xFF938F99)
