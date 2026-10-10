@@ -12,8 +12,7 @@ NetNest operates a Hybrid Local-First architecture. The NetNest Box runs on Linu
 ## 3. Documentation Inventory and Reading Status
 - **Total Files Discovered:** 62 (excluding binary assets).
 - **Read & Reviewed:** 51 Markdown/YAML files.
-- **Unlisted/Excluded Files (11):** 11 non-documentation files (SVG icons, PNG assets, and `.gitkeep` files in `docs/04-DESIGN/logo/` and `docs/archive/`) were discovered but excluded from the text audit as they do not contain readable architecture or API definitions.
-- **Blocked / N/A:** 0
+- **Blocked / N/A:** 11 (Non-documentation files: SVG icons, PNG assets, and `.gitkeep` files in `docs/04-DESIGN/logo/` and `docs/archive/` were discovered but explicitly excluded from the text audit as they do not contain readable architecture or API definitions).
 
 ### Exact File-by-File Inventory
 - "docs/README.md" - **Read/Reviewed**
@@ -257,7 +256,9 @@ graph LR
 
 ## 15. Detailed Four-Sprint Execution Plan and Acceptance Matrix
 - **Sprint 00:** (Complete) Module scaffolding, Room cache policy setup.
-- **Sprint 01:** Discovery, Auth, Shell. Manual IP, Login, Bottom Nav.
+- **Sprint 01:** Auth, Shell, & API Foundation.
+  - **Task 1 (Blocking):** Architecture-boundary wiring and build verification (wire missing `:feature:*` → `:domain:*` Gradle dependencies and verify compile-time constraints).
+  - **Task 2+:** Manual IP, Setup vs Login flow, Auth headers, Shell navigation.
 - **Sprint 02:** Profiles, Policies, Devices. Layer 2 CRUD.
 - **Sprint 03:** Schedules, Activity, Settings. Layer 3, Logs, Health.
 
@@ -267,7 +268,7 @@ graph LR
 - Full build and lint checks before task completion.
 
 ## 17. Unit, API, Integration, Regression, and Physical-Device UI Test Responsibilities
-- **Agent:** Unit (JUnit), Flow (Turbine), Integration (MockK/MockWebServer), Regression (CI commands).
+- **Agent:** Unit (JUnit 5, verified configured via `useJUnitPlatform()` in Gradle), Flow (Turbine), Integration (MockWebServer), Regression (CI commands).
 - **Owner:** Physical Android Device UI Testing.
 
 ## 18. Security, Privacy, Performance, Accessibility, and Reliability Requirements
@@ -303,3 +304,4 @@ graph LR
 - [x] Master Plan Created
 - [x] Owner Approves Architecture, Cache, and Security Policies
 - [ ] Owner Performs Final Sign-off on Master Plan (Blocking Sprint 01)
+- [ ] **First Sprint 01 Task (Blocking Product Code):** Wire all missing `:feature:*` → `:domain:*` / `:data:*` dependencies and verify compile-time architecture boundaries via Gradle.
