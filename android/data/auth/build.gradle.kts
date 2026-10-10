@@ -19,12 +19,16 @@ android {
 }
 
 dependencies {
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.play.services.auth)
     androidTestImplementation(libs.androidx.test.runner)
     implementation(project(":domain:auth"))
     implementation(project(":core:common"))
     implementation(project(":core:network"))
     implementation(project(":core:security"))
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.datastore.preferences)
     
     // Networking
     implementation(libs.retrofit.core)

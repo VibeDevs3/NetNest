@@ -10,4 +10,13 @@
     <string name="onboarding_title">Welcome to NetNest</string>
     <string name="onboarding_description">Secure and manage your home network locally.</string>
     <string name="onboarding_get_started_button">Get Started</string>
+    
+    <string name="onboarding_slide1_title">Secure Your Network</string>
+    <string name="onboarding_slide1_desc">Take control of your home network with privacy-first DNS filtering.</string>
+    <string name="onboarding_slide2_title">Protect Your Family</string>
+    <string name="onboarding_slide2_desc">Create profiles, set bedtimes, and block harmful content easily.</string>
+    <string name="onboarding_slide3_title">Monitor Activity</string>
+    <string name="onboarding_slide3_desc">Keep track of what\'s allowed and blocked in real time.</string>
+    <string name="onboarding_next_button">Next</string>
+    <string name="onboarding_skip_button">Skip</string>
 </resources>

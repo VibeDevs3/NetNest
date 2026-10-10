@@ -2,18 +2,15 @@
 
 This repository is production-oriented. Do not build toy implementations.
 
-## Mandatory reading before coding
+## Mandatory Session-Start Instructions
 
-Read, in order:
+Every new implementation session MUST follow this protocol:
 
-1. `/AGENTS.md`
-2. `/CLAUDE.md`
-3. `/docs/00-START-HERE/PROJECT.md`
-4. `/docs/00-START-HERE/DECISIONS.md`
-5. `/docs/01-REQUIREMENTS/SRS.md`
-6. `/docs/01-REQUIREMENTS/SPEC.md`
-7. `/docs/02-ARCHITECTURE/ARCHITECTURE.md`
-8. `/docs/06-STATUS/CURRENT_STATUS.md`
+1. Read `/AGENTS.md` and other applicable project instructions.
+2. Read `/docs/06-STATUS/CURRENT_STATUS.md`.
+3. Read the relevant Phase 8 Master Plan (`/docs/07-AGILE/PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`) and `/docs/00-START-HERE/DECISIONS.md`.
+4. Review all relevant requirements, architecture, backend/API, database, security, testing, and UI/UX design documentation for the current feature.
+5. Inspect the actual code before proposing or making changes.
 
 Then read the relevant subsystem documentation.
 

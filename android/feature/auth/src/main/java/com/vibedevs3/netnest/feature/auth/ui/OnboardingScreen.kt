@@ -3,6 +3,7 @@ package com.vibedevs3.netnest.feature.auth.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vibedevs3.netnest.feature.auth.R
@@ -37,42 +39,59 @@ fun OnboardingScreen(
         isVisible = true
     }
 
+    // Root full-screen container drawing edge-to-edge
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // Fixed Bottom Sheet Background
-        Surface(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .fillMaxHeight(0.45f),
-            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 8.dp
-        ) {}
-
-        // Main Pager Content
-        AnimatedVisibility(
-            visible = isVisible,
-            enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                    slideInVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) { 40 },
+        Column(
             modifier = Modifier.fillMaxSize()
         ) {
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxSize()
-            ) { page ->
-                Column(
-                    modifier = Modifier.fillMaxSize()
+            // Top App Bar Area (Edge-to-Edge with status bar padding)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AnimatedVisibility(
+                    visible = isVisible,
+                    enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow))
                 ) {
-                    // Top Hero Graphic Area (55% height)
+                    TextButton(
+                        onClick = onContinueToAuth,
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.primary
+                        )
+                    ) {
+                        Text(
+                            text = stringResource(R.string.onboarding_skip_button),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                    }
+                }
+            }
+
+            // Top Hero Illustration Pager (Takes flexible top space)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize()
+                ) { page ->
                     Box(
                         modifier = Modifier
-                            .weight(0.55f)
-                            .fillMaxWidth()
-                            .padding(horizontal = 32.dp, vertical = 48.dp),
+                            .fillMaxSize()
+                            .padding(horizontal = 32.dp, vertical = 16.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         when (page) {
@@ -93,29 +112,51 @@ fun OnboardingScreen(
                             )
                         }
                     }
+                }
+            }
 
-                    // Bottom Text Area (45% height)
-                    Column(
+            // Bottom Surface Container Sheet (Encapsulates text, indicators, and CTA)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 3.dp,
+                shadowElevation = 8.dp
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 28.dp, vertical = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    // Slide Title and Description with smooth animated transition
+                    AnimatedContent(
+                        targetState = pagerState.currentPage,
+                        label = "onboardingSlideContent",
                         modifier = Modifier
-                            .weight(0.45f)
                             .fillMaxWidth()
-                            .padding(horizontal = 32.dp)
-                            .padding(top = 40.dp), // Push text down a bit from the sheet edge
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = when (page) {
+                            .heightIn(min = 120.dp)
+                    ) { page ->
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = when (page) {
                                 0 -> stringResource(R.string.onboarding_slide1_title)
                                 1 -> stringResource(R.string.onboarding_slide2_title)
                                 else -> stringResource(R.string.onboarding_slide3_title)
                             },
-                            style = MaterialTheme.typography.headlineMedium,
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
                             textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
-                        
-                        Spacer(modifier = Modifier.height(16.dp))
-                        
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
                         Text(
                             text = when (page) {
                                 0 -> stringResource(R.string.onboarding_slide1_desc)
@@ -128,58 +169,35 @@ fun OnboardingScreen(
                         )
                     }
                 }
-            }
-        }
 
-        // Fixed Skip Button (Top Right)
-        AnimatedVisibility(
-            visible = isVisible,
-            enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)),
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 48.dp, end = 16.dp)
-        ) {
-            TextButton(onClick = onContinueToAuth) {
-                Text(
-                    text = stringResource(R.string.onboarding_skip_button),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+                Spacer(modifier = Modifier.height(28.dp))
 
-        // Fixed Bottom Area (Indicators and CTA)
-        AnimatedVisibility(
-            visible = isVisible,
-            enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)) +
-                    slideInVertically(animationSpec = spring(stiffness = Spring.StiffnessLow)) { 100 },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 32.dp, start = 24.dp, end = 24.dp)
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                // Page Indicators
+                // Page Indicator Dots
                 Row(
-                    modifier = Modifier.padding(bottom = 32.dp),
-                    horizontalArrangement = Arrangement.Center
+                    modifier = Modifier.padding(bottom = 28.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     repeat(pagerState.pageCount) { iteration ->
-                        val color = if (pagerState.currentPage == iteration) 
-                            MaterialTheme.colorScheme.primary 
-                        else 
+                        val isSelected = pagerState.currentPage == iteration
+                        val targetWidth = if (isSelected) 28.dp else 8.dp
+                        val width by animateDpAsState(
+                            targetValue = targetWidth,
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            label = "indicatorWidth"
+                        )
+                        val color = if (isSelected)
+                            MaterialTheme.colorScheme.primary
+                        else
                             MaterialTheme.colorScheme.primaryContainer
-                        
-                        val width = if (pagerState.currentPage == iteration) 24.dp else 8.dp
-                        
+
                         Box(
                             modifier = Modifier
                                 .padding(horizontal = 4.dp)
-                                .clip(CircleShape)
-                                .background(color)
                                 .height(8.dp)
                                 .width(width)
+                                .clip(CircleShape)
+                                .background(color)
                         )
                     }
                 }
@@ -197,26 +215,30 @@ fun OnboardingScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .height(58.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    shape = RoundedCornerShape(20.dp)
                 ) {
                     AnimatedContent(
                         targetState = pagerState.currentPage == pagerState.pageCount - 1,
-                        label = "buttonText"
+                        label = "buttonTextAnimation"
                     ) { isLastPage ->
-                        if (isLastPage) {
-                            Text(
-                                text = stringResource(R.string.onboarding_get_started_button),
-                                style = MaterialTheme.typography.labelLarge
+                        Text(
+                            text = if (isLastPage)
+                                stringResource(R.string.onboarding_get_started_button)
+                            else
+                                stringResource(R.string.onboarding_next_button),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold
                             )
-                        } else {
-                            Text(
-                                text = stringResource(R.string.onboarding_next_button),
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
+                        )
                     }
                 }
             }
         }
     }
+}
 }

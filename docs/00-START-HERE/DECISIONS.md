@@ -121,3 +121,13 @@ NetNest officially adopts a Hybrid Local-First Architecture.
 - **Cloud Identity:** Firebase Authentication (Email/Pass, Google) replaces Supabase Auth as the primary cloud identity provider.
 - **Cloud Database:** Supabase PostgreSQL is for cloud app data. It will verify Firebase JWTs via RLS.
 - **Local vs Cloud Separation:** NetNest Box API remains authoritative for all local DNS, policy, and schedule data. This data is not migrated to Supabase.
+
+
+## ADR-016 - Feature-by-Feature Implementation Workflow
+Every new feature MUST follow a strict sequential workflow:
+1. **Documentation Review:** Relevant documentation must be reviewed before every feature.
+2. **Adherence:** Both implementation architecture and approved UI/UX design must be followed.
+3. **Immutability of Contracts:** Approved backend contracts, architecture, and designs must not be changed without explicit owner approval.
+4. **Honest Reporting:** Mock implementations must never be described as verified live integrations.
+5. **Acceptance Gates:** The next feature cannot begin until the owner explicitly accepts the current feature.
+6. **External Setup:** Firebase and Supabase setup must be guided step by step when first required.

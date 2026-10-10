@@ -24,17 +24,29 @@ private val DarkColorScheme = darkColorScheme(
     onPrimary = md_theme_dark_onPrimary,
     primaryContainer = md_theme_dark_primaryContainer,
     onPrimaryContainer = md_theme_dark_onPrimaryContainer,
+    primaryFixed = md_theme_dark_primaryFixed,
+    primaryFixedDim = md_theme_dark_primaryFixedDim,
+    onPrimaryFixed = md_theme_dark_onPrimaryFixed,
+    onPrimaryFixedVariant = md_theme_dark_onPrimaryFixedVariant,
     secondary = md_theme_dark_secondary,
     onSecondary = md_theme_dark_onSecondary,
     secondaryContainer = md_theme_dark_secondaryContainer,
     onSecondaryContainer = md_theme_dark_onSecondaryContainer,
+    secondaryFixed = md_theme_dark_secondaryFixed,
+    secondaryFixedDim = md_theme_dark_secondaryFixedDim,
+    onSecondaryFixed = md_theme_dark_onSecondaryFixed,
+    onSecondaryFixedVariant = md_theme_dark_onSecondaryFixedVariant,
     tertiary = md_theme_dark_tertiary,
     onTertiary = md_theme_dark_onTertiary,
     tertiaryContainer = md_theme_dark_tertiaryContainer,
     onTertiaryContainer = md_theme_dark_onTertiaryContainer,
+    tertiaryFixed = md_theme_dark_tertiaryFixed,
+    tertiaryFixedDim = md_theme_dark_tertiaryFixedDim,
+    onTertiaryFixed = md_theme_dark_onTertiaryFixed,
+    onTertiaryFixedVariant = md_theme_dark_onTertiaryFixedVariant,
     error = md_theme_dark_error,
-    onError = md_theme_dark_onError,
     errorContainer = md_theme_dark_errorContainer,
+    onError = md_theme_dark_onError,
     onErrorContainer = md_theme_dark_onErrorContainer,
     background = md_theme_dark_background,
     onBackground = md_theme_dark_onBackground,
@@ -43,7 +55,19 @@ private val DarkColorScheme = darkColorScheme(
     surfaceVariant = md_theme_dark_surfaceVariant,
     onSurfaceVariant = md_theme_dark_onSurfaceVariant,
     outline = md_theme_dark_outline,
-    outlineVariant = md_theme_dark_outlineVariant
+    inverseOnSurface = md_theme_dark_inverseOnSurface,
+    inverseSurface = md_theme_dark_inverseSurface,
+    inversePrimary = md_theme_dark_inversePrimary,
+    surfaceTint = md_theme_dark_surfaceTint,
+    outlineVariant = md_theme_dark_outlineVariant,
+    scrim = md_theme_dark_scrim,
+    surfaceBright = md_theme_dark_surfaceBright,
+    surfaceDim = md_theme_dark_surfaceDim,
+    surfaceContainer = md_theme_dark_surfaceContainer,
+    surfaceContainerHigh = md_theme_dark_surfaceContainerHigh,
+    surfaceContainerHighest = md_theme_dark_surfaceContainerHighest,
+    surfaceContainerLow = md_theme_dark_surfaceContainerLow,
+    surfaceContainerLowest = md_theme_dark_surfaceContainerLowest
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -51,17 +75,29 @@ private val LightColorScheme = lightColorScheme(
     onPrimary = md_theme_light_onPrimary,
     primaryContainer = md_theme_light_primaryContainer,
     onPrimaryContainer = md_theme_light_onPrimaryContainer,
+    primaryFixed = md_theme_light_primaryFixed,
+    primaryFixedDim = md_theme_light_primaryFixedDim,
+    onPrimaryFixed = md_theme_light_onPrimaryFixed,
+    onPrimaryFixedVariant = md_theme_light_onPrimaryFixedVariant,
     secondary = md_theme_light_secondary,
     onSecondary = md_theme_light_onSecondary,
     secondaryContainer = md_theme_light_secondaryContainer,
     onSecondaryContainer = md_theme_light_onSecondaryContainer,
+    secondaryFixed = md_theme_light_secondaryFixed,
+    secondaryFixedDim = md_theme_light_secondaryFixedDim,
+    onSecondaryFixed = md_theme_light_onSecondaryFixed,
+    onSecondaryFixedVariant = md_theme_light_onSecondaryFixedVariant,
     tertiary = md_theme_light_tertiary,
     onTertiary = md_theme_light_onTertiary,
     tertiaryContainer = md_theme_light_tertiaryContainer,
     onTertiaryContainer = md_theme_light_onTertiaryContainer,
+    tertiaryFixed = md_theme_light_tertiaryFixed,
+    tertiaryFixedDim = md_theme_light_tertiaryFixedDim,
+    onTertiaryFixed = md_theme_light_onTertiaryFixed,
+    onTertiaryFixedVariant = md_theme_light_onTertiaryFixedVariant,
     error = md_theme_light_error,
-    onError = md_theme_light_onError,
     errorContainer = md_theme_light_errorContainer,
+    onError = md_theme_light_onError,
     onErrorContainer = md_theme_light_onErrorContainer,
     background = md_theme_light_background,
     onBackground = md_theme_light_onBackground,
@@ -70,7 +106,19 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = md_theme_light_surfaceVariant,
     onSurfaceVariant = md_theme_light_onSurfaceVariant,
     outline = md_theme_light_outline,
-    outlineVariant = md_theme_light_outlineVariant
+    inverseOnSurface = md_theme_light_inverseOnSurface,
+    inverseSurface = md_theme_light_inverseSurface,
+    inversePrimary = md_theme_light_inversePrimary,
+    surfaceTint = md_theme_light_surfaceTint,
+    outlineVariant = md_theme_light_outlineVariant,
+    scrim = md_theme_light_scrim,
+    surfaceBright = md_theme_light_surfaceBright,
+    surfaceDim = md_theme_light_surfaceDim,
+    surfaceContainer = md_theme_light_surfaceContainer,
+    surfaceContainerHigh = md_theme_light_surfaceContainerHigh,
+    surfaceContainerHighest = md_theme_light_surfaceContainerHighest,
+    surfaceContainerLow = md_theme_light_surfaceContainerLow,
+    surfaceContainerLowest = md_theme_light_surfaceContainerLowest
 )
 
 @Composable
@@ -90,7 +138,7 @@ fun NetNestTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
+        typography = Typography, // Assume Typography is properly defined according to Expressive type scales
         content = content
     )
 }
@@ -103,9 +151,10 @@ fun NetNestThemePreview() {
             Row {
                 Box(modifier = Modifier.size(50.dp).background(MaterialTheme.colorScheme.primary))
                 Box(modifier = Modifier.size(50.dp).background(MaterialTheme.colorScheme.secondary))
+                Box(modifier = Modifier.size(50.dp).background(MaterialTheme.colorScheme.tertiary))
             }
-            Text(text = "Display Large", style = MaterialTheme.typography.displayLarge)
-            Text(text = "Body Medium", style = MaterialTheme.typography.bodyMedium)
+            Text(text = "Expressive Display", style = MaterialTheme.typography.displayLarge)
+            Text(text = "Body Content", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

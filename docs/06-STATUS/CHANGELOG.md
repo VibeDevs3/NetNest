@@ -103,6 +103,20 @@
 - **Affected Documents:** `PROJECT.md`, `DECISIONS.md`, `SRS.md`, `SPEC.md`, `ARCHITECTURE.md`, `BACKEND.md`, `DATABASE.md`, `DNS.md`, `ANDROID.md`, `API.md`, `SECURITY.md`, `TESTING.md`, `PHASE.md`, `CURRENT_STATUS.md`, `TODO.md`, `RESEARCH_NOTES.md`, `README.md`.
 - **Implementation Status:** Documentation-only update. Code implementation of Cloud features is pending future phases (Phase 13).
 
+## 1.8 — Phase 7: Android App Foundation
+
+### Added
+- Scaffolded multi-module Android architecture (`:core`, `:domain`, `:data`, `:feature`, `:app`).
+- Configured Gradle version catalogs with Compose Multiplatform support.
+- Prepared core utilities for Network, Database, Security, and UI.
+
+## 1.9 — Phase 8: Android Implementation (In Progress)
+
+### Added
+- Implemented persistent Onboarding flow using DataStore (`AppSettingsRepository`).
+- Wired `MainActivity` to resolve startup routing based on DataStore preferences.
+- Added DataStore repository unit tests.
+
 ## Change Log Rule
 
 Every architecture-affecting change must include:

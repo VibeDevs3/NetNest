@@ -38,6 +38,7 @@ This file tracks verified outstanding work.
 
 ## Android
 
+- [x] Implement Welcome/Onboarding.
 - [ ] Implement dual-authentication (Cloud + Local Box).
 - [ ] Implement secure pairing flow.
 - [ ] Implement discovery/setup.

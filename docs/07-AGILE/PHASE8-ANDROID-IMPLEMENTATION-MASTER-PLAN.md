@@ -6,10 +6,22 @@
 **Non-Goals:** Remote Box management over the internet, migrating local DNS/policy data to Supabase, and hardware PIN physical ownership pairing.
 **Success Criteria:** Secure, testable Android app handling dual authentication (Firebase Cloud + Local Box Admin), Box discovery, and Room cache policies.
 
-## 2. Existing Backend and Box Architecture
+## 2. Phase 8 Feature-by-Feature End-to-End Implementation Protocol
+Every feature must be implemented end to end, including its UI, domain logic, applicable backend/API integration, database work, authentication, authorization, error handling, and tests. A fresh documentation review is required before every feature.
+
+This review must include:
+1. Product requirements and specifications.
+2. Android and system architecture.
+3. Backend/API and database documentation.
+4. Security and authentication requirements.
+5. UI/UX and design-system documentation.
+6. Testing requirements.
+7. Current implementation status and existing code.
+
+## 3. Existing Backend and Box Architecture
 NetNest operates a Hybrid Local-First architecture. The NetNest Box runs on Linux/VirtualBox and acts as the authoritative DNS server and policy engine. The Android app connects to it via LAN. The API is a standard REST interface documented in OpenAPI.
 
-## 3. Documentation Inventory and Reading Status
+## 4. Documentation Inventory and Reading Status
 - **Total Files Discovered:** 62 (excluding binary assets).
 - **Read & Reviewed:** 51 Markdown/YAML files.
 - **Blocked / N/A:** 11 (Non-documentation files: SVG icons, PNG assets, and `.gitkeep` files in `docs/04-DESIGN/logo/` and `docs/archive/` were discovered but explicitly excluded from the text audit as they do not contain readable architecture or API definitions).
@@ -314,6 +326,6 @@ graph LR
 - [x] Sprint 00 Modules Scaffolded
 - [x] Master Plan Created
 - [x] Owner Approves Architecture, Cache, and Security Policies
-- [ ] Owner Performs Final Sign-off on Master Plan (Blocking Sprint 01)
-- [ ] **First Sprint 01 Task (Blocking Product Code):** Wire all missing `:feature:*` → `:domain:*` / `:data:*` dependencies and verify compile-time architecture boundaries via Gradle.
+- [x] Owner Performs Final Sign-off on Master Plan (Blocking Sprint 01)
+- [x] **First Sprint 01 Task (Blocking Product Code):** Wire all missing `:feature:*` → `:domain:*` / `:data:*` dependencies and verify compile-time architecture boundaries via Gradle.
 

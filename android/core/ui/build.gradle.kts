@@ -34,5 +34,6 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.navigation.compose)
+    api(libs.androidx.compose.material.icons.core)
 }
 

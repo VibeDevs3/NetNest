@@ -100,9 +100,25 @@ This documentation structure adds:
 - AdGuard Sync: `netnest-activity-sync` systemd oneshot timer deployed. Uses `AdGuardClient` to pull `/control/querylog`, maps rules and categories, and retains the last 30 days.
 - Tests: 38/38 tests passing.
 
-**Note on Architecture:** The documentation has been migrated to reflect the newly approved Hybrid Local-First Architecture. Implementation of the new cloud/account functionality has NOT started.
+**Phase 7 (Android App Foundation)**: Complete.
+- Multi-module architecture scaffolded (`:core`, `:domain`, `:data`, `:feature`, `:app`).
+- Gradle version catalogs with Compose Multiplatform support.
+- Core utilities (Network, Database, Security, UI) prepared.
+- 100% Kotlin/Compose structure.
 
-Next pending phase is Phase 7 (Android App Foundation).
+**Phase 8 (Android Implementation)**: In Progress.
+- **Current Feature:** Welcome / Onboarding
+- **Actual State:** Implemented persistence via `AppSettingsRepository` and wired `MainActivity` startup routing.
+- **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`, `SPRINT-01-PLAN.md`, `SCREEN_SPEC.md`.
+- **Blockers / External Setup:** Pending owner verification on a physical device.
+- **Build/Test Evidence:** `:feature:auth` UI tests pass, `DataStoreAppSettingsRepositoryTest` passes. `.\gradlew build` and test commands successful.
+- **Next Permitted Action:** Await owner review and explicit acceptance of Onboarding, then start Firebase Auth feature.
+
+## Phase 8 Feature-by-Feature Implementation Rule
+Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
+- A fresh documentation review is required before every feature.
+- Mock implementations must never be described as verified live integrations.
+- The next feature cannot begin until the owner explicitly accepts the current feature.
 
 ## Rule
 
