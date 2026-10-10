@@ -55,7 +55,17 @@ dependencies {
     implementation(project(":core:network"))
     implementation(project(":core:security"))
     implementation(project(":core:database"))
+    // Domains
+    implementation(project(":domain:activity"))
+    implementation(project(":domain:auth"))
+    implementation(project(":domain:device"))
+    implementation(project(":domain:health"))
+    implementation(project(":domain:policy"))
+    implementation(project(":domain:profile"))
+    implementation(project(":domain:schedule"))
+
     // Features
+
     implementation(project(":feature:activity"))
     implementation(project(":feature:auth"))
     implementation(project(":feature:dashboard"))

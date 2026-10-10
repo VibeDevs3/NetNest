@@ -1,0 +1,15 @@
+package com.vibedevs3.netnest.domain.auth.repository
+
+import com.vibedevs3.netnest.domain.auth.model.CloudUser
+import kotlinx.coroutines.flow.Flow
+
+interface CloudAuthRepository {
+    val currentUser: Flow<CloudUser?>
+    
+    suspend fun signInWithEmail(email: String, password: String): Result<CloudUser>
+    suspend fun signUpWithEmail(email: String, password: String): Result<CloudUser>
+    suspend fun signInWithGoogle(idToken: String): Result<CloudUser>
+    suspend fun signOut(): Result<Unit>
+    
+    suspend fun getAccessToken(): Result<String>
+}

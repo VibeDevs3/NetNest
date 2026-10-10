@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_title">Cloud Authentication</string>
+    <string name="auth_email_label">Email</string>
+    <string name="auth_password_label">Password</string>
+    <string name="auth_sign_in_button">Sign In</string>
+    <string name="auth_sign_up_button">Sign Up</string>
+    <string name="auth_error_invalid_credentials">Invalid email or password.</string>
+    <string name="auth_error_default">An unknown error occurred.</string>
+    <string name="onboarding_title">Welcome to NetNest</string>
+    <string name="onboarding_description">Secure and manage your home network locally.</string>
+    <string name="onboarding_get_started_button">Get Started</string>
+</resources>

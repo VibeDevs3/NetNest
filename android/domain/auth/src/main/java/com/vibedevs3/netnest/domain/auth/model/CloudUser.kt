@@ -1,0 +1,7 @@
+package com.vibedevs3.netnest.domain.auth.model
+
+data class CloudUser(
+    val uid: String,
+    val email: String?,
+    val displayName: String?
+)

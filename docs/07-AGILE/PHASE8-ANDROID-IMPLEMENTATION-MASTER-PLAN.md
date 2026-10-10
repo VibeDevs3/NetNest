@@ -92,7 +92,7 @@ graph TD
     A[Android App] -->|LAN HTTP| B(NetNest Box API)
     B --> C[(Database)]
     B --> D[DNS Engine]
-    A -.->|Future Phase 13| E[Cloud Auth / Supabase]
+    A -->|Phase 8 (Firebase Auth)| E[Cloud Identity / Supabase]
 ```
 
 ### 2. Android Module Dependency Graph
@@ -246,7 +246,8 @@ graph LR
 ## 14. Screen-to-API-to-ViewModel-to-Test Traceability
 | Screen Route | ViewModel | API Dependencies | UI/UX Source | Test Acceptance |
 |--------------|-----------|------------------|--------------|-----------------|
-| `Route.Launch` | `LaunchViewModel` | `/health` | `USER_FLOWS.md` | Validates manual IP fallback. |
+| `Route.Launch` | `LaunchViewModel` | Firebase Auth | `USER_FLOWS.md` | Routes to Onboarding/Cloud Auth or Dashboard. |
+| `Route.ConnectBox` | `ConnectBoxViewModel` | Box Discovery / `/health` | `SCREEN_SPEC.md` | Discovers Box via mDNS or Manual IP fallback. |
 | `Route.Setup` | `SetupViewModel` | `/auth/setup` | `SCREEN_SPEC.md` | Handles 400 Admin Exists error gracefully. |
 | `Route.Login` | `AuthViewModel` | `/auth/login`, `/auth/me` | `SCREEN_SPEC.md` | Secure JWT storage in Keystore. |
 | `Route.Home` | `DashboardViewModel` | `/health`, `/activity/summary` | `SCREEN_SPEC.md` | Shows stale data indicator if offline. |
@@ -290,13 +291,14 @@ graph LR
 - Explicit test reports required containing exact commands, exits, and known coverage gaps.
 
 ## 20. Known API Gaps and Limitations
-- No `/discovery` (mDNS) endpoint.
-- No `uptime` in `/health`.
-- These features are excluded from Android Phase 8 UI.
+- No `/discovery` (mDNS) endpoint on the current Box backend.
+  - Automatic Discovery is the PRIMARY Box connection method for Android Phase 8.
+  - **Requirement:** A Box-side change (e.g., Avahi/mDNS responder) must be implemented for discovery to work. Manual IP remains the fallback.
+  - No `uptime` in `/health`. (Excluded from UI)
 
 ## 21. Risks, Mitigations, Dependencies, and Owner Decisions
 - **Risk:** TLS setup friction on Local Box. **Decision:** Owner approved Cleartext HTTP exclusively for debug/capstone prototype on trusted LAN. Release builds must strictly enforce TLS.
-- **Risk:** Device discovery is unsupported by backend. **Decision:** Owner approved Manual IP entry as the sole method for Phase 8.
+- **Risk:** Device discovery is currently unsupported by backend. **Decision:** Automatic Discovery is the primary required method for Phase 8. A Box-side mDNS change is required. Manual IP is the fallback.
 - **Risk:** Physical ownership authentication. **Decision:** Deferred to Phase 13.
 
 ## 22. Step-by-Step Implementation Sequence with Verifiable Outputs
