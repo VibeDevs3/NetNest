@@ -66,6 +66,7 @@ class DeviceRepositoryImplTest {
             return nextGetResponse
         }
 
+        override suspend fun deleteDevice(deviceId: Int): Response<Unit> { return Response.success(Unit) }
         override suspend fun createDevice(request: CreateDeviceRequest): Response<Unit> {
             createCalled = true
             return nextCreateResponse

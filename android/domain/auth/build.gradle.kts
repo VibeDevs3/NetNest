@@ -27,3 +27,7 @@ dependencies {
     ksp(libs.hilt.compiler)
 }
 
+
+tasks.withType<Test> {
+    useJUnitPlatform()
+}

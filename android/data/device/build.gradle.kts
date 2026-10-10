@@ -38,7 +38,10 @@ dependencies {
     implementation(libs.retrofit.core)
     
     // Testing
-    testImplementation(libs.junit)
+    testImplementation(libs.junit.jupiter.api)
+    testRuntimeOnly(libs.junit.jupiter.engine)
+    testRuntimeOnly(libs.junit.platform.launcher)
+    testRuntimeOnly(libs.junit.vintage.engine)
     testImplementation(libs.androidx.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core.ktx)
@@ -48,3 +51,7 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.1")
 }
 
+
+tasks.withType<Test> {
+    useJUnitPlatform()
+}

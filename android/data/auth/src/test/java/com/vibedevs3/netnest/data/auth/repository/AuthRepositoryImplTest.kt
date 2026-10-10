@@ -7,9 +7,9 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 class AuthRepositoryImplTest {
 
@@ -17,7 +17,7 @@ class AuthRepositoryImplTest {
     private lateinit var tokenDataStore: TokenDataStore
     private lateinit var authRepository: AuthRepositoryImpl
 
-    @Before
+    @BeforeEach
     fun setUp() {
         authApi = mockk()
         tokenDataStore = mockk(relaxed = true)
