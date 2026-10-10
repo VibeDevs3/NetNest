@@ -27,6 +27,7 @@ android {
 
 dependencies {
     implementation(project(":core:common"))
+    implementation(project(":domain:policy"))
     implementation(project(":core:ui"))
     
     implementation(platform(libs.androidx.compose.bom))

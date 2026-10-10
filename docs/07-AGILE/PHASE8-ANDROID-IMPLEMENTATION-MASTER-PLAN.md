@@ -1,10 +1,10 @@
 # NetNest Phase 8 — Android Implementation Master Plan
 
 ## 1. Purpose, Scope, Non-Goals, and Success Criteria
-**Purpose:** Provide the definitive, authoritative execution roadmap for NetNest Phase 8: Android Application Development.
-**Scope:** Build the local LAN management client for the NetNest Box. Integrates with the existing NetNest Box backend and Box API. 
-**Non-Goals:** Cloud Identity (Supabase) integration, Secure Box Pairing over the internet, mDNS discovery (unsupported by backend), and Box Uptime display (unsupported). These are deferred to Phase 13.
-**Success Criteria:** A secure, testable, maintainable Android app capable of local auth, CRUD for profiles/policies/devices/schedules, and activity monitoring with complete adherence to the Room cache offline policies.
+**Purpose:** Provide the definitive execution roadmap for NetNest Phase 8: Android Application Development.
+**Scope:** Implement the official NetNest Android User Journey: Welcome/Onboarding -> Cloud Authentication (Firebase) -> Main Dashboard (Unconnected State) -> Connect NetNest Box (Automatic Discovery primary, Manual IP fallback) -> Local Box Authentication -> Box Management. Integrates with Firebase Auth, Supabase DB, and existing Box API.
+**Non-Goals:** Remote Box management over the internet, migrating local DNS/policy data to Supabase, and hardware PIN physical ownership pairing.
+**Success Criteria:** Secure, testable Android app handling dual authentication (Firebase Cloud + Local Box Admin), Box discovery, and Room cache policies.
 
 ## 2. Existing Backend and Box Architecture
 NetNest operates a Hybrid Local-First architecture. The NetNest Box runs on Linux/VirtualBox and acts as the authoritative DNS server and policy engine. The Android app connects to it via LAN. The API is a standard REST interface documented in OpenAPI.
@@ -70,12 +70,13 @@ NetNest operates a Hybrid Local-First architecture. The NetNest Box runs on Linu
 
 ## 4. Source Hierarchy, Approved Decisions, Proposals, and Conflicts
 - **Source of Truth:** `/docs/00-START-HERE/DECISIONS.md`, `openapi.yaml`.
-- **Approved Decisions (Architecture & Cache):** SSOT is the Box API; Room cache updates only on 2xx responses. Admin logout clears all Room tables. Activity history is strictly in-memory.
 - **Approved Decisions (Owner Verified):**
-  - **Manual IP Entry:** APPROVED for Phase 8 Local MVP. No mDNS or unsupported discovery.
-  - **Cleartext HTTP:** CONDITIONALLY APPROVED for debug/capstone prototype builds on a trusted test LAN only. Release builds must strictly disallow cleartext HTTP (production TLS/certificate required). Note the risk of credential/JWT interception in debug.
-  - **Physical Ownership Pairing:** DEFERRED to Phase 13. Do not implement a hardware PIN or placeholder pairing flow in Phase 8. Local Admin Authentication does not constitute proof of physical ownership.
-- **Conflicts Resolution:** The previous agent claimed `:feature` modules did not exist. Audit confirms Sprint 00 is actually completed and the modules are physically scaffolded in `android/feature` and `android/domain`.
+  - **Android User Flow:** Welcome -> Cloud Auth (Firebase) -> Dashboard (Empty state if no box) -> Connect Box (Auto Discovery primary, Manual IP fallback) -> Local Box Auth -> Box Management.
+  - **Cloud Tech Stack:** Firebase Auth (Email/Pass + Google) + Supabase PostgreSQL (Cloud App Data only).
+  - **Local Tech Stack:** NetNest Box API remains authoritative for local DNS filtering, policies, schedules, etc. Local data is not migrated to Supabase.
+  - **Firebase-to-Supabase RLS:** Supabase RLS will validate Firebase JWTs for cloud data access.
+  - **Cleartext HTTP:** Conditionally approved for debug/capstone prototype local Box connections. Release builds must strictly disallow cleartext HTTP.
+- **Conflicts Resolution:** Overrode previous plans that deferred Cloud Identity. Firebase Auth is now explicitly in-scope for Phase 8. Box Discovery is required as the primary connection method.
 
 ## 5. Architecture Decision Register
 - **ADR-01: Kotlin & Jetpack Compose:** Approved. Industry standard for modern Android.
@@ -130,20 +131,25 @@ stateDiagram-v2
 ```
 
 ### 5. Box Connection and Setup/Login Flow
-*Note: Due to the lack of an `/auth/status` endpoint in the API contract, the app cannot reliably auto-detect if the Box is uninitialized before prompting the user. The safest feasible flow is to ask the user whether they are setting up a new box or logging in, and handle the specific HTTP 400 response payloads (as implemented in `backend/app/api/v1/endpoints/auth.py`).*
+*Note: The user journey mandates Cloud Authentication before Box Connection.*
 ```mermaid
 graph TD
-    A[Launch] --> B{Manual IP Entry}
-    B --> C[GET /health]
-    C -->|200 OK| D[GET /auth/me]
-    D -->|200 OK| F[Dashboard]
-    D -->|401 Unauthorized| G{Prompt User: Setup or Login?}
-    G -->|Setup New Box| H[POST /auth/setup]
-    H -->|200 OK| F
-    H -->|400 'Admin account already exists'| I[Error: Box already set up]
-    G -->|Login Existing| J[POST /auth/login]
-    J -->|200 OK| F
-    J -->|400 'Incorrect username or password'| K[Error: Invalid credentials]
+    A[Launch] --> B{First Time?}
+    B -->|Yes| C[Onboarding / Welcome]
+    B -->|No| D[Cloud Auth: Firebase]
+    C --> D
+    D --> E[Dashboard - Empty State]
+    E --> F{Connect Box}
+    F -->|Automatic Discovery| G[Discovered Box]
+    F -->|Manual IP Fallback| H[Entered IP]
+    G --> I[GET /health]
+    H --> I
+    I -->|200 OK| J[GET /auth/me]
+    J -->|401 Unauthorized| K{Prompt: Setup or Login?}
+    K -->|Setup New Box| L[POST /auth/setup]
+    K -->|Login Existing| M[POST /auth/login]
+    L -->|200 OK| N[Box Management]
+    M -->|200 OK| N
 ```
 
 ### 6. Room Cache and Offline-Read Behavior
@@ -208,10 +214,11 @@ graph LR
 - Data flows from API -> Room -> Flow -> ViewModel State.
 
 ## 10. Authentication, Session, and Security Architecture
-- Local Box Admin Auth via JWT.
-- JWT stored in EncryptedSharedPreferences/Keystore.
-- Cloud auth (Supabase) strictly separated and deferred.
-- No debug cleartext HTTP allowed in release builds.
+- **Dual Authentication Model:**
+  1. **Firebase Cloud Identity:** Handles Email/Password and Google Sign-In. Issues JWTs for Cloud App access (Supabase).
+  2. **NetNest Box Local Admin:** Separate credentials stored securely on the Box. Issues local session tokens for Box management.
+- **Supabase Integration:** Supabase PostgreSQL handles cloud data. Firebase JWTs are verified by Supabase using Row Level Security (RLS) policies. Client bypass of RLS is strictly prohibited. Service-role keys are never exposed.
+- **Local Connection Security:** Cleartext HTTP allowed for debug on trusted LAN; release enforces TLS.
 
 ## 11. Box Connectivity, Initialization, and Login Flows
 - **Failsafe:** Manual IP entry stored in non-secret DataStore.
@@ -224,22 +231,17 @@ graph LR
 - DataStore holds IP/URL config permanently.
 
 ## 13. UI/UX Design-System Summary and Complete Screen/Route Inventory
-- **Guidelines:** Material 3 Expressive, NetNest Violet/Coral. Follows `docs/04-DESIGN/UX-UI/UI/DESIGN_SYSTEM.md`.
+- **Guidelines:** Material 3 Expressive, NetNest Violet/Coral.
 - **Supported Screens (In-Scope for Phase 8):**
-  - **Launch/Discover:** Manual IP Entry only (mDNS Discovery is unsupported by backend and excluded).
-  - **Setup/Auth:** Setup new Admin (`POST /auth/setup`) and Login (`POST /auth/login`).
-  - **Home (Dashboard Shell):** Uses `/health` and `/activity/summary`. *Note: Uptime metric is unsupported by API and excluded.*
-  - **Profiles (Children) & Detail:** Uses `/profiles` CRUD.
-  - **Devices & Detail:** Uses `/devices` CRUD.
-  - **Policies & Rules:** Uses `/policies` and `/policies/{id}/rules` CRUD.
-  - **Schedules & Editor:** Uses `/schedules` CRUD.
-  - **Activity:** Uses `/activity` (in-memory only pagination).
-  - **Settings & System Status:** Uses `/health`.
+  - **Onboarding:** Welcome flow.
+  - **Cloud Auth:** Firebase Sign-In / Sign-Up.
+  - **Dashboard Shell:** Empty state when no box connected.
+  - **Box Connection:** Automatic LAN Discovery screen, Manual IP entry fallback.
+  - **Local Box Auth:** Setup new Admin and Login.
+  - **Box Management:** Profiles, Devices, Policies, Rules, Schedules, Activity, Settings.
 - **Unsupported/Excluded Screens:**
-  - Cloud Pairing / Cloud Login (Deferred to Phase 13).
   - Physical Ownership / Hardware PIN Pairing (Deferred to Phase 13).
-  - Automated Box Discovery via mDNS (Backend limitation).
-  - Box Uptime Display (Backend limitation).
+  - Remote Box management over the internet.
 
 ## 14. Screen-to-API-to-ViewModel-to-Test Traceability
 | Screen Route | ViewModel | API Dependencies | UI/UX Source | Test Acceptance |
@@ -256,11 +258,18 @@ graph LR
 
 ## 15. Detailed Four-Sprint Execution Plan and Acceptance Matrix
 - **Sprint 00:** (Complete) Module scaffolding, Room cache policy setup.
-- **Sprint 01:** Auth, Shell, & API Foundation.
-  - **Task 1 (Blocking):** Architecture-boundary wiring and build verification (wire missing `:feature:*` → `:domain:*` Gradle dependencies and verify compile-time constraints).
-  - **Task 2+:** Manual IP, Setup vs Login flow, Auth headers, Shell navigation.
-- **Sprint 02:** Profiles, Policies, Devices. Layer 2 CRUD.
-- **Sprint 03:** Schedules, Activity, Settings. Layer 3, Logs, Health.
+- **Sprint 01:** Cloud Auth & App Shell.
+  - **Task 1 (Blocking):** Wire missing `:feature:*` → `:domain:*` / `:data:*` Gradle dependencies and run build verification.
+  - **Task 2:** Onboarding & Firebase Auth integration (Email/Pass + Google).
+  - **Task 3:** Supabase DB setup & Firebase RLS verification.
+  - **Task 4:** Dashboard Empty State & Navigation Shell.
+- **Sprint 02:** Box Discovery & Local Auth.
+  - **Task 1:** Automatic LAN Discovery (mDNS/NSD).
+  - **Task 2:** Manual IP fallback.
+  - **Task 3:** Setup Admin vs Login flow.
+- **Sprint 03:** Box Management (Layer 2 & 3).
+  - **Task 1:** Profiles, Policies, Devices.
+  - **Task 2:** Schedules, Activity, Settings.
 
 ## 16. Mandatory Per-Task and Per-Sprint Testing Strategy
 - Add/update unit tests for business logic (Domain/ViewModel).
@@ -305,3 +314,4 @@ graph LR
 - [x] Owner Approves Architecture, Cache, and Security Policies
 - [ ] Owner Performs Final Sign-off on Master Plan (Blocking Sprint 01)
 - [ ] **First Sprint 01 Task (Blocking Product Code):** Wire all missing `:feature:*` → `:domain:*` / `:data:*` dependencies and verify compile-time architecture boundaries via Gradle.
+

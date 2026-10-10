@@ -1,55 +1,40 @@
-# Sprint 01: Discovery, Auth & Shell
+# Sprint 01 Plan: Cloud Auth & App Shell
 
-## 1. Sprint Goal and Value
-Enable the user to connect to the NetNest Box via Manual IP, safely distinguish between a new setup and an existing Box, log in as the local administrator, and land on the main Dashboard navigation shell.
+## 1. Goal and User Value
+Implement the foundational user journey: Welcome Onboarding, Firebase Cloud Authentication, and the main App Shell (Dashboard) in its unconnected state. Wire compile-time module dependencies before any product code is written.
 
-## 2. Scope and Non-Goals
-- **In Scope:** UI-driven initialization routing, Manual IP connection, Local Admin Login, JWT Storage, Bottom Navigation Shell.
-- **Non-Goals:** Supabase Cloud Auth (Deferred), mDNS Discovery (Unsupported by backend), rendering actual Dashboard metrics (Shell only).
+## 2. Prerequisites and Dependencies
+- **Blocking:** Wire the missing `:feature:*` → `:domain:*` / `:data:*` Gradle dependencies and verify architecture boundaries.
+- Firebase Project configured (Authentication enabled: Email/Password, Google).
+- Supabase Project configured (PostgreSQL).
 
-## 3. Prerequisites and Dependencies
-- Sprint 00 architecture scaffolded.
-- API Support: `/health`, `/auth/setup`, `/auth/login`.
+## 3. Approved Scope and Non-Goals
+- **In-Scope:** Onboarding UI, Firebase Sign-Up/Sign-In, Google Sign-In, Supabase RLS verification for Cloud App Data, Dashboard Empty State.
+- **Out-of-Scope:** Box Discovery (Sprint 02), Local Box Authentication (Sprint 02), migrating local Box data to Supabase (Non-Goal).
 
-## 4. UI-Driven Setup vs Login Flow (Correction)
-*Because `POST /auth/setup` requires an `AdminCreate` schema and is a mutating endpoint, it MUST NOT be used as a status probe.*
-* **Flow:** The App will present a starting UI asking: "Setup New Box" or "Connect to Existing Box".
-  * **New Box:** User enters IP and desired Admin credentials. App executes `POST /auth/setup`. If the Box is already initialized, it returns `400 Admin account already exists`, and the App alerts the user: "Box already set up, please login."
-  * **Existing Box:** User enters IP and Admin credentials. App executes `POST /auth/login`.
+## 4. Feature-Level Backlog
+- **Task 1 (Blocking):** Wire missing Gradle dependencies across `:feature`, `:domain`, and `:data` modules. Verify via `.\gradlew build`.
+- **Task 2:** Welcome / Onboarding screens.
+- **Task 3:** Firebase Auth Integration (Email/Password & Google Sign-In).
+- **Task 4:** Supabase Database Setup & Firebase RLS verification (Ensure Supabase accepts Firebase JWTs).
+- **Task 5:** Dashboard empty state ("No Box Connected") and Navigation Shell (Bottom Nav).
 
-## 5. User Stories and Backlog
-1. **FEAT-101 (Manual Connection):** As a user, I can manually enter the Box IP address.
-2. **FEAT-102 (UI Initialization Routing):** As a user, I can explicitly choose to setup a new Box or log into an existing one.
-3. **FEAT-103 (Local Login):** As a user, I can authenticate with my local admin credentials and store my session securely.
-4. **FEAT-104 (Dashboard Shell):** As a user, I see a bottom navigation bar allowing me to switch between core features.
+## 5. API, Domain, Data, and UI Dependencies
+- **Firebase SDK:** Authentication state flows and session persistence.
+- **Supabase SDK:** Database client for cloud data.
+- **UI:** Material 3 Expressive Onboarding components, Auth Forms, Bottom Navigation.
 
-## 6. Technical Design Boundaries
-- Modules: `:feature:setup`, `:feature:auth`, `:feature:dashboard`.
-- Dependencies: `:data:auth`, `:domain:auth`.
+## 6. Security and Privacy Tasks
+- Do not commit `google-services.json` or Supabase secrets.
+- Verify Firebase JWT validation via Supabase RLS. Client-side bypass is prohibited.
 
-## 7. API / Endpoints
-- `POST /auth/setup`: Create initial admin.
-- `POST /auth/login`: Authenticate and receive Local JWT.
+## 7. Testing Requirements
+- Unit test Firebase state transitions in ViewModels.
+- Run build checks to enforce module dependency constraints.
 
-## 8. UI Flows and States
-- **Setup/Login Selection Screen:** Buttons for "New Setup" / "Existing Login".
-- **Setup Screen:** IP Input, Admin Credentials Input, Loading, Error (400), Success (Navigate to Dashboard).
-- **Login Screen:** IP Input, Admin Credentials Input, Loading, Error (401), Success (Navigate to Dashboard).
+## 8. Definition of Ready and Done
+- **DoR:** Firebase/Supabase credentials available (or placeholder config if deferred).
+- **DoD:** App boots, user can create an account, log in, see the Dashboard shell, and module dependencies strictly verified.
 
-## 9. Security, Privacy, and Authentication
-- JWT stored exclusively in `EncryptedTokenDataStore`.
-- Cleartext HTTP permitted in `debug/AndroidManifest.xml` only. Token interception risk accepted for prototype.
-
-## 10. Automated Test Requirements
-- Unit Tests: ViewModel state transitions (Turbine) for Setup and Login flows. Mock successful/failed API responses.
-- Regression Checks: Verify `AuthInterceptor` attaches the JWT properly.
-
-## 11. Definition of Ready & Definition of Done
-- **DoR:** UX wireframes for the Setup/Login split are understood.
-- **DoD:** App successfully connects to VM Box. Successful login navigates to an empty Dashboard shell. Tests pass.
-
-## 12. Risks and Unresolved Decisions
-- **Owner Decision:** Approve the Manual IP fallback and the UI-driven Setup/Login split.
-
-## 13. Sprint Review and Exit Criteria
-- Owner demo showing the Setup vs Login flow and the rendering of the Dashboard Shell.
+## 9. Demo Scenario and Acceptance Criteria
+- Fresh install -> Onboarding -> Sign Up with Email -> Enter Dashboard -> See "Connect NetNest Box" prompt.

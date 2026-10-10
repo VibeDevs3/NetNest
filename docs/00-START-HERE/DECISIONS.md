@@ -114,3 +114,10 @@ NetNest officially adopts a Hybrid Local-First Architecture.
 - Therefore, NetNest Cloud provides Parent Account/Identity, authentication services, pairing metadata, product analytics, and crash/error telemetry.
 - The NetNest Box remains the authoritative local control plane. Core parental-control functionality (DNS filtering, policy evaluation, schedule enforcement) must continue working locally even if the cloud is temporarily unavailable.
 
+
+
+## Phase 8: Cloud Identity & Flow Decisions
+- **User Flow:** Locked sequence: Onboarding -> Firebase Cloud Auth -> Dashboard (No Box) -> Connect Box (Discovery/IP) -> Local Box Auth -> Box Management.
+- **Cloud Identity:** Firebase Authentication (Email/Pass, Google) replaces Supabase Auth as the primary cloud identity provider.
+- **Cloud Database:** Supabase PostgreSQL is for cloud app data. It will verify Firebase JWTs via RLS.
+- **Local vs Cloud Separation:** NetNest Box API remains authoritative for all local DNS, policy, and schedule data. This data is not migrated to Supabase.
