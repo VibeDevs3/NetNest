@@ -12,6 +12,7 @@ NetNest operates a Hybrid Local-First architecture. The NetNest Box runs on Linu
 ## 3. Documentation Inventory and Reading Status
 - **Total Files Discovered:** 62 (excluding binary assets).
 - **Read & Reviewed:** 51 Markdown/YAML files.
+- **Unlisted/Excluded Files (11):** 11 non-documentation files (SVG icons, PNG assets, and `.gitkeep` files in `docs/04-DESIGN/logo/` and `docs/archive/`) were discovered but excluded from the text audit as they do not contain readable architecture or API definitions.
 - **Blocked / N/A:** 0
 
 ### Exact File-by-File Inventory
