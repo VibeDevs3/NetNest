@@ -19,6 +19,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -48,70 +52,40 @@ fun OnboardingScreen(
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-            // Top App Bar Area (Edge-to-Edge with status bar padding)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AnimatedVisibility(
-                    visible = isVisible,
-                    enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow))
-                ) {
-                    TextButton(
-                        onClick = onContinueToAuth,
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.primary
-                        )
-                    ) {
-                        Text(
-                            text = stringResource(R.string.onboarding_skip_button),
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        )
-                    }
-                }
-            }
-
-            // Top Hero Illustration Pager (Takes flexible top space)
+            // Top Hero Illustration Pager (Takes full width and all top space edge-to-edge)
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
             ) {
                 HorizontalPager(
                     state = pagerState,
-                    modifier = Modifier.fillMaxSize()
-                ) { page ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 32.dp, vertical = 16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        when (page) {
-                            0 -> Image(
-                                painter = painterResource(id = R.drawable.ic_onboarding_security),
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight()
+                        .layout { measurable, constraints ->
+                            // Extend layout drawing 36.dp into the space behind the sheet's top rounded corners
+                            val placeable = measurable.measure(
+                                constraints.copy(maxHeight = constraints.maxHeight + 36.dp.roundToPx())
                             )
-                            1 -> Image(
-                                painter = painterResource(id = R.drawable.ic_onboarding_family),
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                            2 -> Image(
-                                painter = painterResource(id = R.drawable.ic_onboarding_analytics),
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                            layout(placeable.width, constraints.maxHeight) {
+                                placeable.place(0, 0)
+                            }
                         }
-                    }
+                ) { page ->
+                    Image(
+                        painter = painterResource(
+                            id = when (page) {
+                                0 -> R.drawable.onboarding_1
+                                1 -> R.drawable.onboarding_2
+                                else -> R.drawable.onboarding_3
+                            }
+                        ),
+                        contentScale = ContentScale.Crop,
+                        alignment = Alignment.Center,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
 
@@ -240,5 +214,49 @@ fun OnboardingScreen(
             }
         }
     }
-}
+
+        // Top subtle gradient scrim so status bar icons stay readable
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(96.dp)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Black.copy(alpha = 0.35f),
+                            Color.Transparent
+                        )
+                    )
+                )
+        )
+
+        // Floating Skip Button
+        AnimatedVisibility(
+            visible = isVisible && pagerState.currentPage < 2,
+            enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 8.dp, end = 16.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
+                tonalElevation = 3.dp
+            ) {
+                TextButton(
+                    onClick = onContinueToAuth,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.onboarding_skip_button),
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
+    }
 }

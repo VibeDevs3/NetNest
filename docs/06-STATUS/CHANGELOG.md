@@ -116,6 +116,8 @@
 - Implemented persistent Onboarding flow using DataStore (`AppSettingsRepository`).
 - Wired `MainActivity` to resolve startup routing based on DataStore preferences.
 - Added DataStore repository unit tests.
+- Redesigned onboarding screen hero illustration layout for full-bleed edge-to-edge presentation with Material 3 Expressive standards, floating skip button, and gradient status scrim.
+- Integrated `onboarding_1.png`, `onboarding_2.png`, and `onboarding_3.png` illustration assets.
 
 ## Change Log Rule
 

@@ -66,6 +66,8 @@ Thumbs.db
 # Temporary artifacts
 *.png
 *.jpg
+!**/src/main/res/**/*.png
+!**/src/main/res/**/*.jpg
 *.log
 
 # Graphify
