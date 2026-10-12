@@ -19,4 +19,6 @@
     <string name="onboarding_slide3_desc">Keep track of what\'s allowed and blocked in real time.</string>
     <string name="onboarding_next_button">Next</string>
     <string name="onboarding_skip_button">Skip</string>
+    <string name="onboarding_error_saving_settings">Failed to save settings. Please try again.</string>
+    <string name="onboarding_retry_button">Retry</string>
 </resources>

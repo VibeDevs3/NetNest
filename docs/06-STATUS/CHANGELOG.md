@@ -119,6 +119,14 @@
 - Redesigned onboarding screen hero illustration layout for full-bleed edge-to-edge presentation with Material 3 Expressive standards, floating skip button, and gradient status scrim.
 - Integrated `onboarding_1.png`, `onboarding_2.png`, and `onboarding_3.png` illustration assets.
 
+### Fixed
+- **Onboarding Navigation & Persistence**:
+  - Replaced unhandled boolean Flow with typed `Result<Boolean>` and `Result<Unit>` in `AppSettingsRepository` and `DataStoreAppSettingsRepository` to prevent silent suppression of storage `IOException`s.
+  - Implemented `OnboardingViewModel` ensuring persistence write completes before emitting navigation events, with concurrent submission locking and accessible Snackbar error recovery.
+  - Updated `OnboardingScreen` CTA and Skip buttons to await persistence through ViewModel, disabling interactions and displaying a loading indicator during save.
+  - Migrated navigation in `MainActivity` to type-safe routes (`OnboardingRoute` and `AuthRoute`), popping `OnboardingRoute` inclusive upon completion to eliminate back-stack loops.
+  - Hardened startup state resolution in `MainActivity` with `StartupRouting` to prevent route flashing and distinguish loading, valid preferences, and read failures.
+
 ## Change Log Rule
 
 Every architecture-affecting change must include:

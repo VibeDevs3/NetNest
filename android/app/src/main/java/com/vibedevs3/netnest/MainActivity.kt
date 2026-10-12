@@ -5,9 +5,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,32 +22,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.vibedevs3.netnest.core.ui.theme.NetNestTheme
-import com.vibedevs3.netnest.domain.auth.repository.AuthRepository
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
-import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
+import com.vibedevs3.netnest.feature.auth.navigation.AuthRoute
+import com.vibedevs3.netnest.feature.auth.navigation.OnboardingRoute
+import com.vibedevs3.netnest.feature.auth.ui.AuthScreen
 import com.vibedevs3.netnest.feature.auth.ui.OnboardingScreen
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
 import javax.inject.Inject
-import javax.inject.Named
+
+object StartupRouting {
+    fun determineStartDestination(result: Result<Boolean>?): Any? {
+        if (result == null || result.isFailure) return null
+        return if (result.getOrNull() == true) AuthRoute else OnboardingRoute
+    }
+}
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-
-    @Inject
-    @Named("appGreeting")
-    lateinit var appGreeting: String
-
-    @Inject
-    lateinit var authRepository: AuthRepository
-
-    @Inject
-    lateinit var deviceRepository: DeviceRepository
 
     @Inject
     lateinit var appSettingsRepository: AppSettingsRepository
@@ -51,64 +53,80 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             NetNestTheme {
-                val isOnboardingCompleted by appSettingsRepository.isOnboardingCompleted.collectAsState(initial = null)
-                
-                if (isOnboardingCompleted == null) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                    return@NetNestTheme
-                }
+                val onboardingResult by appSettingsRepository.isOnboardingCompleted.collectAsState(initial = null)
 
-                val startDestination = if (isOnboardingCompleted == true) "home" else "onboarding"
-
-                val navController = rememberNavController()
-                val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
-                Scaffold(
-                    modifier = Modifier.fillMaxSize(),
-                    contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0)
-                ) { innerPadding ->
-                    NavHost(
-                        navController = navController,
-                        startDestination = startDestination,
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        composable("onboarding") {
-                            OnboardingScreen(
-                                onContinueToAuth = {
-                                    coroutineScope.launch {
-                                        appSettingsRepository.setOnboardingCompleted(true)
-                                    }
-                                    navController.navigate("home") {
-                                        popUpTo("onboarding") { inclusive = true }
-                                    }
-                                }
-                            )
+                when {
+                    onboardingResult == null -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
                         }
-                        composable("home") {
-                            Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-                                Greeting(name = appGreeting)
+                    }
+                    onboardingResult?.isFailure == true -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = stringResource(R.string.error_loading_settings_title),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = stringResource(R.string.error_loading_settings_desc),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Button(onClick = { recreate() }) {
+                                    Text(text = stringResource(R.string.retry_button))
+                                }
+                            }
+                        }
+                    }
+                    else -> {
+                        val isCompleted = onboardingResult?.getOrNull() == true
+                        val startDestination: Any = if (isCompleted) AuthRoute else OnboardingRoute
+
+                        val navController = rememberNavController()
+                        Scaffold(
+                            modifier = Modifier.fillMaxSize(),
+                            contentWindowInsets = WindowInsets(0, 0, 0, 0)
+                        ) { innerPadding ->
+                            NavHost(
+                                navController = navController,
+                                startDestination = startDestination,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(innerPadding)
+                            ) {
+                                composable<OnboardingRoute> {
+                                    OnboardingScreen(
+                                        onContinueToAuth = {
+                                            navController.navigate(AuthRoute) {
+                                                popUpTo<OnboardingRoute> { inclusive = true }
+                                            }
+                                        }
+                                    )
+                                }
+                                composable<AuthRoute> {
+                                    AuthScreen(
+                                        onAuthSuccess = {
+                                            // Authenticated destination handler
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = stringResource(R.string.greeting_pattern, name),
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    NetNestTheme {
-        Greeting("Android")
     }
 }

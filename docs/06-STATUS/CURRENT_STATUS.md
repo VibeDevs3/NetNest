@@ -107,12 +107,12 @@ This documentation structure adds:
 - 100% Kotlin/Compose structure.
 
 **Phase 8 (Android Implementation)**: In Progress.
-- **Current Feature:** Welcome / Onboarding
-- **Actual State:** Implemented persistence via `AppSettingsRepository` and wired `MainActivity` startup routing.
+- **Current Feature:** Welcome / Onboarding Navigation & Persistence Fix.
+- **Actual State:** Fixed onboarding navigation and persistence defects: DataStore read/write operations now use typed `Result<Boolean>` and `Result<Unit>` with disk failure isolation; `OnboardingViewModel` created to await persistence before dispatching navigation; accessible Snackbar added for retry upon persistence error; CTA and Skip buttons disabled during saving with a progress indicator to prevent concurrent duplicate submissions; `MainActivity` updated with type-safe `OnboardingRoute` and `AuthRoute` (popping `OnboardingRoute` inclusive to prevent back-navigation to onboarding); startup routing evaluates `Result<Boolean>` to safely render loading or recovery UI instead of flashing or misinterpreting disk errors as fresh installs.
 - **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`, `SPRINT-01-PLAN.md`, `SCREEN_SPEC.md`.
-- **Blockers / External Setup:** Pending owner verification on a physical device.
-- **Build/Test Evidence:** `:feature:auth` UI tests pass, `DataStoreAppSettingsRepositoryTest` passes. `.\gradlew build` and test commands successful.
-- **Next Permitted Action:** Await owner review and explicit acceptance of Onboarding, then start Firebase Auth feature.
+- **Blockers / External Setup:** Ready for owner verification on a physical device.
+- **Build/Test Evidence:** All unit tests in `:domain:auth`, `:data:auth`, `:feature:auth`, and `:app` passing (`StartupRoutingTest`, `OnboardingViewModelTest`, `DataStoreAppSettingsRepositoryTest`). `./gradlew testDebugUnitTest assembleDebug` successful.
+- **Next Permitted Action:** Await owner review and explicit acceptance of Onboarding, then proceed with the next approved increment.
 
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).

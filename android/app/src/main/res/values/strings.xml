@@ -1,4 +1,8 @@
 <resources>
     <string name="app_name">NetNest</string>
     <string name="greeting_pattern">Hello %1$s!</string>
+    <string name="error_loading_settings_title">Unable to Load Settings</string>
+    <string name="error_loading_settings_desc">A storage error occurred while loading your preferences.</string>
+    <string name="retry_button">Retry</string>
+    <string name="app_loading_content_description">Loading NetNest</string>
 </resources>

@@ -38,7 +38,7 @@ This file tracks verified outstanding work.
 
 ## Android
 
-- [x] Implement Welcome/Onboarding.
+- [x] Implement Welcome/Onboarding (Navigation & persistence fix implemented; pending owner physical device acceptance).
 - [ ] Implement dual-authentication (Cloud + Local Box).
 - [ ] Implement secure pairing flow.
 - [ ] Implement discovery/setup.

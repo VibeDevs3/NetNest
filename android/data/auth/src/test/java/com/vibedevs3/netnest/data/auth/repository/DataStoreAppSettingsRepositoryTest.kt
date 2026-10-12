@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class DataStoreAppSettingsRepositoryTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
@@ -41,14 +42,40 @@ class DataStoreAppSettingsRepositoryTest {
 
     @Test
     fun `isOnboardingCompleted emits false by default`() = testScope.runTest {
-        val isCompleted = repository.isOnboardingCompleted.first()
-        assertEquals(false, isCompleted)
+        val result = repository.isOnboardingCompleted.first()
+        assertEquals(true, result.isSuccess)
+        assertEquals(false, result.getOrNull())
     }
 
     @Test
     fun `setOnboardingCompleted updates value to true`() = testScope.runTest {
-        repository.setOnboardingCompleted(true)
-        val isCompleted = repository.isOnboardingCompleted.first()
-        assertEquals(true, isCompleted)
+        val writeResult = repository.setOnboardingCompleted(true)
+        assertEquals(true, writeResult.isSuccess)
+
+        val result = repository.isOnboardingCompleted.first()
+        assertEquals(true, result.isSuccess)
+        assertEquals(true, result.getOrNull())
+    }
+
+    @Test
+    fun `isOnboardingCompleted emits failure when dataStore emits exception`() = testScope.runTest {
+        val failingDataStore = mockk<DataStore<Preferences>>()
+        every { failingDataStore.data } returns kotlinx.coroutines.flow.flow {
+            throw java.io.IOException("Disk read error")
+        }
+        val failingRepo = DataStoreAppSettingsRepository(failingDataStore)
+        val result = failingRepo.isOnboardingCompleted.first()
+        assertEquals(true, result.isFailure)
+        assertEquals("Disk read error", result.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun `setOnboardingCompleted returns failure when edit throws exception`() = testScope.runTest {
+        val failingDataStore = mockk<DataStore<Preferences>>()
+        every { failingDataStore.data } returns kotlinx.coroutines.flow.emptyFlow()
+        io.mockk.coEvery { failingDataStore.updateData(any()) } throws java.io.IOException("Disk write error")
+        val failingRepo = DataStoreAppSettingsRepository(failingDataStore)
+        val writeResult = failingRepo.setOnboardingCompleted(true)
+        assertEquals(true, writeResult.isFailure)
     }
 }

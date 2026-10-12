@@ -22,21 +22,22 @@ class DataStoreAppSettingsRepository @Inject constructor(
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 
-    override val isOnboardingCompleted: Flow<Boolean> = dataStore.data
-        .catch { exception ->
-            if (exception is IOException) {
-                emit(emptyPreferences())
-            } else {
-                throw exception
-            }
-        }
+    override val isOnboardingCompleted: Flow<Result<Boolean>> = dataStore.data
         .map { preferences ->
-            preferences[PreferencesKeys.ONBOARDING_COMPLETED] ?: false
+            Result.success(preferences[PreferencesKeys.ONBOARDING_COMPLETED] ?: false)
+        }
+        .catch { exception ->
+            emit(Result.failure(exception))
         }
 
-    override suspend fun setOnboardingCompleted(completed: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.ONBOARDING_COMPLETED] = completed
+    override suspend fun setOnboardingCompleted(completed: Boolean): Result<Unit> {
+        return try {
+            dataStore.edit { preferences ->
+                preferences[PreferencesKeys.ONBOARDING_COMPLETED] = completed
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 }

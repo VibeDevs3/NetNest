@@ -28,19 +28,48 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.vibedevs3.netnest.feature.auth.R
+import com.vibedevs3.netnest.feature.auth.viewmodel.OnboardingNavigationEvent
+import com.vibedevs3.netnest.feature.auth.viewmodel.OnboardingViewModel
 import kotlinx.coroutines.launch
 
 @Composable
 fun OnboardingScreen(
-    onContinueToAuth: () -> Unit
+    onContinueToAuth: () -> Unit,
+    viewModel: OnboardingViewModel = hiltViewModel()
 ) {
+    val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val errorMessageText = stringResource(R.string.onboarding_error_saving_settings)
+    val retryText = stringResource(R.string.onboarding_retry_button)
+
     var isVisible by remember { mutableStateOf(false) }
     val pagerState = rememberPagerState(pageCount = { 3 })
     val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         isVisible = true
+        viewModel.navigationEvents.collect { event ->
+            when (event) {
+                OnboardingNavigationEvent.NavigateToAuth -> onContinueToAuth()
+            }
+        }
+    }
+
+    LaunchedEffect(uiState.errorMessage) {
+        uiState.errorMessage?.let {
+            val result = snackbarHostState.showSnackbar(
+                message = errorMessageText,
+                actionLabel = retryText,
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.completeOnboarding()
+            } else {
+                viewModel.dismissError()
+            }
+        }
     }
 
     // Root full-screen container drawing edge-to-edge
@@ -184,9 +213,10 @@ fun OnboardingScreen(
                                 pagerState.animateScrollToPage(pagerState.currentPage + 1)
                             }
                         } else {
-                            onContinueToAuth()
+                            viewModel.completeOnboarding()
                         }
                     },
+                    enabled = !uiState.isSaving,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(58.dp),
@@ -196,19 +226,27 @@ fun OnboardingScreen(
                     ),
                     shape = RoundedCornerShape(20.dp)
                 ) {
-                    AnimatedContent(
-                        targetState = pagerState.currentPage == pagerState.pageCount - 1,
-                        label = "buttonTextAnimation"
-                    ) { isLastPage ->
-                        Text(
-                            text = if (isLastPage)
-                                stringResource(R.string.onboarding_get_started_button)
-                            else
-                                stringResource(R.string.onboarding_next_button),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold
-                            )
+                    if (uiState.isSaving) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            strokeWidth = 2.5.dp
                         )
+                    } else {
+                        AnimatedContent(
+                            targetState = pagerState.currentPage == pagerState.pageCount - 1,
+                            label = "buttonTextAnimation"
+                        ) { isLastPage ->
+                            Text(
+                                text = if (isLastPage)
+                                    stringResource(R.string.onboarding_get_started_button)
+                                else
+                                    stringResource(R.string.onboarding_next_button),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                        }
                     }
                 }
             }
@@ -245,7 +283,8 @@ fun OnboardingScreen(
                 tonalElevation = 3.dp
             ) {
                 TextButton(
-                    onClick = onContinueToAuth,
+                    onClick = { viewModel.completeOnboarding() },
+                    enabled = !uiState.isSaving,
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
                 ) {
                     Text(
@@ -258,5 +297,14 @@ fun OnboardingScreen(
                 }
             }
         }
+
+        // Accessible Snackbar Host for Settings Persistence Errors & Retry
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp)
+        )
     }
 }
