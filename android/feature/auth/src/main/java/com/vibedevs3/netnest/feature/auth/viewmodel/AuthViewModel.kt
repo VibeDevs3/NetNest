@@ -3,7 +3,9 @@ package com.vibedevs3.netnest.feature.auth.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.core.ui.text.UiText
+import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
+import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.feature.auth.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,12 +26,14 @@ data class AuthUiState(
     val isLoading: Boolean = false,
     val isSuccess: Boolean = false,
     val isPasswordResetSent: Boolean = false,
+    val profileSyncState: ProfileSyncState = ProfileSyncState.NotStarted,
     val error: UiText? = null
 )
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
-    private val cloudAuthRepository: CloudAuthRepository
+    private val cloudAuthRepository: CloudAuthRepository,
+    private val syncUserProfileUseCase: SyncUserProfileUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthUiState())
@@ -40,7 +44,8 @@ class AuthViewModel @Inject constructor(
             it.copy(
                 authMode = mode,
                 error = null,
-                isPasswordResetSent = false
+                isPasswordResetSent = false,
+                profileSyncState = ProfileSyncState.NotStarted
             )
         }
     }
@@ -91,7 +96,21 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             val result = cloudAuthRepository.signUpWithEmail(trimmedEmail, password)
             if (result.isSuccess) {
-                _uiState.update { it.copy(isLoading = false, isSuccess = true) }
+                val user = result.getOrThrow()
+                val syncResult = syncUserProfileUseCase(user, provider = "password")
+                val syncState = if (syncResult.isSuccess) {
+                    ProfileSyncState.Synced(syncResult.getOrThrow())
+                } else {
+                    val err = syncResult.exceptionOrNull() ?: Exception("Failed to sync profile")
+                    ProfileSyncState.Failed(err, canRetry = true)
+                }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isSuccess = true,
+                        profileSyncState = syncState
+                    )
+                }
             } else {
                 val message = result.exceptionOrNull()?.message
                 _uiState.update {
@@ -116,7 +135,21 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             val result = cloudAuthRepository.signInWithGoogle(idToken)
             if (result.isSuccess) {
-                _uiState.update { it.copy(isLoading = false, isSuccess = true) }
+                val user = result.getOrThrow()
+                val syncResult = syncUserProfileUseCase(user, provider = "google")
+                val syncState = if (syncResult.isSuccess) {
+                    ProfileSyncState.Synced(syncResult.getOrThrow())
+                } else {
+                    val err = syncResult.exceptionOrNull() ?: Exception("Failed to sync profile")
+                    ProfileSyncState.Failed(err, canRetry = true)
+                }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isSuccess = true,
+                        profileSyncState = syncState
+                    )
+                }
             } else {
                 val message = result.exceptionOrNull()?.message
                 _uiState.update {

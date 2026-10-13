@@ -11,6 +11,7 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GetTokenResult
 import com.google.firebase.auth.GoogleAuthProvider
+import com.vibedevs3.netnest.domain.auth.exception.UnprovisionedRoleException
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -65,6 +66,7 @@ class FirebaseAuthRepositoryImplTest {
             every { uid } returns "test-uid-123"
             every { email } returns "parent@netnest.local"
             every { displayName } returns "NetNest Parent"
+            every { photoUrl } returns null
         }
         val listenerSlot = slot<FirebaseAuth.AuthStateListener>()
         every { firebaseAuth.addAuthStateListener(capture(listenerSlot)) } answers {
@@ -78,6 +80,7 @@ class FirebaseAuthRepositoryImplTest {
             assertEquals("test-uid-123", user?.uid)
             assertEquals("parent@netnest.local", user?.email)
             assertEquals("NetNest Parent", user?.displayName)
+            assertNull(user?.avatarUrl)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -88,6 +91,7 @@ class FirebaseAuthRepositoryImplTest {
             every { uid } returns "user-456"
             every { email } returns "user@test.com"
             every { displayName } returns "User Test"
+            every { photoUrl } returns null
         }
         val mockAuthResult = mockk<AuthResult> {
             every { user } returns mockFirebaseUser
@@ -123,6 +127,7 @@ class FirebaseAuthRepositoryImplTest {
             every { uid } returns "new-user-789"
             every { email } returns "new@test.com"
             every { displayName } returns null
+            every { photoUrl } returns null
         }
         val mockAuthResult = mockk<AuthResult> {
             every { user } returns mockFirebaseUser
@@ -163,6 +168,7 @@ class FirebaseAuthRepositoryImplTest {
             every { uid } returns "google-uid-101"
             every { email } returns "google@user.com"
             every { displayName } returns "Google User"
+            every { photoUrl } returns null
         }
         val mockAuthResult = mockk<AuthResult> {
             every { user } returns mockFirebaseUser
@@ -177,6 +183,30 @@ class FirebaseAuthRepositoryImplTest {
         val cloudUser = result.getOrNull()
         assertEquals("google-uid-101", cloudUser?.uid)
         assertEquals("google@user.com", cloudUser?.email)
+    }
+
+    @Test
+    fun `signInWithGoogle maps photoUrl to avatarUrl in CloudUser`() = runTest(testDispatcher) {
+        mockkStatic(GoogleAuthProvider::class)
+        val mockCredential = mockk<AuthCredential>()
+        every { GoogleAuthProvider.getCredential("google_token", null) } returns mockCredential
+
+        val mockUri = mockk<android.net.Uri>()
+        val mockFirebaseUser = mockk<FirebaseUser> {
+            every { uid } returns "google-123"
+            every { email } returns "google@test.com"
+            every { displayName } returns "Google User"
+            every { photoUrl } returns mockUri
+        }
+        val mockAuthResult = mockk<AuthResult> {
+            every { user } returns mockFirebaseUser
+        }
+        every { firebaseAuth.signInWithCredential(mockCredential) } returns Tasks.forResult(mockAuthResult)
+
+        val result = repository.signInWithGoogle("google_token")
+
+        assertTrue(result.isSuccess)
+        assertEquals(mockUri.toString(), result.getOrNull()?.avatarUrl)
     }
 
     @Test
@@ -205,9 +235,10 @@ class FirebaseAuthRepositoryImplTest {
     }
 
     @Test
-    fun `getAccessToken success returns valid JWT token`() = runTest(testDispatcher) {
+    fun `getAccessToken success returns valid JWT token when role claim is present`() = runTest(testDispatcher) {
         val mockGetTokenResult = mockk<GetTokenResult> {
             every { token } returns "firebase_id_token_abc123"
+            every { claims } returns mapOf("role" to "authenticated")
         }
         val mockFirebaseUser = mockk<FirebaseUser> {
             every { getIdToken(false) } returns Tasks.forResult(mockGetTokenResult)
@@ -218,6 +249,48 @@ class FirebaseAuthRepositoryImplTest {
 
         assertTrue(result.isSuccess)
         assertEquals("firebase_id_token_abc123", result.getOrNull())
+    }
+
+    @Test
+    fun `getAccessToken force-refreshes when initial role claim is missing and succeeds if fresh token has role`() = runTest(testDispatcher) {
+        val mockInitialTokenResult = mockk<GetTokenResult> {
+            every { token } returns "initial_token"
+            every { claims } returns emptyMap()
+        }
+        val mockFreshTokenResult = mockk<GetTokenResult> {
+            every { token } returns "fresh_token_with_role"
+            every { claims } returns mapOf("role" to "authenticated")
+        }
+        val mockFirebaseUser = mockk<FirebaseUser> {
+            every { getIdToken(false) } returns Tasks.forResult(mockInitialTokenResult)
+            every { getIdToken(true) } returns Tasks.forResult(mockFreshTokenResult)
+        }
+        every { firebaseAuth.currentUser } returns mockFirebaseUser
+
+        val result = repository.getAccessToken(forceRefresh = false)
+
+        assertTrue(result.isSuccess)
+        assertEquals("fresh_token_with_role", result.getOrNull())
+        verify(exactly = 1) { mockFirebaseUser.getIdToken(false) }
+        verify(exactly = 1) { mockFirebaseUser.getIdToken(true) }
+    }
+
+    @Test
+    fun `getAccessToken fails with UnprovisionedRoleException when role claim is missing even after force refresh`() = runTest(testDispatcher) {
+        val mockTokenResult = mockk<GetTokenResult> {
+            every { token } returns "token_without_role"
+            every { claims } returns emptyMap()
+        }
+        val mockFirebaseUser = mockk<FirebaseUser> {
+            every { getIdToken(false) } returns Tasks.forResult(mockTokenResult)
+            every { getIdToken(true) } returns Tasks.forResult(mockTokenResult)
+        }
+        every { firebaseAuth.currentUser } returns mockFirebaseUser
+
+        val result = repository.getAccessToken(forceRefresh = false)
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is UnprovisionedRoleException)
     }
 
     @Test

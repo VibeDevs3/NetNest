@@ -3,7 +3,10 @@ package com.vibedevs3.netnest.feature.auth.viewmodel
 import app.cash.turbine.test
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
+import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
+import com.vibedevs3.netnest.domain.auth.model.UserProfile
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
+import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.feature.auth.R
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -28,13 +31,25 @@ class AuthViewModelTest {
 
     private lateinit var viewModel: AuthViewModel
     private val cloudAuthRepository: CloudAuthRepository = mockk(relaxed = true)
+    private val syncUserProfileUseCase: SyncUserProfileUseCase = mockk(relaxed = true)
     private val testDispatcher = StandardTestDispatcher()
+
+    private val testProfile = UserProfile(
+        id = "test-uid",
+        email = "user@test.com",
+        displayName = "Test User",
+        avatarUrl = null,
+        provider = "password",
+        createdAt = "2026-10-13T00:00:00Z",
+        updatedAt = "2026-10-13T00:00:00Z"
+    )
 
     @BeforeEach
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         coEvery { cloudAuthRepository.currentUser } returns flowOf(null)
-        viewModel = AuthViewModel(cloudAuthRepository)
+        coEvery { syncUserProfileUseCase(any(), any()) } returns Result.success(testProfile)
+        viewModel = AuthViewModel(cloudAuthRepository, syncUserProfileUseCase)
     }
 
     @AfterEach
@@ -49,6 +64,7 @@ class AuthViewModelTest {
         assertFalse(state.isLoading)
         assertFalse(state.isSuccess)
         assertFalse(state.isPasswordResetSent)
+        assertEquals(ProfileSyncState.NotStarted, state.profileSyncState)
         assertNull(state.error)
     }
 
@@ -63,13 +79,14 @@ class AuthViewModelTest {
         viewModel.setAuthMode(AuthMode.SIGN_UP)
         assertEquals(AuthMode.SIGN_UP, viewModel.uiState.value.authMode)
         assertNull(viewModel.uiState.value.error)
+        assertEquals(ProfileSyncState.NotStarted, viewModel.uiState.value.profileSyncState)
 
         viewModel.setAuthMode(AuthMode.FORGOT_PASSWORD)
         assertEquals(AuthMode.FORGOT_PASSWORD, viewModel.uiState.value.authMode)
     }
 
     @Test
-    fun `signInWithEmail success updates state to isSuccess`() = runTest {
+    fun `signInWithEmail success updates state to isSuccess without triggering profile sync`() = runTest {
         val user = CloudUser("uid-1", "user@test.com", "Test User")
         coEvery { cloudAuthRepository.signInWithEmail("user@test.com", "password123") } returns Result.success(user)
 
@@ -79,8 +96,13 @@ class AuthViewModelTest {
             viewModel.signInWithEmail("user@test.com", "password123")
 
             assertEquals(AuthUiState(isLoading = true), awaitItem())
-            assertEquals(AuthUiState(isLoading = false, isSuccess = true), awaitItem())
+            assertEquals(
+                AuthUiState(isLoading = false, isSuccess = true, profileSyncState = ProfileSyncState.NotStarted),
+                awaitItem()
+            )
         }
+
+        coVerify(exactly = 0) { syncUserProfileUseCase(any(), any()) }
     }
 
     @Test
@@ -131,9 +153,11 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `signUpWithEmail success updates state to isSuccess`() = runTest {
+    fun `signUpWithEmail success triggers sync and updates state to isSuccess with Synced profile`() = runTest {
         val user = CloudUser("uid-2", "new@test.com", "New User")
+        val expectedProfile = testProfile.copy(id = "uid-2", email = "new@test.com", provider = "password")
         coEvery { cloudAuthRepository.signUpWithEmail("new@test.com", "secure123") } returns Result.success(user)
+        coEvery { syncUserProfileUseCase(user, "password") } returns Result.success(expectedProfile)
 
         viewModel.uiState.test {
             assertEquals(AuthUiState(), awaitItem())
@@ -141,12 +165,47 @@ class AuthViewModelTest {
             viewModel.signUpWithEmail("new@test.com", "secure123", "secure123")
 
             assertEquals(AuthUiState(isLoading = true), awaitItem())
-            assertEquals(AuthUiState(isLoading = false, isSuccess = true), awaitItem())
+            assertEquals(
+                AuthUiState(
+                    isLoading = false,
+                    isSuccess = true,
+                    profileSyncState = ProfileSyncState.Synced(expectedProfile)
+                ),
+                awaitItem()
+            )
         }
+
+        coVerify(exactly = 1) { syncUserProfileUseCase(user, "password") }
     }
 
     @Test
-    fun `signUpWithEmail failure updates state with error`() = runTest {
+    fun `signUpWithEmail when sync fails still marks isSuccess true with honest ProfileSyncState Failed`() = runTest {
+        val user = CloudUser("uid-2", "new@test.com", "New User")
+        val syncException = RuntimeException("Database error")
+        coEvery { cloudAuthRepository.signUpWithEmail("new@test.com", "secure123") } returns Result.success(user)
+        coEvery { syncUserProfileUseCase(user, "password") } returns Result.failure(syncException)
+
+        viewModel.uiState.test {
+            assertEquals(AuthUiState(), awaitItem())
+
+            viewModel.signUpWithEmail("new@test.com", "secure123", "secure123")
+
+            assertEquals(AuthUiState(isLoading = true), awaitItem())
+            val finalState = awaitItem()
+            assertTrue(finalState.isSuccess, "Auth success must remain true even if sync fails")
+            assertFalse(finalState.isLoading)
+            val syncState = finalState.profileSyncState
+            assertTrue(syncState is ProfileSyncState.Failed)
+            val failed = syncState as ProfileSyncState.Failed
+            assertEquals("Database error", failed.error.message)
+            assertTrue(failed.canRetry)
+        }
+
+        coVerify(exactly = 1) { syncUserProfileUseCase(user, "password") }
+    }
+
+    @Test
+    fun `signUpWithEmail failure updates state with error and does not sync profile`() = runTest {
         coEvery { cloudAuthRepository.signUpWithEmail("existing@test.com", "secure123") } returns
                 Result.failure(Exception("Email already in use"))
 
@@ -161,6 +220,8 @@ class AuthViewModelTest {
                 awaitItem()
             )
         }
+
+        coVerify(exactly = 0) { syncUserProfileUseCase(any(), any()) }
     }
 
     @Test
@@ -175,9 +236,11 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `signInWithGoogle success updates state to isSuccess`() = runTest {
+    fun `signInWithGoogle success triggers sync and updates state to isSuccess with Synced profile`() = runTest {
         val user = CloudUser("uid-google", "google@test.com", "Google User")
+        val googleProfile = testProfile.copy(id = "uid-google", email = "google@test.com", provider = "google")
         coEvery { cloudAuthRepository.signInWithGoogle("valid-token") } returns Result.success(user)
+        coEvery { syncUserProfileUseCase(user, "google") } returns Result.success(googleProfile)
 
         viewModel.uiState.test {
             assertEquals(AuthUiState(), awaitItem())
@@ -185,8 +248,43 @@ class AuthViewModelTest {
             viewModel.signInWithGoogle("valid-token")
 
             assertEquals(AuthUiState(isLoading = true), awaitItem())
-            assertEquals(AuthUiState(isLoading = false, isSuccess = true), awaitItem())
+            assertEquals(
+                AuthUiState(
+                    isLoading = false,
+                    isSuccess = true,
+                    profileSyncState = ProfileSyncState.Synced(googleProfile)
+                ),
+                awaitItem()
+            )
         }
+
+        coVerify(exactly = 1) { syncUserProfileUseCase(user, "google") }
+    }
+
+    @Test
+    fun `signInWithGoogle when sync fails still marks isSuccess true with honest ProfileSyncState Failed`() = runTest {
+        val user = CloudUser("uid-google", "google@test.com", "Google User")
+        val syncException = RuntimeException("Network timeout")
+        coEvery { cloudAuthRepository.signInWithGoogle("valid-token") } returns Result.success(user)
+        coEvery { syncUserProfileUseCase(user, "google") } returns Result.failure(syncException)
+
+        viewModel.uiState.test {
+            assertEquals(AuthUiState(), awaitItem())
+
+            viewModel.signInWithGoogle("valid-token")
+
+            assertEquals(AuthUiState(isLoading = true), awaitItem())
+            val finalState = awaitItem()
+            assertTrue(finalState.isSuccess)
+            assertFalse(finalState.isLoading)
+            val syncState = finalState.profileSyncState
+            assertTrue(syncState is ProfileSyncState.Failed)
+            val failed = syncState as ProfileSyncState.Failed
+            assertEquals("Network timeout", failed.error.message)
+            assertTrue(failed.canRetry)
+        }
+
+        coVerify(exactly = 1) { syncUserProfileUseCase(user, "google") }
     }
 
     @Test
@@ -301,4 +399,3 @@ class AuthViewModelTest {
         assertFalse(viewModel.uiState.value.isLoading)
     }
 }
-

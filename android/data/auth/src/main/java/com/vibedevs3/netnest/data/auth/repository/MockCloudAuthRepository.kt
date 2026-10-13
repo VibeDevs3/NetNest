@@ -51,7 +51,7 @@ class MockCloudAuthRepository @Inject constructor() : CloudAuthRepository {
         return Result.success(Unit)
     }
 
-    override suspend fun getAccessToken(): Result<String> {
+    override suspend fun getAccessToken(forceRefresh: Boolean): Result<String> {
         return if (_currentUser.value != null) {
             Result.success("mock.jwt.token")
         } else {

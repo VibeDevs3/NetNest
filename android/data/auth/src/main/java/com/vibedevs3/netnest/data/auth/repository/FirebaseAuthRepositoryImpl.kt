@@ -10,6 +10,7 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.vibedevs3.netnest.domain.auth.exception.UnprovisionedRoleException
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import kotlinx.coroutines.CancellationException
@@ -29,7 +30,7 @@ import kotlin.coroutines.resumeWithException
 
 /**
  * Production implementation of [CloudAuthRepository] backed by Firebase Authentication.
- * Handles session observation, Email/Password auth, Google Sign-In, and Firebase token retrieval.
+ * Handles session observation, Email/Password auth, Google Sign-In, and Firebase token retrieval with role claim preflight.
  */
 @Singleton
 class FirebaseAuthRepositoryImpl(
@@ -106,12 +107,27 @@ class FirebaseAuthRepositoryImpl(
             }
         }
 
-    override suspend fun getAccessToken(): Result<String> =
+    override suspend fun getAccessToken(forceRefresh: Boolean): Result<String> =
         withContext(ioDispatcher) {
             try {
                 val user = firebaseAuth.currentUser
                     ?: return@withContext Result.failure(IllegalStateException("No authenticated cloud user found."))
-                val tokenResult = user.getIdToken(false).await()
+
+                var tokenResult = user.getIdToken(forceRefresh).await()
+                var roleClaim = tokenResult.claims["role"] as? String
+
+                // If role claim is missing and forceRefresh was not requested, bypass cache with force-refresh
+                if (roleClaim != "authenticated" && !forceRefresh) {
+                    tokenResult = user.getIdToken(true).await()
+                    roleClaim = tokenResult.claims["role"] as? String
+                }
+
+                if (roleClaim != "authenticated") {
+                    return@withContext Result.failure(
+                        UnprovisionedRoleException("Account missing Supabase authenticated claim. Please re-authenticate.")
+                    )
+                }
+
                 val token = tokenResult.token
                     ?: return@withContext Result.failure(IllegalStateException("Firebase ID token was null."))
                 Result.success(token)
@@ -138,7 +154,8 @@ class FirebaseAuthRepositoryImpl(
         CloudUser(
             uid = uid,
             email = email,
-            displayName = displayName
+            displayName = displayName,
+            avatarUrl = photoUrl?.toString()
         )
 
     private fun mapFirebaseException(t: Throwable): Throwable {

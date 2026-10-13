@@ -11,6 +11,6 @@ interface CloudAuthRepository {
     suspend fun signInWithGoogle(idToken: String): Result<CloudUser>
     suspend fun signOut(): Result<Unit>
     
-    suspend fun getAccessToken(): Result<String>
+    suspend fun getAccessToken(forceRefresh: Boolean = false): Result<String>
     suspend fun sendPasswordResetEmail(email: String): Result<Unit>
 }

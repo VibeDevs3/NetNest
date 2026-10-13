@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlinx.serialization)
@@ -5,12 +7,27 @@ plugins {
     alias(libs.plugins.hilt.android)
 }
 
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localProperties.load(localPropertiesFile.inputStream())
+}
+
+val supabaseUrl = localProperties.getProperty("SUPABASE_URL") ?: "https://placeholder.supabase.co/"
+val supabaseAnonKey = localProperties.getProperty("SUPABASE_ANON_KEY") ?: "placeholder-anon-key"
+
 android {
     namespace = "com.vibedevs3.netnest.data.auth"
     compileSdk = 37
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
         minSdk = 26
+        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
@@ -37,6 +54,8 @@ dependencies {
     // Networking
     implementation(libs.retrofit.core)
     implementation(libs.retrofit.kotlinx.serialization)
+    implementation(libs.okhttp.core)
+    implementation(libs.okhttp.logging)
     implementation(libs.kotlinx.serialization.json)
     
     // Hilt
@@ -50,8 +69,8 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation("io.mockk:mockk:1.13.10")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    testImplementation(libs.okhttp.mockwebserver)
 }
-
 
 tasks.withType<Test> {
     useJUnitPlatform()

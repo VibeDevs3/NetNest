@@ -119,7 +119,7 @@ class DashboardViewModelTest {
             }
         }
 
-        override suspend fun getAccessToken(): Result<String> = Result.success("token")
+        override suspend fun getAccessToken(forceRefresh: Boolean): Result<String> = Result.success("token")
 
         override suspend fun sendPasswordResetEmail(email: String): Result<Unit> = Result.success(Unit)
     }
