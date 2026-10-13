@@ -1,0 +1,15 @@
+<resources>
+    <string name="dashboard_title">NetNest</string>
+    <string name="dashboard_welcome_back">Welcome back,</string>
+    <string name="dashboard_account_active">Cloud Account Active</string>
+    <string name="dashboard_connect_box_title">Connect NetNest Box</string>
+    <string name="dashboard_connect_box_desc">Pair with your local NetNest DNS hardware to protect your devices, manage family profiles, and monitor home network security.</string>
+    <string name="dashboard_connect_box_button">Connect Box</string>
+    <string name="dashboard_protection_title">DNS Network Protection</string>
+    <string name="dashboard_no_box_status">No Box Linked · Connect hardware to activate local DNS filtering.</string>
+    <string name="dashboard_sign_out_button">Sign Out</string>
+    <string name="dashboard_user_fallback">Parent Account</string>
+    <string name="dashboard_status_offline">Box Offline</string>
+    <string name="dashboard_device_status_title">Protected Devices</string>
+    <string name="dashboard_device_status_desc">Devices on your home network will appear here once your NetNest Box is connected.</string>
+</resources>

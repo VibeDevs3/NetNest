@@ -12,4 +12,5 @@ interface CloudAuthRepository {
     suspend fun signOut(): Result<Unit>
     
     suspend fun getAccessToken(): Result<String>
+    suspend fun sendPasswordResetEmail(email: String): Result<Unit>
 }

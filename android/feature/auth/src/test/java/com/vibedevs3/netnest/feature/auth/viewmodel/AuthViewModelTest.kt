@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,6 +15,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -21,7 +25,7 @@ import org.junit.jupiter.api.Test
 class AuthViewModelTest {
 
     private lateinit var viewModel: AuthViewModel
-    private val cloudAuthRepository: CloudAuthRepository = mockk()
+    private val cloudAuthRepository: CloudAuthRepository = mockk(relaxed = true)
     private val testDispatcher = StandardTestDispatcher()
 
     @BeforeEach
@@ -37,14 +41,37 @@ class AuthViewModelTest {
     }
 
     @Test
+    fun `initial state is default AuthUiState`() {
+        val state = viewModel.uiState.value
+        assertEquals(AuthMode.SIGN_IN, state.authMode)
+        assertFalse(state.isLoading)
+        assertFalse(state.isSuccess)
+        assertFalse(state.isPasswordResetSent)
+        assertNull(state.error)
+    }
+
+    @Test
+    fun `setAuthMode transitions mode and clears error and reset status`() = runTest {
+        viewModel.signInWithEmail("", "pass") // sets error
+        assertEquals("Please enter your email address.", viewModel.uiState.value.error)
+
+        viewModel.setAuthMode(AuthMode.SIGN_UP)
+        assertEquals(AuthMode.SIGN_UP, viewModel.uiState.value.authMode)
+        assertNull(viewModel.uiState.value.error)
+
+        viewModel.setAuthMode(AuthMode.FORGOT_PASSWORD)
+        assertEquals(AuthMode.FORGOT_PASSWORD, viewModel.uiState.value.authMode)
+    }
+
+    @Test
     fun `signInWithEmail success updates state to isSuccess`() = runTest {
-        val user = CloudUser("uid", "test@example.com", "Test")
-        coEvery { cloudAuthRepository.signInWithEmail("test@example.com", "password") } returns Result.success(user)
+        val user = CloudUser("uid-1", "user@test.com", "Test User")
+        coEvery { cloudAuthRepository.signInWithEmail("user@test.com", "password123") } returns Result.success(user)
 
         viewModel.uiState.test {
             assertEquals(AuthUiState(), awaitItem())
 
-            viewModel.signInWithEmail("test@example.com", "password")
+            viewModel.signInWithEmail("user@test.com", "password123")
 
             assertEquals(AuthUiState(isLoading = true), awaitItem())
             assertEquals(AuthUiState(isLoading = false, isSuccess = true), awaitItem())
@@ -53,15 +80,166 @@ class AuthViewModelTest {
 
     @Test
     fun `signInWithEmail failure updates state with error`() = runTest {
-        coEvery { cloudAuthRepository.signInWithEmail("test@example.com", "wrong") } returns Result.failure(Exception("Invalid credentials"))
+        coEvery { cloudAuthRepository.signInWithEmail("user@test.com", "wrongpass") } returns
+                Result.failure(Exception("Invalid credentials"))
 
         viewModel.uiState.test {
             assertEquals(AuthUiState(), awaitItem())
 
-            viewModel.signInWithEmail("test@example.com", "wrong")
+            viewModel.signInWithEmail("user@test.com", "wrongpass")
 
             assertEquals(AuthUiState(isLoading = true), awaitItem())
             assertEquals(AuthUiState(isLoading = false, error = "Invalid credentials"), awaitItem())
         }
     }
+
+    @Test
+    fun `signInWithEmail validation checks empty email, invalid email, empty password, short password`() = runTest {
+        viewModel.signInWithEmail("", "password123")
+        assertEquals("Please enter your email address.", viewModel.uiState.value.error)
+
+        viewModel.signInWithEmail("not-an-email", "password123")
+        assertEquals("Please enter a valid email address.", viewModel.uiState.value.error)
+
+        viewModel.signInWithEmail("valid@test.com", "")
+        assertEquals("Please enter your password.", viewModel.uiState.value.error)
+
+        viewModel.signInWithEmail("valid@test.com", "12345")
+        assertEquals("Password must be at least 6 characters.", viewModel.uiState.value.error)
+
+        coVerify(exactly = 0) { cloudAuthRepository.signInWithEmail(any(), any()) }
+    }
+
+    @Test
+    fun `signUpWithEmail success updates state to isSuccess`() = runTest {
+        val user = CloudUser("uid-2", "new@test.com", "New User")
+        coEvery { cloudAuthRepository.signUpWithEmail("new@test.com", "secure123") } returns Result.success(user)
+
+        viewModel.uiState.test {
+            assertEquals(AuthUiState(), awaitItem())
+
+            viewModel.signUpWithEmail("new@test.com", "secure123", "secure123")
+
+            assertEquals(AuthUiState(isLoading = true), awaitItem())
+            assertEquals(AuthUiState(isLoading = false, isSuccess = true), awaitItem())
+        }
+    }
+
+    @Test
+    fun `signUpWithEmail failure updates state with error`() = runTest {
+        coEvery { cloudAuthRepository.signUpWithEmail("existing@test.com", "secure123") } returns
+                Result.failure(Exception("Email already in use"))
+
+        viewModel.uiState.test {
+            assertEquals(AuthUiState(), awaitItem())
+
+            viewModel.signUpWithEmail("existing@test.com", "secure123", "secure123")
+
+            assertEquals(AuthUiState(isLoading = true), awaitItem())
+            assertEquals(AuthUiState(isLoading = false, error = "Email already in use"), awaitItem())
+        }
+    }
+
+    @Test
+    fun `signUpWithEmail validation checks password confirmation mismatch`() = runTest {
+        viewModel.signUpWithEmail("valid@test.com", "password123", "different123")
+        assertEquals("Passwords do not match.", viewModel.uiState.value.error)
+
+        coVerify(exactly = 0) { cloudAuthRepository.signUpWithEmail(any(), any()) }
+    }
+
+    @Test
+    fun `signInWithGoogle success updates state to isSuccess`() = runTest {
+        val user = CloudUser("uid-google", "google@test.com", "Google User")
+        coEvery { cloudAuthRepository.signInWithGoogle("valid-token") } returns Result.success(user)
+
+        viewModel.uiState.test {
+            assertEquals(AuthUiState(), awaitItem())
+
+            viewModel.signInWithGoogle("valid-token")
+
+            assertEquals(AuthUiState(isLoading = true), awaitItem())
+            assertEquals(AuthUiState(isLoading = false, isSuccess = true), awaitItem())
+        }
+    }
+
+    @Test
+    fun `signInWithGoogle validation checks empty idToken`() = runTest {
+        viewModel.signInWithGoogle("")
+        assertEquals("Google Sign-In failed: Token was empty.", viewModel.uiState.value.error)
+        coVerify(exactly = 0) { cloudAuthRepository.signInWithGoogle(any()) }
+    }
+
+    @Test
+    fun `signInWithGoogle failure updates state with error`() = runTest {
+        coEvery { cloudAuthRepository.signInWithGoogle("bad-token") } returns
+                Result.failure(Exception("Google token rejected"))
+
+        viewModel.uiState.test {
+            assertEquals(AuthUiState(), awaitItem())
+
+            viewModel.signInWithGoogle("bad-token")
+
+            assertEquals(AuthUiState(isLoading = true), awaitItem())
+            assertEquals(AuthUiState(isLoading = false, error = "Google token rejected"), awaitItem())
+        }
+    }
+
+    @Test
+    fun `sendPasswordResetEmail success updates isPasswordResetSent`() = runTest {
+        coEvery { cloudAuthRepository.sendPasswordResetEmail("reset@test.com") } returns Result.success(Unit)
+
+        viewModel.uiState.test {
+            assertEquals(AuthUiState(), awaitItem())
+
+            viewModel.sendPasswordResetEmail("reset@test.com")
+
+            assertEquals(AuthUiState(isLoading = true), awaitItem())
+            assertEquals(AuthUiState(isLoading = false, isPasswordResetSent = true), awaitItem())
+        }
+    }
+
+    @Test
+    fun `sendPasswordResetEmail failure updates state with error`() = runTest {
+        coEvery { cloudAuthRepository.sendPasswordResetEmail("reset@test.com") } returns
+                Result.failure(Exception("User not found"))
+
+        viewModel.uiState.test {
+            assertEquals(AuthUiState(), awaitItem())
+
+            viewModel.sendPasswordResetEmail("reset@test.com")
+
+            assertEquals(AuthUiState(isLoading = true), awaitItem())
+            assertEquals(AuthUiState(isLoading = false, error = "User not found"), awaitItem())
+        }
+    }
+
+    @Test
+    fun `sendPasswordResetEmail validation checks empty or invalid email`() = runTest {
+        viewModel.sendPasswordResetEmail("")
+        assertEquals("Please enter your email address.", viewModel.uiState.value.error)
+
+        viewModel.sendPasswordResetEmail("invalid-email")
+        assertEquals("Please enter a valid email address.", viewModel.uiState.value.error)
+
+        coVerify(exactly = 0) { cloudAuthRepository.sendPasswordResetEmail(any()) }
+    }
+
+    @Test
+    fun `dismissError and resetPasswordResetStatus clear their respective flags`() = runTest {
+        viewModel.signInWithEmail("", "pass")
+        assertEquals("Please enter your email address.", viewModel.uiState.value.error)
+
+        viewModel.dismissError()
+        assertNull(viewModel.uiState.value.error)
+
+        coEvery { cloudAuthRepository.sendPasswordResetEmail("user@test.com") } returns Result.success(Unit)
+        viewModel.sendPasswordResetEmail("user@test.com")
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isPasswordResetSent)
+
+        viewModel.resetPasswordResetStatus()
+        assertFalse(viewModel.uiState.value.isPasswordResetSent)
+    }
 }
+

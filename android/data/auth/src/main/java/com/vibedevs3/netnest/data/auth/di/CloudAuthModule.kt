@@ -4,10 +4,11 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
-import com.vibedevs3.netnest.data.auth.repository.MockCloudAuthRepository
-import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
-import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
+import com.google.firebase.auth.FirebaseAuth
 import com.vibedevs3.netnest.data.auth.repository.DataStoreAppSettingsRepository
+import com.vibedevs3.netnest.data.auth.repository.FirebaseAuthRepositoryImpl
+import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
+import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -25,7 +26,7 @@ abstract class CloudAuthModule {
     @Binds
     @Singleton
     abstract fun bindCloudAuthRepository(
-        mockCloudAuthRepository: MockCloudAuthRepository
+        firebaseAuthRepositoryImpl: FirebaseAuthRepositoryImpl
     ): CloudAuthRepository
 
     @Binds
@@ -35,6 +36,10 @@ abstract class CloudAuthModule {
     ): AppSettingsRepository
     
     companion object {
+        @Provides
+        @Singleton
+        fun provideFirebaseAuth(): FirebaseAuth = FirebaseAuth.getInstance()
+
         @Provides
         @Singleton
         fun provideAppSettingsDataStore(

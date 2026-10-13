@@ -1,0 +1,170 @@
+package com.vibedevs3.netnest.data.auth.repository
+
+import com.google.android.gms.tasks.Task
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GoogleAuthProvider
+import com.vibedevs3.netnest.domain.auth.model.CloudUser
+import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/**
+ * Production implementation of [CloudAuthRepository] backed by Firebase Authentication.
+ * Handles session observation, Email/Password auth, Google Sign-In, and Firebase token retrieval.
+ */
+@Singleton
+class FirebaseAuthRepositoryImpl(
+    private val firebaseAuth: FirebaseAuth,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+) : CloudAuthRepository {
+
+    @Inject
+    constructor(firebaseAuth: FirebaseAuth) : this(firebaseAuth, Dispatchers.IO)
+
+    override val currentUser: Flow<CloudUser?> = callbackFlow {
+        trySend(firebaseAuth.currentUser?.toDomain())
+        val listener = FirebaseAuth.AuthStateListener { auth ->
+            trySend(auth.currentUser?.toDomain())
+        }
+        firebaseAuth.addAuthStateListener(listener)
+        awaitClose {
+            firebaseAuth.removeAuthStateListener(listener)
+        }
+    }.distinctUntilChanged().flowOn(ioDispatcher)
+
+    override suspend fun signInWithEmail(email: String, password: String): Result<CloudUser> =
+        withContext(ioDispatcher) {
+            try {
+                val authResult = firebaseAuth.signInWithEmailAndPassword(email.trim(), password).await()
+                val user = authResult.user?.toDomain()
+                    ?: throw IllegalStateException("Firebase user was null after successful sign-in.")
+                Result.success(user)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                Result.failure(mapFirebaseException(t))
+            }
+        }
+
+    override suspend fun signUpWithEmail(email: String, password: String): Result<CloudUser> =
+        withContext(ioDispatcher) {
+            try {
+                val authResult = firebaseAuth.createUserWithEmailAndPassword(email.trim(), password).await()
+                val user = authResult.user?.toDomain()
+                    ?: throw IllegalStateException("Firebase user was null after successful account creation.")
+                Result.success(user)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                Result.failure(mapFirebaseException(t))
+            }
+        }
+
+    override suspend fun signInWithGoogle(idToken: String): Result<CloudUser> =
+        withContext(ioDispatcher) {
+            try {
+                val credential = GoogleAuthProvider.getCredential(idToken, null)
+                val authResult = firebaseAuth.signInWithCredential(credential).await()
+                val user = authResult.user?.toDomain()
+                    ?: throw IllegalStateException("Firebase user was null after successful Google sign-in.")
+                Result.success(user)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                Result.failure(mapFirebaseException(t))
+            }
+        }
+
+    override suspend fun signOut(): Result<Unit> =
+        withContext(ioDispatcher) {
+            try {
+                firebaseAuth.signOut()
+                Result.success(Unit)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                Result.failure(t)
+            }
+        }
+
+    override suspend fun getAccessToken(): Result<String> =
+        withContext(ioDispatcher) {
+            try {
+                val user = firebaseAuth.currentUser
+                    ?: return@withContext Result.failure(IllegalStateException("No authenticated cloud user found."))
+                val tokenResult = user.getIdToken(false).await()
+                val token = tokenResult.token
+                    ?: return@withContext Result.failure(IllegalStateException("Firebase ID token was null."))
+                Result.success(token)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                Result.failure(mapFirebaseException(t))
+            }
+        }
+
+    override suspend fun sendPasswordResetEmail(email: String): Result<Unit> =
+        withContext(ioDispatcher) {
+            try {
+                firebaseAuth.sendPasswordResetEmail(email.trim()).await()
+                Result.success(Unit)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                Result.failure(mapFirebaseException(t))
+            }
+        }
+
+    private fun FirebaseUser.toDomain(): CloudUser =
+        CloudUser(
+            uid = uid,
+            email = email,
+            displayName = displayName
+        )
+
+    private fun mapFirebaseException(t: Throwable): Throwable {
+        val userFriendlyMessage = when (t) {
+            is FirebaseAuthInvalidUserException -> "No account found for this email address."
+            is FirebaseAuthInvalidCredentialsException -> "Incorrect email or password."
+            is FirebaseAuthUserCollisionException -> "An account with this email address already exists."
+            is FirebaseAuthWeakPasswordException -> t.reason ?: "The chosen password is too weak."
+            is FirebaseNetworkException -> "Network error. Please check your internet connection."
+            is FirebaseTooManyRequestsException -> "Too many attempts. Please try again later."
+            else -> t.localizedMessage ?: "Authentication failed."
+        }
+        return Exception(userFriendlyMessage, t)
+    }
+
+    private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { continuation ->
+        addOnCompleteListener(Runnable::run) { task ->
+            if (continuation.isActive) {
+                if (task.isSuccessful) {
+                    continuation.resume(task.result)
+                } else {
+                    continuation.resumeWithException(
+                        task.exception ?: IllegalStateException("Firebase task failed without an exception.")
+                    )
+                }
+            }
+        }
+    }
+}

@@ -118,6 +118,24 @@
 - Added DataStore repository unit tests.
 - Redesigned onboarding screen hero illustration layout for full-bleed edge-to-edge presentation with Material 3 Expressive standards, floating skip button, and gradient status scrim.
 - Integrated `onboarding_1.png`, `onboarding_2.png`, and `onboarding_3.png` illustration assets.
+- **Sprint 1 Step 1 (Firebase Authentication Repository)**:
+  - Extended domain `CloudAuthRepository` with `sendPasswordResetEmail`.
+  - Implemented `FirebaseAuthRepositoryImpl` implementing `CloudAuthRepository` with email/password authentication, user registration, Google ID token credential exchange, and password reset email dispatch.
+  - Provided Hilt dependency injection bindings in `CloudAuthModule`.
+  - Added unit test suite in `FirebaseAuthRepositoryImplTest` covering all methods and error cases (11 tests).
+- **Sprint 1 Step 2 (Production-Grade Authentication UI/UX)**:
+  - Designed and implemented `AuthScreen` matching Onboarding aesthetic (Violet/Coral hero header with `NetNestLogo`, 36.dp top-rounded surface sheet, 56.dp pill action buttons, spring animations, accessible input fields, password visibility toggles, Sign In / Sign Up tab switcher, Forgot Password reset flow, and branded Google Sign-In button).
+  - Enhanced `AuthViewModel` with clean-architecture state handling, regex-based client validation without Android framework dependencies, and duplicate submission locking.
+  - Added official vector asset `ic_google_logo.xml` and complete i18n strings in `res/values/strings.xml`.
+  - Expanded `AuthViewModelTest` with 16 comprehensive unit tests covering all paths and error states.
+  - Authored comprehensive Terms & Conditions and Privacy Policy for NetNest's Parental Control & Hybrid Local-First model, styled with brand Violet/Coral tokens.
+  - Deployed static legal hub to GitHub Pages under public repository `VibeDevs3/NetNest-Legal` (`https://vibedevs3.github.io/NetNest-Legal/terms.html` and `https://vibedevs3.github.io/NetNest-Legal/privacy.html`).
+  - Integrated accessible, styled legal disclaimer footer into `AuthScreen` using Compose `LinkAnnotation.Url` with underlined primary-accented links that open in the system browser.
+  - Scaffolding `:feature:dashboard` and `DashboardScreen` adhering to Material 3 Expressive guidelines, presenting user initials avatar, "Cloud Account Active" badge, and "Connect NetNest Box" hero action.
+  - Wired session restoration and post-authentication navigation in `MainActivity.kt` and `StartupRouting`, redirecting authenticated users directly to `DashboardRoute` and returning to `AuthRoute` on sign-out.
+  - Upgraded Google Sign-In to Android Credential Manager (`androidx.credentials` + `GetGoogleIdOption`), replacing legacy center dialog with native Material 3 Bottom Sheet ("Choose an account for NetNest").
+  - Disconnected auto-selection (`setAutoSelectEnabled(false)`) and cleared credential state upon sign-out to guarantee fresh account selection bottom sheet on subsequent sign-in attempts.
+  - Verified live on physical Google Pixel 9 (`4C050DLAQ001CY`): Google Sign-In, profile display, sign-out transition, and instantaneous re-authentication confirmed with screencap artifacts.
 
 ### Fixed
 - **Onboarding Navigation & Persistence**:

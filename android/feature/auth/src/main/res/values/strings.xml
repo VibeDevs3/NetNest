@@ -1,12 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="auth_title">Cloud Authentication</string>
+    <string name="auth_title">NetNest</string>
+    <string name="auth_welcome_title">Welcome to NetNest</string>
+    <string name="auth_welcome_subtitle">Protect your home network and manage your family profile</string>
+    <string name="auth_tab_sign_in">Sign In</string>
+    <string name="auth_tab_create_account">Create Account</string>
+    
     <string name="auth_email_label">Email</string>
+    <string name="auth_email_hint">name@example.com</string>
     <string name="auth_password_label">Password</string>
+    <string name="auth_password_hint">At least 6 characters</string>
+    <string name="auth_confirm_password_label">Confirm Password</string>
+    <string name="auth_confirm_password_hint">Re-enter your password</string>
+    
     <string name="auth_sign_in_button">Sign In</string>
-    <string name="auth_sign_up_button">Sign Up</string>
+    <string name="auth_sign_up_button">Create Account</string>
+    <string name="auth_forgot_password_button">Forgot password?</string>
+    <string name="auth_or_divider">or continue with</string>
+    <string name="auth_google_sign_in_button">Continue with Google</string>
+    <string name="auth_password_toggle_show">Show password</string>
+    <string name="auth_password_toggle_hide">Hide password</string>
+    <string name="auth_password_requirements_hint">Password must be at least 6 characters.</string>
+    
+    <string name="auth_legal_prefix">"By continuing, you agree to our "</string>
+    <string name="auth_terms_of_service">Terms of Service</string>
+    <string name="auth_legal_conjunction">" and acknowledge our "</string>
+    <string name="auth_privacy_policy">Privacy Policy</string>
+    <string name="auth_legal_suffix">.</string>
+    
+    <string name="auth_reset_password_title">Reset Password</string>
+    <string name="auth_reset_password_subtitle">Enter your email and we will send you a password reset link.</string>
+    <string name="auth_send_reset_link_button">Send Reset Link</string>
+    <string name="auth_back_to_sign_in_button">Back to Sign In</string>
+    <string name="auth_reset_link_sent_success">Password reset email sent! Check your inbox.</string>
+    
+    <string name="auth_validation_empty_email">Please enter your email address.</string>
+    <string name="auth_validation_invalid_email">Please enter a valid email address.</string>
+    <string name="auth_validation_short_password">Password must be at least 6 characters.</string>
+    <string name="auth_validation_empty_password">Please enter your password.</string>
+    <string name="auth_validation_password_mismatch">Passwords do not match.</string>
     <string name="auth_error_invalid_credentials">Invalid email or password.</string>
     <string name="auth_error_default">An unknown error occurred.</string>
+
     <string name="onboarding_title">Welcome to NetNest</string>
     <string name="onboarding_description">Secure and manage your home network locally.</string>
     <string name="onboarding_get_started_button">Get Started</string>

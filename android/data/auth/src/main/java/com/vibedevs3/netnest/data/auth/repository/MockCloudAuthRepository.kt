@@ -58,4 +58,13 @@ class MockCloudAuthRepository @Inject constructor() : CloudAuthRepository {
             Result.failure(Exception("Not authenticated"))
         }
     }
+
+    override suspend fun sendPasswordResetEmail(email: String): Result<Unit> {
+        delay(500)
+        return if (email.isNotBlank() && email.contains("@")) {
+            Result.success(Unit)
+        } else {
+            Result.failure(Exception("Invalid email address."))
+        }
+    }
 }

@@ -107,12 +107,21 @@ This documentation structure adds:
 - 100% Kotlin/Compose structure.
 
 **Phase 8 (Android Implementation)**: In Progress.
-- **Current Feature:** Welcome / Onboarding Navigation & Persistence Fix.
-- **Actual State:** Fixed onboarding navigation and persistence defects: DataStore read/write operations now use typed `Result<Boolean>` and `Result<Unit>` with disk failure isolation; `OnboardingViewModel` created to await persistence before dispatching navigation; accessible Snackbar added for retry upon persistence error; CTA and Skip buttons disabled during saving with a progress indicator to prevent concurrent duplicate submissions; `MainActivity` updated with type-safe `OnboardingRoute` and `AuthRoute` (popping `OnboardingRoute` inclusive to prevent back-navigation to onboarding); startup routing evaluates `Result<Boolean>` to safely render loading or recovery UI instead of flashing or misinterpreting disk errors as fresh installs.
-- **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`, `SPRINT-01-PLAN.md`, `SCREEN_SPEC.md`.
-- **Blockers / External Setup:** Ready for owner verification on a physical device.
-- **Build/Test Evidence:** All unit tests in `:domain:auth`, `:data:auth`, `:feature:auth`, and `:app` passing (`StartupRoutingTest`, `OnboardingViewModelTest`, `DataStoreAppSettingsRepositoryTest`). `./gradlew testDebugUnitTest assembleDebug` successful.
-- **Next Permitted Action:** Await owner review and explicit acceptance of Onboarding, then proceed with the next approved increment.
+- **Current Feature:** Sprint 1 — Cloud Authentication Implementation (Step 1: Firebase Repository, Step 2: Auth UI/UX, Session Restoration & Dashboard Navigation).
+- **Actual State:**
+  - **Step 1 (Firebase Repository):** Implemented `FirebaseAuthRepositoryImpl` implementing `CloudAuthRepository` with email/password authentication, user registration, Google ID token credential exchange, and password reset email dispatch. Bound in `CloudAuthModule` with mock fallback. Unit tested with 11 comprehensive tests in `FirebaseAuthRepositoryImplTest`.
+  - **Step 2 (Auth UI & UX):** Designed and implemented production-grade `AuthScreen` matching the approved Onboarding visual identity (`#7C3AED` Violet & `#FB7185` Coral ambient header, 36.dp top-rounded surface sheet, 56.dp pill action buttons, spring animations, accessible TalkBack text, password visibility toggles, Sign In / Sign Up tab switcher, Forgot Password reset flow, and branded Google Sign-In button). Extended `AuthViewModel` with clean-architecture state handling, regex-based client validation without Android framework dependencies, and duplicate submission locking. Expanded `AuthViewModelTest` with 16 comprehensive unit tests covering all paths and error states.
+  - **Legal Documents & Compliance:** Authored comprehensive, COPPA/GDPR-K aligned Terms & Conditions and Privacy Policy for NetNest's Hybrid Local-First model. Deployed via GitHub Pages to public repository `VibeDevs3/NetNest-Legal` (`https://vibedevs3.github.io/NetNest-Legal/terms.html` and `https://vibedevs3.github.io/NetNest-Legal/privacy.html`). Integrated accessible clickable link footer directly into `AuthScreen.kt` using Compose `LinkAnnotation.Url` and localized `strings.xml`.
+  - **Physical Device Google Sign-In & Session Restoration (Pixel 9 Verified):**
+    - Diagnosed and resolved post-auth navigation: In `MainActivity.kt`, `onAuthSuccess` was wired to navigate to `DashboardRoute` (popping `AuthRoute`), and `StartupRouting` was enhanced to check active session authentication alongside onboarding state.
+    - Added immediate user emission in `FirebaseAuthRepositoryImpl.currentUser` with `distinctUntilChanged()`.
+    - Scaffolding `:feature:dashboard` with `DashboardRoute`, `DashboardViewModel`, `UserUiModel`, and Material 3 Expressive `DashboardScreen` displaying user initials avatar, "Welcome back, {Name}", "Cloud Account Active" pill, "Connect NetNest Box" hero card, and working "Sign Out" action.
+    - Upgraded Google Sign-In to Android Credential Manager (`androidx.credentials` + `GetGoogleIdOption`), replacing legacy dialog with native Material 3 Bottom Sheet.
+    - Configured `setAutoSelectEnabled(false)` and `clearCredentialState` upon sign-out to guarantee the Google Account Picker Bottom Sheet appears on re-authentication without silent auto-selection.
+    - Verified on physical Pixel 9 (`4C050DLAQ001CY`) with screencap evidence: Google Sign-In immediately navigates to Dashboard showing `ismamhasanovi@gmail.com`; tapping "Sign Out" returns to `AuthScreen`; tapping "Continue with Google" summons the native Google account bottom sheet.
+- **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`, `SPRINT-01-PLAN.md`, `SCREEN_SPEC.md`, `DESIGN_SYSTEM.md`, `ACCESSIBILITY.md`.
+- **Build/Test Evidence:** All unit tests across `:data:auth`, `:feature:auth`, `:feature:dashboard`, and `:app` passing (`testDebugUnitTest` 558 tasks). Production debug build `assembleDebug` passing. Verified live on physical Google Pixel 9.
+- **Next Permitted Action:** Step 3 (Supabase Integration & RLS) per Sprint 1 Master Plan.
 
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).

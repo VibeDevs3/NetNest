@@ -1,0 +1,14 @@
+package com.vibedevs3.netnest.feature.dashboard.viewmodel
+
+import com.vibedevs3.netnest.feature.dashboard.model.UserUiModel
+
+data class DashboardUiState(
+    val user: UserUiModel? = null,
+    val isLoading: Boolean = false,
+    val isBoxConnected: Boolean = false,
+    val errorMessage: String? = null
+)
+
+sealed interface DashboardNavigationEvent {
+    data object NavigateToAuth : DashboardNavigationEvent
+}

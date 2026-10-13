@@ -27,18 +27,27 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.vibedevs3.netnest.core.ui.theme.NetNestTheme
+import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
+import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.feature.auth.navigation.AuthRoute
 import com.vibedevs3.netnest.feature.auth.navigation.OnboardingRoute
 import com.vibedevs3.netnest.feature.auth.ui.AuthScreen
 import com.vibedevs3.netnest.feature.auth.ui.OnboardingScreen
+import com.vibedevs3.netnest.feature.dashboard.navigation.DashboardRoute
+import com.vibedevs3.netnest.feature.dashboard.ui.DashboardScreen
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 object StartupRouting {
-    fun determineStartDestination(result: Result<Boolean>?): Any? {
-        if (result == null || result.isFailure) return null
-        return if (result.getOrNull() == true) AuthRoute else OnboardingRoute
+    fun determineStartDestination(
+        onboardingResult: Result<Boolean>?,
+        isAuthenticated: Boolean
+    ): Any? {
+        if (onboardingResult == null || onboardingResult.isFailure) return null
+        val isOnboardingCompleted = onboardingResult.getOrNull() == true
+        if (!isOnboardingCompleted) return OnboardingRoute
+        return if (isAuthenticated) DashboardRoute else AuthRoute
     }
 }
 
@@ -48,12 +57,16 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var appSettingsRepository: AppSettingsRepository
 
+    @Inject
+    lateinit var cloudAuthRepository: CloudAuthRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             NetNestTheme {
                 val onboardingResult by appSettingsRepository.isOnboardingCompleted.collectAsState(initial = null)
+                val currentUser by cloudAuthRepository.currentUser.collectAsState(initial = null)
 
                 when {
                     onboardingResult == null -> {
@@ -91,8 +104,10 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     else -> {
-                        val isCompleted = onboardingResult?.getOrNull() == true
-                        val startDestination: Any = if (isCompleted) AuthRoute else OnboardingRoute
+                        val startDestination: Any = StartupRouting.determineStartDestination(
+                            onboardingResult = onboardingResult,
+                            isAuthenticated = currentUser != null
+                        ) ?: AuthRoute
 
                         val navController = rememberNavController()
                         Scaffold(
@@ -118,7 +133,18 @@ class MainActivity : ComponentActivity() {
                                 composable<AuthRoute> {
                                     AuthScreen(
                                         onAuthSuccess = {
-                                            // Authenticated destination handler
+                                            navController.navigate(DashboardRoute) {
+                                                popUpTo<AuthRoute> { inclusive = true }
+                                            }
+                                        }
+                                    )
+                                }
+                                composable<DashboardRoute> {
+                                    DashboardScreen(
+                                        onSignOut = {
+                                            navController.navigate(AuthRoute) {
+                                                popUpTo<DashboardRoute> { inclusive = true }
+                                            }
                                         }
                                     )
                                 }

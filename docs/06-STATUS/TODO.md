@@ -39,7 +39,11 @@ This file tracks verified outstanding work.
 ## Android
 
 - [x] Implement Welcome/Onboarding (Navigation & persistence fix implemented; pending owner physical device acceptance).
-- [ ] Implement dual-authentication (Cloud + Local Box).
+- [ ] Implement dual-authentication:
+  - [x] Sprint 1 Step 1: Firebase Authentication Repository & Hilt bindings.
+  - [x] Sprint 1 Step 2: Production-Grade Authentication UI & UX (Sign In, Sign Up, Password Reset, Google Sign-In, Session Restoration & Physical Device Verified).
+  - [ ] Sprint 1 Step 3: Supabase Firebase 3rd-Party Auth & RLS.
+  - [ ] Sprint 1 Step 4: App Shell & Session Management.
 - [ ] Implement secure pairing flow.
 - [ ] Implement discovery/setup.
 - [ ] Implement dashboard.
