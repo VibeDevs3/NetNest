@@ -1,8 +1,10 @@
 package com.vibedevs3.netnest.feature.auth.viewmodel
 
 import app.cash.turbine.test
+import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
+import com.vibedevs3.netnest.feature.auth.R
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -53,7 +55,10 @@ class AuthViewModelTest {
     @Test
     fun `setAuthMode transitions mode and clears error and reset status`() = runTest {
         viewModel.signInWithEmail("", "pass") // sets error
-        assertEquals("Please enter your email address.", viewModel.uiState.value.error)
+        assertEquals(
+            UiText.StringResource(R.string.auth_validation_empty_email),
+            viewModel.uiState.value.error
+        )
 
         viewModel.setAuthMode(AuthMode.SIGN_UP)
         assertEquals(AuthMode.SIGN_UP, viewModel.uiState.value.authMode)
@@ -89,23 +94,38 @@ class AuthViewModelTest {
             viewModel.signInWithEmail("user@test.com", "wrongpass")
 
             assertEquals(AuthUiState(isLoading = true), awaitItem())
-            assertEquals(AuthUiState(isLoading = false, error = "Invalid credentials"), awaitItem())
+            assertEquals(
+                AuthUiState(isLoading = false, error = UiText.DynamicString("Invalid credentials")),
+                awaitItem()
+            )
         }
     }
 
     @Test
     fun `signInWithEmail validation checks empty email, invalid email, empty password, short password`() = runTest {
         viewModel.signInWithEmail("", "password123")
-        assertEquals("Please enter your email address.", viewModel.uiState.value.error)
+        assertEquals(
+            UiText.StringResource(R.string.auth_validation_empty_email),
+            viewModel.uiState.value.error
+        )
 
         viewModel.signInWithEmail("not-an-email", "password123")
-        assertEquals("Please enter a valid email address.", viewModel.uiState.value.error)
+        assertEquals(
+            UiText.StringResource(R.string.auth_validation_invalid_email),
+            viewModel.uiState.value.error
+        )
 
         viewModel.signInWithEmail("valid@test.com", "")
-        assertEquals("Please enter your password.", viewModel.uiState.value.error)
+        assertEquals(
+            UiText.StringResource(R.string.auth_validation_empty_password),
+            viewModel.uiState.value.error
+        )
 
         viewModel.signInWithEmail("valid@test.com", "12345")
-        assertEquals("Password must be at least 6 characters.", viewModel.uiState.value.error)
+        assertEquals(
+            UiText.StringResource(R.string.auth_validation_short_password),
+            viewModel.uiState.value.error
+        )
 
         coVerify(exactly = 0) { cloudAuthRepository.signInWithEmail(any(), any()) }
     }
@@ -136,14 +156,20 @@ class AuthViewModelTest {
             viewModel.signUpWithEmail("existing@test.com", "secure123", "secure123")
 
             assertEquals(AuthUiState(isLoading = true), awaitItem())
-            assertEquals(AuthUiState(isLoading = false, error = "Email already in use"), awaitItem())
+            assertEquals(
+                AuthUiState(isLoading = false, error = UiText.DynamicString("Email already in use")),
+                awaitItem()
+            )
         }
     }
 
     @Test
     fun `signUpWithEmail validation checks password confirmation mismatch`() = runTest {
         viewModel.signUpWithEmail("valid@test.com", "password123", "different123")
-        assertEquals("Passwords do not match.", viewModel.uiState.value.error)
+        assertEquals(
+            UiText.StringResource(R.string.auth_validation_password_mismatch),
+            viewModel.uiState.value.error
+        )
 
         coVerify(exactly = 0) { cloudAuthRepository.signUpWithEmail(any(), any()) }
     }
@@ -166,7 +192,10 @@ class AuthViewModelTest {
     @Test
     fun `signInWithGoogle validation checks empty idToken`() = runTest {
         viewModel.signInWithGoogle("")
-        assertEquals("Google Sign-In failed: Token was empty.", viewModel.uiState.value.error)
+        assertEquals(
+            UiText.StringResource(R.string.auth_error_google_token_empty),
+            viewModel.uiState.value.error
+        )
         coVerify(exactly = 0) { cloudAuthRepository.signInWithGoogle(any()) }
     }
 
@@ -181,7 +210,10 @@ class AuthViewModelTest {
             viewModel.signInWithGoogle("bad-token")
 
             assertEquals(AuthUiState(isLoading = true), awaitItem())
-            assertEquals(AuthUiState(isLoading = false, error = "Google token rejected"), awaitItem())
+            assertEquals(
+                AuthUiState(isLoading = false, error = UiText.DynamicString("Google token rejected")),
+                awaitItem()
+            )
         }
     }
 
@@ -210,17 +242,26 @@ class AuthViewModelTest {
             viewModel.sendPasswordResetEmail("reset@test.com")
 
             assertEquals(AuthUiState(isLoading = true), awaitItem())
-            assertEquals(AuthUiState(isLoading = false, error = "User not found"), awaitItem())
+            assertEquals(
+                AuthUiState(isLoading = false, error = UiText.DynamicString("User not found")),
+                awaitItem()
+            )
         }
     }
 
     @Test
     fun `sendPasswordResetEmail validation checks empty or invalid email`() = runTest {
         viewModel.sendPasswordResetEmail("")
-        assertEquals("Please enter your email address.", viewModel.uiState.value.error)
+        assertEquals(
+            UiText.StringResource(R.string.auth_validation_empty_email),
+            viewModel.uiState.value.error
+        )
 
         viewModel.sendPasswordResetEmail("invalid-email")
-        assertEquals("Please enter a valid email address.", viewModel.uiState.value.error)
+        assertEquals(
+            UiText.StringResource(R.string.auth_validation_invalid_email),
+            viewModel.uiState.value.error
+        )
 
         coVerify(exactly = 0) { cloudAuthRepository.sendPasswordResetEmail(any()) }
     }
@@ -228,7 +269,10 @@ class AuthViewModelTest {
     @Test
     fun `dismissError and resetPasswordResetStatus clear their respective flags`() = runTest {
         viewModel.signInWithEmail("", "pass")
-        assertEquals("Please enter your email address.", viewModel.uiState.value.error)
+        assertEquals(
+            UiText.StringResource(R.string.auth_validation_empty_email),
+            viewModel.uiState.value.error
+        )
 
         viewModel.dismissError()
         assertNull(viewModel.uiState.value.error)
@@ -240,6 +284,21 @@ class AuthViewModelTest {
 
         viewModel.resetPasswordResetStatus()
         assertFalse(viewModel.uiState.value.isPasswordResetSent)
+    }
+
+    @Test
+    fun `setErrorMessage with string and UiText updates error state and clears loading`() {
+        viewModel.setErrorMessage("Custom raw error")
+        assertEquals(
+            UiText.DynamicString("Custom raw error"),
+            viewModel.uiState.value.error
+        )
+        assertFalse(viewModel.uiState.value.isLoading)
+
+        val resError = UiText.StringResource(R.string.auth_error_google_failed)
+        viewModel.setErrorMessage(resError)
+        assertEquals(resError, viewModel.uiState.value.error)
+        assertFalse(viewModel.uiState.value.isLoading)
     }
 }
 

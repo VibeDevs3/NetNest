@@ -39,8 +39,14 @@
     <string name="auth_validation_short_password">Password must be at least 6 characters.</string>
     <string name="auth_validation_empty_password">Please enter your password.</string>
     <string name="auth_validation_password_mismatch">Passwords do not match.</string>
+    <string name="auth_dismiss_error">Dismiss error</string>
     <string name="auth_error_invalid_credentials">Invalid email or password.</string>
     <string name="auth_error_default">An unknown error occurred.</string>
+    <string name="auth_error_google_token_empty">Google Sign-In failed: Token was empty.</string>
+    <string name="auth_error_google_failed">Google Sign-In failed.</string>
+    <string name="auth_error_account_creation_failed">Account creation failed.</string>
+    <string name="auth_error_reset_failed">Failed to send reset email.</string>
+    <string name="auth_error_unsupported_credential">Unsupported credential returned.</string>
 
     <string name="onboarding_title">Welcome to NetNest</string>
     <string name="onboarding_description">Secure and manage your home network locally.</string>

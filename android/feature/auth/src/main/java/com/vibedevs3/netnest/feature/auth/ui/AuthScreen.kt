@@ -130,16 +130,14 @@ fun AuthScreen(
                     val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
                     viewModel.signInWithGoogle(googleIdTokenCredential.idToken)
                 } else {
-                    viewModel.setErrorMessage("Unsupported credential returned.")
+                    viewModel.setErrorMessage(com.vibedevs3.netnest.core.ui.text.UiText.StringResource(R.string.auth_error_unsupported_credential))
                 }
-            } catch (e: GetCredentialCancellationException) {
-                android.util.Log.d("AuthScreen", "User dismissed Google Sign-In bottom sheet")
+            } catch (_: GetCredentialCancellationException) {
+                // User dismissed the bottom sheet
             } catch (e: GetCredentialException) {
-                android.util.Log.e("AuthScreen", "Credential Manager error: ${e.message}", e)
-                viewModel.setErrorMessage("Google Sign-In failed: ${e.message ?: "Unknown error"}")
+                viewModel.setErrorMessage(e.localizedMessage ?: "Google Sign-In failed.")
             } catch (e: Exception) {
-                android.util.Log.e("AuthScreen", "Google Sign-In unexpected error", e)
-                viewModel.setErrorMessage("Google Sign-In error: ${e.localizedMessage ?: "Unknown error"}")
+                viewModel.setErrorMessage(e.localizedMessage ?: "Unknown error")
             }
         }
     }
@@ -351,7 +349,7 @@ fun AuthScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = uiState.error ?: "",
+                                    text = uiState.error?.asString() ?: "",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onErrorContainer,
                                     modifier = Modifier.weight(1f)
@@ -362,7 +360,7 @@ fun AuthScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Close,
-                                        contentDescription = "Dismiss error",
+                                        contentDescription = stringResource(R.string.auth_dismiss_error),
                                         tint = MaterialTheme.colorScheme.onErrorContainer
                                     )
                                 }

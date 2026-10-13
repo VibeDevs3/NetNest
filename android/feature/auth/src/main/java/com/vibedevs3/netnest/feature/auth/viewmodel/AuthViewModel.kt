@@ -2,7 +2,9 @@ package com.vibedevs3.netnest.feature.auth.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
+import com.vibedevs3.netnest.feature.auth.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +24,7 @@ data class AuthUiState(
     val isLoading: Boolean = false,
     val isSuccess: Boolean = false,
     val isPasswordResetSent: Boolean = false,
-    val error: String? = null
+    val error: UiText? = null
 )
 
 @HiltViewModel
@@ -59,10 +61,11 @@ class AuthViewModel @Inject constructor(
             if (result.isSuccess) {
                 _uiState.update { it.copy(isLoading = false, isSuccess = true) }
             } else {
+                val message = result.exceptionOrNull()?.message
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        error = result.exceptionOrNull()?.message ?: "Authentication failed."
+                        error = if (message != null) UiText.DynamicString(message) else UiText.StringResource(R.string.auth_error_default)
                     )
                 }
             }
@@ -90,10 +93,11 @@ class AuthViewModel @Inject constructor(
             if (result.isSuccess) {
                 _uiState.update { it.copy(isLoading = false, isSuccess = true) }
             } else {
+                val message = result.exceptionOrNull()?.message
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        error = result.exceptionOrNull()?.message ?: "Account creation failed."
+                        error = if (message != null) UiText.DynamicString(message) else UiText.StringResource(R.string.auth_error_account_creation_failed)
                     )
                 }
             }
@@ -104,7 +108,7 @@ class AuthViewModel @Inject constructor(
         if (_uiState.value.isLoading) return
 
         if (idToken.isBlank()) {
-            _uiState.update { it.copy(error = "Google Sign-In failed: Token was empty.") }
+            _uiState.update { it.copy(error = UiText.StringResource(R.string.auth_error_google_token_empty)) }
             return
         }
 
@@ -114,10 +118,11 @@ class AuthViewModel @Inject constructor(
             if (result.isSuccess) {
                 _uiState.update { it.copy(isLoading = false, isSuccess = true) }
             } else {
+                val message = result.exceptionOrNull()?.message
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        error = result.exceptionOrNull()?.message ?: "Google Sign-In failed."
+                        error = if (message != null) UiText.DynamicString(message) else UiText.StringResource(R.string.auth_error_google_failed)
                     )
                 }
             }
@@ -129,11 +134,11 @@ class AuthViewModel @Inject constructor(
 
         val trimmedEmail = email.trim()
         if (trimmedEmail.isBlank()) {
-            _uiState.update { it.copy(error = "Please enter your email address.") }
+            _uiState.update { it.copy(error = UiText.StringResource(R.string.auth_validation_empty_email)) }
             return
         }
         if (!isValidEmailFormat(trimmedEmail)) {
-            _uiState.update { it.copy(error = "Please enter a valid email address.") }
+            _uiState.update { it.copy(error = UiText.StringResource(R.string.auth_validation_invalid_email)) }
             return
         }
 
@@ -149,11 +154,12 @@ class AuthViewModel @Inject constructor(
                     )
                 }
             } else {
+                val message = result.exceptionOrNull()?.message
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         isPasswordResetSent = false,
-                        error = result.exceptionOrNull()?.message ?: "Failed to send reset email."
+                        error = if (message != null) UiText.DynamicString(message) else UiText.StringResource(R.string.auth_error_reset_failed)
                     )
                 }
             }
@@ -165,7 +171,11 @@ class AuthViewModel @Inject constructor(
     }
 
     fun setErrorMessage(message: String) {
-        _uiState.update { it.copy(isLoading = false, error = message) }
+        _uiState.update { it.copy(isLoading = false, error = UiText.DynamicString(message)) }
+    }
+
+    fun setErrorMessage(error: UiText) {
+        _uiState.update { it.copy(isLoading = false, error = error) }
     }
 
     fun resetPasswordResetStatus() {
@@ -177,28 +187,29 @@ class AuthViewModel @Inject constructor(
         password: String,
         confirmPassword: String? = null,
         isSignUp: Boolean
-    ): String? {
+    ): UiText? {
         if (email.isBlank()) {
-            return "Please enter your email address."
+            return UiText.StringResource(R.string.auth_validation_empty_email)
         }
         if (!isValidEmailFormat(email)) {
-            return "Please enter a valid email address."
+            return UiText.StringResource(R.string.auth_validation_invalid_email)
         }
         if (password.isBlank()) {
-            return "Please enter your password."
+            return UiText.StringResource(R.string.auth_validation_empty_password)
         }
         if (password.length < 6) {
-            return "Password must be at least 6 characters."
+            return UiText.StringResource(R.string.auth_validation_short_password)
         }
         if (isSignUp && confirmPassword != null && password != confirmPassword) {
-            return "Passwords do not match."
+            return UiText.StringResource(R.string.auth_validation_password_mismatch)
         }
         return null
     }
 
-    private fun isValidEmailFormat(email: String): Boolean {
-        // Standard email regex that does not rely on Android's android.util.Patterns for JVM unit testability
-        val emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$".toRegex()
-        return emailRegex.matches(email)
+    private fun isValidEmailFormat(email: String): Boolean = EMAIL_REGEX.matches(email)
+
+    companion object {
+        private val EMAIL_REGEX =
+            "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$".toRegex()
     }
 }

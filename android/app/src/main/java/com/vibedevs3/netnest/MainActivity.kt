@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -37,17 +38,30 @@ import com.vibedevs3.netnest.feature.auth.ui.OnboardingScreen
 import com.vibedevs3.netnest.feature.dashboard.navigation.DashboardRoute
 import com.vibedevs3.netnest.feature.dashboard.ui.DashboardScreen
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
+
+sealed interface StartupAuthState {
+    data object Loading : StartupAuthState
+    data class Authenticated(val user: CloudUser) : StartupAuthState
+    data object Unauthenticated : StartupAuthState
+}
 
 object StartupRouting {
     fun determineStartDestination(
         onboardingResult: Result<Boolean>?,
-        isAuthenticated: Boolean
+        authState: StartupAuthState
     ): Any? {
-        if (onboardingResult == null || onboardingResult.isFailure) return null
+        if (onboardingResult == null || onboardingResult.isFailure || authState is StartupAuthState.Loading) {
+            return null
+        }
         val isOnboardingCompleted = onboardingResult.getOrNull() == true
         if (!isOnboardingCompleted) return OnboardingRoute
-        return if (isAuthenticated) DashboardRoute else AuthRoute
+        return when (authState) {
+            is StartupAuthState.Authenticated -> DashboardRoute
+            is StartupAuthState.Unauthenticated -> AuthRoute
+            StartupAuthState.Loading -> null
+        }
     }
 }
 
@@ -66,10 +80,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             NetNestTheme {
                 val onboardingResult by appSettingsRepository.isOnboardingCompleted.collectAsState(initial = null)
-                val currentUser by cloudAuthRepository.currentUser.collectAsState(initial = null)
+                val authState by remember(cloudAuthRepository) {
+                    cloudAuthRepository.currentUser.map { user ->
+                        if (user != null) StartupAuthState.Authenticated(user) else StartupAuthState.Unauthenticated
+                    }
+                }.collectAsState(initial = StartupAuthState.Loading)
 
                 when {
-                    onboardingResult == null -> {
+                    onboardingResult == null || authState is StartupAuthState.Loading -> {
                         Box(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
@@ -106,7 +124,7 @@ class MainActivity : ComponentActivity() {
                     else -> {
                         val startDestination: Any = StartupRouting.determineStartDestination(
                             onboardingResult = onboardingResult,
-                            isAuthenticated = currentUser != null
+                            authState = authState
                         ) ?: AuthRoute
 
                         val navController = rememberNavController()

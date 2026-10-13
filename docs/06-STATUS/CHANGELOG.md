@@ -137,7 +137,12 @@
   - Disconnected auto-selection (`setAutoSelectEnabled(false)`) and cleared credential state upon sign-out to guarantee fresh account selection bottom sheet on subsequent sign-in attempts.
   - Verified live on physical Google Pixel 9 (`4C050DLAQ001CY`): Google Sign-In, profile display, sign-out transition, and instantaneous re-authentication confirmed with screencap artifacts.
 
-### Fixed
+- **Sprint 1 Step 2 Review Fixes (F-01 through F-05)**:
+  - **F-01**: Eliminated startup session restoration race condition by introducing `StartupAuthState` (`Loading`, `Authenticated`, `Unauthenticated`) and deferring `NavHost` instantiation until both onboarding persistence and initial authentication state are resolved. Retained full-screen retry UI for DataStore read failures.
+  - **F-02**: Implemented reusable `UiText` (`DynamicString` and `StringResource`) in `:core:ui`, eliminating hardcoded strings from `AuthViewModel` validation while preserving pure JVM testability without Android `Context` or Compose runtime dependencies.
+  - **F-03**: Added localized string resource `auth_dismiss_error` for accessible error banner dismissal TalkBack content description.
+  - **F-04**: Removed leftover `android.util.Log` debug logging from Google Sign-In failure catch blocks in `AuthScreen.kt`.
+  - **F-05**: Extracted and precompiled `EMAIL_REGEX` in `AuthViewModel.companion object`.
 - **Onboarding Navigation & Persistence**:
   - Replaced unhandled boolean Flow with typed `Result<Boolean>` and `Result<Unit>` in `AppSettingsRepository` and `DataStoreAppSettingsRepository` to prevent silent suppression of storage `IOException`s.
   - Implemented `OnboardingViewModel` ensuring persistence write completes before emitting navigation events, with concurrent submission locking and accessible Snackbar error recovery.
