@@ -42,7 +42,7 @@ This file tracks verified outstanding work.
 - [ ] Implement dual-authentication:
   - [x] Sprint 1 Step 1: Firebase Authentication Repository & Hilt bindings.
   - [x] Sprint 1 Step 2: Production-Grade Authentication UI & UX (Sign In, Sign Up, Password Reset, Google Sign-In, Session Restoration & Physical Device Verified).
-  - [x] Sprint 1 Step 3: Supabase Firebase 3rd-Party Auth & RLS (Tasks 3.1–3.5 Complete; Task 3.6 Physical Device Verification Pending).
+  - [x] Sprint 1 Step 3: Supabase Firebase 3rd-Party Auth & RLS (Tasks 3.1–3.6 Complete; Live Profile Persistence Verified & Step 3 Review Finalized).
   - [ ] Sprint 1 Step 4: App Shell & Session Management.
 - [ ] Implement secure pairing flow.
 - [ ] Implement discovery/setup.
