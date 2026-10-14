@@ -3,9 +3,13 @@ package com.vibedevs3.netnest.feature.dashboard.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
+import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
+import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.feature.dashboard.model.UserUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +21,9 @@ import javax.inject.Inject
 
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
-    private val cloudAuthRepository: CloudAuthRepository
+    private val cloudAuthRepository: CloudAuthRepository,
+    private val getUserProfileUseCase: GetUserProfileUseCase,
+    private val syncUserProfileUseCase: SyncUserProfileUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState(isLoading = true))
@@ -26,6 +32,8 @@ class DashboardViewModel @Inject constructor(
     private val _navigationEvents = Channel<DashboardNavigationEvent>(Channel.BUFFERED)
     val navigationEvents = _navigationEvents.receiveAsFlow()
 
+    private var currentUser: CloudUser? = null
+
     init {
         observeCurrentUser()
     }
@@ -33,12 +41,69 @@ class DashboardViewModel @Inject constructor(
     private fun observeCurrentUser() {
         viewModelScope.launch {
             cloudAuthRepository.currentUser.collect { user ->
+                currentUser = user
                 _uiState.update { current ->
                     current.copy(
                         user = user?.toUiModel(),
-                        isLoading = false
+                        isLoading = false,
+                        profileSyncState = if (user == null) ProfileSyncState.NotStarted else current.profileSyncState
                     )
                 }
+                if (user != null && _uiState.value.profileSyncState is ProfileSyncState.NotStarted) {
+                    reconcileUserProfile(user)
+                }
+            }
+        }
+    }
+
+    private fun reconcileUserProfile(user: CloudUser) {
+        viewModelScope.launch {
+            try {
+                val profileResult = getUserProfileUseCase(user.uid)
+                if (profileResult.isSuccess) {
+                    val existing = profileResult.getOrNull()
+                    if (existing != null) {
+                        _uiState.update { it.copy(profileSyncState = ProfileSyncState.Synced(existing)) }
+                    } else {
+                        // Profile missing in Supabase - lazy provision
+                        val syncResult = syncUserProfileUseCase(user)
+                        if (syncResult.isSuccess) {
+                            _uiState.update { it.copy(profileSyncState = ProfileSyncState.Synced(syncResult.getOrThrow())) }
+                        } else {
+                            val err = syncResult.exceptionOrNull() ?: Exception("Failed to sync profile")
+                            _uiState.update { it.copy(profileSyncState = ProfileSyncState.Failed(err, canRetry = true)) }
+                        }
+                    }
+                } else {
+                    val err = profileResult.exceptionOrNull() ?: Exception("Failed to get profile")
+                    _uiState.update { it.copy(profileSyncState = ProfileSyncState.Failed(err, canRetry = true)) }
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                _uiState.update { it.copy(profileSyncState = ProfileSyncState.Failed(t, canRetry = true)) }
+            }
+        }
+    }
+
+    fun retryProfileSync() {
+        val user = currentUser ?: return
+        if (_uiState.value.profileSyncState is ProfileSyncState.InProgress) return
+
+        _uiState.update { it.copy(profileSyncState = ProfileSyncState.InProgress) }
+        viewModelScope.launch {
+            try {
+                val syncResult = syncUserProfileUseCase(user)
+                if (syncResult.isSuccess) {
+                    _uiState.update { it.copy(profileSyncState = ProfileSyncState.Synced(syncResult.getOrThrow())) }
+                } else {
+                    val err = syncResult.exceptionOrNull() ?: Exception("Failed to sync profile")
+                    _uiState.update { it.copy(profileSyncState = ProfileSyncState.Failed(err, canRetry = true)) }
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                _uiState.update { it.copy(profileSyncState = ProfileSyncState.Failed(t, canRetry = true)) }
             }
         }
     }

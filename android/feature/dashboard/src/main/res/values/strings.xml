@@ -12,4 +12,7 @@
     <string name="dashboard_status_offline">Box Offline</string>
     <string name="dashboard_device_status_title">Protected Devices</string>
     <string name="dashboard_device_status_desc">Devices on your home network will appear here once your NetNest Box is connected.</string>
+    <string name="dashboard_sync_pending">Profile sync pending — will retry on connection</string>
+    <string name="dashboard_retry_sync">Retry</string>
 </resources>
+

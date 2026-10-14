@@ -2,7 +2,12 @@ package com.vibedevs3.netnest.feature.dashboard.viewmodel
 
 import app.cash.turbine.test
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
+import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
+import com.vibedevs3.netnest.domain.auth.model.UserProfile
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
+import com.vibedevs3.netnest.domain.auth.repository.UserProfileRepository
+import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -15,8 +20,9 @@ import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -24,18 +30,28 @@ import org.junit.jupiter.api.Test
 class DashboardViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private lateinit var fakeRepo: FakeCloudAuthRepository
+    private lateinit var fakeAuthRepo: FakeCloudAuthRepository
+    private lateinit var fakeProfileRepo: FakeUserProfileRepository
+    private lateinit var getUserProfileUseCase: GetUserProfileUseCase
+    private lateinit var syncUserProfileUseCase: SyncUserProfileUseCase
     private lateinit var viewModel: DashboardViewModel
 
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        fakeRepo = FakeCloudAuthRepository()
+        fakeAuthRepo = FakeCloudAuthRepository()
+        fakeProfileRepo = FakeUserProfileRepository()
+        getUserProfileUseCase = GetUserProfileUseCase(fakeProfileRepo)
+        syncUserProfileUseCase = SyncUserProfileUseCase(fakeProfileRepo)
     }
 
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    private fun createViewModel(): DashboardViewModel {
+        return DashboardViewModel(fakeAuthRepo, getUserProfileUseCase, syncUserProfileUseCase)
     }
 
     @Test
@@ -45,9 +61,9 @@ class DashboardViewModelTest {
             email = "parent@netnest.com",
             displayName = "NetNest Parent"
         )
-        fakeRepo.emitUser(testUser)
+        fakeAuthRepo.emitUser(testUser)
 
-        viewModel = DashboardViewModel(fakeRepo)
+        viewModel = createViewModel()
         testScheduler.advanceUntilIdle()
 
         viewModel.uiState.test {
@@ -61,9 +77,108 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun `signOut successfully emits NavigateToAuth navigation event`() = runTest(testDispatcher) {
-        fakeRepo.emitUser(CloudUser(uid = "123", email = "test@domain.com", displayName = "Test"))
-        viewModel = DashboardViewModel(fakeRepo)
+    fun `initial mount triggers profile reconciliation and sets Synced state when profile exists`() = runTest(testDispatcher) {
+        val testUser = CloudUser(uid = "user_123", email = "test@domain.com", displayName = "Existing User")
+        fakeAuthRepo.emitUser(testUser)
+        fakeProfileRepo.profiles["user_123"] = UserProfile(
+            id = "user_123",
+            email = "test@domain.com",
+            displayName = "Existing User",
+            avatarUrl = null,
+            provider = "password"
+        )
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            val syncState = state.profileSyncState
+            assertInstanceOf(ProfileSyncState.Synced::class.java, syncState)
+            assertEquals("user_123", (syncState as ProfileSyncState.Synced).profile.id)
+        }
+    }
+
+    @Test
+    fun `initial mount triggers lazy sync when profile does not exist and sets Synced state`() = runTest(testDispatcher) {
+        val testUser = CloudUser(uid = "user_456", email = "new@domain.com", displayName = "New User")
+        fakeAuthRepo.emitUser(testUser)
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            val syncState = state.profileSyncState
+            assertInstanceOf(ProfileSyncState.Synced::class.java, syncState)
+            assertEquals("user_456", (syncState as ProfileSyncState.Synced).profile.id)
+            assertEquals("new@domain.com", fakeProfileRepo.profiles["user_456"]?.email)
+        }
+    }
+
+    @Test
+    fun `initial mount sets Failed state when profile retrieval fails`() = runTest(testDispatcher) {
+        val testUser = CloudUser(uid = "user_err", email = "err@domain.com", displayName = "Error User")
+        fakeAuthRepo.emitUser(testUser)
+        fakeProfileRepo.getProfileFailure = RuntimeException("PostgREST network timeout")
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            val syncState = state.profileSyncState
+            assertInstanceOf(ProfileSyncState.Failed::class.java, syncState)
+            assertEquals("PostgREST network timeout", (syncState as ProfileSyncState.Failed).error.message)
+            assertTrue(syncState.canRetry)
+        }
+    }
+
+    @Test
+    fun `initial mount sets Failed state when lazy sync fails`() = runTest(testDispatcher) {
+        val testUser = CloudUser(uid = "user_sync_err", email = "sync_err@domain.com", displayName = "Sync Error User")
+        fakeAuthRepo.emitUser(testUser)
+        fakeProfileRepo.syncProfileFailure = RuntimeException("Supabase 500 internal error")
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            val syncState = state.profileSyncState
+            assertInstanceOf(ProfileSyncState.Failed::class.java, syncState)
+            assertEquals("Supabase 500 internal error", (syncState as ProfileSyncState.Failed).error.message)
+        }
+    }
+
+    @Test
+    fun `retryProfileSync retries sync and transitions from Failed to Synced on success`() = runTest(testDispatcher) {
+        val testUser = CloudUser(uid = "user_retry", email = "retry@domain.com", displayName = "Retry User")
+        fakeAuthRepo.emitUser(testUser)
+        fakeProfileRepo.getProfileFailure = RuntimeException("Initial failure")
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.profileSyncState is ProfileSyncState.Failed)
+
+        // Clear failure so retry succeeds
+        fakeProfileRepo.getProfileFailure = null
+        fakeProfileRepo.syncProfileFailure = null
+
+        viewModel.retryProfileSync()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertInstanceOf(ProfileSyncState.Synced::class.java, state.profileSyncState)
+        }
+    }
+
+    @Test
+    fun `signOut successfully emits NavigateToAuth navigation event and resets profileSyncState`() = runTest(testDispatcher) {
+        fakeAuthRepo.emitUser(CloudUser(uid = "123", email = "test@domain.com", displayName = "Test"))
+        viewModel = createViewModel()
         testScheduler.advanceUntilIdle()
 
         viewModel.navigationEvents.test {
@@ -73,13 +188,18 @@ class DashboardViewModelTest {
             val event = awaitItem()
             assertEquals(DashboardNavigationEvent.NavigateToAuth, event)
         }
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertEquals(ProfileSyncState.NotStarted, state.profileSyncState)
+        }
     }
 
     @Test
     fun `signOut failure updates error message in UI state`() = runTest(testDispatcher) {
-        fakeRepo.emitUser(CloudUser(uid = "123", email = "test@domain.com", displayName = "Test"))
-        fakeRepo.shouldSignOutFail = true
-        viewModel = DashboardViewModel(fakeRepo)
+        fakeAuthRepo.emitUser(CloudUser(uid = "123", email = "test@domain.com", displayName = "Test"))
+        fakeAuthRepo.shouldSignOutFail = true
+        viewModel = createViewModel()
         testScheduler.advanceUntilIdle()
 
         viewModel.signOut()
@@ -88,6 +208,23 @@ class DashboardViewModelTest {
         viewModel.uiState.test {
             val state = awaitItem()
             assertEquals("Sign out network error", state.errorMessage)
+        }
+    }
+
+    private class FakeUserProfileRepository : UserProfileRepository {
+        val profiles = mutableMapOf<String, UserProfile>()
+        var getProfileFailure: Throwable? = null
+        var syncProfileFailure: Throwable? = null
+
+        override suspend fun getProfile(userId: String): Result<UserProfile?> {
+            getProfileFailure?.let { return Result.failure(it) }
+            return Result.success(profiles[userId])
+        }
+
+        override suspend fun syncProfile(profile: UserProfile): Result<UserProfile> {
+            syncProfileFailure?.let { return Result.failure(it) }
+            profiles[profile.id] = profile
+            return Result.success(profile)
         }
     }
 
