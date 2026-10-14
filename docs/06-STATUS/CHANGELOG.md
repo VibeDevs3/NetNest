@@ -149,6 +149,12 @@
   - Updated `OnboardingScreen` CTA and Skip buttons to await persistence through ViewModel, disabling interactions and displaying a loading indicator during save.
   - Migrated navigation in `MainActivity` to type-safe routes (`OnboardingRoute` and `AuthRoute`), popping `OnboardingRoute` inclusive upon completion to eliminate back-stack loops.
   - Hardened startup state resolution in `MainActivity` with `StartupRouting` to prevent route flashing and distinguish loading, valid preferences, and read failures.
+- **Sprint 1 Step 3 (Supabase Integration, RLS & User Profile Persistence)**:
+  - **Server-Side Prerequisites & Security**: Deployed Firebase Identity Platform blocking functions (`injectSupabaseRoleOnCreate`, `injectSupabaseRoleOnSignIn`) in `us-east1` setting `{ "role": "authenticated" }`. Migrated existing Firebase accounts via claim-preserving admin script. Applied Supabase PostgreSQL schema migration with `SECURITY INVOKER` trigger `handle_profile_mutation()` enforcing canonical UTC timestamps and provider derivation. Enforced least-privilege RLS policies (`profiles_select_own`, `profiles_insert_own`, `profiles_update_own`). Verified PostgREST anon access revocation via automated HTTP probe (401, error 42501).
+  - **Domain Extension (`:domain:auth`)**: Added optional `avatarUrl` to `CloudUser`. Created `UserProfile` domain model and `ProfileSyncState` sealed interface (`NotStarted`, `InProgress`, `Synced`, `Failed`). Defined `UserProfileRepository` interface, `GetUserProfileUseCase`, and `SyncUserProfileUseCase`.
+  - **Data Client (`:data:auth` & `:core:network`)**: Created `SupabaseProfileDto` (kotlinx.serialization), Retrofit interface `SupabaseProfileApi`, and `SupabaseApiKeyInterceptor`. Implemented `UserProfileRepositoryImpl` with coroutine-native token injection, bounded single 401 token refresh, and empty array 200 OK `NotFound` mapping. Bound in Hilt `UserProfileModule`.
+  - **Presentation Layer Integration (`:feature:auth` & `:feature:dashboard`)**: Integrated `SyncUserProfileUseCase` in `AuthViewModel` with honest `ProfileSyncState` modeling. Wired `GetUserProfileUseCase` and `SyncUserProfileUseCase` into `DashboardViewModel` with mount-triggered lazy reconciliation, cooperative cancellation re-throwing, manual `retryProfileSync()`, and sign-out state reset. Added accessible status banner with Retry button to `DashboardScreen.kt`.
+  - **Verification**: 81+ unit tests passing across all modules; clean `assembleDebug` build.
 
 ## Change Log Rule
 
