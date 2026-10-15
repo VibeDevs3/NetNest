@@ -13,11 +13,18 @@ import javax.inject.Inject
  */
 class SupabaseApiKeyInterceptor @Inject constructor() : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        val request = chain.request().newBuilder()
+        val originalRequest = chain.request()
+        val requestBuilder = originalRequest.newBuilder()
             .header("apikey", BuildConfig.SUPABASE_ANON_KEY)
-            .header("Content-Type", "application/json")
-            .header("Accept", "application/json")
-            .build()
-        return chain.proceed(request)
+
+        if (originalRequest.header("Content-Type") == null) {
+            val bodyType = originalRequest.body?.contentType()?.toString()
+            requestBuilder.header("Content-Type", bodyType ?: "application/json")
+        }
+        if (originalRequest.header("Accept") == null) {
+            requestBuilder.header("Accept", "application/json")
+        }
+
+        return chain.proceed(requestBuilder.build())
     }
 }

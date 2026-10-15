@@ -43,7 +43,10 @@ This file tracks verified outstanding work.
   - [x] Sprint 1 Step 1: Firebase Authentication Repository & Hilt bindings.
   - [x] Sprint 1 Step 2: Production-Grade Authentication UI & UX (Sign In, Sign Up, Password Reset, Google Sign-In, Session Restoration & Physical Device Verified).
   - [x] Sprint 1 Step 3: Supabase Firebase 3rd-Party Auth & RLS (Tasks 3.1–3.6 Complete; Live Profile Persistence Verified & Step 3 Review Finalized).
-  - [ ] Sprint 1 Step 4: App Shell & Session Management.
+  - [x] Email Verification Flow & Routing Gate (Firebase verification dispatch, UI state/screen, delayed profile sync, startup session gate & regression tests).
+  - [x] Sign-up Full Name, Profile Picture Upload & Client-Side Image Compression (Tasks 1–7 Complete; 100% test coverage & clean assembleDebug build).
+  - [x] Dedicated Profile Setup Screen & Streamlined Bottom Sheet UX (Clean Account Creation sheet, full-screen Material 3 setup screen, photo upload retry/skip fallback, startup routing & 100% automated test coverage).
+  - [x] Sprint 1 Step 4: App Shell & Session Management (5-tab Material 3 Navigation Shell: Home, Children, Devices, Activity, More; Unconnected state placeholders; Legal & App Info links; 100% automated test coverage & assembleDebug verified).
 - [ ] Implement secure pairing flow.
 - [ ] Implement discovery/setup.
 - [ ] Implement dashboard.

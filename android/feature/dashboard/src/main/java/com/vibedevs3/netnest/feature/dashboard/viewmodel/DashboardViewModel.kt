@@ -124,6 +124,10 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
+    fun selectTab(tab: com.vibedevs3.netnest.feature.dashboard.model.DashboardTab) {
+        _uiState.update { it.copy(selectedTab = tab) }
+    }
+
     fun dismissError() {
         _uiState.update { it.copy(errorMessage = null) }
     }

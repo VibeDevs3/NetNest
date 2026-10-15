@@ -14,14 +14,15 @@ class SyncUserProfileUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(
         user: CloudUser,
-        provider: String? = null
+        provider: String? = null,
+        avatarUrl: String? = null
     ): Result<UserProfile> {
-        val inferredProvider = provider ?: if (user.avatarUrl != null) "google" else "password"
+        val inferredProvider = provider ?: user.provider
         val profile = UserProfile(
             id = user.uid,
             email = user.email,
             displayName = user.displayName ?: user.email?.substringBefore('@'),
-            avatarUrl = user.avatarUrl,
+            avatarUrl = avatarUrl ?: user.avatarUrl,
             provider = inferredProvider
         )
         return userProfileRepository.syncProfile(profile)

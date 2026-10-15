@@ -1,7 +1,10 @@
 package com.vibedevs3.netnest.feature.auth.ui
 
 import android.app.Activity
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -11,6 +14,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,12 +26,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -44,6 +53,7 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -66,6 +76,7 @@ import com.vibedevs3.netnest.core.ui.theme.NetNestCoral
 import com.vibedevs3.netnest.core.ui.theme.NetNestViolet
 import com.vibedevs3.netnest.feature.auth.R
 import com.vibedevs3.netnest.feature.auth.viewmodel.AuthMode
+import com.vibedevs3.netnest.feature.auth.viewmodel.AuthUiState
 import com.vibedevs3.netnest.feature.auth.viewmodel.AuthViewModel
 
 private const val TERMS_OF_SERVICE_URL = "https://vibedevs3.github.io/NetNest-Legal/terms.html"
@@ -74,6 +85,7 @@ private const val PRIVACY_POLICY_URL = "https://vibedevs3.github.io/NetNest-Lega
 @Composable
 fun AuthScreen(
     onAuthSuccess: () -> Unit,
+    onNavigateToProfileSetup: () -> Unit = {},
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -81,8 +93,11 @@ fun AuthScreen(
     val focusManager = LocalFocusManager.current
     val scrollState = rememberScrollState()
 
-    LaunchedEffect(uiState.isSuccess) {
-        if (uiState.isSuccess) {
+    LaunchedEffect(uiState.isSuccess, uiState.isNavigateToProfileSetup) {
+        if (uiState.isNavigateToProfileSetup) {
+            viewModel.resetNavigateToProfileSetup()
+            onNavigateToProfileSetup()
+        } else if (uiState.isSuccess) {
             onAuthSuccess()
         }
     }
@@ -217,8 +232,17 @@ fun AuthScreen(
                         .padding(horizontal = 24.dp, vertical = 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    when (uiState.authMode) {
-                        AuthMode.SIGN_IN, AuthMode.SIGN_UP -> {
+                    if (uiState.authMode == AuthMode.VERIFY_EMAIL) {
+                        VerifyEmailContent(
+                            uiState = uiState,
+                            onCheckVerification = { viewModel.checkEmailVerification() },
+                            onResendEmail = { viewModel.resendVerificationEmail() },
+                            onSignOut = { viewModel.signOut() },
+                            onDismissError = { viewModel.dismissError() }
+                        )
+                    } else {
+                        when (uiState.authMode) {
+                            AuthMode.SIGN_IN, AuthMode.SIGN_UP -> {
                             // Tab Switcher between Sign In and Create Account
                             Row(
                                 modifier = Modifier
@@ -326,6 +350,7 @@ fun AuthScreen(
                                 }
                             }
                         }
+                        AuthMode.VERIFY_EMAIL -> {}
                     }
 
                     Spacer(modifier = Modifier.height(20.dp))
@@ -390,6 +415,7 @@ fun AuthScreen(
                             )
                         }
                     }
+
 
                     // Email Input Field
                     OutlinedTextField(
@@ -542,7 +568,7 @@ fun AuthScreen(
                                         keyboardType = KeyboardType.Password,
                                         imeAction = ImeAction.Done
                                     ),
-                                    keyboardActions = KeyboardActions(
+                                     keyboardActions = KeyboardActions(
                                         onDone = {
                                             focusManager.clearFocus()
                                             viewModel.signUpWithEmail(email, password, confirmPassword)
@@ -596,6 +622,7 @@ fun AuthScreen(
                                 AuthMode.SIGN_IN -> viewModel.signInWithEmail(email, password)
                                 AuthMode.SIGN_UP -> viewModel.signUpWithEmail(email, password, confirmPassword)
                                 AuthMode.FORGOT_PASSWORD -> viewModel.sendPasswordResetEmail(email)
+                                AuthMode.VERIFY_EMAIL -> {}
                             }
                         },
                         enabled = !uiState.isLoading,
@@ -620,6 +647,7 @@ fun AuthScreen(
                                     AuthMode.SIGN_IN -> stringResource(R.string.auth_sign_in_button)
                                     AuthMode.SIGN_UP -> stringResource(R.string.auth_sign_up_button)
                                     AuthMode.FORGOT_PASSWORD -> stringResource(R.string.auth_send_reset_link_button)
+                                    AuthMode.VERIFY_EMAIL -> ""
                                 },
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold
@@ -739,3 +767,196 @@ fun AuthScreen(
         }
     }
 }
+}
+
+@Composable
+private fun VerifyEmailContent(
+    uiState: AuthUiState,
+    onCheckVerification: () -> Unit,
+    onResendEmail: () -> Unit,
+    onSignOut: () -> Unit,
+    onDismissError: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Email,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(36.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = stringResource(R.string.auth_verify_email_title),
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontWeight = FontWeight.Bold
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = stringResource(
+                R.string.auth_verify_email_subtitle,
+                uiState.pendingVerificationEmail ?: ""
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Status Message Banner (e.g. resend success)
+        AnimatedVisibility(
+            visible = uiState.statusMessage != null,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Text(
+                    text = uiState.statusMessage?.asString(context) ?: "",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                )
+            }
+        }
+
+        // Inline Error Feedback Banner
+        AnimatedVisibility(
+            visible = uiState.error != null,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.errorContainer
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = uiState.error?.asString(context) ?: "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(
+                        onClick = onDismissError,
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.auth_dismiss_error),
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // "I've verified my email" Button
+        Button(
+            onClick = onCheckVerification,
+            enabled = !uiState.isCheckingVerification && !uiState.isResendingEmail && !uiState.isLoading,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ),
+            shape = RoundedCornerShape(20.dp)
+        ) {
+            if (uiState.isCheckingVerification) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.5.dp
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.auth_verify_email_check_button),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // "Resend verification email" Outlined Button
+        OutlinedButton(
+            onClick = onResendEmail,
+            enabled = !uiState.isCheckingVerification && !uiState.isResendingEmail && !uiState.isLoading,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+            shape = RoundedCornerShape(20.dp)
+        ) {
+            if (uiState.isResendingEmail) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    strokeWidth = 2.5.dp
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.auth_verify_email_resend_button),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.SemiBold
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // "Sign out / Use another account" Text Button
+        TextButton(
+            onClick = onSignOut,
+            enabled = !uiState.isLoading
+        ) {
+            Text(
+                text = stringResource(R.string.auth_verify_email_sign_out_button),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+

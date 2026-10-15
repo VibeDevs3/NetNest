@@ -3,6 +3,7 @@ package com.vibedevs3.netnest
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.feature.auth.navigation.AuthRoute
 import com.vibedevs3.netnest.feature.auth.navigation.OnboardingRoute
+import com.vibedevs3.netnest.feature.auth.navigation.ProfileSetupRoute
 import com.vibedevs3.netnest.feature.dashboard.navigation.DashboardRoute
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -11,10 +12,52 @@ import java.io.IOException
 
 class StartupRoutingTest {
 
-    private val testUser = CloudUser(
+    private val verifiedUser = CloudUser(
         uid = "test-uid-123",
         email = "parent@example.com",
-        displayName = "Parent User"
+        displayName = "Parent User",
+        isEmailVerified = true,
+        provider = "password"
+    )
+
+    private val verifiedUserNoName = CloudUser(
+        uid = "test-uid-noname",
+        email = "noname@example.com",
+        displayName = null,
+        isEmailVerified = true,
+        provider = "password"
+    )
+
+    private val verifiedUserBlankName = CloudUser(
+        uid = "test-uid-blankname",
+        email = "blankname@example.com",
+        displayName = "   ",
+        isEmailVerified = true,
+        provider = "password"
+    )
+
+    private val unverifiedUser = CloudUser(
+        uid = "test-uid-unverified",
+        email = "unverified@example.com",
+        displayName = "Unverified User",
+        isEmailVerified = false,
+        provider = "password"
+    )
+
+    private val googleUser = CloudUser(
+        uid = "test-uid-google",
+        email = "google@example.com",
+        displayName = "Google User",
+        isEmailVerified = true,
+        provider = "google"
+    )
+
+    private val googleUserNoName = CloudUser(
+        uid = "test-uid-google-noname",
+        email = "googlenoname@example.com",
+        displayName = null,
+        isEmailVerified = true,
+        provider = "google"
     )
 
     @Test
@@ -37,7 +80,7 @@ class StartupRoutingTest {
         assertNull(
             StartupRouting.determineStartDestination(
                 onboardingResult = null,
-                authState = StartupAuthState.Authenticated(testUser)
+                authState = StartupAuthState.Authenticated(verifiedUser)
             )
         )
     }
@@ -61,7 +104,7 @@ class StartupRoutingTest {
         assertNull(
             StartupRouting.determineStartDestination(
                 onboardingResult = failureResult,
-                authState = StartupAuthState.Authenticated(testUser)
+                authState = StartupAuthState.Authenticated(verifiedUser)
             )
         )
     }
@@ -94,7 +137,7 @@ class StartupRoutingTest {
 
         val authDest = StartupRouting.determineStartDestination(
             onboardingResult = Result.success(false),
-            authState = StartupAuthState.Authenticated(testUser)
+            authState = StartupAuthState.Authenticated(verifiedUser)
         )
         assertEquals(OnboardingRoute, authDest)
     }
@@ -109,10 +152,55 @@ class StartupRoutingTest {
     }
 
     @Test
-    fun `determineStartDestination returns DashboardRoute for returning authenticated user restoring session`() {
+    fun `determineStartDestination returns DashboardRoute for returning verified user restoring session`() {
         val destination = StartupRouting.determineStartDestination(
             onboardingResult = Result.success(true),
-            authState = StartupAuthState.Authenticated(testUser)
+            authState = StartupAuthState.Authenticated(verifiedUser)
+        )
+        assertEquals(DashboardRoute, destination)
+    }
+
+    @Test
+    fun `determineStartDestination returns ProfileSetupRoute for returning verified password user with null displayName`() {
+        val destination = StartupRouting.determineStartDestination(
+            onboardingResult = Result.success(true),
+            authState = StartupAuthState.Authenticated(verifiedUserNoName)
+        )
+        assertEquals(ProfileSetupRoute, destination)
+    }
+
+    @Test
+    fun `determineStartDestination returns ProfileSetupRoute for returning verified password user with blank displayName`() {
+        val destination = StartupRouting.determineStartDestination(
+            onboardingResult = Result.success(true),
+            authState = StartupAuthState.Authenticated(verifiedUserBlankName)
+        )
+        assertEquals(ProfileSetupRoute, destination)
+    }
+
+    @Test
+    fun `determineStartDestination returns AuthRoute for returning unverified password user`() {
+        val destination = StartupRouting.determineStartDestination(
+            onboardingResult = Result.success(true),
+            authState = StartupAuthState.Authenticated(unverifiedUser)
+        )
+        assertEquals(AuthRoute, destination)
+    }
+
+    @Test
+    fun `determineStartDestination returns DashboardRoute for returning Google user`() {
+        val destination = StartupRouting.determineStartDestination(
+            onboardingResult = Result.success(true),
+            authState = StartupAuthState.Authenticated(googleUser)
+        )
+        assertEquals(DashboardRoute, destination)
+    }
+
+    @Test
+    fun `determineStartDestination returns DashboardRoute for returning Google user even if displayName is null`() {
+        val destination = StartupRouting.determineStartDestination(
+            onboardingResult = Result.success(true),
+            authState = StartupAuthState.Authenticated(googleUserNoName)
         )
         assertEquals(DashboardRoute, destination)
     }

@@ -6,12 +6,23 @@
     <string name="auth_tab_sign_in">Sign In</string>
     <string name="auth_tab_create_account">Create Account</string>
     
+    <string name="auth_full_name_label">Full Name</string>
+    <string name="auth_full_name_hint">e.g. John Doe</string>
     <string name="auth_email_label">Email</string>
     <string name="auth_email_hint">name@example.com</string>
     <string name="auth_password_label">Password</string>
     <string name="auth_password_hint">At least 6 characters</string>
     <string name="auth_confirm_password_label">Confirm Password</string>
     <string name="auth_confirm_password_hint">Re-enter your password</string>
+    <string name="auth_avatar_picker_content_description">Profile picture</string>
+    <string name="auth_avatar_change_photo">Change photo</string>
+    <string name="auth_avatar_add_photo">Add photo</string>
+    <string name="auth_avatar_remove_photo">Remove photo</string>
+    <string name="auth_avatar_compressing">Compressing image…</string>
+    <string name="auth_avatar_uploading">Uploading profile picture…</string>
+    <string name="auth_avatar_processing_failed">Unable to process the selected photo. Please choose another image.</string>
+    <string name="auth_validation_empty_full_name">Please enter your full name.</string>
+    <string name="auth_validation_invalid_full_name">Full name must be between 2 and 70 characters.</string>
     
     <string name="auth_sign_in_button">Sign In</string>
     <string name="auth_sign_up_button">Create Account</string>
@@ -47,6 +58,23 @@
     <string name="auth_error_account_creation_failed">Account creation failed.</string>
     <string name="auth_error_reset_failed">Failed to send reset email.</string>
     <string name="auth_error_unsupported_credential">Unsupported credential returned.</string>
+    
+    <string name="auth_verify_email_title">Verify your email</string>
+    <string name="auth_verify_email_subtitle">We\'ve sent a verification link to %s. Please check your inbox and verify your email to continue.</string>
+    <string name="auth_verify_email_check_button">I\'ve verified my email</string>
+    <string name="auth_verify_email_resend_button">Resend verification email</string>
+    <string name="auth_verify_email_resend_success">Verification email sent. Please check your inbox.</string>
+    <string name="auth_verify_email_not_verified">Your email is not verified yet. Please check your inbox and click the verification link.</string>
+    <string name="auth_verify_email_send_failed_retry">Could not send verification email automatically. Please click \'Resend verification email\' below to try again.</string>
+    <string name="auth_verify_email_sign_out_button">Sign out / Use another account</string>
+    <string name="auth_error_too_many_requests">Too many attempts. Please wait a moment before trying again.</string>
+
+    <string name="profile_setup_title">Complete Your Profile</string>
+    <string name="profile_setup_subtitle">Enter your name and optionally add a profile picture so your family recognizes you.</string>
+    <string name="profile_setup_continue_button">Continue</string>
+    <string name="profile_setup_continue_without_photo">Continue without photo</string>
+    <string name="profile_setup_avatar_upload_failed">Failed to upload profile picture. You can retry or continue without a photo.</string>
+    <string name="profile_setup_sign_out_button">Sign out / Use another account</string>
 
     <string name="onboarding_title">Welcome to NetNest</string>
     <string name="onboarding_description">Secure and manage your home network locally.</string>

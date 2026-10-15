@@ -30,7 +30,8 @@ class SyncUserProfileUseCaseTest {
             uid = "google-uid-123",
             email = "parent@google.com",
             displayName = "Parent Google",
-            avatarUrl = "https://lh3.googleusercontent.com/photo.jpg"
+            avatarUrl = "https://lh3.googleusercontent.com/photo.jpg",
+            provider = "google"
         )
         val profileSlot = slot<UserProfile>()
         val expectedProfile = UserProfile(
@@ -113,5 +114,22 @@ class SyncUserProfileUseCaseTest {
 
         assertTrue(result.isFailure)
         assertEquals(exception, result.exceptionOrNull())
+    }
+
+    @Test
+    fun `invoke with email user having an avatar retains password provider`() = runTest {
+        val user = CloudUser(
+            uid = "email-uid-avatar",
+            email = "parent@example.com",
+            displayName = "Parent Name",
+            avatarUrl = "https://supabase/avatars/user.webp",
+            provider = "password"
+        )
+        val profileSlot = slot<UserProfile>()
+        coEvery { userProfileRepository.syncProfile(capture(profileSlot)) } returns Result.success(mockk())
+
+        useCase(user)
+
+        assertEquals("password", profileSlot.captured.provider)
     }
 }

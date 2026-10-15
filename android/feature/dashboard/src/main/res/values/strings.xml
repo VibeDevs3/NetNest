@@ -14,5 +14,46 @@
     <string name="dashboard_device_status_desc">Devices on your home network will appear here once your NetNest Box is connected.</string>
     <string name="dashboard_sync_pending">Profile sync pending — will retry on connection</string>
     <string name="dashboard_retry_sync">Retry</string>
-</resources>
 
+    <!-- Navigation Bar Tab Labels -->
+    <string name="dashboard_tab_home">Home</string>
+    <string name="dashboard_tab_children">Children</string>
+    <string name="dashboard_tab_devices">Devices</string>
+    <string name="dashboard_tab_activity">Activity</string>
+    <string name="dashboard_tab_more">More</string>
+
+    <!-- Children Unconnected State -->
+    <string name="dashboard_children_title">Children Profiles</string>
+    <string name="dashboard_children_unconnected_desc">Connect your NetNest Box on your local network to create child profiles, assign protected devices, and set bedtime rules.</string>
+
+    <!-- Devices Unconnected State -->
+    <string name="dashboard_devices_title">Network Devices</string>
+    <string name="dashboard_devices_unconnected_desc">Automatic device discovery requires a connected NetNest Box on your home network to detect and manage connected phones, tablets, and computers.</string>
+
+    <!-- Activity Unconnected State -->
+    <string name="dashboard_activity_title">DNS Activity</string>
+    <string name="dashboard_activity_unconnected_desc">Real-time DNS query events, blocked domain history, and protection analytics will appear here once your NetNest Box is active.</string>
+
+    <!-- More Tab Content -->
+    <string name="dashboard_more_title">More</string>
+    <string name="dashboard_more_features_section">Upcoming Box Features</string>
+    <string name="dashboard_more_schedules_title">Schedules &amp; Bedtime</string>
+    <string name="dashboard_more_schedules_desc">Layer 3 time-based DNS enforcement (Sprint 3)</string>
+    <string name="dashboard_more_system_status_title">System Status &amp; Box Health</string>
+    <string name="dashboard_more_system_status_desc">Hardware diagnostics and DNS engine health (Sprint 3)</string>
+    <string name="dashboard_more_rules_title">Domain &amp; Category Rules</string>
+    <string name="dashboard_more_rules_desc">Layer 2 web filters and custom domain blocking (Sprint 2)</string>
+    <string name="dashboard_more_requires_box_badge">Requires Box</string>
+
+    <string name="dashboard_more_legal_section">Legal &amp; Privacy</string>
+    <string name="dashboard_more_terms">Terms of Service</string>
+    <string name="dashboard_more_privacy">Privacy Policy</string>
+
+    <string name="dashboard_more_about_section">About NetNest</string>
+    <string name="dashboard_more_version_label">Version</string>
+    <string name="dashboard_more_version_value">1.0.0 (Local MVP)</string>
+    <string name="dashboard_more_architecture_label">Architecture</string>
+    <string name="dashboard_more_architecture_value">Hybrid Local-First DNS Protection</string>
+
+    <string name="dashboard_more_account_section">Account &amp; Session</string>
+</resources>

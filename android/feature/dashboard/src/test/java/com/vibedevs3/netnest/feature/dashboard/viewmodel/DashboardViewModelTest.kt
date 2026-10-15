@@ -8,6 +8,7 @@ import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.repository.UserProfileRepository
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
+import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -211,6 +212,26 @@ class DashboardViewModelTest {
         }
     }
 
+    @Test
+    fun `initial selectedTab is HOME and selectTab updates state`() = runTest(testDispatcher) {
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(DashboardTab.HOME, viewModel.uiState.value.selectedTab)
+
+        viewModel.selectTab(DashboardTab.CHILDREN)
+        assertEquals(DashboardTab.CHILDREN, viewModel.uiState.value.selectedTab)
+
+        viewModel.selectTab(DashboardTab.DEVICES)
+        assertEquals(DashboardTab.DEVICES, viewModel.uiState.value.selectedTab)
+
+        viewModel.selectTab(DashboardTab.ACTIVITY)
+        assertEquals(DashboardTab.ACTIVITY, viewModel.uiState.value.selectedTab)
+
+        viewModel.selectTab(DashboardTab.MORE)
+        assertEquals(DashboardTab.MORE, viewModel.uiState.value.selectedTab)
+    }
+
     private class FakeUserProfileRepository : UserProfileRepository {
         val profiles = mutableMapOf<String, UserProfile>()
         var getProfileFailure: Throwable? = null
@@ -241,8 +262,8 @@ class DashboardViewModelTest {
         override suspend fun signInWithEmail(email: String, password: String): Result<CloudUser> =
             Result.success(CloudUser("1", email, "User"))
 
-        override suspend fun signUpWithEmail(email: String, password: String): Result<CloudUser> =
-            Result.success(CloudUser("1", email, "User"))
+        override suspend fun signUpWithEmail(email: String, password: String, displayName: String?): Result<CloudUser> =
+            Result.success(CloudUser("1", email, displayName ?: "User"))
 
         override suspend fun signInWithGoogle(idToken: String): Result<CloudUser> =
             Result.success(CloudUser("1", "google@test.com", "Google User"))
@@ -259,5 +280,17 @@ class DashboardViewModelTest {
         override suspend fun getAccessToken(forceRefresh: Boolean): Result<String> = Result.success("token")
 
         override suspend fun sendPasswordResetEmail(email: String): Result<Unit> = Result.success(Unit)
+
+        override suspend fun sendEmailVerification(): Result<Unit> = Result.success(Unit)
+
+        override suspend fun updateProfile(displayName: String?, photoUrl: String?): Result<CloudUser> {
+            val current = _userFlow.value ?: CloudUser("1", "user@test.com", "User")
+            val updated = current.copy(displayName = displayName, avatarUrl = photoUrl)
+            _userFlow.value = updated
+            return Result.success(updated)
+        }
+
+        override suspend fun reloadUser(): Result<CloudUser> =
+            Result.success(_userFlow.value ?: CloudUser("1", "user@test.com", "User"))
     }
 }

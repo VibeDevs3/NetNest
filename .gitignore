@@ -82,4 +82,5 @@ yarn-error.log*
 firebase-debug.log*
 firestore-debug.log*
 ui-debug.log*
-
+# Agent internal scratch & superpowers
+docs/superpowers/

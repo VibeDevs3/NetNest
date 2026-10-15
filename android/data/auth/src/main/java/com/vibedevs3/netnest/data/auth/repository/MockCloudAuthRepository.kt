@@ -27,10 +27,10 @@ class MockCloudAuthRepository @Inject constructor() : CloudAuthRepository {
         }
     }
 
-    override suspend fun signUpWithEmail(email: String, password: String): Result<CloudUser> {
+    override suspend fun signUpWithEmail(email: String, password: String, displayName: String?): Result<CloudUser> {
         delay(1000)
         return if (email.isNotBlank() && password.length >= 6) {
-            val user = CloudUser("mock-uid-456", email, "New Mock User")
+            val user = CloudUser("mock-uid-456", email, displayName ?: "New Mock User")
             _currentUser.value = user
             Result.success(user)
         } else {
@@ -66,5 +66,32 @@ class MockCloudAuthRepository @Inject constructor() : CloudAuthRepository {
         } else {
             Result.failure(Exception("Invalid email address."))
         }
+    }
+
+    override suspend fun sendEmailVerification(): Result<Unit> {
+        delay(500)
+        return Result.success(Unit)
+    }
+
+    override suspend fun reloadUser(): Result<CloudUser> {
+        delay(500)
+        val user = _currentUser.value?.copy(isEmailVerified = true)
+        _currentUser.value = user
+        return if (user != null) {
+            Result.success(user)
+        } else {
+            Result.failure(Exception("No user logged in"))
+        }
+    }
+
+    override suspend fun updateProfile(displayName: String?, photoUrl: String?): Result<CloudUser> {
+        delay(500)
+        val current = _currentUser.value ?: return Result.failure(Exception("No user logged in"))
+        val updated = current.copy(
+            displayName = displayName ?: current.displayName,
+            avatarUrl = photoUrl ?: current.avatarUrl
+        )
+        _currentUser.value = updated
+        return Result.success(updated)
     }
 }

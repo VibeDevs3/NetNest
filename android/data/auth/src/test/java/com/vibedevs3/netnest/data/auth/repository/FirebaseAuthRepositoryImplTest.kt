@@ -9,8 +9,11 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.GetTokenResult
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.UserInfo
+import com.vibedevs3.netnest.domain.auth.exception.EmailVerificationDispatchException
 import com.vibedevs3.netnest.domain.auth.exception.UnprovisionedRoleException
 import io.mockk.every
 import io.mockk.mockk
@@ -67,6 +70,8 @@ class FirebaseAuthRepositoryImplTest {
             every { email } returns "parent@netnest.local"
             every { displayName } returns "NetNest Parent"
             every { photoUrl } returns null
+            every { isEmailVerified } returns true
+            every { providerData } returns emptyList()
         }
         val listenerSlot = slot<FirebaseAuth.AuthStateListener>()
         every { firebaseAuth.addAuthStateListener(capture(listenerSlot)) } answers {
@@ -92,6 +97,8 @@ class FirebaseAuthRepositoryImplTest {
             every { email } returns "user@test.com"
             every { displayName } returns "User Test"
             every { photoUrl } returns null
+            every { isEmailVerified } returns false
+            every { providerData } returns emptyList()
         }
         val mockAuthResult = mockk<AuthResult> {
             every { user } returns mockFirebaseUser
@@ -106,6 +113,8 @@ class FirebaseAuthRepositoryImplTest {
         val cloudUser = result.getOrNull()
         assertEquals("user-456", cloudUser?.uid)
         assertEquals("user@test.com", cloudUser?.email)
+        assertEquals(false, cloudUser?.isEmailVerified)
+        assertEquals("password", cloudUser?.provider)
     }
 
     @Test
@@ -122,12 +131,15 @@ class FirebaseAuthRepositoryImplTest {
     }
 
     @Test
-    fun `signUpWithEmail success returns CloudUser`() = runTest(testDispatcher) {
+    fun `signUpWithEmail success returns CloudUser and dispatches email verification`() = runTest(testDispatcher) {
         val mockFirebaseUser = mockk<FirebaseUser> {
             every { uid } returns "new-user-789"
             every { email } returns "new@test.com"
             every { displayName } returns null
             every { photoUrl } returns null
+            every { isEmailVerified } returns false
+            every { providerData } returns emptyList()
+            every { sendEmailVerification() } returns Tasks.forResult(null)
         }
         val mockAuthResult = mockk<AuthResult> {
             every { user } returns mockFirebaseUser
@@ -143,6 +155,65 @@ class FirebaseAuthRepositoryImplTest {
         assertEquals("new-user-789", cloudUser?.uid)
         assertEquals("new@test.com", cloudUser?.email)
         assertNull(cloudUser?.displayName)
+        assertEquals(false, cloudUser?.isEmailVerified)
+        assertEquals("password", cloudUser?.provider)
+        verify { mockFirebaseUser.sendEmailVerification() }
+    }
+
+    @Test
+    fun `signUpWithEmail with displayName updates user profile before verification dispatch`() = runTest(testDispatcher) {
+        val mockFirebaseUser = mockk<FirebaseUser> {
+            every { uid } returns "new-user-789"
+            every { email } returns "new@test.com"
+            every { displayName } returns "John Doe"
+            every { photoUrl } returns null
+            every { isEmailVerified } returns false
+            every { providerData } returns emptyList()
+            every { updateProfile(any()) } returns Tasks.forResult(null)
+            every { sendEmailVerification() } returns Tasks.forResult(null)
+        }
+        val mockAuthResult = mockk<AuthResult> {
+            every { user } returns mockFirebaseUser
+        }
+        every {
+            firebaseAuth.createUserWithEmailAndPassword("new@test.com", "newPassword123")
+        } returns Tasks.forResult(mockAuthResult)
+
+        val result = repository.signUpWithEmail("new@test.com", "newPassword123", "John Doe")
+
+        assertTrue(result.isSuccess)
+        val cloudUser = result.getOrNull()
+        assertEquals("John Doe", cloudUser?.displayName)
+        verify { mockFirebaseUser.updateProfile(any()) }
+        verify { mockFirebaseUser.sendEmailVerification() }
+    }
+
+    @Test
+    fun `signUpWithEmail verification dispatch failure returns EmailVerificationDispatchException with user`() = runTest(testDispatcher) {
+        val mockFirebaseUser = mockk<FirebaseUser> {
+            every { uid } returns "new-user-789"
+            every { email } returns "new@test.com"
+            every { displayName } returns null
+            every { photoUrl } returns null
+            every { isEmailVerified } returns false
+            every { providerData } returns emptyList()
+            every { sendEmailVerification() } returns Tasks.forException(RuntimeException("Network failure"))
+        }
+        val mockAuthResult = mockk<AuthResult> {
+            every { user } returns mockFirebaseUser
+        }
+        every {
+            firebaseAuth.createUserWithEmailAndPassword("new@test.com", "newPassword123")
+        } returns Tasks.forResult(mockAuthResult)
+
+        val result = repository.signUpWithEmail("new@test.com", "newPassword123")
+
+        assertTrue(result.isFailure)
+        val exception = result.exceptionOrNull()
+        assertTrue(exception is EmailVerificationDispatchException)
+        val dispatchException = exception as EmailVerificationDispatchException
+        assertEquals("new-user-789", dispatchException.user.uid)
+        assertEquals("new@test.com", dispatchException.user.email)
     }
 
     @Test
@@ -164,11 +235,16 @@ class FirebaseAuthRepositoryImplTest {
         val mockCredential = mockk<AuthCredential>()
         every { GoogleAuthProvider.getCredential("google_id_token_xyz", null) } returns mockCredential
 
+        val mockGoogleUserInfo = mockk<UserInfo> {
+            every { providerId } returns GoogleAuthProvider.PROVIDER_ID
+        }
         val mockFirebaseUser = mockk<FirebaseUser> {
             every { uid } returns "google-uid-101"
             every { email } returns "google@user.com"
             every { displayName } returns "Google User"
             every { photoUrl } returns null
+            every { isEmailVerified } returns true
+            every { providerData } returns listOf(mockGoogleUserInfo)
         }
         val mockAuthResult = mockk<AuthResult> {
             every { user } returns mockFirebaseUser
@@ -183,6 +259,8 @@ class FirebaseAuthRepositoryImplTest {
         val cloudUser = result.getOrNull()
         assertEquals("google-uid-101", cloudUser?.uid)
         assertEquals("google@user.com", cloudUser?.email)
+        assertEquals(true, cloudUser?.isEmailVerified)
+        assertEquals("google", cloudUser?.provider)
     }
 
     @Test
@@ -192,11 +270,16 @@ class FirebaseAuthRepositoryImplTest {
         every { GoogleAuthProvider.getCredential("google_token", null) } returns mockCredential
 
         val mockUri = mockk<android.net.Uri>()
+        val mockGoogleUserInfo = mockk<UserInfo> {
+            every { providerId } returns GoogleAuthProvider.PROVIDER_ID
+        }
         val mockFirebaseUser = mockk<FirebaseUser> {
             every { uid } returns "google-123"
             every { email } returns "google@test.com"
             every { displayName } returns "Google User"
             every { photoUrl } returns mockUri
+            every { isEmailVerified } returns true
+            every { providerData } returns listOf(mockGoogleUserInfo)
         }
         val mockAuthResult = mockk<AuthResult> {
             every { user } returns mockFirebaseUser
@@ -207,6 +290,8 @@ class FirebaseAuthRepositoryImplTest {
 
         assertTrue(result.isSuccess)
         assertEquals(mockUri.toString(), result.getOrNull()?.avatarUrl)
+        assertEquals(true, result.getOrNull()?.isEmailVerified)
+        assertEquals("google", result.getOrNull()?.provider)
     }
 
     @Test
@@ -325,5 +410,111 @@ class FirebaseAuthRepositoryImplTest {
 
         assertTrue(result.isFailure)
         assertEquals("No account found for this email address.", result.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun `sendEmailVerification success calls currentUser sendEmailVerification`() = runTest(testDispatcher) {
+        val mockFirebaseUser = mockk<FirebaseUser> {
+            every { sendEmailVerification() } returns Tasks.forResult(null)
+        }
+        every { firebaseAuth.currentUser } returns mockFirebaseUser
+
+        val result = repository.sendEmailVerification()
+
+        assertTrue(result.isSuccess)
+        verify { mockFirebaseUser.sendEmailVerification() }
+    }
+
+    @Test
+    fun `sendEmailVerification failure maps too many requests exception`() = runTest(testDispatcher) {
+        val mockFirebaseUser = mockk<FirebaseUser> {
+            every { sendEmailVerification() } returns Tasks.forException(
+                FirebaseTooManyRequestsException("Too many requests")
+            )
+        }
+        every { firebaseAuth.currentUser } returns mockFirebaseUser
+
+        val result = repository.sendEmailVerification()
+
+        assertTrue(result.isFailure)
+        assertEquals("Too many attempts. Please try again later.", result.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun `reloadUser success updates and emits refreshed user`() = runTest(testDispatcher) {
+        val mockFirebaseUser = mockk<FirebaseUser> {
+            every { uid } returns "reloaded-uid"
+            every { email } returns "reloaded@test.com"
+            every { displayName } returns "Reloaded User"
+            every { photoUrl } returns null
+            every { isEmailVerified } returns true
+            every { providerData } returns emptyList()
+            every { reload() } returns Tasks.forResult(null)
+        }
+        every { firebaseAuth.currentUser } returns mockFirebaseUser
+
+        val result = repository.reloadUser()
+
+        assertTrue(result.isSuccess)
+        val cloudUser = result.getOrNull()
+        assertEquals("reloaded-uid", cloudUser?.uid)
+        assertEquals(true, cloudUser?.isEmailVerified)
+        assertEquals("password", cloudUser?.provider)
+        verify { mockFirebaseUser.reload() }
+    }
+
+    @Test
+    fun `toDomain detects Google provider when providerData contains GoogleAuthProvider PROVIDER_ID`() = runTest(testDispatcher) {
+        val googleUserInfo = mockk<UserInfo> {
+            every { providerId } returns GoogleAuthProvider.PROVIDER_ID
+        }
+        val mockFirebaseUser = mockk<FirebaseUser> {
+            every { uid } returns "google-uid"
+            every { email } returns "google@test.com"
+            every { displayName } returns "Google User"
+            every { photoUrl } returns null
+            every { isEmailVerified } returns true
+            every { providerData } returns listOf(googleUserInfo)
+            every { reload() } returns Tasks.forResult(null)
+        }
+        every { firebaseAuth.currentUser } returns mockFirebaseUser
+
+        val result = repository.reloadUser()
+
+        assertTrue(result.isSuccess)
+        val cloudUser = result.getOrNull()
+        assertEquals("google", cloudUser?.provider)
+        assertEquals(true, cloudUser?.isEmailVerified)
+    }
+
+    @Test
+    fun `updateProfile updates displayName and photoUrl and returns updated CloudUser`() = runTest(testDispatcher) {
+        val mockFirebaseUser = mockk<FirebaseUser> {
+            every { uid } returns "profile-uid"
+            every { email } returns "profile@test.com"
+            every { displayName } returns "Jane Doe"
+            every { photoUrl } returns null
+            every { isEmailVerified } returns true
+            every { providerData } returns emptyList()
+            every { updateProfile(any()) } returns Tasks.forResult(null)
+        }
+        every { firebaseAuth.currentUser } returns mockFirebaseUser
+
+        val result = repository.updateProfile("Jane Doe", null)
+
+        assertTrue(result.isSuccess)
+        val user = result.getOrThrow()
+        assertEquals("Jane Doe", user.displayName)
+        verify { mockFirebaseUser.updateProfile(any()) }
+    }
+
+    @Test
+    fun `updateProfile fails when no authenticated user is present`() = runTest(testDispatcher) {
+        every { firebaseAuth.currentUser } returns null
+
+        val result = repository.updateProfile("Jane Doe", null)
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is IllegalStateException)
     }
 }

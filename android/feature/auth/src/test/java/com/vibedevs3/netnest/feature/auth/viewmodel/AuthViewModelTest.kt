@@ -2,6 +2,7 @@ package com.vibedevs3.netnest.feature.auth.viewmodel
 
 import app.cash.turbine.test
 import com.vibedevs3.netnest.core.ui.text.UiText
+import com.vibedevs3.netnest.domain.auth.exception.EmailVerificationDispatchException
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.domain.auth.model.UserProfile
@@ -48,8 +49,11 @@ class AuthViewModelTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         coEvery { cloudAuthRepository.currentUser } returns flowOf(null)
-        coEvery { syncUserProfileUseCase(any(), any()) } returns Result.success(testProfile)
-        viewModel = AuthViewModel(cloudAuthRepository, syncUserProfileUseCase)
+        coEvery { syncUserProfileUseCase(any(), any(), any()) } returns Result.success(testProfile)
+        viewModel = AuthViewModel(
+            cloudAuthRepository = cloudAuthRepository,
+            syncUserProfileUseCase = syncUserProfileUseCase
+        )
     }
 
     @AfterEach
@@ -63,7 +67,13 @@ class AuthViewModelTest {
         assertEquals(AuthMode.SIGN_IN, state.authMode)
         assertFalse(state.isLoading)
         assertFalse(state.isSuccess)
+        assertFalse(state.isNavigateToProfileSetup)
         assertFalse(state.isPasswordResetSent)
+        assertFalse(state.isVerificationEmailSent)
+        assertFalse(state.isCheckingVerification)
+        assertFalse(state.isResendingEmail)
+        assertNull(state.pendingVerificationEmail)
+        assertNull(state.statusMessage)
         assertEquals(ProfileSyncState.NotStarted, state.profileSyncState)
         assertNull(state.error)
     }
@@ -86,8 +96,8 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `signInWithEmail success updates state to isSuccess without triggering profile sync`() = runTest {
-        val user = CloudUser("uid-1", "user@test.com", "Test User")
+    fun `signInWithEmail success when displayName is present updates state to isSuccess`() = runTest {
+        val user = CloudUser("uid-1", "user@test.com", "Test User", isEmailVerified = true, provider = "password")
         coEvery { cloudAuthRepository.signInWithEmail("user@test.com", "password123") } returns Result.success(user)
 
         viewModel.uiState.test {
@@ -100,6 +110,47 @@ class AuthViewModelTest {
                 AuthUiState(isLoading = false, isSuccess = true, profileSyncState = ProfileSyncState.NotStarted),
                 awaitItem()
             )
+        }
+
+        coVerify(exactly = 0) { syncUserProfileUseCase(any(), any()) }
+    }
+
+    @Test
+    fun `signInWithEmail success when verified and displayName is blank sets isNavigateToProfileSetup true`() = runTest {
+        val user = CloudUser("uid-1", "user@test.com", null, isEmailVerified = true, provider = "password")
+        coEvery { cloudAuthRepository.signInWithEmail("user@test.com", "password123") } returns Result.success(user)
+
+        viewModel.uiState.test {
+            assertEquals(AuthUiState(), awaitItem())
+
+            viewModel.signInWithEmail("user@test.com", "password123")
+
+            assertEquals(AuthUiState(isLoading = true), awaitItem())
+            val state = awaitItem()
+            assertFalse(state.isLoading)
+            assertFalse(state.isSuccess)
+            assertTrue(state.isNavigateToProfileSetup)
+        }
+
+        coVerify(exactly = 0) { syncUserProfileUseCase(any(), any()) }
+    }
+
+    @Test
+    fun `signInWithEmail when unverified transitions to VERIFY_EMAIL with pendingVerificationEmail`() = runTest {
+        val user = CloudUser("uid-1", "user@test.com", "Test User", isEmailVerified = false, provider = "password")
+        coEvery { cloudAuthRepository.signInWithEmail("user@test.com", "password123") } returns Result.success(user)
+
+        viewModel.uiState.test {
+            assertEquals(AuthUiState(), awaitItem())
+
+            viewModel.signInWithEmail("user@test.com", "password123")
+
+            assertEquals(AuthUiState(isLoading = true), awaitItem())
+            val state = awaitItem()
+            assertFalse(state.isLoading)
+            assertFalse(state.isSuccess)
+            assertEquals(AuthMode.VERIFY_EMAIL, state.authMode)
+            assertEquals("user@test.com", state.pendingVerificationEmail)
         }
 
         coVerify(exactly = 0) { syncUserProfileUseCase(any(), any()) }
@@ -153,11 +204,9 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `signUpWithEmail success triggers sync and updates state to isSuccess with Synced profile`() = runTest {
-        val user = CloudUser("uid-2", "new@test.com", "New User")
-        val expectedProfile = testProfile.copy(id = "uid-2", email = "new@test.com", provider = "password")
-        coEvery { cloudAuthRepository.signUpWithEmail("new@test.com", "secure123") } returns Result.success(user)
-        coEvery { syncUserProfileUseCase(user, "password") } returns Result.success(expectedProfile)
+    fun `signUpWithEmail success transitions to VERIFY_EMAIL without immediate profile sync`() = runTest {
+        val user = CloudUser("uid-2", "new@test.com", null, isEmailVerified = false, provider = "password")
+        coEvery { cloudAuthRepository.signUpWithEmail("new@test.com", "secure123", null) } returns Result.success(user)
 
         viewModel.uiState.test {
             assertEquals(AuthUiState(), awaitItem())
@@ -165,25 +214,23 @@ class AuthViewModelTest {
             viewModel.signUpWithEmail("new@test.com", "secure123", "secure123")
 
             assertEquals(AuthUiState(isLoading = true), awaitItem())
-            assertEquals(
-                AuthUiState(
-                    isLoading = false,
-                    isSuccess = true,
-                    profileSyncState = ProfileSyncState.Synced(expectedProfile)
-                ),
-                awaitItem()
-            )
+            val state = awaitItem()
+            assertFalse(state.isLoading)
+            assertFalse(state.isSuccess)
+            assertEquals(AuthMode.VERIFY_EMAIL, state.authMode)
+            assertEquals("new@test.com", state.pendingVerificationEmail)
+            assertTrue(state.isVerificationEmailSent)
+            assertNull(state.error)
         }
 
-        coVerify(exactly = 1) { syncUserProfileUseCase(user, "password") }
+        coVerify(exactly = 0) { syncUserProfileUseCase(any(), any(), any()) }
     }
 
     @Test
-    fun `signUpWithEmail when sync fails still marks isSuccess true with honest ProfileSyncState Failed`() = runTest {
-        val user = CloudUser("uid-2", "new@test.com", "New User")
-        val syncException = RuntimeException("Database error")
-        coEvery { cloudAuthRepository.signUpWithEmail("new@test.com", "secure123") } returns Result.success(user)
-        coEvery { syncUserProfileUseCase(user, "password") } returns Result.failure(syncException)
+    fun `signUpWithEmail when dispatch fails transitions to VERIFY_EMAIL with retry error`() = runTest {
+        val user = CloudUser("uid-2", "new@test.com", null, isEmailVerified = false, provider = "password")
+        coEvery { cloudAuthRepository.signUpWithEmail("new@test.com", "secure123", null) } returns
+                Result.failure(EmailVerificationDispatchException(user, Exception("Network error")))
 
         viewModel.uiState.test {
             assertEquals(AuthUiState(), awaitItem())
@@ -191,22 +238,133 @@ class AuthViewModelTest {
             viewModel.signUpWithEmail("new@test.com", "secure123", "secure123")
 
             assertEquals(AuthUiState(isLoading = true), awaitItem())
-            val finalState = awaitItem()
-            assertTrue(finalState.isSuccess, "Auth success must remain true even if sync fails")
-            assertFalse(finalState.isLoading)
-            val syncState = finalState.profileSyncState
-            assertTrue(syncState is ProfileSyncState.Failed)
-            val failed = syncState as ProfileSyncState.Failed
-            assertEquals("Database error", failed.error.message)
-            assertTrue(failed.canRetry)
+            val state = awaitItem()
+            assertFalse(state.isLoading)
+            assertFalse(state.isSuccess)
+            assertEquals(AuthMode.VERIFY_EMAIL, state.authMode)
+            assertEquals("new@test.com", state.pendingVerificationEmail)
+            assertFalse(state.isVerificationEmailSent)
+            assertEquals(
+                UiText.StringResource(R.string.auth_verify_email_send_failed_retry),
+                state.error
+            )
         }
 
-        coVerify(exactly = 1) { syncUserProfileUseCase(user, "password") }
+        coVerify(exactly = 0) { syncUserProfileUseCase(any(), any(), any()) }
+    }
+
+    @Test
+    fun `checkEmailVerification when verified and displayName is blank sets isNavigateToProfileSetup true without sync`() = runTest {
+        val user = CloudUser("uid-2", "new@test.com", null, isEmailVerified = true, provider = "password")
+        coEvery { cloudAuthRepository.reloadUser() } returns Result.success(user)
+
+        viewModel.setAuthMode(AuthMode.VERIFY_EMAIL)
+
+        viewModel.checkEmailVerification()
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isCheckingVerification)
+        assertFalse(state.isSuccess)
+        assertTrue(state.isNavigateToProfileSetup)
+        assertEquals(ProfileSyncState.NotStarted, state.profileSyncState)
+        coVerify(exactly = 0) { syncUserProfileUseCase(any(), any(), any()) }
+    }
+
+    @Test
+    fun `checkEmailVerification when verified and displayName is present triggers sync and updates state to isSuccess`() = runTest {
+        val user = CloudUser("uid-2", "new@test.com", "Existing Name", isEmailVerified = true, provider = "password")
+        val expectedProfile = testProfile.copy(id = "uid-2", email = "new@test.com", displayName = "Existing Name", provider = "password")
+        coEvery { cloudAuthRepository.reloadUser() } returns Result.success(user)
+        coEvery { syncUserProfileUseCase(user, "password", null) } returns Result.success(expectedProfile)
+
+        viewModel.setAuthMode(AuthMode.VERIFY_EMAIL)
+
+        viewModel.checkEmailVerification()
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isCheckingVerification)
+        assertTrue(state.isSuccess)
+        assertFalse(state.isNavigateToProfileSetup)
+        assertEquals(ProfileSyncState.Synced(expectedProfile), state.profileSyncState)
+        coVerify(exactly = 1) { syncUserProfileUseCase(user, "password", null) }
+    }
+
+    @Test
+    fun `checkEmailVerification when still unverified updates error without sync`() = runTest {
+        val user = CloudUser("uid-2", "new@test.com", "New User", isEmailVerified = false, provider = "password")
+        coEvery { cloudAuthRepository.reloadUser() } returns Result.success(user)
+
+        viewModel.setAuthMode(AuthMode.VERIFY_EMAIL)
+
+        viewModel.checkEmailVerification()
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isCheckingVerification)
+        assertFalse(state.isSuccess)
+        assertEquals(UiText.StringResource(R.string.auth_verify_email_not_verified), state.error)
+        coVerify(exactly = 0) { syncUserProfileUseCase(any(), any()) }
+    }
+
+    @Test
+    fun `checkEmailVerification when reload fails updates error`() = runTest {
+        coEvery { cloudAuthRepository.reloadUser() } returns Result.failure(Exception("Network timeout"))
+
+        viewModel.setAuthMode(AuthMode.VERIFY_EMAIL)
+
+        viewModel.checkEmailVerification()
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isCheckingVerification)
+        assertFalse(state.isSuccess)
+        assertEquals(UiText.DynamicString("Network timeout"), state.error)
+    }
+
+    @Test
+    fun `resendVerificationEmail success updates statusMessage and sets isVerificationEmailSent`() = runTest {
+        coEvery { cloudAuthRepository.sendEmailVerification() } returns Result.success(Unit)
+
+        viewModel.resendVerificationEmail()
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isResendingEmail)
+        assertTrue(state.isVerificationEmailSent)
+        assertEquals(UiText.StringResource(R.string.auth_verify_email_resend_success), state.statusMessage)
+    }
+
+    @Test
+    fun `resendVerificationEmail rate limited sets too many requests error`() = runTest {
+        coEvery { cloudAuthRepository.sendEmailVerification() } returns Result.failure(Exception("Too many requests"))
+
+        viewModel.resendVerificationEmail()
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isResendingEmail)
+        assertEquals(UiText.StringResource(R.string.auth_error_too_many_requests), state.error)
+    }
+
+    @Test
+    fun `signOut calls repository signOut and resets to SIGN_IN`() = runTest {
+        coEvery { cloudAuthRepository.signOut() } returns Result.success(Unit)
+
+        viewModel.setAuthMode(AuthMode.VERIFY_EMAIL)
+        viewModel.signOut()
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(AuthMode.SIGN_IN, state.authMode)
+        assertNull(state.pendingVerificationEmail)
+        coVerify(exactly = 1) { cloudAuthRepository.signOut() }
     }
 
     @Test
     fun `signUpWithEmail failure updates state with error and does not sync profile`() = runTest {
-        coEvery { cloudAuthRepository.signUpWithEmail("existing@test.com", "secure123") } returns
+        coEvery { cloudAuthRepository.signUpWithEmail("existing@test.com", "secure123", null) } returns
                 Result.failure(Exception("Email already in use"))
 
         viewModel.uiState.test {
@@ -221,7 +379,7 @@ class AuthViewModelTest {
             )
         }
 
-        coVerify(exactly = 0) { syncUserProfileUseCase(any(), any()) }
+        coVerify(exactly = 0) { syncUserProfileUseCase(any(), any(), any()) }
     }
 
     @Test
@@ -232,7 +390,7 @@ class AuthViewModelTest {
             viewModel.uiState.value.error
         )
 
-        coVerify(exactly = 0) { cloudAuthRepository.signUpWithEmail(any(), any()) }
+        coVerify(exactly = 0) { cloudAuthRepository.signUpWithEmail(any(), any(), any()) }
     }
 
     @Test
@@ -382,6 +540,20 @@ class AuthViewModelTest {
 
         viewModel.resetPasswordResetStatus()
         assertFalse(viewModel.uiState.value.isPasswordResetSent)
+    }
+
+    @Test
+    fun `resetNavigateToProfileSetup resets the isNavigateToProfileSetup flag`() = runTest {
+        val user = CloudUser("uid-1", "user@test.com", null, isEmailVerified = true, provider = "password")
+        coEvery { cloudAuthRepository.signInWithEmail("user@test.com", "password123") } returns Result.success(user)
+
+        viewModel.signInWithEmail("user@test.com", "password123")
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isNavigateToProfileSetup)
+
+        viewModel.resetNavigateToProfileSetup()
+        assertFalse(viewModel.uiState.value.isNavigateToProfileSetup)
     }
 
     @Test

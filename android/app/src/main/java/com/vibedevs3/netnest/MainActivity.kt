@@ -33,8 +33,10 @@ import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.feature.auth.navigation.AuthRoute
 import com.vibedevs3.netnest.feature.auth.navigation.OnboardingRoute
+import com.vibedevs3.netnest.feature.auth.navigation.ProfileSetupRoute
 import com.vibedevs3.netnest.feature.auth.ui.AuthScreen
 import com.vibedevs3.netnest.feature.auth.ui.OnboardingScreen
+import com.vibedevs3.netnest.feature.auth.ui.ProfileSetupScreen
 import com.vibedevs3.netnest.feature.dashboard.navigation.DashboardRoute
 import com.vibedevs3.netnest.feature.dashboard.ui.DashboardScreen
 import dagger.hilt.android.AndroidEntryPoint
@@ -58,7 +60,15 @@ object StartupRouting {
         val isOnboardingCompleted = onboardingResult.getOrNull() == true
         if (!isOnboardingCompleted) return OnboardingRoute
         return when (authState) {
-            is StartupAuthState.Authenticated -> DashboardRoute
+            is StartupAuthState.Authenticated -> {
+                if (!authState.user.isEmailVerified && authState.user.provider == "password") {
+                    AuthRoute
+                } else if (authState.user.provider == "password" && authState.user.displayName.isNullOrBlank()) {
+                    ProfileSetupRoute
+                } else {
+                    DashboardRoute
+                }
+            }
             is StartupAuthState.Unauthenticated -> AuthRoute
             StartupAuthState.Loading -> null
         }
@@ -153,6 +163,25 @@ class MainActivity : ComponentActivity() {
                                         onAuthSuccess = {
                                             navController.navigate(DashboardRoute) {
                                                 popUpTo<AuthRoute> { inclusive = true }
+                                            }
+                                        },
+                                        onNavigateToProfileSetup = {
+                                            navController.navigate(ProfileSetupRoute) {
+                                                popUpTo<AuthRoute> { inclusive = true }
+                                            }
+                                        }
+                                    )
+                                }
+                                composable<ProfileSetupRoute> {
+                                    ProfileSetupScreen(
+                                        onSetupComplete = {
+                                            navController.navigate(DashboardRoute) {
+                                                popUpTo<ProfileSetupRoute> { inclusive = true }
+                                            }
+                                        },
+                                        onSignOut = {
+                                            navController.navigate(AuthRoute) {
+                                                popUpTo<ProfileSetupRoute> { inclusive = true }
                                             }
                                         }
                                     )
