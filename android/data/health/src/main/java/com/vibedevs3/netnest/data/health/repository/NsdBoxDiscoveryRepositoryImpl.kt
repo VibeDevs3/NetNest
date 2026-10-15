@@ -9,7 +9,6 @@ import com.vibedevs3.netnest.domain.health.repository.BoxDiscoveryRepository
 import com.vibedevs3.netnest.domain.health.repository.DiscoveryState
 import com.vibedevs3.netnest.domain.health.repository.HealthRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -22,7 +21,7 @@ import javax.inject.Singleton
 
 @Singleton
 class NsdBoxDiscoveryRepositoryImpl @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val healthRepository: HealthRepository
 ) : BoxDiscoveryRepository {
 
@@ -73,11 +72,28 @@ class NsdBoxDiscoveryRepositoryImpl @Inject constructor(
                         val port = resolvedInfo.port
                         if (port <= 0) return
 
-                        val candidateBaseUrl = "http://$host:$port/api/v1/"
-                        val serviceName = resolvedInfo.serviceName ?: "NetNest Box"
+                        // Extract Avahi TXT records if present
+                        val apiPath = try {
+                            resolvedInfo.attributes["api"]?.let { bytes ->
+                                String(bytes, Charsets.UTF_8).trim()
+                            }
+                        } catch (_: Exception) {
+                            null
+                        } ?: "/api/v1"
+                        val formattedApiPath = apiPath.trim().removePrefix("/").let { if (it.isEmpty()) "" else "$it/" }
+                        val candidateBaseUrl = "http://$host:$port/$formattedApiPath"
 
-                        // Validate with real health check in background
-                        CoroutineScope(Dispatchers.IO).launch {
+                        val txtName = try {
+                            resolvedInfo.attributes["name"]?.let { bytes ->
+                                String(bytes, Charsets.UTF_8).trim()
+                            }
+                        } catch (_: Exception) {
+                            null
+                        }
+                        val serviceName = txtName?.ifBlank { null } ?: resolvedInfo.serviceName ?: "NetNest Box"
+
+                        // Validate with real health check using structured concurrency
+                        this@callbackFlow.launch(Dispatchers.IO) {
                             val probeResult = healthRepository.probeHealth(candidateBaseUrl)
                             if (probeResult.isSuccess && probeResult.getOrNull()?.isHealthy == true) {
                                 val discovered = DiscoveredBox(

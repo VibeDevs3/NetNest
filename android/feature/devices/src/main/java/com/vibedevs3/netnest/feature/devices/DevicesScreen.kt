@@ -37,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -230,7 +232,10 @@ private fun DeviceCard(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Online status indicator dot
+                // Online status indicator dot with TalkBack semantics
+                val statusDescription = stringResource(
+                    if (device.isOnline) R.string.devices_status_online else R.string.devices_status_offline
+                )
                 Box(
                     modifier = Modifier
                         .size(10.dp)
@@ -238,6 +243,7 @@ private fun DeviceCard(
                         .background(
                             if (device.isOnline) Color(0xFF2E7D32) else MaterialTheme.colorScheme.outline
                         )
+                        .semantics { contentDescription = statusDescription }
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))

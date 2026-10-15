@@ -146,4 +146,79 @@ class DeviceRepositoryImplTest {
         val updatedCache = repository.observeDevices().first()
         assertTrue(updatedCache.isEmpty())
     }
+
+    @Test
+    fun `syncDevices successful GET inserts devices into Room and emits via observeDevices`() = runTest {
+        val repository = DeviceRepositoryImpl(fakeApi, dao)
+
+        fakeApi.nextGetResponse = listOf(
+            DeviceDto(
+                id = 42,
+                name = "Living Room TV",
+                ipAddress = "192.168.0.120",
+                networkIdentifier = "11:22:33:44:55:66",
+                profileId = 3,
+                overridePolicyId = null,
+                enabled = true,
+                lastSeen = "2026-10-15T12:00:00Z",
+                createdAt = "2026-10-15T00:00:00Z",
+                updatedAt = "2026-10-15T12:00:00Z"
+            )
+        )
+
+        val result = repository.syncDevices()
+        assertTrue(result.isSuccess)
+        assertTrue(fakeApi.getCalled)
+
+        val persisted = repository.observeDevices().first()
+        assertEquals(1, persisted.size)
+        assertEquals("Living Room TV", persisted[0].name)
+        assertEquals("192.168.0.120", persisted[0].ipAddress)
+        assertEquals("11:22:33:44:55:66", persisted[0].networkIdentifier)
+        assertEquals(3, persisted[0].profileId)
+    }
+
+    @Test
+    fun `syncDevices failed GET returns failure without crashing or wiping Room cache`() = runTest {
+        val repository = DeviceRepositoryImpl(fakeApi, dao)
+
+        // Seed Room with 1 device
+        fakeApi.nextGetResponse = listOf(
+            DeviceDto(
+                id = 1,
+                name = "Existing Device",
+                ipAddress = "192.168.0.50",
+                networkIdentifier = "AA:BB:CC:DD:EE:01",
+                profileId = null,
+                overridePolicyId = null,
+                enabled = true,
+                lastSeen = null,
+                createdAt = "2026-10-15T00:00:00Z",
+                updatedAt = "2026-10-15T00:00:00Z"
+            )
+        )
+        repository.syncDevices()
+        assertEquals(1, repository.observeDevices().first().size)
+
+        // Now make API throw 401 unauthorized / IOException
+        val failingApi = object : DeviceApi {
+            override suspend fun getDevices(): List<DeviceDto> {
+                throw retrofit2.HttpException(
+                    Response.error<Unit>(401, "Unauthorized".toResponseBody(null))
+                )
+            }
+            override suspend fun createDevice(request: CreateDeviceRequest): Response<Unit> = Response.success(Unit)
+            override suspend fun deleteDevice(deviceId: Int): Response<Unit> = Response.success(Unit)
+        }
+        val failingRepo = DeviceRepositoryImpl(failingApi, dao)
+
+        val result = failingRepo.syncDevices()
+        assertTrue(result.isFailure)
+
+        // Existing Room cache is preserved intact
+        val remaining = failingRepo.observeDevices().first()
+        assertEquals(1, remaining.size)
+        assertEquals("Existing Device", remaining[0].name)
+    }
 }
+

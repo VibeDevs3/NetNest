@@ -7,8 +7,10 @@ import com.vibedevs3.netnest.data.device.remote.DeviceDto
 import com.vibedevs3.netnest.data.device.remote.CreateDeviceRequest
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -24,8 +26,8 @@ class DeviceRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun syncDevices(): Result<Unit> {
-        return try {
+    override suspend fun syncDevices(): Result<Unit> = withContext(Dispatchers.IO) {
+        return@withContext try {
             val dtos = deviceApi.getDevices()
             deviceDao.insertAll(dtos.map { it.toEntity() })
             Result.success(Unit)
@@ -34,8 +36,8 @@ class DeviceRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun addDevice(device: Device): Result<Unit> {
-        return try {
+    override suspend fun addDevice(device: Device): Result<Unit> = withContext(Dispatchers.IO) {
+        return@withContext try {
             val response = deviceApi.createDevice(
                 CreateDeviceRequest(name = device.name, networkIdentifier = device.networkIdentifier)
             )
