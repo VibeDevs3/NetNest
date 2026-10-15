@@ -1,0 +1,54 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+
+    <!-- Soft circular backdrop -->
+    <path
+        android:fillColor="#F3EDF7"
+        android:pathData="M100,100m-80,0a80,80 0,1,1 160,0a80,80 0,1,1 -160,0" />
+
+    <!-- Document / log card -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M60,54h80a8,8 0,0,1 8,8v84a8,8 0,0,1 -8,8h-80a8,8 0,0,1 -8,-8v-84a8,8 0,0,1 8,-8z" />
+
+    <!-- Card top header bar -->
+    <path
+        android:fillColor="#6750A4"
+        android:pathData="M60,54h80a8,8 0,0,1 8,8v12a0,0 0,0,1 0,0h-96a0,0 0,0,1 0,0v-12a8,8 0,0,1 8,-8z" />
+
+    <!-- Chart graph lines inside document -->
+    <path
+        android:fillColor="#E8DEF8"
+        android:pathData="M70,88h60v4h-60z" />
+    <path
+        android:fillColor="#E8DEF8"
+        android:pathData="M70,98h44v4h-44z" />
+    <path
+        android:fillColor="#E8DEF8"
+        android:pathData="M70,108h52v4h-52z" />
+
+    <!-- Little bar charts -->
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M72,126h8v16h-8z" />
+    <path
+        android:fillColor="#D0BCFF"
+        android:pathData="M86,120h8v22h-8z" />
+    <path
+        android:fillColor="#388E3C"
+        android:pathData="M100,130h8v12h-8z" />
+    <path
+        android:fillColor="#6750A4"
+        android:pathData="M114,116h8v26h-8z" />
+
+    <!-- Shield / Protection indicator overlay -->
+    <path
+        android:fillColor="#7D5260"
+        android:pathData="M136,120l16,6v12c0,10 -16,16 -16,16s-16,-6 -16,-16v-12z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M134,132l-3,-3l1.2,-1.2l1.8,1.8l4.8,-4.8l1.2,1.2z" />
+</vector>

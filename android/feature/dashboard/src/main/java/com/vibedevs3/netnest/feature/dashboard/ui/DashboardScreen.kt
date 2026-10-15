@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.feature.dashboard.R
@@ -74,6 +75,7 @@ private const val PRIVACY_POLICY_URL = "https://vibedevs3.github.io/NetNest-Lega
 fun DashboardScreen(
     onSignOut: () -> Unit,
     onConnectBox: () -> Unit = {},
+    devicesTabContent: (@Composable () -> Unit)? = null,
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -144,26 +146,50 @@ fun DashboardScreen(
                     onConnectBox = onConnectBox,
                     modifier = Modifier.padding(innerPadding)
                 )
-                DashboardTab.CHILDREN -> UnconnectedTabPlaceholder(
-                    iconResId = DashboardTab.CHILDREN.selectedIcon,
+                DashboardTab.CHILDREN -> NetNestEmptyState(
+                    illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_children,
                     title = stringResource(R.string.dashboard_children_title),
-                    description = stringResource(R.string.dashboard_children_unconnected_desc),
-                    onConnectBox = onConnectBox,
-                    modifier = Modifier.padding(innerPadding)
+                    subtitle = stringResource(R.string.dashboard_children_unconnected_desc),
+                    action = {
+                        Button(onClick = onConnectBox) {
+                            Text(stringResource(R.string.dashboard_connect_box_button))
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
                 )
-                DashboardTab.DEVICES -> UnconnectedTabPlaceholder(
-                    iconResId = DashboardTab.DEVICES.selectedIcon,
-                    title = stringResource(R.string.dashboard_devices_title),
-                    description = stringResource(R.string.dashboard_devices_unconnected_desc),
-                    onConnectBox = onConnectBox,
-                    modifier = Modifier.padding(innerPadding)
-                )
-                DashboardTab.ACTIVITY -> UnconnectedTabPlaceholder(
-                    iconResId = DashboardTab.ACTIVITY.selectedIcon,
+                DashboardTab.DEVICES -> if (devicesTabContent != null) {
+                    Box(modifier = Modifier.padding(innerPadding)) {
+                        devicesTabContent()
+                    }
+                } else {
+                    NetNestEmptyState(
+                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_devices,
+                        title = stringResource(R.string.dashboard_devices_title),
+                        subtitle = stringResource(R.string.dashboard_devices_unconnected_desc),
+                        action = {
+                            Button(onClick = onConnectBox) {
+                                Text(stringResource(R.string.dashboard_connect_box_button))
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    )
+                }
+                DashboardTab.ACTIVITY -> NetNestEmptyState(
+                    illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_activity,
                     title = stringResource(R.string.dashboard_activity_title),
-                    description = stringResource(R.string.dashboard_activity_unconnected_desc),
-                    onConnectBox = onConnectBox,
-                    modifier = Modifier.padding(innerPadding)
+                    subtitle = stringResource(R.string.dashboard_activity_unconnected_desc),
+                    action = {
+                        Button(onClick = onConnectBox) {
+                            Text(stringResource(R.string.dashboard_connect_box_button))
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
                 )
                 DashboardTab.MORE -> MoreTabContent(
                     isLoading = uiState.isLoading,
@@ -386,96 +412,6 @@ private fun HomeTabContent(
     }
 }
 
-@Composable
-private fun UnconnectedTabPlaceholder(
-    @DrawableRes iconResId: Int,
-    title: String,
-    description: String,
-    onConnectBox: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(id = iconResId),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Button(
-                    onClick = onConnectBox,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Settings,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.dashboard_connect_box_button),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                    )
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun MoreTabContent(

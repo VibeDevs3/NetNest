@@ -53,11 +53,11 @@ This file tracks verified outstanding work.
   - [x] Increment 2.1: Profile Role & Parent-Friendly Home Header (FamilyRole domain model, Supabase migration, required role dropdown in ProfileSetupScreen, HomeTopAppBar prominent name, relationship subtitle, Coil avatar loading & pill removal).
   - [x] Authentication Routing Fix: Profile completeness verification across Google and Email auth (DeterminePostAuthDestinationUseCase, cold start profile gate & tests).
   - [x] Profile Google Avatar Prefill & Retention: Coil integration in AvatarPicker, remote avatar prefill, zero redundant uploads, explicit avatar removal tracking, and 100% test coverage.
-  - [x] Increment 3: Connect Box Secondary Screen (Manual IP entry, default port 8000, /api/v1/health probe, NetNestSecondaryTopAppBar, DataStore host persistence, disconnect flow, and 100% test coverage).
+  - [x] Increment 3: Connect Box UX Redesign, mDNS Auto-Discovery & Devices Screen (Linux Avahi service, NsdManager multicast discovery, card-free empty states, secondary top bar rule enforced with NO subtitle, DevicesScreen with Room SSOT Flow observation, English + Bengali localization, 100% test coverage; pending owner physical device acceptance).
   - [x] ADR-017: Lock Room Local Source of Truth and Offline-First Architecture across all remaining increments.
   - [ ] Increment 4: Local Box Admin Authentication (POST /auth/setup vs POST /auth/login, GET /auth/me session check, 401 disambiguation).
   - [ ] Increment 5: Connected Dashboard State (Real Box health observation, connected home hero card, placeholder dismissal).
-  - [ ] Increment 6: Devices Screen Vertical Slice (Device list, rename dialog, protection toggle).
+  - [ ] Increment 6: Devices Screen Actions (Rename dialog, protection toggle, profile assignment).
 - [ ] Implement secure pairing flow.
 - [ ] Implement policy management.
 - [ ] Implement schedules.

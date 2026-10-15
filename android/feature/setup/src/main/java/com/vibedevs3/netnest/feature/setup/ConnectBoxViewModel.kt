@@ -6,8 +6,11 @@ import com.vibedevs3.netnest.core.network.BoxUrlValidator
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
+import com.vibedevs3.netnest.domain.health.repository.DiscoveryState
+import com.vibedevs3.netnest.domain.health.usecase.DiscoverBoxesUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +24,7 @@ import javax.inject.Inject
 @HiltViewModel
 class ConnectBoxViewModel @Inject constructor(
     private val probeBoxHealthUseCase: ProbeBoxHealthUseCase,
+    private val discoverBoxesUseCase: DiscoverBoxesUseCase,
     private val appSettingsRepository: AppSettingsRepository
 ) : ViewModel() {
 
@@ -30,8 +34,11 @@ class ConnectBoxViewModel @Inject constructor(
     private val _events = Channel<ConnectBoxEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
+    private var discoveryJob: Job? = null
+
     init {
         observeConfiguredBox()
+        startDiscovery()
     }
 
     private fun observeConfiguredBox() {
@@ -58,159 +65,233 @@ class ConnectBoxViewModel @Inject constructor(
         }
     }
 
-    private fun extractHostAndPort(url: String): Pair<String, String>? {
-        return try {
-            val uri = URI(if (url.contains("://")) url else "http://$url")
-            val host = uri.host ?: return null
-            val port = if (uri.port != -1) uri.port.toString() else "8000"
-            Pair(host, port)
-        } catch (e: Exception) {
-            null
+    fun startDiscovery() {
+        discoveryJob?.cancel()
+        discoveryJob = viewModelScope.launch {
+            _uiState.update { it.copy(isScanning = true, hasScanned = false, discoveryErrorMessage = null) }
+            discoverBoxesUseCase().collect { state ->
+                when (state) {
+                    is DiscoveryState.Idle -> {
+                        _uiState.update { it.copy(isScanning = false) }
+                    }
+                    is DiscoveryState.Scanning -> {
+                        _uiState.update { it.copy(isScanning = true, discoveryErrorMessage = null) }
+                    }
+                    is DiscoveryState.Results -> {
+                        val boxUiModels = state.boxes.map { box ->
+                            DiscoveredBoxUiModel(
+                                serviceName = box.serviceName,
+                                hostAddress = box.hostAddress,
+                                port = box.port,
+                                baseUrl = box.baseUrl,
+                                isVerified = box.isVerified
+                            )
+                        }
+                        _uiState.update {
+                            it.copy(
+                                isScanning = false,
+                                hasScanned = true,
+                                discoveredBoxes = boxUiModels
+                            )
+                        }
+                    }
+                    is DiscoveryState.Error -> {
+                        _uiState.update {
+                            it.copy(
+                                isScanning = false,
+                                hasScanned = true,
+                                discoveryErrorMessage = UiText.DynamicString(state.message)
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 
-    fun onHostChanged(host: String) {
-        _uiState.update { it.copy(hostInput = host, errorMessage = null, successMessage = null) }
-    }
-
-    fun onPortChanged(port: String) {
-        _uiState.update { it.copy(portInput = port, errorMessage = null, successMessage = null) }
-    }
-
-    fun testConnection() {
-        val candidate = buildCandidateUrl() ?: return
-
+    fun onHostInputChanged(newHost: String) {
         _uiState.update {
             it.copy(
-                isTesting = true,
+                hostInput = newHost.trim(),
                 errorMessage = null,
-                successMessage = null,
                 probeResult = null
             )
         }
+    }
 
+    fun onHostChanged(newHost: String) = onHostInputChanged(newHost)
+
+    fun onPortInputChanged(newPort: String) {
+        _uiState.update {
+            it.copy(
+                portInput = newPort.trim(),
+                errorMessage = null,
+                probeResult = null
+            )
+        }
+    }
+
+    fun onPortChanged(newPort: String) = onPortInputChanged(newPort)
+
+    fun connectToDiscoveredBox(box: DiscoveredBoxUiModel) {
         viewModelScope.launch {
-            val result = probeBoxHealthUseCase(candidate)
-            _uiState.update { state ->
-                result.fold(
-                    onSuccess = { health ->
-                        val probeUi = mapToUiModel(health)
-                        val successRes = if (health.isHealthy) {
-                            R.string.connect_box_status_healthy
-                        } else {
-                            R.string.connect_box_status_degraded
-                        }
-                        state.copy(
-                            isTesting = false,
-                            probeResult = probeUi,
-                            successMessage = UiText.StringResource(successRes)
+            _uiState.update { it.copy(isSaving = true, errorMessage = null, successMessage = null) }
+            val saveResult = appSettingsRepository.setBoxBaseUrl(box.baseUrl)
+            if (saveResult.isSuccess) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        configuredBoxUrl = box.baseUrl,
+                        successMessage = UiText.StringResource(R.string.connect_box_status_healthy)
+                    )
+                }
+                _events.send(ConnectBoxEvent.ConnectionSaved)
+            } else {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        errorMessage = UiText.DynamicString(
+                            saveResult.exceptionOrNull()?.message ?: "Failed to save Box connection"
                         )
-                    },
-                    onFailure = { error ->
-                        state.copy(
-                            isTesting = false,
-                            errorMessage = UiText.StringResource(R.string.connect_box_error_unreachable)
-                        )
-                    }
-                )
+                    )
+                }
             }
         }
     }
 
-    fun saveAndConnect() {
-        val candidate = buildCandidateUrl() ?: return
-
-        _uiState.update {
-            it.copy(
-                isSaving = true,
-                errorMessage = null,
-                successMessage = null
-            )
+    fun testConnection() {
+        val currentState = _uiState.value
+        val candidateUrl = buildCandidateUrl(currentState.hostInput, currentState.portInput)
+        if (candidateUrl == null) {
+            _uiState.update {
+                it.copy(
+                    errorMessage = UiText.StringResource(R.string.connect_box_error_invalid_url),
+                    probeResult = null
+                )
+            }
+            return
         }
 
         viewModelScope.launch {
-            // Validate and probe reachability before persisting
-            val probeResult = probeBoxHealthUseCase(candidate)
-            if (probeResult.isFailure) {
+            _uiState.update { it.copy(isTesting = true, errorMessage = null, successMessage = null) }
+            val result = probeBoxHealthUseCase(candidateUrl)
+            result.fold(
+                onSuccess = { health ->
+                    _uiState.update {
+                        it.copy(
+                            isTesting = false,
+                            probeResult = health.toUiModel(),
+                            successMessage = if (health.isHealthy) {
+                                UiText.StringResource(R.string.connect_box_status_healthy)
+                            } else {
+                                UiText.StringResource(R.string.connect_box_status_degraded)
+                            }
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            isTesting = false,
+                            errorMessage = UiText.StringResource(R.string.connect_box_error_unreachable),
+                            probeResult = null
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun saveAndConnect() = saveConnection()
+
+    fun saveConnection() {
+        val currentState = _uiState.value
+        val candidateUrl = buildCandidateUrl(currentState.hostInput, currentState.portInput)
+        if (candidateUrl == null) {
+            _uiState.update {
+                it.copy(errorMessage = UiText.StringResource(R.string.connect_box_error_invalid_url))
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null, successMessage = null) }
+            val saveResult = appSettingsRepository.setBoxBaseUrl(candidateUrl)
+            if (saveResult.isSuccess) {
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        errorMessage = UiText.StringResource(R.string.connect_box_error_unreachable)
+                        configuredBoxUrl = candidateUrl,
+                        successMessage = UiText.StringResource(R.string.connect_box_status_healthy)
                     )
                 }
-                return@launch
-            }
-
-            // Save candidate URL to DataStore
-            val normalizedUrl = BoxUrlValidator.normalizeAndValidate(candidate).getOrThrow()
-            val saveResult = appSettingsRepository.setBoxBaseUrl(normalizedUrl)
-
-            _uiState.update { state ->
-                saveResult.fold(
-                    onSuccess = {
-                        state.copy(
-                            isSaving = false,
-                            configuredBoxUrl = normalizedUrl,
-                            successMessage = UiText.StringResource(R.string.connect_box_status_healthy)
-                        )
-                    },
-                    onFailure = { error ->
-                        state.copy(
-                            isSaving = false,
-                            errorMessage = UiText.DynamicString(error.localizedMessage ?: "Failed to save configuration")
-                        )
-                    }
-                )
-            }
-
-            if (saveResult.isSuccess) {
                 _events.send(ConnectBoxEvent.ConnectionSaved)
+            } else {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        errorMessage = UiText.DynamicString(
+                            saveResult.exceptionOrNull()?.message ?: "Failed to save Box connection"
+                        )
+                    )
+                }
             }
         }
     }
 
     fun disconnectBox() {
         viewModelScope.launch {
-            appSettingsRepository.clearBoxBaseUrl()
-            _uiState.update {
-                it.copy(
-                    configuredBoxUrl = null,
-                    probeResult = null,
-                    successMessage = null
-                )
+            _uiState.update { it.copy(isSaving = true, errorMessage = null, successMessage = null) }
+            val clearResult = appSettingsRepository.clearBoxBaseUrl()
+            if (clearResult.isSuccess) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        configuredBoxUrl = null,
+                        probeResult = null,
+                        successMessage = null
+                    )
+                }
+            } else {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        errorMessage = UiText.DynamicString(
+                            clearResult.exceptionOrNull()?.message ?: "Failed to disconnect Box"
+                        )
+                    )
+                }
             }
         }
     }
 
-    private fun buildCandidateUrl(): String? {
-        val host = _uiState.value.hostInput.trim()
-        val port = _uiState.value.portInput.trim()
-
-        if (host.isBlank()) {
-            _uiState.update {
-                it.copy(errorMessage = UiText.StringResource(R.string.connect_box_error_invalid_url))
-            }
-            return null
-        }
-
-        val raw = if (port.isNotBlank()) "$host:$port" else host
-        val validation = BoxUrlValidator.normalizeAndValidate(raw)
-        if (validation.isFailure) {
-            _uiState.update {
-                it.copy(errorMessage = UiText.StringResource(R.string.connect_box_error_invalid_url))
-            }
-            return null
-        }
-        return validation.getOrNull()
+    private fun buildCandidateUrl(host: String, portStr: String): String? {
+        if (host.isBlank()) return null
+        val port = portStr.toIntOrNull() ?: 8000
+        val rawCandidate = "http://$host:$port/api/v1/"
+        return BoxUrlValidator.normalizeAndValidate(rawCandidate).getOrNull()
     }
 
-    private fun mapToUiModel(health: BoxHealth): ConnectionProbeUiModel {
+    private fun extractHostAndPort(url: String): Pair<String, String>? {
+        return try {
+            val uri = URI(url)
+            val host = uri.host ?: return null
+            val port = if (uri.port != -1) uri.port.toString() else "8000"
+            Pair(host, port)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun BoxHealth.toUiModel(): ConnectionProbeUiModel {
+        val isApiUp = api.equals("up", ignoreCase = true) || api.equals("ok", ignoreCase = true) || api.equals("healthy", ignoreCase = true)
+        val isDnsUp = isDnsEngineActive
         return ConnectionProbeUiModel(
-            isHealthy = health.isHealthy,
-            isDnsActive = health.isDnsEngineActive,
-            statusText = health.status,
-            apiStatus = health.api,
-            dnsEngineStatus = health.dnsEngine
+            isHealthy = isHealthy,
+            isDnsActive = isDnsUp,
+            statusText = if (isHealthy) "Ready & Protected" else "Degraded",
+            apiStatus = if (isApiUp) "Operational" else "Unreachable",
+            dnsEngineStatus = if (isDnsUp) "Filtering Active" else "Engine Offline"
         )
     }
 }

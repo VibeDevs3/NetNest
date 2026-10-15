@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="devices_title">Devices</string>
+    <string name="devices_subtitle">Devices connected to your home network</string>
+    <string name="devices_sync_button">Refresh Devices</string>
+    <string name="devices_syncing">Syncing…</string>
+    <string name="devices_empty_unconnected_title">NetNest Box Not Connected</string>
+    <string name="devices_empty_unconnected_desc">Connect your NetNest Box to discover and protect all devices on your home network.</string>
+    <string name="devices_empty_unconnected_action">Connect Box</string>
+    <string name="devices_empty_no_devices_title">No Devices Discovered</string>
+    <string name="devices_empty_no_devices_desc">Devices connected to your home Wi-Fi will automatically appear here once active.</string>
+    <string name="devices_empty_no_devices_action">Refresh</string>
+    <string name="devices_status_protected">Protected</string>
+    <string name="devices_status_paused">Paused</string>
+    <string name="devices_status_online">Online</string>
+    <string name="devices_status_offline">Offline</string>
+    <string name="devices_ip_mac">%1$s • %2$s</string>
+    <string name="devices_assigned_to">Profile: %1$s</string>
+    <string name="devices_unassigned">Unassigned</string>
+    <string name="devices_error_sync_failed">Unable to refresh devices from NetNest Box.</string>
+</resources>

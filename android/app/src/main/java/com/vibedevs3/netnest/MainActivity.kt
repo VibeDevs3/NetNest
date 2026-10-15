@@ -41,6 +41,7 @@ import com.vibedevs3.netnest.feature.auth.ui.OnboardingScreen
 import com.vibedevs3.netnest.feature.auth.ui.ProfileSetupScreen
 import com.vibedevs3.netnest.feature.dashboard.navigation.DashboardRoute
 import com.vibedevs3.netnest.feature.dashboard.ui.DashboardScreen
+import com.vibedevs3.netnest.feature.devices.DevicesScreen
 import com.vibedevs3.netnest.feature.setup.ConnectBoxRoute
 import com.vibedevs3.netnest.feature.setup.ConnectBoxScreen
 import dagger.hilt.android.AndroidEntryPoint
@@ -234,6 +235,13 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onConnectBox = {
                                             navController.navigate(ConnectBoxRoute)
+                                        },
+                                        devicesTabContent = {
+                                            DevicesScreen(
+                                                onNavigateToConnectBox = {
+                                                    navController.navigate(ConnectBoxRoute)
+                                                }
+                                            )
                                         }
                                     )
                                 }

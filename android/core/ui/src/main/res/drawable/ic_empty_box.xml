@@ -1,0 +1,72 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+
+    <!-- Soft circular backdrop -->
+    <path
+        android:fillColor="#F3EDF7"
+        android:pathData="M100,100m-80,0a80,80 0,1,1 160,0a80,80 0,1,1 -160,0" />
+
+    <!-- Pulse radar rings -->
+    <path
+        android:fillColor="#E8DEF8"
+        android:pathData="M100,50a50,50 0,1,1 -0.1,0" />
+    <path
+        android:fillColor="#F3EDF7"
+        android:pathData="M100,62a38,38 0,1,1 -0.1,0" />
+
+    <!-- Hardware Box base -->
+    <path
+        android:fillColor="#2B2930"
+        android:pathData="M50,110h100a8,8 0,0,1 8,8v32a8,8 0,0,1 -8,8h-100a8,8 0,0,1 -8,-8v-32a8,8 0,0,1 8,-8z" />
+
+    <!-- Hardware Box front panel -->
+    <path
+        android:fillColor="#49454F"
+        android:pathData="M48,122h104v26a6,6 0,0,1 -6,6h-92a6,6 0,0,1 -6,-6z" />
+
+    <!-- LED status indicators -->
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M64,134a4,4 0,1,1 0,8a4,4 0,1,1 0,-8z" />
+    <path
+        android:fillColor="#388E3C"
+        android:pathData="M78,134a4,4 0,1,1 0,8a4,4 0,1,1 0,-8z" />
+    <path
+        android:fillColor="#D0BCFF"
+        android:pathData="M92,134a4,4 0,1,1 0,8a4,4 0,1,1 0,-8z" />
+
+    <!-- Antenna left -->
+    <path
+        android:fillColor="#1D1B20"
+        android:pathData="M60,82h6v28h-6z" />
+    <path
+        android:fillColor="#6750A4"
+        android:pathData="M59,78a4,4 0,1,1 8,0a4,4 0,1,1 -8,0z" />
+
+    <!-- Antenna right -->
+    <path
+        android:fillColor="#1D1B20"
+        android:pathData="M134,82h6v28h-6z" />
+    <path
+        android:fillColor="#6750A4"
+        android:pathData="M133,78a4,4 0,1,1 8,0a4,4 0,1,1 -8,0z" />
+
+    <!-- Wi-Fi beacon waves above box -->
+    <path
+        android:fillColor="#6750A4"
+        android:pathData="M100,64a28,28 0,0,1 19.8,8.2l-4.2,4.2a22,22 0,0,0 -31.2,0l-4.2,-4.2a28,28 0,0,1 19.8,-8.2z" />
+    <path
+        android:fillColor="#7D5260"
+        android:pathData="M100,74a18,18 0,0,1 12.7,5.3l-4.2,4.2a12,12 0,0,0 -17,0l-4.2,-4.2a18,18 0,0,1 12.7,-5.3z" />
+    <path
+        android:fillColor="#6750A4"
+        android:pathData="M100,85a3,3 0,1,1 0,6a3,3 0,1,1 0,-6z" />
+
+    <!-- Search magnifying glass / radar icon overlay -->
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M148,46a16,16 0,1,0 11.3,27.3l9.2,9.2a2,2 0,0,0 2.8,-2.8l-9.2,-9.2a16,16 0,0,0 -14.1,-24.5zm0,6a10,10 0,1,1 0,20a10,10 0,1,1 0,-20z" />
+</vector>

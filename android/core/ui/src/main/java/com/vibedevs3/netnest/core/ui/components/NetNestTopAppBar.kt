@@ -68,7 +68,8 @@ fun NetNestTopAppBar(
 
 /**
  * Secondary / full-screen TopAppBar with centered title, back navigation arrow, and optional actions.
- * Used for modal/drill-down destinations where the primary bottom navigation is hidden.
+ * Strictly adheres to secondary screen rules: centered title, back arrow on the left, optional
+ * action on the right, and NO subtitle beneath the title.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,7 +77,6 @@ fun NetNestSecondaryTopAppBar(
     title: String,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
-    subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
     colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(
         containerColor = MaterialTheme.colorScheme.background,
@@ -85,24 +85,13 @@ fun NetNestSecondaryTopAppBar(
 ) {
     CenterAlignedTopAppBar(
         title = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (!subtitle.isNullOrBlank()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         },
         navigationIcon = {
             IconButton(onClick = onNavigateBack) {
@@ -118,3 +107,4 @@ fun NetNestSecondaryTopAppBar(
         modifier = modifier
     )
 }
+

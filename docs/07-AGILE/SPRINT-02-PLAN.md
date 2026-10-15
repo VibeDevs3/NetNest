@@ -122,27 +122,28 @@ To ensure agile predictability, clean review checkpoints, and verifiable testing
 
 ---
 
-#### Increment 3: Connect Box Secondary Screen (`:feature:setup`, `:app`)
-- **Problem:** Tapping "Connect Box" currently does nothing because no secondary route exists.
+#### Increment 3: Connect Box UX Redesign, mDNS Auto-Discovery & Devices Screen (`:feature:setup`, `:domain:health`, `:data:health`, `:feature:devices`, `:core:ui`, `:app`)
+- **Problem:** Tapping "Connect Box" required a friendly, approachable secondary screen tailored for Bangladeshi parents, automatic mDNS box discovery with manual fallback, strict secondary top bar compliance (no subtitles), card-free empty states across the application, and the ADR-017 Room SSOT Devices screen.
 - **Offline-First Architecture Specification (ADR-017):**
-  - **Authoritative Data Owner:** App-owned for connection configuration (`boxBaseUrl`); Box-owned for instantaneous reachability (`GET /api/v1/health`).
-  - **Local Storage:** `boxBaseUrl` stored in DataStore (`AppSettingsRepository`). Reachability check (`/health`) is **transient in-memory StateFlow**; it is never written to Room as proof of permanent reachability.
-  - **Data Flow & UI Observation:** UI observes `AppSettingsRepository.boxBaseUrl` and `ConnectBoxViewModel.uiState`. Tapping "Test Connection" triggers a non-blocking network probe via `HealthRepository`.
-  - **Offline / Failure Behavior:** If network is unreachable or Box fails to respond, UI displays explicit connection error state (`Unreachable`, `Timeout`, or `InvalidHost`). Previous saved Box URL is retained unless explicitly replaced.
+  - **Authoritative Data Owner:** App-owned for connection configuration (`boxBaseUrl`); Box-owned for instantaneous reachability (`GET /api/v1/health`); Box-owned for discovered devices (`GET /api/v1/devices`), with Room as local single source of truth (`DeviceDao` / `DeviceEntity`).
+  - **Local Storage:** `boxBaseUrl` stored in DataStore (`AppSettingsRepository`). Reachability check (`/health`) is **transient in-memory StateFlow**; it is never written to Room as proof of permanent reachability. Devices are stored in Room (`devices` table) and observed reactively via `Flow<List<Device>>`.
+  - **Data Flow & UI Observation:** UI observes `AppSettingsRepository.boxBaseUrl`, `DeviceRepository.observeDevices()`, and `ConnectBoxViewModel.uiState`.
+  - **Offline / Failure Behavior:** If network is unreachable or Box fails to respond, UI displays explicit card-free empty states (`NetNestEmptyState`) or connection error states. Previous saved Box URL is retained unless explicitly disconnected.
 - **Tasks:**
-  1. Define type-safe `ConnectBoxRoute` in `MainActivity.kt`.
-  2. Build full-screen `ConnectBoxScreen`:
-     - Top Bar: Left Back Button, Center Title "Connect NetNest Box", Right Help action.
-     - Bottom Navigation Bar is hidden on this secondary route.
-     - Section A: Manual IP Entry card (Input for IP/Hostname and Port 8000 default, "Test Connection" button) as the primary guaranteed fallback.
-     - Section B: Automatic Discovery scanner (mDNS via Android NSD) discovering `_netnest._tcp` (fallback / supplementary).
-     - Section C: Probe `GET /health` using `OkHttpClient` to verify reachability and DNS engine status before saving configuration.
-  3. Wire `onConnectBox` callback in `DashboardScreen` and `MainActivity` to navigate to `ConnectBoxRoute`.
+  1. Linux SBC mDNS Service: Created `backend/deploy/netnest.service` publishing `_netnest._tcp` on port 8000 with TXT records (`name=NetNest Box`, `version=1.0.0`, `api=/api/v1`).
+  2. Android mDNS Discovery Engine: Implemented `DiscoveredBox`, `BoxDiscoveryRepository`, and `DiscoverBoxesUseCase` in `:domain:health`. Implemented `NsdBoxDiscoveryRepositoryImpl` in `:data:health` using Android `NsdManager` with `WifiManager.MulticastLock`, candidate deduplication, 12s scan timeout, and `/api/v1/health` probe validation. Added multicast permissions in `AndroidManifest.xml`.
+  3. Secondary Top Bar Enforcement & Card-Free Empty States: Refactored `NetNestSecondaryTopAppBar` in `:core:ui` to strictly enforce: centered title, back navigation arrow on left, optional action on right, and **NO subtitle beneath the title**. Built reusable `NetNestEmptyState` component with vector illustrations (`ic_empty_box.xml`, `ic_empty_devices.xml`, `ic_empty_children.xml`, `ic_empty_activity.xml`).
+  4. Redesigned Connect Box Screen: Redesigned `ConnectBoxScreen.kt` in `:feature:setup` for Bangladeshi parents with approachable tone and plain language. Features active connection banner with disconnect button, mDNS auto-discovery with discovered box list and one-tap connection, and manual IP/port entry fallback with `/health` validation chip breakdown. Full English and Bengali (`values-bn/strings.xml`) localization.
+  5. Devices Screen Implementation: Built `DevicesScreen` in `:feature:devices` observing Room `DeviceDao`/`DeviceRepository.observeDevices()` Flow per ADR-017 SSOT. Renders card-free empty state when unconnected (`ic_empty_box`), card-free empty state when connected with no devices (`ic_empty_devices`), and populated list of devices with online status indicators, IP/MAC details, assigned profile name, and protected/paused badges. Tested in `DevicesViewModelTest`.
+  6. Dashboard Integration & Empty States: Updated `DashboardScreen.kt` with `devicesTabContent` slot injected from `:app`'s `MainActivity.kt` (preserving `:feature:*` module isolation). Replaced card-wrapped placeholders in Children and Activity tabs with `NetNestEmptyState`. Added full Bengali localization in `:feature:dashboard` and `:app`.
 - **Acceptance Criteria:**
-  - *Scenario 1 (Manual IP Entry):* Given the user enters a valid local IP `192.168.0.171` and port `8000`, When tapping "Test Connection", Then the app probes `GET /health` and displays a success indicator if reachable.
-  - *Scenario 2 (Unreachable Box):* Given an unreachable IP or timeout, When testing connection, Then the app displays a clear, localized error without crashing or saving invalid state.
-  - *Scenario 3 (Back Navigation):* When tapping the Back button on `ConnectBoxScreen`, Then the user returns to the Dashboard with bottom navigation restored.
-- **Verification:** Unit tests in `ConnectBoxViewModelTest`, `BoxUrlValidatorTest`, and MockWebServer health check tests.
+  - *Scenario 1 (Secondary Top Bar Title):* Given any secondary screen (e.g., Connect Box), When displayed, Then it renders a back arrow on the left, a centered title, and strictly NO subtitle beneath the title.
+  - *Scenario 2 (mDNS Auto-Discovery):* Given a NetNest Box on the local network broadcasting Avahi mDNS, When entering Connect Box screen, Then it is detected within 12 seconds and displayed in the discovered boxes list.
+  - *Scenario 3 (Manual IP Fallback):* Given a manual IP entry (e.g. `192.168.0.171:8000`), When testing connection, Then `/api/v1/health` is probed and status chips confirm API, Database, and DNS engine health.
+  - *Scenario 4 (Connected Box Banner & Disconnect):* Given an active Box connection, When viewing Connect Box screen, Then an active connection banner appears with a working "Disconnect Box" button.
+  - *Scenario 5 (Devices Screen Room Observation):* Given the Devices tab on Dashboard, When Box is connected, Then devices are observed from Room Flow, displaying online status, IP/MAC, profile name, and protection badges. If unconnected or empty, card-free empty states (`ic_empty_box` / `ic_empty_devices`) are displayed.
+  - *Scenario 6 (Card-Free Empty States in Children/Activity):* Given unconnected state on Children or Activity tabs, When viewed, Then they display card-free `NetNestEmptyState` with vector illustrations directly on the surface.
+- **Verification:** 100% automated unit tests passing across `:domain:health`, `:data:health`, `:feature:setup`, `:feature:devices`, `:feature:dashboard`, and `:app`. Full production debug build `assembleDebug` passing with Exit Code 0. Pending owner physical-device acceptance.
 
 ---
 

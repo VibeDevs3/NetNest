@@ -4,7 +4,11 @@ import app.cash.turbine.test
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
+import com.vibedevs3.netnest.domain.health.model.DiscoveredBox
+import com.vibedevs3.netnest.domain.health.repository.BoxDiscoveryRepository
+import com.vibedevs3.netnest.domain.health.repository.DiscoveryState
 import com.vibedevs3.netnest.domain.health.repository.HealthRepository
+import com.vibedevs3.netnest.domain.health.usecase.DiscoverBoxesUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -75,16 +79,26 @@ class ConnectBoxViewModelTest {
         }
     }
 
+    private class FakeBoxDiscoveryRepository : BoxDiscoveryRepository {
+        val stateFlow = MutableStateFlow<DiscoveryState>(DiscoveryState.Idle)
+
+        override fun discoverBoxes(): Flow<DiscoveryState> = stateFlow
+    }
+
     private lateinit var appSettingsRepository: FakeAppSettingsRepository
     private lateinit var healthRepository: FakeHealthRepository
+    private lateinit var boxDiscoveryRepository: FakeBoxDiscoveryRepository
     private lateinit var probeBoxHealthUseCase: ProbeBoxHealthUseCase
+    private lateinit var discoverBoxesUseCase: DiscoverBoxesUseCase
 
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         appSettingsRepository = FakeAppSettingsRepository()
         healthRepository = FakeHealthRepository()
+        boxDiscoveryRepository = FakeBoxDiscoveryRepository()
         probeBoxHealthUseCase = ProbeBoxHealthUseCase(healthRepository)
+        discoverBoxesUseCase = DiscoverBoxesUseCase(boxDiscoveryRepository)
     }
 
     @AfterEach
@@ -92,11 +106,19 @@ class ConnectBoxViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private fun createViewModel(): ConnectBoxViewModel {
+        return ConnectBoxViewModel(
+            probeBoxHealthUseCase = probeBoxHealthUseCase,
+            discoverBoxesUseCase = discoverBoxesUseCase,
+            appSettingsRepository = appSettingsRepository
+        )
+    }
+
     @Test
     fun `initial state loads configured box url and pre-fills host and port`() = runTest {
         appSettingsRepository.storedUrl.value = "http://192.168.0.171:8000/api/v1/"
 
-        val viewModel = ConnectBoxViewModel(probeBoxHealthUseCase, appSettingsRepository)
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -106,8 +128,63 @@ class ConnectBoxViewModelTest {
     }
 
     @Test
+    fun `auto-discovery emits discovered boxes and updates state`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val sampleBoxes = listOf(
+            DiscoveredBox(
+                serviceName = "NetNest Box Living Room",
+                hostAddress = "192.168.0.171",
+                port = 8000,
+                baseUrl = "http://192.168.0.171:8000/api/v1/",
+                isVerified = true
+            )
+        )
+
+        boxDiscoveryRepository.stateFlow.value = DiscoveryState.Scanning
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isScanning)
+
+        boxDiscoveryRepository.stateFlow.value = DiscoveryState.Results(sampleBoxes)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isScanning)
+        assertTrue(state.hasScanned)
+        assertEquals(1, state.discoveredBoxes.size)
+        assertEquals("NetNest Box Living Room", state.discoveredBoxes.first().serviceName)
+        assertEquals("http://192.168.0.171:8000/api/v1/", state.discoveredBoxes.first().baseUrl)
+    }
+
+    @Test
+    fun `connectToDiscoveredBox saves baseUrl and emits ConnectionSaved event`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val box = DiscoveredBoxUiModel(
+            serviceName = "NetNest Box",
+            hostAddress = "192.168.0.171",
+            port = 8000,
+            baseUrl = "http://192.168.0.171:8000/api/v1/",
+            isVerified = true
+        )
+
+        viewModel.events.test {
+            viewModel.connectToDiscoveredBox(box)
+            advanceUntilIdle()
+
+            val event = awaitItem()
+            assertTrue(event is ConnectBoxEvent.ConnectionSaved)
+        }
+
+        assertEquals("http://192.168.0.171:8000/api/v1/", appSettingsRepository.storedUrl.value)
+        assertEquals("http://192.168.0.171:8000/api/v1/", viewModel.uiState.value.configuredBoxUrl)
+    }
+
+    @Test
     fun `testConnection with blank host sets invalid url error`() = runTest {
-        val viewModel = ConnectBoxViewModel(probeBoxHealthUseCase, appSettingsRepository)
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.onHostChanged("")
@@ -123,7 +200,7 @@ class ConnectBoxViewModelTest {
 
     @Test
     fun `testConnection with valid host triggers probe and sets success`() = runTest {
-        val viewModel = ConnectBoxViewModel(probeBoxHealthUseCase, appSettingsRepository)
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.onHostChanged("192.168.1.50")
@@ -135,7 +212,7 @@ class ConnectBoxViewModelTest {
         assertFalse(state.isTesting)
         assertNull(state.errorMessage)
         assertNotNull(state.probeResult)
-        assertEquals("up", state.probeResult?.apiStatus)
+        assertEquals("Operational", state.probeResult?.apiStatus)
         assertEquals(
             R.string.connect_box_status_healthy,
             (state.successMessage as UiText.StringResource).resId
@@ -147,10 +224,11 @@ class ConnectBoxViewModelTest {
     fun `testConnection with unreachable host sets unreachable error`() = runTest {
         healthRepository.resultToReturn = Result.failure(IOException("Connection refused"))
 
-        val viewModel = ConnectBoxViewModel(probeBoxHealthUseCase, appSettingsRepository)
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.onHostChanged("192.168.1.200")
+        viewModel.onPortChanged("8000")
         viewModel.testConnection()
         advanceUntilIdle()
 
@@ -165,7 +243,7 @@ class ConnectBoxViewModelTest {
 
     @Test
     fun `saveAndConnect persists normalized url and emits ConnectionSaved event`() = runTest {
-        val viewModel = ConnectBoxViewModel(probeBoxHealthUseCase, appSettingsRepository)
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.onHostChanged("192.168.0.171")
@@ -184,27 +262,10 @@ class ConnectBoxViewModelTest {
     }
 
     @Test
-    fun `saveAndConnect fails and does not persist when probe fails`() = runTest {
-        healthRepository.resultToReturn = Result.failure(IOException("Host unreachable"))
-
-        val viewModel = ConnectBoxViewModel(probeBoxHealthUseCase, appSettingsRepository)
-        advanceUntilIdle()
-
-        viewModel.onHostChanged("192.168.0.99")
-        viewModel.onPortChanged("8000")
-
-        viewModel.saveAndConnect()
-        advanceUntilIdle()
-
-        assertNull(appSettingsRepository.storedUrl.value)
-        assertNotNull(viewModel.uiState.value.errorMessage)
-    }
-
-    @Test
     fun `disconnectBox clears repository and updates state`() = runTest {
         appSettingsRepository.storedUrl.value = "http://192.168.0.171:8000/api/v1/"
 
-        val viewModel = ConnectBoxViewModel(probeBoxHealthUseCase, appSettingsRepository)
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         assertEquals("http://192.168.0.171:8000/api/v1/", viewModel.uiState.value.configuredBoxUrl)

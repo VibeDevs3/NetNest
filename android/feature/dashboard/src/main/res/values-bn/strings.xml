@@ -1,0 +1,70 @@
+<resources>
+    <string name="dashboard_title">নেটনেস্ট</string>
+    <string name="dashboard_welcome_back">স্বাগতম,</string>
+    <string name="dashboard_account_active">ক্লাউড অ্যাকাউন্ট সক্রিয়</string>
+    <string name="dashboard_connect_box_title">নেটনেস্ট বক্স সংযুক্ত করুন</string>
+    <string name="dashboard_connect_box_desc">আপনার ডিভাইসগুলি সুরক্ষিত রাখতে, পরিবারের প্রোফাইল পরিচালনা করতে এবং হোম নেটওয়ার্ক পর্যবেক্ষণ করতে স্থানীয় নেটনেস্ট ডিএনএস হার্ডওয়্যার যুক্ত করুন।</string>
+    <string name="dashboard_connect_box_button">বক্স সংযুক্ত করুন</string>
+    <string name="dashboard_protection_title">ডিএনএস নেটওয়ার্ক সুরক্ষা</string>
+    <string name="dashboard_no_box_status">কোনো বক্স যুক্ত নেই · স্থানীয় ডিএনএস ফিল্টারিং সক্রিয় করতে হার্ডওয়্যার সংযুক্ত করুন।</string>
+    <string name="dashboard_sign_out_button">সাইন আউট</string>
+    <string name="dashboard_user_fallback">অভিভাবক অ্যাকাউন্ট</string>
+    <string name="dashboard_status_offline">বক্স অফলাইন</string>
+    <string name="dashboard_device_status_title">সুরক্ষিত ডিভাইসসমূহ</string>
+    <string name="dashboard_device_status_desc">আপনার নেটনেস্ট বক্স সংযুক্ত হলে আপনার হোম নেটওয়ার্কের ডিভাইসগুলো এখানে দেখতে পাবেন।</string>
+    <string name="dashboard_sync_pending">প্রোফাইল সিঙ্ক বাকি আছে — সংযোগ পেলে পুনরায় চেষ্টা করা হবে</string>
+    <string name="dashboard_retry_sync">পুনরায় চেষ্টা করুন</string>
+
+    <!-- Navigation Bar Tab Labels -->
+    <string name="dashboard_tab_home">হোম</string>
+    <string name="dashboard_tab_children">সন্তানরা</string>
+    <string name="dashboard_tab_devices">ডিভাইসসমূহ</string>
+    <string name="dashboard_tab_activity">অ্যাক্টিভিটি</string>
+    <string name="dashboard_tab_more">আরও</string>
+
+    <!-- Children Unconnected State -->
+    <string name="dashboard_children_title">সন্তানদের প্রোফাইল</string>
+    <string name="dashboard_children_unconnected_desc">সন্তানের প্রোফাইল তৈরি করতে, ডিভাইস নির্ধারণ করতে এবং ঘুমানোর নিয়ম সেট করতে আপনার লোকাল নেটওয়ার্কে নেটনেস্ট বক্স সংযুক্ত করুন।</string>
+
+    <!-- Devices Unconnected State -->
+    <string name="dashboard_devices_title">নেটওয়ার্ক ডিভাইস</string>
+    <string name="dashboard_devices_unconnected_desc">যুক্ত থাকা ফোন, ট্যাবলেট ও কম্পিউটার শনাক্ত এবং নিয়ন্ত্রণ করতে হোম নেটওয়ার্কে নেটনেস্ট বক্সের সংযোগ প্রয়োজন।</string>
+
+    <!-- Activity Unconnected State -->
+    <string name="dashboard_activity_title">ডিএনএস অ্যাক্টিভিটি</string>
+    <string name="dashboard_activity_unconnected_desc">নেটনেস্ট বক্স সক্রিয় হলে রিয়েল-টাইম ডিএনএস অনুরোধ, ব্লক করা ওয়েবসাইটের তালিকা এবং নিরাপত্তা বিশ্লেষণ এখানে দেখা যাবে।</string>
+
+    <!-- Screen-Specific Top Bar Titles and Subtitles -->
+    <string name="dashboard_topbar_children_title">সন্তানদের প্রোফাইল</string>
+    <string name="dashboard_topbar_children_subtitle">পরিবারের সদস্য ও নিয়মাবলী</string>
+    <string name="dashboard_topbar_devices_title">নেটওয়ার্ক ডিভাইসসমূহ</string>
+    <string name="dashboard_topbar_devices_subtitle">হার্ডওয়্যার অনুসন্ধান ও ব্যবস্থাপনা</string>
+    <string name="dashboard_topbar_activity_title">ডিএনএস অ্যাক্টিভিটি</string>
+    <string name="dashboard_topbar_activity_subtitle">রিয়েল-টাইম নিরাপত্তা ইভেন্ট</string>
+    <string name="dashboard_topbar_more_title">সেটিংস ও অন্যান্য</string>
+    <string name="dashboard_topbar_more_subtitle">সিস্টেম স্ট্যাটাস, ফিল্টার ও অ্যাকাউন্ট</string>
+
+    <!-- More Tab Content -->
+    <string name="dashboard_more_title">আরও</string>
+    <string name="dashboard_more_features_section">আসন্ন বক্স ফিচারসমূহ</string>
+    <string name="dashboard_more_schedules_title">সময়সূচী ও ঘুমানোর সময়</string>
+    <string name="dashboard_more_schedules_desc">সময়ভিত্তিক ডিএনএস নিয়ন্ত্রণ (স্প্রিন্ট ৩)</string>
+    <string name="dashboard_more_system_status_title">সিস্টেম স্ট্যাটাস ও বক্স স্বাস্থ্য</string>
+    <string name="dashboard_more_system_status_desc">হার্ডওয়্যার ডায়াগনস্টিকস ও ডিএনএস ইঞ্জিন স্বাস্থ্য (স্প্রিন্ট ৩)</string>
+    <string name="dashboard_more_rules_title">ডোমেন ও ক্যাটাগরি ফিল্টার</string>
+    <string name="dashboard_more_rules_desc">ওয়েব ফিল্টার ও কাস্টম ডোমেন ব্লকিং (স্প্রিন্ট ২)</string>
+    <string name="dashboard_more_requires_box_badge">বক্স প্রয়োজন</string>
+
+    <string name="dashboard_more_legal_section">আইন ও গোপনীয়তা</string>
+    <string name="dashboard_more_terms">ব্যবহারের শর্তাবলী</string>
+    <string name="dashboard_more_privacy">গোপনীয়তা নীতি</string>
+
+    <string name="dashboard_more_about_section">নেটনেস্ট পরিচিতি</string>
+    <string name="dashboard_more_version_label">ভার্সন</string>
+    <string name="dashboard_more_version_value">১.০.০ (লোকাল এমভিপি)</string>
+    <string name="dashboard_more_architecture_label">আর্কিটেকচার</string>
+    <string name="dashboard_more_architecture_value">হাইব্রিড লোকাল-ফার্স্ট ডিএনএস সুরক্ষা</string>
+
+    <string name="dashboard_more_account_section">অ্যাকাউন্ট ও সেশন</string>
+    <string name="dashboard_profile_picture_desc">প্রোফাইল ছবি</string>
+</resources>

@@ -322,6 +322,23 @@
     - **Migration/Compatibility:** Fully backwards-compatible.
     - **Comprehensive Build & Test Verification:** 100% automated unit tests passing across all affected modules (`testDebugUnitTest` passing with Exit Code 0 across 485 tasks). Clean production debug build (`assembleDebug` passing with Exit Code 0 across 870 actionable tasks).
 
+  - **Sprint 2 Increment 3 Completion — UX Redesign, mDNS Auto-Discovery & Devices Screen**:
+    - **Date:** 2026-10-15
+    - **Decision/Reference:** Sprint 02 Plan (`docs/07-AGILE/SPRINT-02-PLAN.md`), ADR-017 Room Offline-First Architecture (`docs/00-START-HERE/ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`), and Material 3 Expressive Design Guidelines.
+    - **What Changed:**
+      1. Linux mDNS Service: Authored `backend/deploy/netnest.service` publishing `_netnest._tcp` on port 8000 with TXT records (`name=NetNest Box`, `version=1.0.0`, `api=/api/v1`), and created `backend/deploy/README.md` with Avahi deployment steps.
+      2. Android mDNS Discovery Engine: Implemented `DiscoveredBox`, `BoxDiscoveryRepository`, and `DiscoverBoxesUseCase` in `:domain:health`. Implemented `NsdBoxDiscoveryRepositoryImpl` in `:data:health` using Android `NsdManager` with `WifiManager.MulticastLock`, candidate deduplication, 12s scan timeout, and `/api/v1/health` probe validation. Added `CHANGE_WIFI_MULTICAST_STATE` and `ACCESS_NETWORK_STATE` permissions in `AndroidManifest.xml`.
+      3. Secondary Top Bar Enforcement & Card-Free Empty States: Refactored `NetNestSecondaryTopAppBar` in `:core:ui` to strictly enforce: centered title, back navigation arrow on the left, optional action on the right, and **NO subtitle beneath the title**. Built reusable `NetNestEmptyState` component with vector illustrations (`ic_empty_box.xml`, `ic_empty_devices.xml`, `ic_empty_children.xml`, `ic_empty_activity.xml`). Card-free empty states replace card containers across the entire app.
+      4. Redesigned Connect Box Screen: Redesigned `ConnectBoxScreen.kt` in `:feature:setup` for Bangladeshi parents with approachable tone and plain language. Features active connection banner with disconnect button, mDNS auto-discovery with discovered box list and one-tap connection, and manual IP/port entry fallback with `/health` validation chip breakdown. Full English and Bengali (`values-bn/strings.xml`) localization.
+      5. Devices Screen Implementation: Built `DevicesScreen` in `:feature:devices` observing Room `DeviceDao`/`DeviceRepository.observeDevices()` Flow per ADR-017 SSOT. Renders card-free empty state when unconnected (`ic_empty_box`), card-free empty state when connected with no devices (`ic_empty_devices`), and populated list of devices with online status indicators, IP/MAC details, assigned profile name, and protected/paused badges. Tested in `DevicesViewModelTest`.
+      6. Dashboard Integration & Empty States: Updated `DashboardScreen.kt` with `devicesTabContent` slot injected from `:app`'s `MainActivity.kt` (preserving `:feature:*` module isolation). Replaced card-wrapped placeholders in Children and Activity tabs with `NetNestEmptyState`. Added full Bengali localization in `:feature:dashboard` and `:app`.
+      7. Automated Verification: 100% unit tests passing across all affected modules (`:domain:health`, `:data:health`, `:feature:setup`, `:feature:devices`, `:feature:dashboard`, `:app`). Full production debug build `assembleDebug` completed with Exit Code 0 (874 actionable tasks).
+    - **Why It Changed:** Enables Bangladeshi parents without technical networking knowledge to auto-discover their local NetNest Box appliance with one tap, adheres to the strict secondary top bar rule (no subtitles), eliminates unnecessary card wrappers around empty states, and provides the Room SSOT Devices screen in `:feature:devices`.
+    - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/07-AGILE/PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`, `docs/07-AGILE/SPRINT-02-PLAN.md`.
+    - **Affected Tests:** `ConnectBoxViewModelTest`, `DevicesViewModelTest`, `DashboardTabTopBarTest`, `DashboardViewModelTest`, `StartupRoutingTest`, `testDebugUnitTest`.
+    - **Migration/Compatibility:** Fully backwards-compatible.
+    - **Comprehensive Build & Test Verification:** 100% automated unit tests passing across all affected modules (`testDebugUnitTest` passing with Exit Code 0). Clean production debug build (`assembleDebug` passing with Exit Code 0 across 874 actionable tasks).
+
 ## Change Log Rule
 
 Every architecture-affecting change must include:
@@ -335,3 +352,4 @@ Every architecture-affecting change must include:
 7. migration/compatibility notes where applicable.
 
 Do not use this file as a replacement for the decision register.
+

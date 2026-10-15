@@ -308,10 +308,8 @@ graph LR
 - Explicit test reports required containing exact commands, exits, and known coverage gaps.
 
 ## 20. Known API Gaps and Limitations
-- No `/discovery` (mDNS) endpoint on the current Box backend.
-  - Automatic Discovery is the PRIMARY Box connection method for Android Phase 8.
-  - **Requirement:** A Box-side change (e.g., Avahi/mDNS responder) must be implemented for discovery to work. Manual IP remains the fallback.
-  - No `uptime` in `/health`. (Excluded from UI)
+- **mDNS Auto-Discovery:** Implemented in Sprint 2 Increment 3 via `backend/deploy/netnest.service` (Avahi daemon broadcasting `_netnest._tcp` on port 8000) and Android `NsdManager` (`NsdBoxDiscoveryRepositoryImpl` in `:data:health`). Manual IP and port entry remains the guaranteed fallback.
+- **Uptime metric:** No `uptime` in `/health`. (Excluded from UI)
 
 ## 21. Risks, Mitigations, Dependencies, and Owner Decisions
 - **Risk:** TLS setup friction on Local Box. **Decision:** Owner approved Cleartext HTTP exclusively for debug/capstone prototype on trusted LAN. Release builds must strictly enforce TLS.

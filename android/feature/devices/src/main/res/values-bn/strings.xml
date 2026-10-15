@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="devices_title">ডিভাইসসমূহ</string>
+    <string name="devices_subtitle">আপনার বাসার ওয়াই-ফাইতে সংযুক্ত সকল ডিভাইস</string>
+    <string name="devices_sync_button">রিফ্রেশ করুন</string>
+    <string name="devices_syncing">হালনাগাদ করা হচ্ছে…</string>
+    <string name="devices_empty_unconnected_title">নেটনেস্ট বক্স সংযুক্ত নেই</string>
+    <string name="devices_empty_unconnected_desc">বাসার সব ডিভাইস দেখতে ও সুরক্ষা দিতে নেটনেস্ট বক্সের সাথে সংযোগ করুন।</string>
+    <string name="devices_empty_unconnected_action">বক্স সংযোগ করুন</string>
+    <string name="devices_empty_no_devices_title">কোনো ডিভাইস পাওয়া যায়নি</string>
+    <string name="devices_empty_no_devices_desc">আপনার বাসার ওয়াই-ফাইতে সংযুক্ত ডিভাইসগুলো চালু হলে এখানে স্বয়ংক্রিয়ভাবে দেখাবে।</string>
+    <string name="devices_empty_no_devices_action">রিফ্রেশ করুন</string>
+    <string name="devices_status_protected">সুরক্ষিত</string>
+    <string name="devices_status_paused">স্থগিত</string>
+    <string name="devices_status_online">অনলাইন</string>
+    <string name="devices_status_offline">অফলাইন</string>
+    <string name="devices_ip_mac">%1$s • %2$s</string>
+    <string name="devices_assigned_to">প্রোফাইল: %1$s</string>
+    <string name="devices_unassigned">অনির্ধারিত</string>
+    <string name="devices_error_sync_failed">নেটনেস্ট বক্স থেকে ডিভাইস হালনাগাদ করা সম্ভব হয়নি।</string>
+</resources>

@@ -24,6 +24,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
 
 @Composable
@@ -60,11 +62,13 @@ fun ConnectBoxScreen(
     ConnectBoxContent(
         uiState = uiState,
         onNavigateBack = onNavigateBack,
-        onHostChanged = viewModel::onHostChanged,
-        onPortChanged = viewModel::onPortChanged,
+        onHostChanged = viewModel::onHostInputChanged,
+        onPortChanged = viewModel::onPortInputChanged,
         onTestConnection = viewModel::testConnection,
-        onSaveAndConnect = viewModel::saveAndConnect,
+        onSaveAndConnect = viewModel::saveConnection,
         onDisconnect = viewModel::disconnectBox,
+        onScanAgain = viewModel::startDiscovery,
+        onConnectToDiscoveredBox = viewModel::connectToDiscoveredBox,
         modifier = modifier
     )
 }
@@ -78,13 +82,14 @@ fun ConnectBoxContent(
     onTestConnection: () -> Unit,
     onSaveAndConnect: () -> Unit,
     onDisconnect: () -> Unit,
+    onScanAgain: () -> Unit,
+    onConnectToDiscoveredBox: (DiscoveredBoxUiModel) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
         topBar = {
             NetNestSecondaryTopAppBar(
                 title = stringResource(R.string.connect_box_title),
-                subtitle = stringResource(R.string.connect_box_subtitle),
                 onNavigateBack = onNavigateBack
             )
         },
@@ -100,11 +105,20 @@ fun ConnectBoxContent(
         ) {
             Spacer(modifier = Modifier.height(4.dp))
 
-            // 1. Current Connection Status Card
-            ActiveConnectionCard(
-                configuredUrl = uiState.configuredBoxUrl,
-                onDisconnect = onDisconnect
+            // Intro text for parents
+            Text(
+                text = stringResource(R.string.connect_box_intro),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            // 1. Active Connection Card (if currently connected)
+            if (uiState.configuredBoxUrl != null) {
+                ActiveConnectionCard(
+                    configuredUrl = uiState.configuredBoxUrl,
+                    onDisconnect = onDisconnect
+                )
+            }
 
             // 2. Feedback Banners (Error or Success)
             if (uiState.errorMessage != null) {
@@ -159,12 +173,105 @@ fun ConnectBoxContent(
                 }
             }
 
-            // 3. Subsystem Health Details (if probe completed)
-            uiState.probeResult?.let { probe ->
-                ProbeResultCard(probe = probe)
+            // 3. Automatic Discovery Section
+            if (uiState.isScanning) {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(32.dp),
+                            strokeWidth = 3.dp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = stringResource(R.string.connect_box_auto_scanning),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            } else if (uiState.discoveredBoxes.isNotEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.connect_box_auto_found_title),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    uiState.discoveredBoxes.forEach { box ->
+                        OutlinedCard(
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.connect_box_discovered_item_title, box.serviceName),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = stringResource(
+                                            R.string.connect_box_discovered_item_subtitle,
+                                            box.hostAddress,
+                                            box.port
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Button(
+                                    onClick = { onConnectToDiscoveredBox(box) },
+                                    enabled = !uiState.isSaving
+                                ) {
+                                    Text(stringResource(R.string.connect_box_connect_this_box))
+                                }
+                            }
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = onScanAgain,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.connect_box_scan_again))
+                    }
+                }
+            } else if (uiState.hasScanned && uiState.discoveredBoxes.isEmpty()) {
+                // Card-free empty state
+                NetNestEmptyState(
+                    illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_box,
+                    title = stringResource(R.string.connect_box_auto_empty_title),
+                    subtitle = stringResource(R.string.connect_box_auto_empty_desc),
+                    action = {
+                        OutlinedButton(onClick = onScanAgain) {
+                            Text(stringResource(R.string.connect_box_scan_again))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
-            // 4. Manual IP Entry Card
+            // 4. Manual IP Entry Section
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -176,8 +283,13 @@ fun ConnectBoxContent(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.connect_box_section_manual),
+                        text = stringResource(R.string.connect_box_manual_header),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = stringResource(R.string.connect_box_manual_desc),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
@@ -241,47 +353,6 @@ fun ConnectBoxContent(
                 }
             }
 
-            // 5. Automatic Discovery / mDNS Card (Placeholder)
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Info,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.connect_box_auto_scan_title),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    Text(
-                        text = stringResource(R.string.connect_box_auto_scan_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    OutlinedButton(
-                        onClick = {},
-                        enabled = false,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(R.string.connect_box_auto_scan_button))
-                    }
-                }
-            }
-
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
@@ -289,17 +360,14 @@ fun ConnectBoxContent(
 
 @Composable
 private fun ActiveConnectionCard(
-    configuredUrl: String?,
+    configuredUrl: String,
     onDisconnect: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = if (configuredUrl != null) {
-                MaterialTheme.colorScheme.secondaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            }
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
         ),
         modifier = modifier.fillMaxWidth()
     ) {
@@ -307,71 +375,31 @@ private fun ActiveConnectionCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = if (configuredUrl != null) {
-                    stringResource(R.string.connect_box_current_saved, configuredUrl)
-                } else {
-                    stringResource(R.string.connect_box_not_configured)
-                },
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = if (configuredUrl != null) {
-                    MaterialTheme.colorScheme.onSecondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
-            )
-
-            if (configuredUrl != null) {
-                OutlinedButton(
-                    onClick = onDisconnect,
-                    modifier = Modifier.align(Alignment.End)
-                ) {
-                    Text(stringResource(R.string.connect_box_disconnect_button))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProbeResultCard(
-    probe: ConnectionProbeUiModel,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.connect_box_health_section),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(stringResource(R.string.connect_box_health_api), style = MaterialTheme.typography.bodySmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = probe.apiStatus,
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold)
+                    text = stringResource(R.string.connect_box_connected_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+
+            Text(
+                text = stringResource(R.string.connect_box_connected_desc, configuredUrl),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+
+            OutlinedButton(
+                onClick = onDisconnect,
+                modifier = Modifier.align(Alignment.End)
             ) {
-                Text(stringResource(R.string.connect_box_health_dns), style = MaterialTheme.typography.bodySmall)
-                Text(
-                    text = probe.dnsEngineStatus,
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold)
-                )
+                Text(stringResource(R.string.connect_box_disconnect_button))
             }
         }
     }

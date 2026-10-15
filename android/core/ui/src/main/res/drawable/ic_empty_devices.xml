@@ -1,0 +1,55 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+
+    <!-- Soft circular backdrop -->
+    <path
+        android:fillColor="#F3EDF7"
+        android:pathData="M100,100m-80,0a80,80 0,1,1 160,0a80,80 0,1,1 -160,0" />
+
+    <!-- Laptop base & screen -->
+    <path
+        android:fillColor="#E6E0E9"
+        android:pathData="M48,72h74a4,4 0,0,1 4,4v48a0,0 0,0,1 0,0h-82a0,0 0,0,1 0,0v-48a4,4 0,0,1 4,-4z" />
+    <path
+        android:fillColor="#2B2930"
+        android:pathData="M52,76h66v40h-66z" />
+    <path
+        android:fillColor="#6750A4"
+        android:pathData="M78,92h14v8h-14z" />
+    <path
+        android:fillColor="#CAC4D0"
+        android:pathData="M38,124h94a4,4 0,0,1 4,4v2a2,2 0,0,1 -2,2h-96a2,2 0,0,1 -2,-2v-2a4,4 0,0,1 4,-4z" />
+
+    <!-- Smartphone -->
+    <path
+        android:fillColor="#49454F"
+        android:pathData="M130,90h26a4,4 0,0,1 4,4v44a4,4 0,0,1 -4,4h-26a4,4 0,0,1 -4,-4v-44a4,4 0,0,1 4,-4z" />
+    <path
+        android:fillColor="#D0BCFF"
+        android:pathData="M132,94h22v36h-22z" />
+    <path
+        android:fillColor="#CAC4D0"
+        android:pathData="M141,135h4v2h-4z" />
+
+    <!-- Wi-Fi / Connection signals -->
+    <path
+        android:fillColor="#6750A4"
+        android:pathData="M100,42a42,42 0,0,1 29.7,12.3l-5.6,5.6a34,34 0,0,0 -48.2,0l-5.6,-5.6a42,42 0,0,1 29.7,-12.3z" />
+    <path
+        android:fillColor="#7D5260"
+        android:pathData="M100,54a26,26 0,0,1 18.4,7.6l-5.6,5.6a18,18 0,0,0 -25.6,0l-5.6,-5.6a26,26 0,0,1 18.4,-7.6z" />
+    <path
+        android:fillColor="#6750A4"
+        android:pathData="M100,68a4,4 0,1,1 0,8a4,4 0,1,1 0,-8z" />
+
+    <!-- Little accent sparkles -->
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M36,54l2,4l4,2l-4,2l-2,4l-2,-4l-4,-2l4,-2z" />
+    <path
+        android:fillColor="#D0BCFF"
+        android:pathData="M168,74l1.5,3l3,1.5l-3,1.5l-1.5,3l-1.5,-3l-3,-1.5l3,-1.5z" />
+</vector>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connect_box_title">নেটনেস্ট বক্স সংযোগ</string>
+    <string name="connect_box_intro">ইন্টারনেট নিয়ম পরিচালনা এবং সন্তানদের ডিভাইস সুরক্ষিত রাখতে ঘরের নেটনেস্ট বক্সের সাথে সংযোগ করুন।</string>
+    <string name="connect_box_auto_title">নেটনেস্ট বক্স অনুসন্ধান</string>
+    <string name="connect_box_auto_scanning">আপনার বাসার ওয়াই-ফাইতে নেটনেস্ট বক্স অনুসন্ধান করা হচ্ছে…</string>
+    <string name="connect_box_auto_found_title">নেটওয়ার্কে বক্স পাওয়া গেছে</string>
+    <string name="connect_box_auto_empty_title">কোনো বক্স পাওয়া যায়নি</string>
+    <string name="connect_box_auto_empty_desc">নিশ্চিত করুন যে আপনার ফোন বাসার ওয়াই-ফাইতে সংযুক্ত এবং নেটনেস্ট বক্সটি চালু আছে। আপনি পুনরায় অনুসন্ধান করতে পারেন বা নিচে আইপি ঠিকানা লিখতে পারেন।</string>
+    <string name="connect_box_scan_again">পুনরায় অনুসন্ধান করুন</string>
+    <string name="connect_box_manual_header">আইপি ঠিকানা দিয়ে সংযোগ করুন</string>
+    <string name="connect_box_manual_desc">স্বয়ংক্রিয়ভাবে না পেলে আপনার বক্সের লোকাল আইপি অ্যাড্রেস (যেমন ১৯২.১৬৮.০.১৭১) লিখুন।</string>
+    <string name="connect_box_ip_label">বক্সের আইপি ঠিকানা</string>
+    <string name="connect_box_ip_placeholder">192.168.0.171</string>
+    <string name="connect_box_port_label">পোর্ট</string>
+    <string name="connect_box_port_placeholder">8000</string>
+    <string name="connect_box_test_button">সংযোগ পরীক্ষা করুন</string>
+    <string name="connect_box_save_button">সংরক্ষণ ও সংযোগ করুন</string>
+    <string name="connect_box_testing">সংযোগ পরীক্ষা করা হচ্ছে…</string>
+    <string name="connect_box_status_healthy">সংযুক্ত! নেটনেস্ট বক্স সচল ও প্রস্তুত।</string>
+    <string name="connect_box_status_degraded">সংযুক্ত, তবে কিছু সেবা ধীরগতিসম্পন্ন।</string>
+    <string name="connect_box_error_unreachable">নেটনেস্ট বক্সে পৌঁছানো যাচ্ছে না। নিশ্চিত করুন এটি চালু আছে এবং একই ওয়াই-ফাইতে সংযুক্ত।</string>
+    <string name="connect_box_error_invalid_url">অকার্যকর আইপি বা হোস্টনেম। শুধুমাত্র লোকাল ল্যান ঠিকানা অনুমোদিত।</string>
+    <string name="connect_box_current_saved">সক্রিয় বক্স: %1$s</string>
+    <string name="connect_box_connected_badge">সক্রিয় সংযোগ</string>
+    <string name="connect_box_connected_title">নেটনেস্ট বক্সের সাথে সংযুক্ত</string>
+    <string name="connect_box_connected_desc">আপনার ফোনটি %1$s এর সাথে সংযুক্ত। পারিবারিক সুরক্ষা সক্রিয় রয়েছে।</string>
+    <string name="connect_box_disconnect_button">বক্স বিচ্ছিন্ন করুন</string>
+    <string name="connect_box_cd_back">পিছনে যান</string>
+    <string name="connect_box_discovered_item_title">%1$s</string>
+    <string name="connect_box_discovered_item_subtitle">%1$s:%2$d • সংযোগের জন্য প্রস্তুত</string>
+    <string name="connect_box_connect_this_box">সংযোগ করুন</string>
+</resources>

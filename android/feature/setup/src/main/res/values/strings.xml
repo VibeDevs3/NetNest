@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="connect_box_title">Connect NetNest Box</string>
-    <string name="connect_box_subtitle">Connect to your NetNest Box on your local home network</string>
-    <string name="connect_box_section_manual">Manual Connection</string>
+    <string name="connect_box_intro">Connect your home appliance to manage internet rules, block unsafe content, and protect your children\'s devices.</string>
+    <string name="connect_box_auto_title">Searching for NetNest Box</string>
+    <string name="connect_box_auto_scanning">Searching your local Wi-Fi for your NetNest Box…</string>
+    <string name="connect_box_auto_found_title">Discovered on your network</string>
+    <string name="connect_box_auto_empty_title">No Box Found Automatically</string>
+    <string name="connect_box_auto_empty_desc">Make sure your phone is connected to your home Wi-Fi and your NetNest Box is powered on. You can search again or enter its IP address below.</string>
+    <string name="connect_box_scan_again">Search Again</string>
+    <string name="connect_box_manual_header">Enter Box Address Manually</string>
+    <string name="connect_box_manual_desc">If automatic search didn\'t find your Box, enter its local IP address (e.g. 192.168.0.171).</string>
     <string name="connect_box_ip_label">Box IP Address</string>
     <string name="connect_box_ip_placeholder">192.168.0.171</string>
     <string name="connect_box_port_label">Port</string>
@@ -14,14 +21,13 @@
     <string name="connect_box_status_degraded">Connected, but some services reported degraded status.</string>
     <string name="connect_box_error_unreachable">Unable to reach NetNest Box. Ensure it is powered on and on the same Wi-Fi/LAN.</string>
     <string name="connect_box_error_invalid_url">Invalid IP or hostname. Only local LAN addresses on port 8000 are permitted.</string>
-    <string name="connect_box_auto_scan_title">Automatic Discovery</string>
-    <string name="connect_box_auto_scan_desc">Network mDNS discovery is pending backend service support. Please use manual IP entry above.</string>
-    <string name="connect_box_auto_scan_button">Scan Local Network (Unavailable)</string>
     <string name="connect_box_current_saved">Active Box: %1$s</string>
-    <string name="connect_box_not_configured">No Box currently connected</string>
-    <string name="connect_box_disconnect_button">Disconnect Current Box</string>
+    <string name="connect_box_connected_badge">Active Connection</string>
+    <string name="connect_box_connected_title">Connected to NetNest Box</string>
+    <string name="connect_box_connected_desc">Your phone is currently connected to %1$s. Local family protection is active.</string>
+    <string name="connect_box_disconnect_button">Disconnect Box</string>
     <string name="connect_box_cd_back">Go back</string>
-    <string name="connect_box_health_section">Box Subsystem Health</string>
-    <string name="connect_box_health_api">API Status</string>
-    <string name="connect_box_health_dns">DNS Engine</string>
+    <string name="connect_box_discovered_item_title">%1$s</string>
+    <string name="connect_box_discovered_item_subtitle">%1$s:%2$d • Ready to connect</string>
+    <string name="connect_box_connect_this_box">Connect</string>
 </resources>
