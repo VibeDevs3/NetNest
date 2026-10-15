@@ -280,6 +280,23 @@
     - **Affected Tests:** `DeterminePostAuthDestinationUseCaseTest`, `AuthViewModelTest`, `StartupRoutingTest`, `testDebugUnitTest`.
     - **Migration/Compatibility:** Fully backwards-compatible.
     - **Comprehensive Build & Test Verification:** 100% automated unit tests passing project-wide across 462 tasks (`.\gradlew testDebugUnitTest` Exit Code 0). Full production debug build (`.\gradlew assembleDebug` Exit Code 0).
+  - **Google Avatar Prefill & Retention in Profile Setup**:
+    - **Date:** 2026-10-15
+    - **Decision/Reference:** Agile Quality & Profile Setup UX Architecture (`dedicated_profile_setup_screen_plan.md`).
+    - **What Changed:**
+      1. Integrated Coil `SubcomposeAsyncImage` into `AvatarPicker.kt` in `:feature:auth` supporting `remoteAvatarUrl: String? = null` with circular clipping, subtle loading indicator, fallback person icon, and contextual action buttons ("Change photo" & "Remove photo" shown when either a remote or local image exists).
+      2. Added `libs.coil.compose` to `:feature:auth/build.gradle.kts`.
+      3. Updated `ProfileSetupViewModel` with `remoteAvatarUrl: String? = null` in `ProfileSetupUiState`, prefilling the user's Google account photo (`user.avatarUrl`) or existing Supabase profile image (`profile.avatarUrl`).
+      4. Added `KEY_AVATAR_REMOVED` in `SavedStateHandle` and `avatarExplicitlyRemoved` tracking to ensure explicit avatar removal survives process death and does not get overwritten by reloaded user objects.
+      5. Enhanced `completeProfileSetup()` to retain the Google photo URL directly without uploading redundant bytes to Supabase Storage.
+      6. Added `clearAvatar: Boolean = false` parameter to `SyncUserProfileUseCase` in `:domain:auth` to allow explicit avatar clearing without reviving the provider photo fallback.
+      7. Verified custom photo picker overrides remote avatars and triggers storage upload.
+      8. Added 5 unit test cases in `ProfileSetupViewModelTest` and updated `SyncUserProfileUseCaseTest`.
+    - **Why It Changed:** Users signing in with Google expect their existing profile picture to appear automatically on the Complete Your Profile screen without having to re-upload it manually.
+    - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+    - **Affected Tests:** `ProfileSetupViewModelTest`, `SyncUserProfileUseCaseTest`, `:feature:auth:testDebugUnitTest`.
+    - **Migration/Compatibility:** Fully backwards-compatible. Users without a photo continue to see the placeholder "+ Add photo".
+    - **Comprehensive Build & Test Verification:** 100% automated unit tests passing across `:domain:auth` and `:feature:auth`. Full production debug build (`.\gradlew assembleDebug` Exit Code 0).
 
 ## Change Log Rule
 

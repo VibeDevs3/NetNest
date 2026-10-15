@@ -16,14 +16,16 @@ class SyncUserProfileUseCase @Inject constructor(
         user: CloudUser,
         provider: String? = null,
         avatarUrl: String? = null,
-        role: String? = null
+        role: String? = null,
+        clearAvatar: Boolean = false
     ): Result<UserProfile> {
         val inferredProvider = provider ?: user.provider
+        val resolvedAvatarUrl = if (clearAvatar) null else (avatarUrl ?: user.avatarUrl)
         val profile = UserProfile(
             id = user.uid,
             email = user.email,
             displayName = user.displayName ?: user.email?.substringBefore('@'),
-            avatarUrl = avatarUrl ?: user.avatarUrl,
+            avatarUrl = resolvedAvatarUrl,
             role = role,
             provider = inferredProvider
         )

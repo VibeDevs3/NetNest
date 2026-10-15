@@ -9,6 +9,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -131,5 +132,22 @@ class SyncUserProfileUseCaseTest {
         useCase(user)
 
         assertEquals("password", profileSlot.captured.provider)
+    }
+
+    @Test
+    fun `invoke with clearAvatar=true resolves avatarUrl as null even when user has avatarUrl`() = runTest {
+        val user = CloudUser(
+            uid = "google-uid-clear",
+            email = "parent@google.com",
+            displayName = "Parent Google",
+            avatarUrl = "https://lh3.googleusercontent.com/photo.jpg",
+            provider = "google"
+        )
+        val profileSlot = slot<UserProfile>()
+        coEvery { userProfileRepository.syncProfile(capture(profileSlot)) } returns Result.success(mockk())
+
+        useCase(user, clearAvatar = true)
+
+        assertNull(profileSlot.captured.avatarUrl)
     }
 }

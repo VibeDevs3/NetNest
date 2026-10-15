@@ -47,6 +47,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.SubcomposeAsyncImage
 import com.vibedevs3.netnest.feature.auth.R
 
 @Composable
@@ -56,6 +57,7 @@ fun AvatarPicker(
     onPickImage: () -> Unit,
     onRemoveImage: () -> Unit,
     modifier: Modifier = Modifier,
+    remoteAvatarUrl: String? = null,
     isUploading: Boolean = false
 ) {
     val bitmap = remember(avatarBytes) {
@@ -68,6 +70,7 @@ fun AvatarPicker(
         }
     }
 
+    val hasAvatar = bitmap != null || (!remoteAvatarUrl.isNullOrBlank() && avatarBytes == null)
     val isBusy = isCompressing || isUploading
 
     Column(
@@ -81,20 +84,20 @@ fun AvatarPicker(
             // Main Avatar Circle Frame
             Surface(
                 shape = CircleShape,
-                color = if (bitmap != null) {
+                color = if (hasAvatar) {
                     Color.Transparent
                 } else {
                     MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
                 },
                 border = BorderStroke(
                     width = 2.5.dp,
-                    color = if (bitmap != null) {
+                    color = if (hasAvatar) {
                         MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                     } else {
                         MaterialTheme.colorScheme.outlineVariant
                     }
                 ),
-                shadowElevation = if (bitmap != null) 3.dp else 1.dp,
+                shadowElevation = if (hasAvatar) 3.dp else 1.dp,
                 modifier = Modifier
                     .size(116.dp)
                     .clip(CircleShape)
@@ -110,6 +113,35 @@ fun AvatarPicker(
                             contentDescription = stringResource(R.string.auth_avatar_picker_content_description),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
+                        )
+                    } else if (!remoteAvatarUrl.isNullOrBlank()) {
+                        SubcomposeAsyncImage(
+                            model = remoteAvatarUrl,
+                            contentDescription = stringResource(R.string.auth_avatar_picker_content_description),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape),
+                            loading = {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(24.dp),
+                                        strokeWidth = 2.dp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            },
+                            error = {
+                                Icon(
+                                    imageVector = Icons.Default.Person,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(56.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                                )
+                            }
                         )
                     } else {
                         Icon(
@@ -161,7 +193,7 @@ fun AvatarPicker(
                     Icon(
                         painter = painterResource(R.drawable.ic_camera),
                         contentDescription = stringResource(
-                            if (avatarBytes != null) {
+                            if (hasAvatar) {
                                 R.string.auth_avatar_change_photo
                             } else {
                                 R.string.auth_avatar_add_photo
@@ -213,7 +245,7 @@ fun AvatarPicker(
                     fontWeight = FontWeight.Medium
                 )
             }
-        } else if (avatarBytes != null) {
+        } else if (hasAvatar) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center

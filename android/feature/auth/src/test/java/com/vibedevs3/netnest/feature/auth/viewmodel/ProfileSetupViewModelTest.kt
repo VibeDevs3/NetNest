@@ -77,7 +77,7 @@ class ProfileSetupViewModelTest {
         currentUserFlow.value = testUser
         coEvery { cloudAuthRepository.currentUser } returns currentUserFlow
         coEvery { getUserProfileUseCase(any()) } returns Result.success(null)
-        coEvery { syncUserProfileUseCase(any(), any(), any(), any()) } returns Result.success(testProfile)
+        coEvery { syncUserProfileUseCase(any(), any(), any(), any(), any()) } returns Result.success(testProfile)
 
         viewModel = ProfileSetupViewModel(
             cloudAuthRepository = cloudAuthRepository,
@@ -322,7 +322,7 @@ class ProfileSetupViewModelTest {
 
         coEvery { avatarStorageRepository.uploadAvatar(testUser.uid, avatarBytes) } returns Result.success(uploadedUrl)
         coEvery { cloudAuthRepository.updateProfile("Jane Doe", uploadedUrl) } returns Result.success(updatedUser)
-        coEvery { syncUserProfileUseCase(updatedUser, "password", uploadedUrl, "mother") } returns Result.success(
+        coEvery { syncUserProfileUseCase(updatedUser, "password", uploadedUrl, "mother", false) } returns Result.success(
             testProfile.copy(displayName = "Jane Doe", avatarUrl = uploadedUrl, role = "mother")
         )
 
@@ -340,7 +340,7 @@ class ProfileSetupViewModelTest {
 
         coVerify(exactly = 1) { avatarStorageRepository.uploadAvatar(testUser.uid, avatarBytes) }
         coVerify(exactly = 1) { cloudAuthRepository.updateProfile("Jane Doe", uploadedUrl) }
-        coVerify(exactly = 1) { syncUserProfileUseCase(updatedUser, "password", uploadedUrl, "mother") }
+        coVerify(exactly = 1) { syncUserProfileUseCase(updatedUser, "password", uploadedUrl, "mother", false) }
     }
 
     @Test
@@ -415,7 +415,7 @@ class ProfileSetupViewModelTest {
         assertFalse(state.isSuccess)
         assertEquals(UiText.DynamicString("Auth error"), state.error)
 
-        coVerify(exactly = 0) { syncUserProfileUseCase(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { syncUserProfileUseCase(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -424,7 +424,7 @@ class ProfileSetupViewModelTest {
 
         val updatedUser = testUser.copy(displayName = "Jane Doe")
         coEvery { cloudAuthRepository.updateProfile("Jane Doe", null) } returns Result.success(updatedUser)
-        coEvery { syncUserProfileUseCase(updatedUser, "password", null, "other") } returns Result.failure(Exception("Supabase sync failed"))
+        coEvery { syncUserProfileUseCase(updatedUser, "password", null, "other", false) } returns Result.failure(Exception("Supabase sync failed"))
 
         viewModel.setFullName("Jane Doe")
         viewModel.setRole(FamilyRole.OTHER)
@@ -462,5 +462,172 @@ class ProfileSetupViewModelTest {
 
         viewModel.dismissError()
         assertNull(viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun `initial state prefills remoteAvatarUrl from Google user avatarUrl`() = runTest {
+        val googleUser = testUser.copy(
+            displayName = "Google Parent",
+            avatarUrl = "https://lh3.googleusercontent.com/a/photo.jpg",
+            provider = "google"
+        )
+        currentUserFlow.value = googleUser
+
+        val vm = ProfileSetupViewModel(
+            cloudAuthRepository = cloudAuthRepository,
+            syncUserProfileUseCase = syncUserProfileUseCase,
+            getUserProfileUseCase = getUserProfileUseCase,
+            avatarStorageRepository = avatarStorageRepository,
+            savedStateHandle = SavedStateHandle(),
+            context = context
+        )
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("Google Parent", vm.uiState.value.fullName)
+        assertEquals("https://lh3.googleusercontent.com/a/photo.jpg", vm.uiState.value.remoteAvatarUrl)
+        assertNull(vm.uiState.value.selectedAvatarBytes)
+    }
+
+    @Test
+    fun `initial state prefills remoteAvatarUrl from existing Supabase profile`() = runTest {
+        val existingProfile = testProfile.copy(
+            displayName = "Existing Father",
+            avatarUrl = "https://supabase.example.com/avatar.webp",
+            role = "father"
+        )
+        coEvery { getUserProfileUseCase(testUser.uid) } returns Result.success(existingProfile)
+
+        val vm = ProfileSetupViewModel(
+            cloudAuthRepository = cloudAuthRepository,
+            syncUserProfileUseCase = syncUserProfileUseCase,
+            getUserProfileUseCase = getUserProfileUseCase,
+            avatarStorageRepository = avatarStorageRepository,
+            savedStateHandle = SavedStateHandle(),
+            context = context
+        )
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("https://supabase.example.com/avatar.webp", vm.uiState.value.remoteAvatarUrl)
+    }
+
+    @Test
+    fun `completeProfileSetup with remote Google avatar retains remote avatarUrl without uploading bytes`() = runTest {
+        val googleUser = testUser.copy(
+            displayName = "Google Mom",
+            avatarUrl = "https://lh3.googleusercontent.com/a/photo.jpg",
+            provider = "google"
+        )
+        currentUserFlow.value = googleUser
+        val updatedUser = googleUser.copy(displayName = "Google Mom")
+
+        coEvery { cloudAuthRepository.updateProfile("Google Mom", "https://lh3.googleusercontent.com/a/photo.jpg") } returns Result.success(updatedUser)
+        coEvery { syncUserProfileUseCase(updatedUser, "google", "https://lh3.googleusercontent.com/a/photo.jpg", "mother", false) } returns Result.success(
+            testProfile.copy(displayName = "Google Mom", avatarUrl = "https://lh3.googleusercontent.com/a/photo.jpg", role = "mother")
+        )
+
+        val vm = ProfileSetupViewModel(
+            cloudAuthRepository = cloudAuthRepository,
+            syncUserProfileUseCase = syncUserProfileUseCase,
+            getUserProfileUseCase = getUserProfileUseCase,
+            avatarStorageRepository = avatarStorageRepository,
+            savedStateHandle = SavedStateHandle(),
+            context = context
+        )
+        testScheduler.advanceUntilIdle()
+
+        vm.setRole(FamilyRole.MOTHER)
+        vm.completeProfileSetup()
+        testScheduler.advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertTrue(state.isSuccess)
+        assertFalse(state.isAvatarUploading)
+        coVerify(exactly = 0) { avatarStorageRepository.uploadAvatar(any(), any()) }
+        coVerify(exactly = 1) { cloudAuthRepository.updateProfile("Google Mom", "https://lh3.googleusercontent.com/a/photo.jpg") }
+        coVerify(exactly = 1) { syncUserProfileUseCase(updatedUser, "google", "https://lh3.googleusercontent.com/a/photo.jpg", "mother", false) }
+    }
+
+    @Test
+    fun `removeAvatar clears remoteAvatarUrl and passes clearAvatar=true on completeProfileSetup`() = runTest {
+        val googleUser = testUser.copy(
+            displayName = "Google User",
+            avatarUrl = "https://lh3.googleusercontent.com/a/photo.jpg",
+            provider = "google"
+        )
+        currentUserFlow.value = googleUser
+        val updatedUser = googleUser.copy(displayName = "Google User")
+
+        coEvery { cloudAuthRepository.updateProfile("Google User", null) } returns Result.success(updatedUser)
+        coEvery { syncUserProfileUseCase(updatedUser, "google", null, "guardian", true) } returns Result.success(
+            testProfile.copy(displayName = "Google User", avatarUrl = null, role = "guardian")
+        )
+
+        val vm = ProfileSetupViewModel(
+            cloudAuthRepository = cloudAuthRepository,
+            syncUserProfileUseCase = syncUserProfileUseCase,
+            getUserProfileUseCase = getUserProfileUseCase,
+            avatarStorageRepository = avatarStorageRepository,
+            savedStateHandle = SavedStateHandle(),
+            context = context
+        )
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("https://lh3.googleusercontent.com/a/photo.jpg", vm.uiState.value.remoteAvatarUrl)
+
+        vm.removeAvatar()
+        assertNull(vm.uiState.value.remoteAvatarUrl)
+        assertNull(vm.uiState.value.selectedAvatarBytes)
+
+        vm.setRole(FamilyRole.GUARDIAN)
+        vm.completeProfileSetup()
+        testScheduler.advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertTrue(state.isSuccess)
+        coVerify(exactly = 1) { cloudAuthRepository.updateProfile("Google User", null) }
+        coVerify(exactly = 1) { syncUserProfileUseCase(updatedUser, "google", null, "guardian", true) }
+    }
+
+    @Test
+    fun `setAvatarBytes clears avatarExplicitlyRemoved and takes precedence over remote avatar`() = runTest {
+        val googleUser = testUser.copy(
+            displayName = "Google User",
+            avatarUrl = "https://lh3.googleusercontent.com/a/photo.jpg",
+            provider = "google"
+        )
+        currentUserFlow.value = googleUser
+        val customBytes = byteArrayOf(1, 2, 3)
+        val uploadedCustomUrl = "https://supabase.example.com/storage/v1/object/public/avatars/custom.webp"
+        val updatedUser = googleUser.copy(displayName = "Google User", avatarUrl = uploadedCustomUrl)
+
+        coEvery { avatarStorageRepository.uploadAvatar(googleUser.uid, customBytes) } returns Result.success(uploadedCustomUrl)
+        coEvery { cloudAuthRepository.updateProfile("Google User", uploadedCustomUrl) } returns Result.success(updatedUser)
+        coEvery { syncUserProfileUseCase(updatedUser, "google", uploadedCustomUrl, "sister", false) } returns Result.success(
+            testProfile.copy(displayName = "Google User", avatarUrl = uploadedCustomUrl, role = "sister")
+        )
+
+        val vm = ProfileSetupViewModel(
+            cloudAuthRepository = cloudAuthRepository,
+            syncUserProfileUseCase = syncUserProfileUseCase,
+            getUserProfileUseCase = getUserProfileUseCase,
+            avatarStorageRepository = avatarStorageRepository,
+            savedStateHandle = SavedStateHandle(),
+            context = context
+        )
+        testScheduler.advanceUntilIdle()
+
+        vm.removeAvatar() // removes remote avatar
+        assertNull(vm.uiState.value.remoteAvatarUrl)
+
+        vm.setAvatarBytes(customBytes) // user picks a new custom image
+        assertArrayEquals(customBytes, vm.uiState.value.selectedAvatarBytes)
+
+        vm.setRole(FamilyRole.SISTER)
+        vm.completeProfileSetup()
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.isSuccess)
+        coVerify(exactly = 1) { avatarStorageRepository.uploadAvatar(googleUser.uid, customBytes) }
+        coVerify(exactly = 1) { syncUserProfileUseCase(updatedUser, "google", uploadedCustomUrl, "sister", false) }
     }
 }

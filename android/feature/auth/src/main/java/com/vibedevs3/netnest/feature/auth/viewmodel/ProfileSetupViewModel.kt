@@ -27,6 +27,7 @@ data class ProfileSetupUiState(
     val fullName: String = "",
     val selectedRole: FamilyRole? = null,
     val selectedAvatarBytes: ByteArray? = null,
+    val remoteAvatarUrl: String? = null,
     val isCompressingImage: Boolean = false,
     val isAvatarUploading: Boolean = false,
     val isLoading: Boolean = false,
@@ -48,6 +49,7 @@ data class ProfileSetupUiState(
             if (other.selectedAvatarBytes == null) return false
             if (!selectedAvatarBytes.contentEquals(other.selectedAvatarBytes)) return false
         } else if (other.selectedAvatarBytes != null) return false
+        if (remoteAvatarUrl != other.remoteAvatarUrl) return false
         if (isCompressingImage != other.isCompressingImage) return false
         if (isAvatarUploading != other.isAvatarUploading) return false
         if (isLoading != other.isLoading) return false
@@ -64,6 +66,7 @@ data class ProfileSetupUiState(
         var result = fullName.hashCode()
         result = 31 * result + (selectedRole?.hashCode() ?: 0)
         result = 31 * result + (selectedAvatarBytes?.contentHashCode() ?: 0)
+        result = 31 * result + (remoteAvatarUrl?.hashCode() ?: 0)
         result = 31 * result + isCompressingImage.hashCode()
         result = 31 * result + isAvatarUploading.hashCode()
         result = 31 * result + isLoading.hashCode()
@@ -87,6 +90,8 @@ class ProfileSetupViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val initialRoleKey = savedStateHandle.get<String>(KEY_ROLE)
+    private var avatarExplicitlyRemoved = savedStateHandle.get<Boolean>(KEY_AVATAR_REMOVED) ?: false
+
     private val _uiState = MutableStateFlow(
         ProfileSetupUiState(
             fullName = savedStateHandle.get<String>(KEY_FULL_NAME).orEmpty(),
@@ -110,6 +115,12 @@ class ProfileSetupViewModel @Inject constructor(
                 if (user?.displayName?.isNotBlank() == true && _uiState.value.fullName.isBlank()) {
                     setFullName(user.displayName.orEmpty())
                 }
+                if (!avatarExplicitlyRemoved && _uiState.value.selectedAvatarBytes == null && _uiState.value.remoteAvatarUrl == null) {
+                    val userPhoto = user?.avatarUrl
+                    if (!userPhoto.isNullOrBlank()) {
+                        _uiState.update { it.copy(remoteAvatarUrl = userPhoto) }
+                    }
+                }
                 if (user != null) {
                     loadExistingProfile(user.uid)
                 }
@@ -129,6 +140,12 @@ class ProfileSetupViewModel @Inject constructor(
                     setRole(restoredRole)
                 }
             }
+            if (!avatarExplicitlyRemoved && _uiState.value.selectedAvatarBytes == null) {
+                val remotePhoto = profile.avatarUrl ?: currentUser?.avatarUrl
+                if (!remotePhoto.isNullOrBlank()) {
+                    _uiState.update { it.copy(remoteAvatarUrl = remotePhoto) }
+                }
+            }
         } catch (_: Exception) {
             // Non-fatal profile prefetch failure
         }
@@ -145,6 +162,10 @@ class ProfileSetupViewModel @Inject constructor(
     }
 
     fun setAvatarBytes(bytes: ByteArray?) {
+        if (bytes != null) {
+            avatarExplicitlyRemoved = false
+            savedStateHandle[KEY_AVATAR_REMOVED] = false
+        }
         _uiState.update {
             it.copy(
                 selectedAvatarBytes = bytes,
@@ -163,7 +184,10 @@ class ProfileSetupViewModel @Inject constructor(
     }
 
     fun removeAvatar() {
+        avatarExplicitlyRemoved = true
+        savedStateHandle[KEY_AVATAR_REMOVED] = true
         setAvatarBytes(null)
+        _uiState.update { it.copy(remoteAvatarUrl = null) }
     }
 
     fun setCompressing(isCompressing: Boolean) {
@@ -228,6 +252,7 @@ class ProfileSetupViewModel @Inject constructor(
 
             var avatarUrl: String? = null
             val avatarBytes = _uiState.value.selectedAvatarBytes
+            val remoteUrl = _uiState.value.remoteAvatarUrl
 
             if (avatarBytes != null && !skipFailedAvatar) {
                 _uiState.update { it.copy(isAvatarUploading = true, avatarUploadError = false) }
@@ -250,6 +275,8 @@ class ProfileSetupViewModel @Inject constructor(
                 }
             } else if (skipFailedAvatar) {
                 clearPendingAvatarFromDisk(user.uid)
+            } else if (!avatarExplicitlyRemoved && !remoteUrl.isNullOrBlank()) {
+                avatarUrl = remoteUrl
             }
 
             val updateResult = cloudAuthRepository.updateProfile(trimmedName, avatarUrl)
@@ -269,7 +296,8 @@ class ProfileSetupViewModel @Inject constructor(
                 user = updatedUser,
                 provider = user.provider,
                 avatarUrl = avatarUrl,
-                role = selectedRole.storageKey
+                role = selectedRole.storageKey,
+                clearAvatar = avatarExplicitlyRemoved
             )
             if (syncResult.isSuccess) {
                 clearPendingAvatarFromDisk(user.uid)
@@ -300,6 +328,8 @@ class ProfileSetupViewModel @Inject constructor(
             clearAllPendingAvatarsFromDisk()
             savedStateHandle.remove<String>(KEY_FULL_NAME)
             savedStateHandle.remove<String>(KEY_ROLE)
+            savedStateHandle.remove<Boolean>(KEY_AVATAR_REMOVED)
+            avatarExplicitlyRemoved = false
             cloudAuthRepository.signOut()
             _uiState.update { ProfileSetupUiState() }
         }
@@ -352,5 +382,6 @@ class ProfileSetupViewModel @Inject constructor(
     companion object {
         const val KEY_FULL_NAME = "key_profile_setup_full_name"
         const val KEY_ROLE = "key_profile_setup_role"
+        const val KEY_AVATAR_REMOVED = "key_profile_setup_avatar_removed"
     }
 }

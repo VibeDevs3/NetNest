@@ -211,6 +211,7 @@ fun ProfileSetupScreen(
                         // 1. Redesigned Avatar Picker with camera badge & rich action pills
                         AvatarPicker(
                             avatarBytes = uiState.selectedAvatarBytes,
+                            remoteAvatarUrl = uiState.remoteAvatarUrl,
                             isCompressing = uiState.isCompressingImage,
                             isUploading = uiState.isAvatarUploading,
                             onPickImage = {
