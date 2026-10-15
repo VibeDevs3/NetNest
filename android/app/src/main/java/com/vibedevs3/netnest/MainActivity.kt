@@ -41,6 +41,8 @@ import com.vibedevs3.netnest.feature.auth.ui.OnboardingScreen
 import com.vibedevs3.netnest.feature.auth.ui.ProfileSetupScreen
 import com.vibedevs3.netnest.feature.dashboard.navigation.DashboardRoute
 import com.vibedevs3.netnest.feature.dashboard.ui.DashboardScreen
+import com.vibedevs3.netnest.feature.setup.ConnectBoxRoute
+import com.vibedevs3.netnest.feature.setup.ConnectBoxScreen
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
@@ -229,7 +231,15 @@ class MainActivity : ComponentActivity() {
                                             navController.navigate(AuthRoute) {
                                                 popUpTo<DashboardRoute> { inclusive = true }
                                             }
+                                        },
+                                        onConnectBox = {
+                                            navController.navigate(ConnectBoxRoute)
                                         }
+                                    )
+                                }
+                                composable<ConnectBoxRoute> {
+                                    ConnectBoxScreen(
+                                        onNavigateBack = { navController.popBackStack() }
                                     )
                                 }
                             }

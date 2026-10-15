@@ -297,6 +297,30 @@
     - **Affected Tests:** `ProfileSetupViewModelTest`, `SyncUserProfileUseCaseTest`, `:feature:auth:testDebugUnitTest`.
     - **Migration/Compatibility:** Fully backwards-compatible. Users without a photo continue to see the placeholder "+ Add photo".
     - **Comprehensive Build & Test Verification:** 100% automated unit tests passing across `:domain:auth` and `:feature:auth`. Full production debug build (`.\gradlew assembleDebug` Exit Code 0).
+  - **Sprint 2 Resumption, ADR-017 (Room Offline-First Architecture) & Increment 3 (Connect Box Screen)**:
+    - **Date:** 2026-10-15
+    - **Decision/Reference:** ADR-017 (`docs/00-START-HERE/ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`), Sprint 02 Plan (`docs/07-AGILE/SPRINT-02-PLAN.md`), and Phase 8 Master Plan.
+    - **What Changed:**
+      1. Formalized Architecture Decision Record ADR-017: Established Room as the Android application's local source of truth for persisted UI data with offline-first reactive observation. Defined three strict data ownership domains (Cloud-owned, Box-owned, App-owned). Codified that Box health reachability (`/health`) is transient in-memory state and must not be saved in Room as permanent status.
+      2. Updated `docs/00-START-HERE/DECISIONS.md`, `docs/02-ARCHITECTURE/ANDROID.md`, `docs/07-AGILE/PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`, and `docs/07-AGILE/SPRINT-02-PLAN.md` with offline-first synchronization policies.
+      3. Implemented Health domain and data modules:
+         - Created `BoxHealth` domain model, `HealthRepository` interface, and `ProbeBoxHealthUseCase` in `:domain:health`. Added `javax-inject` dependency.
+         - Created `HealthResponseDto`, `HealthRepositoryImpl` with dedicated 5s candidate probe `OkHttpClient`, and `HealthDataModule` in `:data:health`.
+      4. Implemented Connect Box feature module (`:feature:setup`):
+         - Added `@Serializable data object ConnectBoxRoute` and `ConnectBoxUiState` (with `ConnectionProbeUiModel`).
+         - Implemented `ConnectBoxViewModel` using standard `java.net.URI` for host/port extraction, pre-filling saved Box URL from DataStore, probing candidate URLs, saving configured URLs, and disconnecting.
+         - Built Material 3 Expressive `ConnectBoxScreen` with `NetNestSecondaryTopAppBar` (back navigation arrow), active connection card, manual IP/port entry card (defaulting to port 8000), connection health status chips (API, Database, DNS Engine), "Save & Connect" action, and "Disconnect Box" action.
+         - Added localized strings in `feature:setup:res:values:strings.xml`.
+      5. Wired navigation route in `MainActivity.kt`: Dashboard "Connect NetNest Box" hero card and tabs route to `ConnectBoxRoute`.
+      6. Added automated unit test suites:
+         - `ProbeBoxHealthUseCaseTest` in `:domain:health`.
+         - `HealthRepositoryImplTest` in `:data:health` using `MockWebServer` (200 OK with healthy flags, 500 server error, invalid JSON).
+         - `ConnectBoxViewModelTest` in `:feature:setup` (7 unit tests covering initial state prefill, validation, testing, saving, and disconnect).
+    - **Why It Changed:** Resumes Sprint 2 while locking Room as the local source of truth for all future features, provides parents with a dedicated secondary screen to configure or change their NetNest Box appliance IP/port, verifies Box reachability via real `/api/v1/health` probes before saving, and cleanly handles Box disconnection.
+    - **Affected Documents:** `docs/00-START-HERE/ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`, `docs/00-START-HERE/DECISIONS.md`, `docs/02-ARCHITECTURE/ANDROID.md`, `docs/07-AGILE/PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`, `docs/07-AGILE/SPRINT-02-PLAN.md`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+    - **Affected Tests:** `ProbeBoxHealthUseCaseTest`, `HealthRepositoryImplTest`, `ConnectBoxViewModelTest`, `:feature:setup:testDebugUnitTest`, `testDebugUnitTest`.
+    - **Migration/Compatibility:** Fully backwards-compatible.
+    - **Comprehensive Build & Test Verification:** 100% automated unit tests passing across all affected modules (`testDebugUnitTest` passing with Exit Code 0 across 485 tasks). Clean production debug build (`assembleDebug` passing with Exit Code 0 across 870 actionable tasks).
 
 ## Change Log Rule
 

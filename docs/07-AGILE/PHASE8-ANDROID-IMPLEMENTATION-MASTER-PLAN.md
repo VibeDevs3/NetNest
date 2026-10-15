@@ -94,7 +94,8 @@ NetNest operates a Hybrid Local-First architecture. The NetNest Box runs on Linu
 - **ADR-01: Kotlin & Jetpack Compose:** Approved. Industry standard for modern Android.
 - **ADR-02: Clean Architecture (MVVM):** Approved. Enforced via `:feature`, `:domain`, `:data`, `:core` module boundaries.
 - **ADR-03: Dependency Injection (Hilt):** Approved. Native Android standard.
-- **ADR-04: Offline Cache (Room):** Approved. Must strictly follow the API-first write policy.
+- **ADR-04 / ADR-017: Room Local Source of Truth and Offline-First Architecture:** Approved. Room is the Android application's local source of truth for persisted UI data. All new persisted features must be designed offline-first. Remote responses flow through repositories into Room before reaching the UI.
+
 
 ## 6. System Context and Mermaid Diagrams
 
@@ -236,11 +237,15 @@ graph LR
 - **Failsafe:** Manual IP entry stored in non-secret DataStore.
 - Validated via `/health` probe.
 
-## 12. SSOT, Room/DataStore Responsibilities, Cache Lifecycle, and Offline Semantics
-- Room is Cache only. API is SSOT.
-- Mutations update Room ONLY on HTTP 2xx.
-- Admin logout triggers `clearAllTables()`.
-- DataStore holds IP/URL config permanently.
+## 12. SSOT, Room/DataStore Responsibilities, Cache Lifecycle, and Offline Semantics (ADR-017)
+- **Room is the Local Source of Truth:** ViewModels observe Room-backed streams (`Flow<T>`). Remote responses flow through repositories into Room before becoming the UI's persisted data source.
+- **Authoritative Remote Owners:** NetNest Cloud (Parent Profile/Identity) and NetNest Box (Devices, Profiles, Policies, Schedules). Room does not replace them as remote owners.
+- **Offline-First Resilience:** Previously synchronized data is viewable offline. UI explicitly models Loading, Content, Stale/Offline, and Error states.
+- **Optimistic Mutations & Pending Sync:** Supported offline actions write to Room with `PENDING_SYNC` status and reconcile upon connection recovery.
+- **App Configuration:** DataStore retains non-secret connection config (`box_base_url`) permanently across host switches.
+- **Transient State vs Storage:** Reachability checks (`/health`) are transient in-memory StateFlow, never saved as permanent reachability. DNS activity queries remain in-memory.
+- **Admin Logout:** Clears sensitive local Room tables via `clearAllTables()` while preserving non-secret connection settings.
+
 
 ## 13. UI/UX Design-System Summary and Complete Screen/Route Inventory
 - **Guidelines:** Material 3 Expressive, NetNest Violet/Coral.

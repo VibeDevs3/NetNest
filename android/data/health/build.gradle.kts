@@ -26,6 +26,7 @@ dependencies {
     implementation(project(":domain:health"))
     
     implementation(libs.retrofit.core)
+    implementation(libs.okhttp.core)
     implementation(libs.kotlinx.serialization.json)
     
     implementation(libs.hilt.android)
@@ -36,6 +37,7 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
     testRuntimeOnly(libs.junit.vintage.engine)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(libs.androidx.test.runner)
 }
 

@@ -1,0 +1,63 @@
+package com.vibedevs3.netnest.domain.health.usecase
+
+import com.vibedevs3.netnest.domain.health.model.BoxHealth
+import com.vibedevs3.netnest.domain.health.repository.HealthRepository
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class ProbeBoxHealthUseCaseTest {
+
+    private val fakeHealth = BoxHealth(
+        status = "ok",
+        api = "healthy",
+        database = "healthy",
+        dnsEngine = "healthy",
+        activitySync = "healthy"
+    )
+
+    @Test
+    fun `invoke delegates probe to health repository and returns success`() = runTest {
+        val fakeRepo = object : HealthRepository {
+            override suspend fun probeHealth(candidateBaseUrl: String): Result<BoxHealth> {
+                return Result.success(fakeHealth)
+            }
+        }
+        val useCase = ProbeBoxHealthUseCase(fakeRepo)
+        val result = useCase("http://192.168.0.171:8000/api/v1/")
+
+        assertTrue(result.isSuccess)
+        assertEquals(fakeHealth, result.getOrNull())
+        assertTrue(result.getOrNull()!!.isHealthy)
+        assertTrue(result.getOrNull()!!.isDnsEngineActive)
+    }
+
+    @Test
+    fun `invoke returns failure when repository fails`() = runTest {
+        val fakeRepo = object : HealthRepository {
+            override suspend fun probeHealth(candidateBaseUrl: String): Result<BoxHealth> {
+                return Result.failure(java.net.ConnectException("Connection refused"))
+            }
+        }
+        val useCase = ProbeBoxHealthUseCase(fakeRepo)
+        val result = useCase("http://192.168.0.171:8000/api/v1/")
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is java.net.ConnectException)
+    }
+
+    @Test
+    fun `box health evaluates unhealthy correctly`() {
+        val degradedHealth = BoxHealth(
+            status = "degraded",
+            api = "healthy",
+            database = "healthy",
+            dnsEngine = "unhealthy",
+            activitySync = "stale"
+        )
+        assertFalse(degradedHealth.isHealthy)
+        assertFalse(degradedHealth.isDnsEngineActive)
+    }
+}

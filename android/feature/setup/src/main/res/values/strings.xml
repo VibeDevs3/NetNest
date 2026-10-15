@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connect_box_title">Connect NetNest Box</string>
+    <string name="connect_box_subtitle">Connect to your NetNest Box on your local home network</string>
+    <string name="connect_box_section_manual">Manual Connection</string>
+    <string name="connect_box_ip_label">Box IP Address</string>
+    <string name="connect_box_ip_placeholder">192.168.0.171</string>
+    <string name="connect_box_port_label">Port</string>
+    <string name="connect_box_port_placeholder">8000</string>
+    <string name="connect_box_test_button">Test Connection</string>
+    <string name="connect_box_save_button">Save &amp; Connect</string>
+    <string name="connect_box_testing">Testing connection…</string>
+    <string name="connect_box_status_healthy">Connected! NetNest Box is healthy and ready.</string>
+    <string name="connect_box_status_degraded">Connected, but some services reported degraded status.</string>
+    <string name="connect_box_error_unreachable">Unable to reach NetNest Box. Ensure it is powered on and on the same Wi-Fi/LAN.</string>
+    <string name="connect_box_error_invalid_url">Invalid IP or hostname. Only local LAN addresses on port 8000 are permitted.</string>
+    <string name="connect_box_auto_scan_title">Automatic Discovery</string>
+    <string name="connect_box_auto_scan_desc">Network mDNS discovery is pending backend service support. Please use manual IP entry above.</string>
+    <string name="connect_box_auto_scan_button">Scan Local Network (Unavailable)</string>
+    <string name="connect_box_current_saved">Active Box: %1$s</string>
+    <string name="connect_box_not_configured">No Box currently connected</string>
+    <string name="connect_box_disconnect_button">Disconnect Current Box</string>
+    <string name="connect_box_cd_back">Go back</string>
+    <string name="connect_box_health_section">Box Subsystem Health</string>
+    <string name="connect_box_health_api">API Status</string>
+    <string name="connect_box_health_dns">DNS Engine</string>
+</resources>

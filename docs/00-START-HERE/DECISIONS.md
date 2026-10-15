@@ -131,3 +131,15 @@ Every new feature MUST follow a strict sequential workflow:
 4. **Honest Reporting:** Mock implementations must never be described as verified live integrations.
 5. **Acceptance Gates:** The next feature cannot begin until the owner explicitly accepts the current feature.
 6. **External Setup:** Firebase and Supabase setup must be guided step by step when first required.
+
+## ADR-017 — Room as Local Source of Truth and Offline-First Architecture
+Room is the Android application's local source of truth for persisted UI data. All new persisted features must be designed offline-first.
+- **Data Access:** ViewModels and screens observe local persisted data strictly through repository interfaces and Room-backed reactive streams (`Flow<T>`). Remote responses flow through repositories into Room before reaching the UI.
+- **Data Ownership:**
+  - NetNest Cloud is authoritative for Parent Account and Profile data (synced into Room).
+  - NetNest Box is authoritative for Network Devices, Profiles, Policies, and Schedules (synced into Room).
+  - App-owned data (Box connection settings) is persisted locally in DataStore/Room.
+  - Box reachability and health checks (`/health`) are transient in-memory state, never persisted as current truth.
+  - Activity query logs remain in-memory and are never stored in Room.
+- **Offline Resilience:** Previously synchronized entities remain accessible offline. Optimistic UI mutations are staged with pending-sync states and reconciled upon reconnection. Detailed specification in [ADR-017](ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md).
+

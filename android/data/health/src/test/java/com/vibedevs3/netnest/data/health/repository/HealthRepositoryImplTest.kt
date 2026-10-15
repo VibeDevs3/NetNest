@@ -1,0 +1,115 @@
+package com.vibedevs3.netnest.data.health.repository
+
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import java.util.concurrent.TimeUnit
+
+class HealthRepositoryImplTest {
+
+    private lateinit var mockWebServer: MockWebServer
+    private lateinit var json: Json
+    private lateinit var repository: HealthRepositoryImpl
+
+    @BeforeEach
+    fun setUp() {
+        mockWebServer = MockWebServer()
+        mockWebServer.start()
+
+        json = Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+        }
+
+        val testClient = OkHttpClient.Builder()
+            .connectTimeout(2, TimeUnit.SECONDS)
+            .readTimeout(2, TimeUnit.SECONDS)
+            .build()
+
+        repository = HealthRepositoryImpl(json, testClient)
+    }
+
+    @AfterEach
+    fun tearDown() {
+        mockWebServer.shutdown()
+    }
+
+    @Test
+    fun `probeHealth returns success when server responds 200 with valid health schema`() = runTest {
+        val jsonBody = """
+            {
+              "status": "healthy",
+              "timestamp": "2026-03-29T10:00:00Z",
+              "services": {
+                "api": "up",
+                "database": "up",
+                "dns_engine": "up",
+                "activity_sync": "up"
+              }
+            }
+        """.trimIndent()
+
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody(jsonBody)
+        )
+
+        // MockWebServer URL on localhost loopback
+        val serverBaseUrl = mockWebServer.url("/api/v1/").toString()
+
+        val result = repository.probeHealth(serverBaseUrl)
+
+        assertTrue(result.isSuccess)
+        val health = result.getOrNull()!!
+        assertEquals("healthy", health.status)
+        assertEquals("up", health.api)
+        assertEquals("up", health.database)
+        assertEquals("up", health.dnsEngine)
+        assertEquals("up", health.activitySync)
+        assertTrue(health.isHealthy)
+
+        val recordedRequest = mockWebServer.takeRequest(1, TimeUnit.SECONDS)
+        assertEquals("/api/v1/health", recordedRequest?.path)
+        assertEquals("GET", recordedRequest?.method)
+    }
+
+    @Test
+    fun `probeHealth returns failure when server responds 500 error`() = runTest {
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(500)
+                .setBody("""{"error": "Internal server error"}""")
+        )
+
+        val serverBaseUrl = mockWebServer.url("/api/v1/").toString()
+        val result = repository.probeHealth(serverBaseUrl)
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull()?.message?.contains("500") == true)
+    }
+
+    @Test
+    fun `probeHealth rejects invalid candidate url without network call`() = runTest {
+        val result = repository.probeHealth("not-a-valid-ip-or-host:99999")
+
+        assertTrue(result.isFailure)
+        assertEquals(0, mockWebServer.requestCount)
+    }
+
+    @Test
+    fun `probeHealth rejects public domain name via BoxUrlValidator`() = runTest {
+        val result = repository.probeHealth("https://api.google.com")
+
+        assertTrue(result.isFailure)
+        assertEquals(0, mockWebServer.requestCount)
+    }
+}

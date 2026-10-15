@@ -122,41 +122,45 @@ To ensure agile predictability, clean review checkpoints, and verifiable testing
 
 ---
 
-### Increment 3: Connect Box Secondary Screen (`:feature:setup`, `:app`)
+#### Increment 3: Connect Box Secondary Screen (`:feature:setup`, `:app`)
 - **Problem:** Tapping "Connect Box" currently does nothing because no secondary route exists.
+- **Offline-First Architecture Specification (ADR-017):**
+  - **Authoritative Data Owner:** App-owned for connection configuration (`boxBaseUrl`); Box-owned for instantaneous reachability (`GET /api/v1/health`).
+  - **Local Storage:** `boxBaseUrl` stored in DataStore (`AppSettingsRepository`). Reachability check (`/health`) is **transient in-memory StateFlow**; it is never written to Room as proof of permanent reachability.
+  - **Data Flow & UI Observation:** UI observes `AppSettingsRepository.boxBaseUrl` and `ConnectBoxViewModel.uiState`. Tapping "Test Connection" triggers a non-blocking network probe via `HealthRepository`.
+  - **Offline / Failure Behavior:** If network is unreachable or Box fails to respond, UI displays explicit connection error state (`Unreachable`, `Timeout`, or `InvalidHost`). Previous saved Box URL is retained unless explicitly replaced.
 - **Tasks:**
   1. Define type-safe `ConnectBoxRoute` in `MainActivity.kt`.
   2. Build full-screen `ConnectBoxScreen`:
      - Top Bar: Left Back Button, Center Title "Connect NetNest Box", Right Help action.
      - Bottom Navigation Bar is hidden on this secondary route.
-     - Section A: Automatic Discovery scanner (mDNS via Android NSD) discovering `_netnest._tcp`.
-     - Section B: Manual IP Entry card (Input for IP/Hostname and Port 8000, "Test Connection" button) as the primary guaranteed fallback.
+     - Section A: Manual IP Entry card (Input for IP/Hostname and Port 8000 default, "Test Connection" button) as the primary guaranteed fallback.
+     - Section B: Automatic Discovery scanner (mDNS via Android NSD) discovering `_netnest._tcp` (fallback / supplementary).
      - Section C: Probe `GET /health` using `OkHttpClient` to verify reachability and DNS engine status before saving configuration.
   3. Wire `onConnectBox` callback in `DashboardScreen` and `MainActivity` to navigate to `ConnectBoxRoute`.
 - **Acceptance Criteria:**
   - *Scenario 1 (Manual IP Entry):* Given the user enters a valid local IP `192.168.0.171` and port `8000`, When tapping "Test Connection", Then the app probes `GET /health` and displays a success indicator if reachable.
   - *Scenario 2 (Unreachable Box):* Given an unreachable IP or timeout, When testing connection, Then the app displays a clear, localized error without crashing or saving invalid state.
   - *Scenario 3 (Back Navigation):* When tapping the Back button on `ConnectBoxScreen`, Then the user returns to the Dashboard with bottom navigation restored.
-- **Verification:** Compose UI tests for IP input validation, reachability errors, and successful connection.
+- **Verification:** Unit tests in `ConnectBoxViewModelTest`, `BoxUrlValidatorTest`, and MockWebServer health check tests.
 
 ---
 
 ### Increment 4: Local Box Admin Authentication (`:domain:auth`, `:data:auth`, `:feature:setup`)
 - **Problem:** Once the Box IP is reachable, the app must authenticate as Local Admin (`/auth/setup` if new box, `/auth/login` if existing).
-- **Core Architecture Rules for Local Box Auth:**
+- **Offline-First Architecture Specification (ADR-017):**
+  - **Authoritative Data Owner:** NetNest Box is authoritative for local Admin credentials and session issuance.
+  - **Local Storage:** Host-scoped JWT stored in `EncryptedTokenDataStore`. Never persisted as permanent proof of active authorization; validated on app launch or session restoration.
   - **401 Unauthorized from `GET /auth/me`:** Indicates missing, expired, or invalid credentials. It does **NOT** indicate that the Box is uninitialized.
-  - **Uninitialized Box:** An uninitialized Box has no Admin account. Calling `POST /api/v1/auth/setup` with password returns `200 OK` and issues the initial JWT.
-  - **Initialized Box:** If the Box already has an Admin account, calling `POST /api/v1/auth/setup` returns `400 Bad Request` with detail "Admin account already exists". In this state, the app must prompt for `POST /api/v1/auth/login`.
+  - **Uninitialized Box:** Calling `POST /api/v1/auth/setup` with password returns `200 OK` and issues initial JWT.
+  - **Initialized Box:** Calling `POST /api/v1/auth/setup` returns `400 Bad Request` ("Admin account already exists"). The app prompts for `POST /api/v1/auth/login`.
 - **Tasks:**
   1. Extend `AuthApi` with `setup(adminCreate: AdminCreate)` and `getMe()`.
   2. Implement `AuthRepository.setup(password: String)` and `AuthRepository.checkSession()`.
   3. Implement connection/auth verification flow in `ConnectBoxScreen`:
      - Step 1: Probe `GET /health` to confirm engine reachability.
-     - Step 2: Probe `GET /auth/me` with cached token (if present):
-       - If `200 OK`: session valid, return to Dashboard as connected.
-       - If `401 Unauthorized` or no cached token: present Auth Dialog/Form:
-         - Option A (First-time Box): "Create Admin Password" (`POST /auth/setup`). If backend returns `400 Admin account already exists`, automatically switch form to "Enter Admin Password".
-         - Option B (Existing Box): "Enter Admin Password" (`POST /auth/login`).
+     - Step 2: Probe `GET /auth/me` with cached token (if present).
+     - Step 3: Present Setup vs Login forms based on response.
   4. Save issued JWT in `EncryptedTokenDataStore` scoped to the current Box host.
 - **Acceptance Criteria:**
   - *Scenario 1 (First-time Setup):* Given an uninitialized Box, When the parent enters a strong admin password, Then `POST /auth/setup` succeeds, the JWT is stored, and the app transitions to Connected.
@@ -168,6 +172,9 @@ To ensure agile predictability, clean review checkpoints, and verifiable testing
 
 ### Increment 5: Connected Dashboard State (`:feature:dashboard`)
 - **Problem:** Once connected and authenticated, `DashboardScreen` must reflect the connected state rather than showing the "Connect NetNest Box" hero card and unconnected placeholders.
+- **Offline-First Architecture Specification (ADR-017):**
+  - **Authoritative Data Owner:** NetNest Box (`/health` and status).
+  - **Local Storage:** Transient connection state in `DashboardUiState`. Stale cached data is flagged if connection drops.
 - **Tasks:**
   1. Add `isBoxConnected: Boolean` and `boxHealth: HealthUiModel?` to `DashboardUiState`.
   2. Update `DashboardViewModel` to observe Box reachability when `boxBaseUrl` is present.
@@ -180,10 +187,16 @@ To ensure agile predictability, clean review checkpoints, and verifiable testing
 
 ---
 
-### Increment 6: Devices Screen Vertical Slice (`:feature:devices`, `:domain:device`, `:data:device`)
+### Increment 6: Devices Screen Vertical Slice (`:feature:devices`, `:domain:device`, `:data:device`, `:core:database`)
 - **Problem:** Devices tab currently displays only an unconnected placeholder.
+- **Offline-First Architecture Specification (ADR-017):**
+  - **Authoritative Data Owner:** NetNest Box (`/api/v1/devices`).
+  - **Local Source of Truth:** Room `DeviceEntity` and `DeviceDao` (`observeAll(): Flow<List<DeviceEntity>>`).
+  - **UI Observation:** `DevicesViewModel` observes `GetDevicesUseCase()` returning `Flow<List<Device>>` emitted directly from Room.
+  - **Remote Synchronization:** Background sync calls `DeviceApi.getDevices()`, maps DTOs to `DeviceEntity`, and calls `DeviceDao.insertAll()`. Room updates emit to the UI.
+  - **Offline Mutations:** Toggling protection updates local Room entity immediately with pending sync flag, then executes `PUT /api/v1/devices/{id}`. On failure, rolls back or shows retry.
 - **Tasks:**
-  1. Complete `DeviceRepositoryImpl`: implement `getDevices(): Flow<Result<List<Device>>>` and `updateDevice(id, update): Result<Device>`.
+  1. Complete `DeviceRepositoryImpl`: implement `getDevices(): Flow<Result<List<Device>>>` (Room SSOT) and `updateDevice(id, update): Result<Device>`.
   2. Implement `GetDevicesUseCase` and `UpdateDeviceUseCase` in `:domain:device`.
   3. Build `DevicesViewModel` with `DevicesUiState` (Loading, Empty, Content, Offline Stale Data, Error).
   4. Build `DevicesScreen` in `:feature:devices`:
@@ -192,9 +205,10 @@ To ensure agile predictability, clean review checkpoints, and verifiable testing
      - Device card: Device name, IP address, MAC/Identifier, Protection Switch, Profile pill.
      - Device rename dialog.
 - **Acceptance Criteria:**
-  - *Scenario 1 (List Devices):* Given connected Box with 3 LAN devices, When Devices tab is opened, Then all 3 devices are displayed with correct protection toggles.
-  - *Scenario 2 (Toggle Protection):* Given a device in the list, When toggling protection, Then `PUT /devices/{id}` is executed and local cache is updated on success.
-- **Verification:** Unit tests in `DevicesViewModelTest` and `DeviceRepositoryImplTest` with MockWebServer.
+  - *Scenario 1 (List Devices):* Given connected Box with 3 LAN devices, When Devices tab is opened, Then all 3 devices are displayed from Room with correct protection toggles.
+  - *Scenario 2 (Toggle Protection):* Given a device in the list, When toggling protection, Then local Room cache updates immediately and `PUT /devices/{id}` is executed.
+  - *Scenario 3 (Offline Devices):* Given the app is offline, When opening Devices tab, Then previously cached devices are displayed with an explicit "Offline / Stale Data" indicator.
+- **Verification:** Unit tests in `DevicesViewModelTest` and `DeviceRepositoryImplTest` with MockWebServer and in-memory Room database.
 
 ---
 

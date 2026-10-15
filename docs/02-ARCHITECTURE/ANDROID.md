@@ -734,29 +734,27 @@ Use Android Keystore-backed secure storage.
 
 ---
 
-# 18. Local Storage
+# 18. Local Storage & Offline-First Architecture (ADR-017)
 
-The Android application may store non-authoritative local data.
+Room is the Android application's local source of truth for persisted UI data. All new persisted features must be designed offline-first.
 
-Examples:
+### Data Access Principles
+- **Room as Local SSOT:** ViewModels and Compose screens observe local persisted data strictly through repository interfaces exposing Room-backed reactive streams (`Flow<T>`).
+- **Remote-to-Room-to-UI Flow:** Remote API responses (from NetNest Box or NetNest Cloud) flow through repositories into Room before reaching the UI. The presentation layer never consumes remote responses directly for persisted data.
+- **Dependency Boundaries:** Domain models remain pure Kotlin without Room or Retrofit dependencies. Room entities and DAOs reside in `:core:database` and concrete `:data:*` modules.
 
-- UI preferences
-- Last selected screen
-- Non-sensitive cached information
-- Setup progress
-- Secure session/token material
+### Authoritative Data Ownership Boundaries
+- **NetNest Cloud Authoritative:** Parent Account, display name, family role, avatar URL, provider identity. Synced into Room (`UserProfileEntity`) and in-memory session.
+- **NetNest Box Authoritative:** Network Devices, Child Profiles, Policies, Rules, Schedules. Synced into Room (`DeviceEntity`, etc.).
+- **App-Owned Local Settings:** Box connection configuration (validated Box base URL, manual IP, discovery method) stored in DataStore / Room.
+- **Transient Real-Time Health:** Box reachability and health checks (`/health`) are transient in-memory state (`StateFlow`), never persisted as current truth in Room.
+- **Activity History:** DNS query logs remain in-memory only; never persisted in Room.
 
-NetNest Box remains authoritative for:
-
-- Devices
-- Profiles
-- Policies
-- Schedules
-- DNS configuration
-- Activity
-- System configuration
-
-The Android application must not silently diverge from the authoritative backend state.
+### Offline Resilience & Synchronization
+- Previously synchronized data remains viewable offline. UI states explicitly model `Loading`, `Content (Live)`, `Content (Stale / Offline)`, and `Error`.
+- Local mutations staged while offline use optimistic updates with pending-sync flags (`SyncStatus.PENDING_SYNC`) and are reconciled upon reconnection.
+- WorkManager is reserved for persistent, deferrable background sync tasks.
+- Logging out clears sensitive Room tables (`clearAllTables()`) while preserving non-sensitive connection settings.
 
 ---
 
