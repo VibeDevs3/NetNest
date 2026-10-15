@@ -4,16 +4,21 @@ import app.cash.turbine.test
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.domain.auth.model.UserProfile
+import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.repository.UserProfileRepository
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
+import com.vibedevs3.netnest.domain.health.model.BoxHealth
+import com.vibedevs3.netnest.domain.health.repository.HealthRepository
+import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -23,6 +28,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -33,8 +39,11 @@ class DashboardViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var fakeAuthRepo: FakeCloudAuthRepository
     private lateinit var fakeProfileRepo: FakeUserProfileRepository
+    private lateinit var fakeAppSettingsRepo: FakeAppSettingsRepository
+    private lateinit var fakeHealthRepo: FakeHealthRepository
     private lateinit var getUserProfileUseCase: GetUserProfileUseCase
     private lateinit var syncUserProfileUseCase: SyncUserProfileUseCase
+    private lateinit var probeBoxHealthUseCase: ProbeBoxHealthUseCase
     private lateinit var viewModel: DashboardViewModel
 
     @BeforeEach
@@ -42,8 +51,11 @@ class DashboardViewModelTest {
         Dispatchers.setMain(testDispatcher)
         fakeAuthRepo = FakeCloudAuthRepository()
         fakeProfileRepo = FakeUserProfileRepository()
+        fakeAppSettingsRepo = FakeAppSettingsRepository()
+        fakeHealthRepo = FakeHealthRepository()
         getUserProfileUseCase = GetUserProfileUseCase(fakeProfileRepo)
         syncUserProfileUseCase = SyncUserProfileUseCase(fakeProfileRepo)
+        probeBoxHealthUseCase = ProbeBoxHealthUseCase(fakeHealthRepo)
     }
 
     @AfterEach
@@ -52,7 +64,13 @@ class DashboardViewModelTest {
     }
 
     private fun createViewModel(): DashboardViewModel {
-        return DashboardViewModel(fakeAuthRepo, getUserProfileUseCase, syncUserProfileUseCase)
+        return DashboardViewModel(
+            cloudAuthRepository = fakeAuthRepo,
+            getUserProfileUseCase = getUserProfileUseCase,
+            syncUserProfileUseCase = syncUserProfileUseCase,
+            appSettingsRepository = fakeAppSettingsRepo,
+            probeBoxHealthUseCase = probeBoxHealthUseCase
+        )
     }
 
     @Test
@@ -286,6 +304,93 @@ class DashboardViewModelTest {
         assertEquals("https://example.com/avatar.png", state.user?.avatarUrl)
     }
 
+    @Test
+    fun `initial state when boxBaseUrl is null has isBoxConfigured false and isBoxReachable false`() = runTest(testDispatcher) {
+        fakeAppSettingsRepo.emitBoxBaseUrl(null)
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isBoxConfigured)
+        assertFalse(state.isBoxReachable)
+        assertNull(state.configuredBoxUrl)
+    }
+
+    @Test
+    fun `when boxBaseUrl is emitted and probe succeeds, isBoxConfigured and isBoxReachable are true`() = runTest(testDispatcher) {
+        val testUrl = "http://192.168.0.171:8000"
+        fakeHealthRepo.probeResult = Result.success(
+            BoxHealth(
+                status = "ok",
+                api = "ok",
+                database = "ok",
+                dnsEngine = "healthy",
+                activitySync = "idle"
+            )
+        )
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(testUrl)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isBoxConfigured)
+        assertTrue(state.isBoxReachable)
+        assertEquals(testUrl, state.configuredBoxUrl)
+        assertEquals(testUrl, fakeHealthRepo.lastProbedUrl)
+    }
+
+    @Test
+    fun `when boxBaseUrl is emitted and probe fails, isBoxConfigured is true but isBoxReachable is false`() = runTest(testDispatcher) {
+        val testUrl = "http://192.168.0.171:8000"
+        fakeHealthRepo.probeResult = Result.failure(Exception("Connection refused"))
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(testUrl)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isBoxConfigured)
+        assertFalse(state.isBoxReachable)
+        assertEquals(testUrl, state.configuredBoxUrl)
+    }
+
+    @Test
+    fun `retryBoxConnection triggers probeBoxHealthUseCase for configured url`() = runTest(testDispatcher) {
+        val testUrl = "http://192.168.0.171:8000"
+        fakeHealthRepo.probeResult = Result.failure(Exception("Connection refused"))
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(testUrl)
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isBoxReachable)
+
+        // Fix health check and retry
+        fakeHealthRepo.probeResult = Result.success(
+            BoxHealth(
+                status = "ok",
+                api = "ok",
+                database = "ok",
+                dnsEngine = "healthy",
+                activitySync = "idle"
+            )
+        )
+        fakeHealthRepo.lastProbedUrl = null
+
+        viewModel.retryBoxConnection()
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isBoxReachable)
+        assertEquals(testUrl, fakeHealthRepo.lastProbedUrl)
+    }
+
     private class FakeUserProfileRepository : UserProfileRepository {
         val profiles = mutableMapOf<String, UserProfile>()
         var getProfileFailure: Throwable? = null
@@ -300,6 +405,53 @@ class DashboardViewModelTest {
             syncProfileFailure?.let { return Result.failure(it) }
             profiles[profile.id] = profile
             return Result.success(profile)
+        }
+    }
+
+    private class FakeAppSettingsRepository : AppSettingsRepository {
+        private val _onboardingFlow = MutableStateFlow<Result<Boolean>>(Result.success(false))
+        override val isOnboardingCompleted: Flow<Result<Boolean>> = _onboardingFlow.asStateFlow()
+
+        private val _boxBaseUrlFlow = MutableStateFlow<Result<String?>>(Result.success(null))
+        override val boxBaseUrl: Flow<Result<String?>> = _boxBaseUrlFlow.asStateFlow()
+
+        fun emitBoxBaseUrl(url: String?) {
+            _boxBaseUrlFlow.value = Result.success(url)
+        }
+
+        override suspend fun setOnboardingCompleted(completed: Boolean): Result<Unit> {
+            _onboardingFlow.value = Result.success(completed)
+            return Result.success(Unit)
+        }
+
+        override suspend fun getBoxBaseUrl(): Result<String?> = _boxBaseUrlFlow.value
+
+        override suspend fun setBoxBaseUrl(url: String): Result<Unit> {
+            _boxBaseUrlFlow.value = Result.success(url)
+            return Result.success(Unit)
+        }
+
+        override suspend fun clearBoxBaseUrl(): Result<Unit> {
+            _boxBaseUrlFlow.value = Result.success(null)
+            return Result.success(Unit)
+        }
+    }
+
+    private class FakeHealthRepository : HealthRepository {
+        var probeResult: Result<BoxHealth> = Result.success(
+            BoxHealth(
+                status = "ok",
+                api = "ok",
+                database = "ok",
+                dnsEngine = "ok",
+                activitySync = "ok"
+            )
+        )
+        var lastProbedUrl: String? = null
+
+        override suspend fun probeHealth(candidateBaseUrl: String): Result<BoxHealth> {
+            lastProbedUrl = candidateBaseUrl
+            return probeResult
         }
     }
 

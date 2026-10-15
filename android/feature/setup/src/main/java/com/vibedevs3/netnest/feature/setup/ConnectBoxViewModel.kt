@@ -46,7 +46,15 @@ class ConnectBoxViewModel @Inject constructor(
             appSettingsRepository.boxBaseUrl.collect { result ->
                 val configuredUrl = result.getOrNull()
                 _uiState.update { state ->
-                    val newState = state.copy(configuredBoxUrl = configuredUrl)
+                    val filteredDiscovered = if (configuredUrl.isNullOrBlank()) {
+                        state.discoveredBoxes
+                    } else {
+                        state.discoveredBoxes.filterNot { isSameEndpoint(it.baseUrl, configuredUrl) }
+                    }
+                    val newState = state.copy(
+                        configuredBoxUrl = configuredUrl,
+                        discoveredBoxes = filteredDiscovered
+                    )
                     if (state.hostInput.isBlank() && !configuredUrl.isNullOrBlank()) {
                         val parsed = extractHostAndPort(configuredUrl)
                         if (parsed != null) {
@@ -61,6 +69,20 @@ class ConnectBoxViewModel @Inject constructor(
                         newState
                     }
                 }
+                if (!configuredUrl.isNullOrBlank()) {
+                    probeConfiguredBox(configuredUrl)
+                }
+            }
+        }
+    }
+
+    private fun probeConfiguredBox(url: String) {
+        viewModelScope.launch {
+            val result = probeBoxHealthUseCase(url)
+            result.onSuccess { health ->
+                _uiState.update { it.copy(probeResult = health.toUiModel()) }
+            }.onFailure {
+                _uiState.update { it.copy(probeResult = null) }
             }
         }
     }
@@ -85,15 +107,18 @@ class ConnectBoxViewModel @Inject constructor(
                         _uiState.update { it.copy(isScanning = true, discoveryErrorMessage = null) }
                     }
                     is DiscoveryState.Results -> {
-                        val boxUiModels = state.boxes.map { box ->
-                            DiscoveredBoxUiModel(
-                                serviceName = box.serviceName,
-                                hostAddress = box.hostAddress,
-                                port = box.port,
-                                baseUrl = box.baseUrl,
-                                isVerified = box.isVerified
-                            )
-                        }
+                        val configuredUrl = _uiState.value.configuredBoxUrl
+                        val boxUiModels = state.boxes
+                            .filterNot { isSameEndpoint(it.baseUrl, configuredUrl) }
+                            .map { box ->
+                                DiscoveredBoxUiModel(
+                                    serviceName = box.serviceName,
+                                    hostAddress = box.hostAddress,
+                                    port = box.port,
+                                    baseUrl = box.baseUrl,
+                                    isVerified = box.isVerified
+                                )
+                            }
                         _uiState.update {
                             it.copy(
                                 isScanning = false,
@@ -156,13 +181,29 @@ class ConnectBoxViewModel @Inject constructor(
                     successMessage = null
                 )
             }
-            val saveResult = appSettingsRepository.setBoxBaseUrl(box.baseUrl)
-            if (saveResult.isSuccess) {
+            // Real health probe before persisting connection
+            val probeResult = probeBoxHealthUseCase(box.baseUrl)
+            if (probeResult.isFailure || !(probeResult.getOrThrow().isHealthy)) {
                 _uiState.update {
                     it.copy(
                         isSaving = false,
                         selectedBox = null,
+                        errorMessage = UiText.StringResource(R.string.connect_box_error_unreachable)
+                    )
+                }
+                return@launch
+            }
+
+            val health = probeResult.getOrThrow()
+            val saveResult = appSettingsRepository.setBoxBaseUrl(box.baseUrl)
+            if (saveResult.isSuccess) {
+                _uiState.update { current ->
+                    current.copy(
+                        isSaving = false,
+                        selectedBox = null,
                         configuredBoxUrl = box.baseUrl,
+                        probeResult = health.toUiModel(),
+                        discoveredBoxes = current.discoveredBoxes.filterNot { isSameEndpoint(it.baseUrl, box.baseUrl) },
                         successMessage = UiText.StringResource(R.string.connect_box_status_healthy)
                     )
                 }
@@ -238,12 +279,27 @@ class ConnectBoxViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, errorMessage = null, successMessage = null) }
-            val saveResult = appSettingsRepository.setBoxBaseUrl(candidateUrl)
-            if (saveResult.isSuccess) {
+            val probeResult = probeBoxHealthUseCase(candidateUrl)
+            if (probeResult.isFailure || !(probeResult.getOrThrow().isHealthy)) {
                 _uiState.update {
                     it.copy(
                         isSaving = false,
+                        errorMessage = UiText.StringResource(R.string.connect_box_error_unreachable),
+                        probeResult = null
+                    )
+                }
+                return@launch
+            }
+
+            val health = probeResult.getOrThrow()
+            val saveResult = appSettingsRepository.setBoxBaseUrl(candidateUrl)
+            if (saveResult.isSuccess) {
+                _uiState.update { current ->
+                    current.copy(
+                        isSaving = false,
                         configuredBoxUrl = candidateUrl,
+                        probeResult = health.toUiModel(),
+                        discoveredBoxes = current.discoveredBoxes.filterNot { isSameEndpoint(it.baseUrl, candidateUrl) },
                         successMessage = UiText.StringResource(R.string.connect_box_status_healthy)
                     )
                 }
@@ -303,6 +359,16 @@ class ConnectBoxViewModel @Inject constructor(
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun isSameEndpoint(url1: String?, url2: String?): Boolean {
+        if (url1.isNullOrBlank() || url2.isNullOrBlank()) return false
+        val u1 = url1.trim().trimEnd('/')
+        val u2 = url2.trim().trimEnd('/')
+        if (u1.equals(u2, ignoreCase = true)) return true
+        val p1 = extractHostAndPort(url1)
+        val p2 = extractHostAndPort(url2)
+        return p1 != null && p2 != null && p1.first.equals(p2.first, ignoreCase = true) && p1.second == p2.second
     }
 
     private fun BoxHealth.toUiModel(): ConnectionProbeUiModel {

@@ -15,6 +15,17 @@
     <string name="dashboard_sync_pending">প্রোফাইল সিঙ্ক বাকি আছে — সংযোগ পেলে পুনরায় চেষ্টা করা হবে</string>
     <string name="dashboard_retry_sync">পুনরায় চেষ্টা করুন</string>
 
+    <!-- Home Unconfigured Empty State & Connected States -->
+    <string name="dashboard_home_unconfigured_title">আপনার হোম নেটওয়ার্ক সুরক্ষিত রাখুন</string>
+    <string name="dashboard_home_unconfigured_desc">প্যারেন্টাল কন্ট্রোল সক্রিয় করতে, ক্ষতিকর কনটেন্ট বন্ধ করতে এবং নেটওয়ার্ক অ্যাক্টিভিটি দেখতে নেটনেস্ট বক্স সংযুক্ত করুন।</string>
+    <string name="dashboard_home_connected_title">হোম নেটওয়ার্ক সুরক্ষিত</string>
+    <string name="dashboard_home_connected_subtitle">নেটনেস্ট বক্স সচল আছে এবং ট্র্যাফিক ফিল্টার করছে</string>
+    <string name="dashboard_home_connected_ip">গেটওয়ে: %1$s</string>
+    <string name="dashboard_home_manage_box">বক্স পরিচালনা করুন</string>
+    <string name="dashboard_home_box_unreachable_title">বক্সে পৌঁছানো যাচ্ছে না</string>
+    <string name="dashboard_home_box_unreachable_desc">%1$s ঠিকানায় বক্সে পৌঁছানো সম্ভব হয়নি। বিদ্যুৎ ও নেটওয়ার্ক সংযোগ যাচাই করুন।</string>
+    <string name="dashboard_home_retry_connection">সংযোগ পরীক্ষা করুন</string>
+
     <!-- Navigation Bar Tab Labels -->
     <string name="dashboard_tab_home">হোম</string>
     <string name="dashboard_tab_children">সন্তানরা</string>

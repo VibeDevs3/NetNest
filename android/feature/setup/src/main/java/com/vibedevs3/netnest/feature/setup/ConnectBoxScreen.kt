@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -108,6 +109,7 @@ fun ConnectBoxContent(
             if (uiState.configuredBoxUrl != null) {
                 ActiveConnectionCard(
                     configuredUrl = uiState.configuredBoxUrl,
+                    probeResult = uiState.probeResult,
                     onDisconnect = onDisconnect,
                     onSwitchBox = onStartDiscovery
                 )
@@ -453,6 +455,7 @@ private fun DiscoveryEmptySection(
 @Composable
 private fun ActiveConnectionCard(
     configuredUrl: String,
+    probeResult: ConnectionProbeUiModel?,
     onDisconnect: () -> Unit,
     onSwitchBox: () -> Unit,
     modifier: Modifier = Modifier
@@ -487,6 +490,26 @@ private fun ActiveConnectionCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer
             )
+
+            if (probeResult != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AssistChip(
+                        onClick = {},
+                        label = {
+                            Text(stringResource(R.string.connect_box_chip_api, probeResult.apiStatus))
+                        }
+                    )
+                    AssistChip(
+                        onClick = {},
+                        label = {
+                            Text(stringResource(R.string.connect_box_chip_dns, probeResult.dnsEngineStatus))
+                        }
+                    )
+                }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

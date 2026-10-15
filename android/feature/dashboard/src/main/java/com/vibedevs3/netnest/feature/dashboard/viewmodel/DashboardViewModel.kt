@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
+import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
+import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import com.vibedevs3.netnest.feature.dashboard.model.UserUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -23,7 +25,9 @@ import javax.inject.Inject
 class DashboardViewModel @Inject constructor(
     private val cloudAuthRepository: CloudAuthRepository,
     private val getUserProfileUseCase: GetUserProfileUseCase,
-    private val syncUserProfileUseCase: SyncUserProfileUseCase
+    private val syncUserProfileUseCase: SyncUserProfileUseCase,
+    private val appSettingsRepository: AppSettingsRepository,
+    private val probeBoxHealthUseCase: ProbeBoxHealthUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState(isLoading = true))
@@ -36,6 +40,7 @@ class DashboardViewModel @Inject constructor(
 
     init {
         observeCurrentUser()
+        observeConfiguredBox()
     }
 
     private fun observeCurrentUser() {
@@ -182,6 +187,44 @@ class DashboardViewModel @Inject constructor(
 
     fun selectTab(tab: com.vibedevs3.netnest.feature.dashboard.model.DashboardTab) {
         _uiState.update { it.copy(selectedTab = tab) }
+    }
+
+    private fun observeConfiguredBox() {
+        viewModelScope.launch {
+            appSettingsRepository.boxBaseUrl.collect { result ->
+                val configuredUrl = result.getOrNull()
+                val isConfigured = !configuredUrl.isNullOrBlank()
+                _uiState.update { current ->
+                    current.copy(
+                        isBoxConfigured = isConfigured,
+                        configuredBoxUrl = configuredUrl,
+                        isBoxReachable = if (!isConfigured) false else current.isBoxReachable
+                    )
+                }
+                if (isConfigured && configuredUrl != null) {
+                    checkBoxReachability(configuredUrl)
+                }
+            }
+        }
+    }
+
+    fun retryBoxConnection() {
+        val url = _uiState.value.configuredBoxUrl ?: return
+        checkBoxReachability(url)
+    }
+
+    private fun checkBoxReachability(url: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCheckingReachability = true) }
+            val probeResult = probeBoxHealthUseCase(url)
+            val isReachable = probeResult.isSuccess && (probeResult.getOrNull()?.isHealthy == true)
+            _uiState.update {
+                it.copy(
+                    isBoxReachable = isReachable,
+                    isCheckingReachability = false
+                )
+            }
+        }
     }
 
     fun dismissError() {

@@ -7,6 +7,10 @@ import com.vibedevs3.netnest.feature.dashboard.model.UserUiModel
 data class DashboardUiState(
     val user: UserUiModel? = null,
     val isLoading: Boolean = false,
+    val isBoxConfigured: Boolean = false,
+    val isBoxReachable: Boolean = false,
+    val configuredBoxUrl: String? = null,
+    val isCheckingReachability: Boolean = false,
     val isBoxConnected: Boolean = false,
     val errorMessage: String? = null,
     val profileSyncState: ProfileSyncState = ProfileSyncState.NotStarted,

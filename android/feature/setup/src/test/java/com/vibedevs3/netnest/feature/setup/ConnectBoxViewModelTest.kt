@@ -320,4 +320,115 @@ class ConnectBoxViewModelTest {
         assertNull(appSettingsRepository.storedUrl.value)
         assertNull(viewModel.uiState.value.configuredBoxUrl)
     }
+
+    @Test
+    fun `auto-discovery filters out candidate matching configured box url`() = runTest {
+        appSettingsRepository.storedUrl.value = "http://192.168.0.171:8000/api/v1/"
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val sampleBoxes = listOf(
+            DiscoveredBox(
+                serviceName = "Configured Box",
+                hostAddress = "192.168.0.171",
+                port = 8000,
+                baseUrl = "http://192.168.0.171:8000/api/v1/",
+                isVerified = true
+            ),
+            DiscoveredBox(
+                serviceName = "Second Box",
+                hostAddress = "192.168.0.180",
+                port = 8000,
+                baseUrl = "http://192.168.0.180:8000/api/v1/",
+                isVerified = true
+            )
+        )
+
+        boxDiscoveryRepository.stateFlow.value = DiscoveryState.Results(sampleBoxes)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(1, state.discoveredBoxes.size)
+        assertEquals("Second Box", state.discoveredBoxes.first().serviceName)
+        assertEquals("http://192.168.0.180:8000/api/v1/", state.discoveredBoxes.first().baseUrl)
+    }
+
+    @Test
+    fun `observeConfiguredBox filters existing discovered candidates matching newly configured url`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val sampleBoxes = listOf(
+            DiscoveredBox(
+                serviceName = "NetNest Box",
+                hostAddress = "192.168.0.171",
+                port = 8000,
+                baseUrl = "http://192.168.0.171:8000/api/v1/",
+                isVerified = true
+            )
+        )
+        boxDiscoveryRepository.stateFlow.value = DiscoveryState.Results(sampleBoxes)
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.discoveredBoxes.size)
+
+        // Now box becomes configured
+        appSettingsRepository.storedUrl.value = "http://192.168.0.171:8000/api/v1/"
+        advanceUntilIdle()
+
+        assertEquals(0, viewModel.uiState.value.discoveredBoxes.size)
+    }
+
+    @Test
+    fun `connectToDiscoveredBox does not save and reports error when health probe fails`() = runTest {
+        healthRepository.resultToReturn = Result.failure(IOException("Box unreachable"))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val box = DiscoveredBoxUiModel(
+            serviceName = "Faulty Box",
+            hostAddress = "192.168.0.199",
+            port = 8000,
+            baseUrl = "http://192.168.0.199:8000/api/v1/",
+            isVerified = false
+        )
+
+        viewModel.connectToDiscoveredBox(box)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isSaving)
+        assertNull(state.selectedBox)
+        assertNull(appSettingsRepository.storedUrl.value)
+        assertNull(state.configuredBoxUrl)
+        assertNotNull(state.errorMessage)
+        assertEquals(
+            R.string.connect_box_error_unreachable,
+            (state.errorMessage as UiText.StringResource).resId
+        )
+    }
+
+    @Test
+    fun `saveAndConnect does not save and reports error when health probe fails`() = runTest {
+        healthRepository.resultToReturn = Result.failure(IOException("Box unreachable"))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onHostChanged("192.168.0.199")
+        viewModel.onPortChanged("8000")
+
+        viewModel.saveAndConnect()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isSaving)
+        assertNull(appSettingsRepository.storedUrl.value)
+        assertNull(state.configuredBoxUrl)
+        assertNotNull(state.errorMessage)
+        assertEquals(
+            R.string.connect_box_error_unreachable,
+            (state.errorMessage as UiText.StringResource).resId
+        )
+    }
 }

@@ -1,0 +1,108 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="240dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+
+    <!-- Radiating Protective Wi-Fi & Safety Arcs (Soft Cyan & Violet) -->
+    <!-- Outer Arc -->
+    <path
+        android:fillColor="#38BDF8"
+        android:fillAlpha="0.35"
+        android:pathData="M120,44c-35.3,0 -64,28.7 -64,64h6c0,-32 26,-58 58,-58s58,26 58,58h6c0,-35.3 -28.7,-64 -64,-64z" />
+
+    <!-- Middle Arc -->
+    <path
+        android:fillColor="#8B5CF6"
+        android:fillAlpha="0.65"
+        android:pathData="M120,60c-26.5,0 -48,21.5 -48,48h6c0,-23.2 18.8,-42 42,-42s42,18.8 42,42h6c0,-26.5 -21.5,-48 -48,-48z" />
+
+    <!-- Inner Arc -->
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M120,76c-17.7,0 -32,14.3 -32,32h6c0,-14.4 11.6,-26 26,-26s26,11.6 26,26h6c0,-17.7 -14.3,-32 -32,-32z" />
+
+    <!-- Floating Security Sparkles / Stars -->
+    <!-- Top-Left Star (Soft Cyan) -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M48,72l2.5,6.5l6.5,2.5l-6.5,2.5l-2.5,6.5l-2.5,-6.5l-6.5,-2.5l6.5,-2.5z" />
+
+    <!-- Top-Right Star (Coral Rose) -->
+    <path
+        android:fillColor="#FB7185"
+        android:pathData="M192,66l2,5.5l5.5,2l-5.5,2l-2,5.5l-2,-5.5l-5.5,-2l5.5,-2z" />
+
+    <!-- Left Router Antenna -->
+    <path
+        android:fillColor="#1E1B4B"
+        android:pathData="M72,88h6v38h-6z" />
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M70,82h10a3,3 0,0,1 3,3v5h-16v-5a3,3 0,0,1 3,-3z" />
+
+    <!-- Right Router Antenna -->
+    <path
+        android:fillColor="#1E1B4B"
+        android:pathData="M162,88h6v38h-6z" />
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M160,82h10a3,3 0,0,1 3,3v5h-16v-5a3,3 0,0,1 3,-3z" />
+
+    <!-- Center Router Antenna -->
+    <path
+        android:fillColor="#1E1B4B"
+        android:pathData="M117,80h6v46h-6z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M115,74h10a3,3 0,0,1 3,3v5h-16v-5a3,3 0,0,1 3,-3z" />
+
+    <!-- NetNest Hardware Appliance Chassis (Base) -->
+    <path
+        android:fillColor="#1E1B4B"
+        android:pathData="M52,126h136a12,12 0,0,1 12,12v40a12,12 0,0,1 -12,12h-136a12,12 0,0,1 -12,-12v-40a12,12 0,0,1 12,-12z" />
+
+    <!-- Chassis Front Bevel Panel -->
+    <path
+        android:fillColor="#2E1065"
+        android:pathData="M56,134h128a8,8 0,0,1 8,8v24a8,8 0,0,1 -8,8h-128a8,8 0,0,1 -8,-8v-24a8,8 0,0,1 8,-8z" />
+
+    <!-- Appliance Ventilation Accent Lines -->
+    <path
+        android:fillColor="#4C1D95"
+        android:pathData="M66,142h22v2h-22z M66,148h22v2h-22z M152,142h22v2h-22z M152,148h22v2h-22z" />
+
+    <!-- Status LEDs -->
+    <!-- Power / Online (Emerald Green Glowing) -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M68,160a4,4 0,1,1 0,8a4,4 0,1,1 0,-8z" />
+    <!-- Wi-Fi Link (Cyan Glowing) -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M80,160a4,4 0,1,1 0,8a4,4 0,1,1 0,-8z" />
+    <!-- DNS Activity (Soft Violet Glowing) -->
+    <path
+        android:fillColor="#C4B5FD"
+        android:pathData="M92,160a4,4 0,1,1 0,8a4,4 0,1,1 0,-8z" />
+
+    <!-- Center Protective Shield Badge -->
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M120,138l18,7v14c0,11 -7.7,21.3 -18,24c-10.3,-2.7 -18,-13 -18,-24v-14l18,-7z" />
+
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M120,143l13,5v10c0,8 -5.5,15.5 -13,17.5c-7.5,-2 -13,-9.5 -13,-17.5v-10l13,-5z" />
+
+    <!-- Checkmark inside Shield -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M117,163.5l-4.5,-4.5l1.8,-1.8l2.7,2.7l6.7,-6.7l1.8,1.8z" />
+
+    <!-- Subtle Appliance Stand / Footing -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M68,190h24v3h-24z M148,190h24v3h-24z" />
+
+</vector>

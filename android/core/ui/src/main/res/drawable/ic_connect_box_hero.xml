@@ -5,22 +5,11 @@
     android:viewportWidth="240"
     android:viewportHeight="240">
 
-    <!-- Layer 1: Ambient background aura (radial soft backdrop) -->
-    <path
-        android:fillColor="#F5F3FF"
-        android:pathData="M120,120m-96,0a96,96 0,1,1 192,0a96,96 0,1,1 -192,0" />
-
-    <!-- Layer 2: Concentric beacon search waves (pulsing radar ripples) -->
-    <path
-        android:fillColor="#EDE9FE"
-        android:pathData="M120,52a68,68 0,1,1 -0.1,0" />
-    <path
-        android:fillColor="#F5F3FF"
-        android:pathData="M120,66a54,54 0,1,1 -0.1,0" />
-
+    <!-- Concentric beacon search waves (100% Transparent Background) -->
     <!-- Outer Wi-Fi / DNS signal arc (top wave) -->
     <path
         android:fillColor="#C4B5FD"
+        android:fillAlpha="0.5"
         android:pathData="M120,58c-26.5,0 -48,21.5 -48,48h6c0,-23.2 18.8,-42 42,-42s42,18.8 42,42h6c0,-26.5 -21.5,-48 -48,-48z" />
 
     <!-- Mid Wi-Fi / DNS signal arc -->

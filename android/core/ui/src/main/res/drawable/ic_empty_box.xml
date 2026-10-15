@@ -4,69 +4,72 @@
     android:viewportWidth="200"
     android:viewportHeight="200">
 
-    <!-- Soft circular backdrop -->
+    <!-- Wi-Fi beacon search waves above box (100% Transparent Background) -->
+    <!-- Outer Arc -->
     <path
-        android:fillColor="#F3EDF7"
-        android:pathData="M100,100m-80,0a80,80 0,1,1 160,0a80,80 0,1,1 -160,0" />
+        android:fillColor="#38BDF8"
+        android:fillAlpha="0.4"
+        android:pathData="M100,48a52,52 0,0,1 36.8,15.2l-3.5,3.5a47,47 0,0,0 -66.6,0l-3.5,-3.5a52,52 0,0,1 36.8,-15.2z" />
 
-    <!-- Pulse radar rings -->
+    <!-- Middle Arc -->
     <path
-        android:fillColor="#E8DEF8"
-        android:pathData="M100,50a50,50 0,1,1 -0.1,0" />
-    <path
-        android:fillColor="#F3EDF7"
-        android:pathData="M100,62a38,38 0,1,1 -0.1,0" />
+        android:fillColor="#8B5CF6"
+        android:fillAlpha="0.7"
+        android:pathData="M100,60a40,40 0,0,1 28.3,11.7l-3.5,3.5a35,35 0,0,0 -49.6,0l-3.5,-3.5a40,40 0,0,1 28.3,-11.7z" />
 
-    <!-- Hardware Box base -->
-    <path
-        android:fillColor="#2B2930"
-        android:pathData="M50,110h100a8,8 0,0,1 8,8v32a8,8 0,0,1 -8,8h-100a8,8 0,0,1 -8,-8v-32a8,8 0,0,1 8,-8z" />
-
-    <!-- Hardware Box front panel -->
-    <path
-        android:fillColor="#49454F"
-        android:pathData="M48,122h104v26a6,6 0,0,1 -6,6h-92a6,6 0,0,1 -6,-6z" />
-
-    <!-- LED status indicators -->
+    <!-- Inner Arc -->
     <path
         android:fillColor="#7C3AED"
-        android:pathData="M64,134a4,4 0,1,1 0,8a4,4 0,1,1 0,-8z" />
-    <path
-        android:fillColor="#388E3C"
-        android:pathData="M78,134a4,4 0,1,1 0,8a4,4 0,1,1 0,-8z" />
-    <path
-        android:fillColor="#D0BCFF"
-        android:pathData="M92,134a4,4 0,1,1 0,8a4,4 0,1,1 0,-8z" />
+        android:pathData="M100,72a28,28 0,0,1 19.8,8.2l-3.5,3.5a23,23 0,0,0 -32.6,0l-3.5,-3.5a28,28 0,0,1 19.8,-8.2z" />
 
     <!-- Antenna left -->
     <path
-        android:fillColor="#1D1B20"
+        android:fillColor="#1E1B4B"
         android:pathData="M60,82h6v28h-6z" />
     <path
-        android:fillColor="#6750A4"
-        android:pathData="M59,78a4,4 0,1,1 8,0a4,4 0,1,1 -8,0z" />
+        android:fillColor="#7C3AED"
+        android:pathData="M59,76a4,4 0,1,1 8,0a4,4 0,1,1 -8,0z" />
 
     <!-- Antenna right -->
     <path
-        android:fillColor="#1D1B20"
+        android:fillColor="#1E1B4B"
         android:pathData="M134,82h6v28h-6z" />
     <path
-        android:fillColor="#6750A4"
-        android:pathData="M133,78a4,4 0,1,1 8,0a4,4 0,1,1 -8,0z" />
+        android:fillColor="#7C3AED"
+        android:pathData="M133,76a4,4 0,1,1 8,0a4,4 0,1,1 -8,0z" />
 
-    <!-- Wi-Fi beacon waves above box -->
+    <!-- Hardware Box base -->
     <path
-        android:fillColor="#6750A4"
-        android:pathData="M100,64a28,28 0,0,1 19.8,8.2l-4.2,4.2a22,22 0,0,0 -31.2,0l-4.2,-4.2a28,28 0,0,1 19.8,-8.2z" />
-    <path
-        android:fillColor="#7D5260"
-        android:pathData="M100,74a18,18 0,0,1 12.7,5.3l-4.2,4.2a12,12 0,0,0 -17,0l-4.2,-4.2a18,18 0,0,1 12.7,-5.3z" />
-    <path
-        android:fillColor="#6750A4"
-        android:pathData="M100,85a3,3 0,1,1 0,6a3,3 0,1,1 0,-6z" />
+        android:fillColor="#1E1B4B"
+        android:pathData="M48,110h104a10,10 0,0,1 10,10v34a10,10 0,0,1 -10,10h-104a10,10 0,0,1 -10,-10v-34a10,10 0,0,1 10,-10z" />
 
-    <!-- Search magnifying glass / radar icon overlay -->
+    <!-- Hardware Box front panel -->
+    <path
+        android:fillColor="#2E1065"
+        android:pathData="M52,118h96a6,6 0,0,1 6,6v22a6,6 0,0,1 -6,6h-96a6,6 0,0,1 -6,-6v-22a6,6 0,0,1 6,-6z" />
+
+    <!-- LED status indicators -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M64,131a4,4 0,1,1 0,8a4,4 0,1,1 0,-8z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M78,131a4,4 0,1,1 0,8a4,4 0,1,1 0,-8z" />
+    <path
+        android:fillColor="#C4B5FD"
+        android:pathData="M92,131a4,4 0,1,1 0,8a4,4 0,1,1 0,-8z" />
+
+    <!-- Protective Shield Emblem on Box -->
     <path
         android:fillColor="#7C3AED"
-        android:pathData="M148,46a16,16 0,1,0 11.3,27.3l9.2,9.2a2,2 0,0,0 2.8,-2.8l-9.2,-9.2a16,16 0,0,0 -14.1,-24.5zm0,6a10,10 0,1,1 0,20a10,10 0,1,1 0,-20z" />
+        android:pathData="M130,123l10,4v7c0,5.5 -3.8,10.6 -10,12c-6.2,-1.4 -10,-6.5 -10,-12v-7l10,-4z" />
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M130,126l7,2.8v5c0,4 -2.7,7.6 -7,8.6c-4.3,-1 -7,-4.6 -7,-8.6v-5l7,-2.8z" />
+
+    <!-- Router feet -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M60,164h16v2h-16z M124,164h16v2h-16z" />
+
 </vector>
