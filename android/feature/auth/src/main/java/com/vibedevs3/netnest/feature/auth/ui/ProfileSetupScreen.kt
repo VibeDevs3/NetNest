@@ -33,23 +33,23 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -82,7 +82,6 @@ import com.vibedevs3.netnest.core.ui.theme.NetNestCoral
 import com.vibedevs3.netnest.core.ui.theme.NetNestViolet
 import com.vibedevs3.netnest.domain.auth.model.FamilyRole
 import com.vibedevs3.netnest.feature.auth.R
-import com.vibedevs3.netnest.feature.auth.model.getIcon
 import com.vibedevs3.netnest.feature.auth.model.getLabelResId
 import com.vibedevs3.netnest.feature.auth.ui.components.AvatarPicker
 import com.vibedevs3.netnest.feature.auth.viewmodel.ProfileSetupViewModel
@@ -244,7 +243,7 @@ fun ProfileSetupScreen(
                             placeholder = { Text(stringResource(R.string.auth_full_name_hint)) },
                             leadingIcon = {
                                 Icon(
-                                    imageVector = Icons.Default.Person,
+                                    imageVector = Icons.Rounded.Person,
                                     contentDescription = null,
                                     tint = if (uiState.error != null && !uiState.avatarUploadError && !uiState.roleError) {
                                         MaterialTheme.colorScheme.error
@@ -255,12 +254,6 @@ fun ProfileSetupScreen(
                             },
                             singleLine = true,
                             shape = RoundedCornerShape(16.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                            ),
                             supportingText = if (uiState.error != null && !uiState.avatarUploadError && !uiState.roleError) {
                                 {
                                     Text(
@@ -323,7 +316,7 @@ fun ProfileSetupScreen(
                                 },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = uiState.selectedRole?.getIcon() ?: Icons.Default.AccountBox,
+                                        imageVector = Icons.Rounded.Favorite,
                                         contentDescription = null,
                                         tint = if (uiState.roleError) {
                                             MaterialTheme.colorScheme.error
@@ -346,12 +339,6 @@ fun ProfileSetupScreen(
                                         )
                                     }
                                 } else null,
-                                colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(
-                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                                ),
                                 modifier = Modifier
                                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                     .fillMaxWidth()
@@ -361,7 +348,7 @@ fun ProfileSetupScreen(
                                 expanded = roleDropdownExpanded,
                                 onDismissRequest = { roleDropdownExpanded = false },
                                 shape = RoundedCornerShape(20.dp),
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                containerColor = MaterialTheme.colorScheme.surfaceDim,
                                 tonalElevation = 6.dp,
                                 shadowElevation = 8.dp,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -382,22 +369,10 @@ fun ProfileSetupScreen(
                                                 }
                                             )
                                         },
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = role.getIcon(),
-                                                contentDescription = null,
-                                                tint = if (isSelected) {
-                                                    MaterialTheme.colorScheme.primary
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                                },
-                                                modifier = Modifier.size(24.dp)
-                                            )
-                                        },
                                         trailingIcon = if (isSelected) {
                                             {
                                                 Icon(
-                                                    imageVector = Icons.Default.Check,
+                                                    imageVector = Icons.Rounded.Check,
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.primary,
                                                     modifier = Modifier.size(20.dp)
@@ -465,6 +440,8 @@ fun ProfileSetupScreen(
                                 }
                             }
                         }
+
+                        Spacer(modifier = Modifier.height(32.dp))
 
                         // 4. Primary "Continue" Button (56dp height, pill shape, progress indicator)
                         Button(

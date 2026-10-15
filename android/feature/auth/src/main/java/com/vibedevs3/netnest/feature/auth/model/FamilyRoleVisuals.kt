@@ -1,11 +1,6 @@
 package com.vibedevs3.netnest.feature.auth.model
 
 import androidx.annotation.StringRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBox
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.vibedevs3.netnest.core.ui.R
 import com.vibedevs3.netnest.domain.auth.model.FamilyRole
 
@@ -22,14 +17,3 @@ fun FamilyRole.getLabelResId(): Int = when (this) {
     FamilyRole.OTHER -> R.string.profile_role_other
 }
 
-/**
- * Returns the expressive [ImageVector] icon corresponding to this [FamilyRole].
- */
-fun FamilyRole.getIcon(): ImageVector = when (this) {
-    FamilyRole.FATHER -> Icons.Default.Person
-    FamilyRole.MOTHER -> Icons.Default.Person
-    FamilyRole.GUARDIAN -> Icons.Default.AccountBox
-    FamilyRole.BROTHER -> Icons.Default.Person
-    FamilyRole.SISTER -> Icons.Default.Person
-    FamilyRole.OTHER -> Icons.Default.AccountCircle
-}
