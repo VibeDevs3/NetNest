@@ -23,4 +23,7 @@ data class UserProfile(
 ) {
     val familyRole: FamilyRole?
         get() = FamilyRole.fromStorageKey(role)
+
+    val isProfileComplete: Boolean
+        get() = !displayName.isNullOrBlank() && familyRole != null
 }

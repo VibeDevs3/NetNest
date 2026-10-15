@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.exception.EmailVerificationDispatchException
+import com.vibedevs3.netnest.domain.auth.model.CloudUser
+import com.vibedevs3.netnest.domain.auth.model.PostAuthDestination
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
-import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.DeterminePostAuthDestinationUseCase
 import com.vibedevs3.netnest.feature.auth.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,7 +43,7 @@ data class AuthUiState(
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val cloudAuthRepository: CloudAuthRepository,
-    private val syncUserProfileUseCase: SyncUserProfileUseCase
+    private val determinePostAuthDestinationUseCase: DeterminePostAuthDestinationUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthUiState())
@@ -101,31 +103,7 @@ class AuthViewModel @Inject constructor(
             val result = cloudAuthRepository.signInWithEmail(trimmedEmail, password)
             if (result.isSuccess) {
                 val user = result.getOrThrow()
-                if (!user.isEmailVerified && user.provider == "password") {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            authMode = AuthMode.VERIFY_EMAIL,
-                            pendingVerificationEmail = user.email,
-                            isSuccess = false,
-                            isNavigateToProfileSetup = false,
-                            error = null,
-                            statusMessage = null
-                        )
-                    }
-                } else if (user.provider == "password" && user.displayName.isNullOrBlank()) {
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isNavigateToProfileSetup = true,
-                            isSuccess = false,
-                            error = null,
-                            statusMessage = null
-                        )
-                    }
-                } else {
-                    _uiState.update { it.copy(isLoading = false, isSuccess = true) }
-                }
+                handlePostAuthDestination(user)
             } else {
                 val message = result.exceptionOrNull()?.message
                 _uiState.update {
@@ -211,31 +189,7 @@ class AuthViewModel @Inject constructor(
             if (result.isSuccess) {
                 val user = result.getOrThrow()
                 if (user.isEmailVerified) {
-                    if (user.provider == "password" && user.displayName.isNullOrBlank()) {
-                        _uiState.update {
-                            it.copy(
-                                isCheckingVerification = false,
-                                isNavigateToProfileSetup = true,
-                                isSuccess = false,
-                                error = null
-                            )
-                        }
-                    } else {
-                        val syncResult = syncUserProfileUseCase(user, provider = user.provider)
-                        val syncState = if (syncResult.isSuccess) {
-                            ProfileSyncState.Synced(syncResult.getOrThrow())
-                        } else {
-                            val err = syncResult.exceptionOrNull() ?: Exception("Failed to sync profile")
-                            ProfileSyncState.Failed(err, canRetry = true)
-                        }
-                        _uiState.update {
-                            it.copy(
-                                isCheckingVerification = false,
-                                isSuccess = true,
-                                profileSyncState = syncState
-                            )
-                        }
-                    }
+                    handlePostAuthDestination(user)
                 } else {
                     _uiState.update {
                         it.copy(
@@ -313,20 +267,7 @@ class AuthViewModel @Inject constructor(
             val result = cloudAuthRepository.signInWithGoogle(idToken)
             if (result.isSuccess) {
                 val user = result.getOrThrow()
-                val syncResult = syncUserProfileUseCase(user, provider = "google")
-                val syncState = if (syncResult.isSuccess) {
-                    ProfileSyncState.Synced(syncResult.getOrThrow())
-                } else {
-                    val err = syncResult.exceptionOrNull() ?: Exception("Failed to sync profile")
-                    ProfileSyncState.Failed(err, canRetry = true)
-                }
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        isSuccess = true,
-                        profileSyncState = syncState
-                    )
-                }
+                handlePostAuthDestination(user)
             } else {
                 val message = result.exceptionOrNull()?.message
                 _uiState.update {
@@ -335,6 +276,61 @@ class AuthViewModel @Inject constructor(
                         error = if (message != null) UiText.DynamicString(message) else UiText.StringResource(R.string.auth_error_google_failed)
                     )
                 }
+            }
+        }
+    }
+
+    private suspend fun handlePostAuthDestination(user: CloudUser) {
+        val destinationResult = determinePostAuthDestinationUseCase(user)
+        if (destinationResult.isSuccess) {
+            when (destinationResult.getOrThrow()) {
+                PostAuthDestination.VerifyEmail -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isCheckingVerification = false,
+                            authMode = AuthMode.VERIFY_EMAIL,
+                            pendingVerificationEmail = user.email,
+                            isSuccess = false,
+                            isNavigateToProfileSetup = false,
+                            error = null,
+                            statusMessage = null
+                        )
+                    }
+                }
+                PostAuthDestination.ProfileSetup -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isCheckingVerification = false,
+                            isNavigateToProfileSetup = true,
+                            isSuccess = false,
+                            error = null,
+                            statusMessage = null
+                        )
+                    }
+                }
+                PostAuthDestination.Dashboard -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isCheckingVerification = false,
+                            isSuccess = true,
+                            isNavigateToProfileSetup = false,
+                            error = null,
+                            statusMessage = null
+                        )
+                    }
+                }
+            }
+        } else {
+            val message = destinationResult.exceptionOrNull()?.message
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    isCheckingVerification = false,
+                    error = if (message != null) UiText.DynamicString(message) else UiText.StringResource(R.string.auth_error_default)
+                )
             }
         }
     }

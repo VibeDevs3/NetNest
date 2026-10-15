@@ -264,6 +264,22 @@
     - **Affected Tests:** `ProfileSetupViewModelTest`, `DashboardViewModelTest`, `UserProfileRepositoryImplTest`, `testDebugUnitTest`.
     - **Migration/Compatibility:** Backwards-compatible; existing profiles without a role render safely with role omitted until updated.
     - **Comprehensive Build & Test Verification:** 100% automated unit tests passing project-wide (`.\gradlew testDebugUnitTest` Exit Code 0 across 568 actionable tasks). Production debug build (`.\gradlew assembleDebug` Exit Code 0 across 860 actionable tasks).
+  - **Authentication Routing Fix — Respect Profile Completion for Google Sign-In & Cold Start**:
+    - **Date:** 2026-10-15
+    - **Decision/Reference:** Agile Quality & Security Rules, Sprint 02 Planning, and Authentication Architecture.
+    - **What Changed:**
+      1. Added `val isProfileComplete: Boolean get() = !displayName.isNullOrBlank() && familyRole != null` to `UserProfile.kt` in `:domain:auth`.
+      2. Created `PostAuthDestination` sealed interface (`VerifyEmail`, `ProfileSetup`, `Dashboard`) in `:domain:auth:model`.
+      3. Implemented `DeterminePostAuthDestinationUseCase` in `:domain:auth:usecase` querying `UserProfileRepository.getProfile(user.uid)`.
+      4. Refactored `AuthViewModel.kt` to unify all post-auth routing through `handlePostAuthDestination()`, eliminating the premature `syncUserProfileUseCase(user, "google")` that was overwriting Supabase roles with null.
+      5. Updated `StartupAuthState` and `StartupRouting.determineStartDestination` in `:app` (`MainActivity.kt`) to check `profile.isProfileComplete` for both Google and Email accounts, routing incomplete profiles to `ProfileSetupRoute`.
+      6. Added profile fetch loading and error handling with retry UI on cold start.
+      7. Added comprehensive unit tests in `DeterminePostAuthDestinationUseCaseTest`, `AuthViewModelTest`, and `StartupRoutingTest`.
+    - **Why It Changed:** Resolves an authentication flow loophole where first-time Google sign-in users bypassed profile completion and navigated directly to the dashboard with an incomplete profile (missing family role). Ensures identical, robust profile completion validation across all providers.
+    - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+    - **Affected Tests:** `DeterminePostAuthDestinationUseCaseTest`, `AuthViewModelTest`, `StartupRoutingTest`, `testDebugUnitTest`.
+    - **Migration/Compatibility:** Fully backwards-compatible.
+    - **Comprehensive Build & Test Verification:** 100% automated unit tests passing project-wide across 462 tasks (`.\gradlew testDebugUnitTest` Exit Code 0). Full production debug build (`.\gradlew assembleDebug` Exit Code 0).
 
 ## Change Log Rule
 

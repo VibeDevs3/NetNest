@@ -29,8 +29,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.vibedevs3.netnest.core.ui.theme.NetNestTheme
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
+import com.vibedevs3.netnest.domain.auth.model.UserProfile
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
+import com.vibedevs3.netnest.domain.auth.repository.UserProfileRepository
 import com.vibedevs3.netnest.feature.auth.navigation.AuthRoute
 import com.vibedevs3.netnest.feature.auth.navigation.OnboardingRoute
 import com.vibedevs3.netnest.feature.auth.navigation.ProfileSetupRoute
@@ -40,12 +42,18 @@ import com.vibedevs3.netnest.feature.auth.ui.ProfileSetupScreen
 import com.vibedevs3.netnest.feature.dashboard.navigation.DashboardRoute
 import com.vibedevs3.netnest.feature.dashboard.ui.DashboardScreen
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 
 sealed interface StartupAuthState {
     data object Loading : StartupAuthState
-    data class Authenticated(val user: CloudUser) : StartupAuthState
+    data class Authenticated(
+        val user: CloudUser,
+        val profile: UserProfile? = null
+    ) : StartupAuthState
+    data class Error(val message: String? = null) : StartupAuthState
     data object Unauthenticated : StartupAuthState
 }
 
@@ -54,7 +62,7 @@ object StartupRouting {
         onboardingResult: Result<Boolean>?,
         authState: StartupAuthState
     ): Any? {
-        if (onboardingResult == null || onboardingResult.isFailure || authState is StartupAuthState.Loading) {
+        if (onboardingResult == null || onboardingResult.isFailure || authState is StartupAuthState.Loading || authState is StartupAuthState.Error) {
             return null
         }
         val isOnboardingCompleted = onboardingResult.getOrNull() == true
@@ -63,14 +71,14 @@ object StartupRouting {
             is StartupAuthState.Authenticated -> {
                 if (!authState.user.isEmailVerified && authState.user.provider == "password") {
                     AuthRoute
-                } else if (authState.user.provider == "password" && authState.user.displayName.isNullOrBlank()) {
-                    ProfileSetupRoute
-                } else {
+                } else if (authState.profile != null && authState.profile.isProfileComplete) {
                     DashboardRoute
+                } else {
+                    ProfileSetupRoute
                 }
             }
             is StartupAuthState.Unauthenticated -> AuthRoute
-            StartupAuthState.Loading -> null
+            StartupAuthState.Loading, is StartupAuthState.Error -> null
         }
     }
 }
@@ -84,15 +92,33 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var cloudAuthRepository: CloudAuthRepository
 
+    @Inject
+    lateinit var userProfileRepository: UserProfileRepository
+
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             NetNestTheme {
                 val onboardingResult by appSettingsRepository.isOnboardingCompleted.collectAsState(initial = null)
-                val authState by remember(cloudAuthRepository) {
-                    cloudAuthRepository.currentUser.map { user ->
-                        if (user != null) StartupAuthState.Authenticated(user) else StartupAuthState.Unauthenticated
+                val authState by remember(cloudAuthRepository, userProfileRepository) {
+                    cloudAuthRepository.currentUser.flatMapLatest { user ->
+                        flow {
+                            if (user == null) {
+                                emit(StartupAuthState.Unauthenticated)
+                            } else if (!user.isEmailVerified && user.provider == "password") {
+                                emit(StartupAuthState.Authenticated(user, profile = null))
+                            } else {
+                                emit(StartupAuthState.Loading)
+                                val profileResult = userProfileRepository.getProfile(user.uid)
+                                if (profileResult.isSuccess) {
+                                    emit(StartupAuthState.Authenticated(user, profile = profileResult.getOrNull()))
+                                } else {
+                                    emit(StartupAuthState.Error(profileResult.exceptionOrNull()?.message))
+                                }
+                            }
+                        }
                     }
                 }.collectAsState(initial = StartupAuthState.Loading)
 
@@ -105,7 +131,18 @@ class MainActivity : ComponentActivity() {
                             CircularProgressIndicator()
                         }
                     }
-                    onboardingResult?.isFailure == true -> {
+                    onboardingResult?.isFailure == true || authState is StartupAuthState.Error -> {
+                        val isProfileError = authState is StartupAuthState.Error
+                        val errorTitle = if (isProfileError) {
+                            stringResource(R.string.error_loading_profile_title)
+                        } else {
+                            stringResource(R.string.error_loading_settings_title)
+                        }
+                        val errorDesc = if (isProfileError) {
+                            stringResource(R.string.error_loading_profile_desc)
+                        } else {
+                            stringResource(R.string.error_loading_settings_desc)
+                        }
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -114,13 +151,13 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = stringResource(R.string.error_loading_settings_title),
+                                    text = errorTitle,
                                     style = MaterialTheme.typography.titleLarge,
                                     color = MaterialTheme.colorScheme.error
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = stringResource(R.string.error_loading_settings_desc),
+                                    text = errorDesc,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

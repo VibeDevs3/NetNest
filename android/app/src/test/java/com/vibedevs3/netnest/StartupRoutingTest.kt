@@ -1,6 +1,8 @@
 package com.vibedevs3.netnest
 
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
+import com.vibedevs3.netnest.domain.auth.model.FamilyRole
+import com.vibedevs3.netnest.domain.auth.model.UserProfile
 import com.vibedevs3.netnest.feature.auth.navigation.AuthRoute
 import com.vibedevs3.netnest.feature.auth.navigation.OnboardingRoute
 import com.vibedevs3.netnest.feature.auth.navigation.ProfileSetupRoute
@@ -52,11 +54,57 @@ class StartupRoutingTest {
         provider = "google"
     )
 
-    private val googleUserNoName = CloudUser(
-        uid = "test-uid-google-noname",
-        email = "googlenoname@example.com",
+    private val completeProfile = UserProfile(
+        id = "test-uid-123",
+        email = "parent@example.com",
+        displayName = "Parent User",
+        avatarUrl = null,
+        role = FamilyRole.FATHER.storageKey,
+        provider = "password"
+    )
+
+    private val incompleteProfileNoRole = UserProfile(
+        id = "test-uid-norole",
+        email = "parent@example.com",
+        displayName = "Parent User",
+        avatarUrl = null,
+        role = null,
+        provider = "password"
+    )
+
+    private val incompleteProfileNoName = UserProfile(
+        id = "test-uid-noname",
+        email = "noname@example.com",
         displayName = null,
-        isEmailVerified = true,
+        avatarUrl = null,
+        role = FamilyRole.MOTHER.storageKey,
+        provider = "password"
+    )
+
+    private val incompleteProfileBlankName = UserProfile(
+        id = "test-uid-blankname",
+        email = "blankname@example.com",
+        displayName = "   ",
+        avatarUrl = null,
+        role = FamilyRole.MOTHER.storageKey,
+        provider = "password"
+    )
+
+    private val completeGoogleProfile = UserProfile(
+        id = "test-uid-google",
+        email = "google@example.com",
+        displayName = "Google User",
+        avatarUrl = null,
+        role = FamilyRole.MOTHER.storageKey,
+        provider = "google"
+    )
+
+    private val incompleteGoogleProfileNoRole = UserProfile(
+        id = "test-uid-google-norole",
+        email = "googlenorole@example.com",
+        displayName = "Google User",
+        avatarUrl = null,
+        role = null,
         provider = "google"
     )
 
@@ -152,19 +200,28 @@ class StartupRoutingTest {
     }
 
     @Test
-    fun `determineStartDestination returns DashboardRoute for returning verified user restoring session`() {
+    fun `determineStartDestination returns DashboardRoute for returning verified user with complete profile`() {
         val destination = StartupRouting.determineStartDestination(
             onboardingResult = Result.success(true),
-            authState = StartupAuthState.Authenticated(verifiedUser)
+            authState = StartupAuthState.Authenticated(verifiedUser, completeProfile)
         )
         assertEquals(DashboardRoute, destination)
+    }
+
+    @Test
+    fun `determineStartDestination returns ProfileSetupRoute for returning verified password user with null profile`() {
+        val destination = StartupRouting.determineStartDestination(
+            onboardingResult = Result.success(true),
+            authState = StartupAuthState.Authenticated(verifiedUser, profile = null)
+        )
+        assertEquals(ProfileSetupRoute, destination)
     }
 
     @Test
     fun `determineStartDestination returns ProfileSetupRoute for returning verified password user with null displayName`() {
         val destination = StartupRouting.determineStartDestination(
             onboardingResult = Result.success(true),
-            authState = StartupAuthState.Authenticated(verifiedUserNoName)
+            authState = StartupAuthState.Authenticated(verifiedUserNoName, incompleteProfileNoName)
         )
         assertEquals(ProfileSetupRoute, destination)
     }
@@ -173,35 +230,62 @@ class StartupRoutingTest {
     fun `determineStartDestination returns ProfileSetupRoute for returning verified password user with blank displayName`() {
         val destination = StartupRouting.determineStartDestination(
             onboardingResult = Result.success(true),
-            authState = StartupAuthState.Authenticated(verifiedUserBlankName)
+            authState = StartupAuthState.Authenticated(verifiedUserBlankName, incompleteProfileBlankName)
         )
         assertEquals(ProfileSetupRoute, destination)
     }
 
     @Test
-    fun `determineStartDestination returns AuthRoute for returning unverified password user`() {
+    fun `determineStartDestination returns ProfileSetupRoute for returning verified password user with null familyRole`() {
         val destination = StartupRouting.determineStartDestination(
             onboardingResult = Result.success(true),
-            authState = StartupAuthState.Authenticated(unverifiedUser)
+            authState = StartupAuthState.Authenticated(verifiedUser, incompleteProfileNoRole)
+        )
+        assertEquals(ProfileSetupRoute, destination)
+    }
+
+    @Test
+    fun `determineStartDestination returns AuthRoute for returning unverified password user regardless of profile`() {
+        val destination = StartupRouting.determineStartDestination(
+            onboardingResult = Result.success(true),
+            authState = StartupAuthState.Authenticated(unverifiedUser, completeProfile)
         )
         assertEquals(AuthRoute, destination)
     }
 
     @Test
-    fun `determineStartDestination returns DashboardRoute for returning Google user`() {
+    fun `determineStartDestination returns DashboardRoute for returning Google user with complete profile`() {
         val destination = StartupRouting.determineStartDestination(
             onboardingResult = Result.success(true),
-            authState = StartupAuthState.Authenticated(googleUser)
+            authState = StartupAuthState.Authenticated(googleUser, completeGoogleProfile)
         )
         assertEquals(DashboardRoute, destination)
     }
 
     @Test
-    fun `determineStartDestination returns DashboardRoute for returning Google user even if displayName is null`() {
+    fun `determineStartDestination returns ProfileSetupRoute for returning Google user with null profile`() {
         val destination = StartupRouting.determineStartDestination(
             onboardingResult = Result.success(true),
-            authState = StartupAuthState.Authenticated(googleUserNoName)
+            authState = StartupAuthState.Authenticated(googleUser, profile = null)
         )
-        assertEquals(DashboardRoute, destination)
+        assertEquals(ProfileSetupRoute, destination)
+    }
+
+    @Test
+    fun `determineStartDestination returns ProfileSetupRoute for returning Google user with incomplete profile`() {
+        val destination = StartupRouting.determineStartDestination(
+            onboardingResult = Result.success(true),
+            authState = StartupAuthState.Authenticated(googleUser, incompleteGoogleProfileNoRole)
+        )
+        assertEquals(ProfileSetupRoute, destination)
+    }
+
+    @Test
+    fun `determineStartDestination returns null when authState is Error`() {
+        val destination = StartupRouting.determineStartDestination(
+            onboardingResult = Result.success(true),
+            authState = StartupAuthState.Error("Supabase connection timeout")
+        )
+        assertNull(destination)
     }
 }

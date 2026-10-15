@@ -192,10 +192,15 @@ This documentation structure adds:
       - Removed "Welcome back" greeting.
       - Removed "Cloud Account Active" pill entirely (`actions = {}`).
       - Updated `DashboardViewModel` and `UserUiModel` to reconcile role and avatarUrl. Tested in `DashboardViewModelTest`.
-    - **Automated Verification:** 100% unit tests passing project-wide (`.\gradlew testDebugUnitTest` Exit Code 0 across 568 actionable tasks). Full production debug build `.\gradlew assembleDebug` succeeded with Exit Code 0 (860 actionable tasks).
+  - **Authentication Routing Fix (Google Sign-In & Cold Start Profile Completeness — Complete & Verified):**
+    - **Profile Completeness Domain Model (`UserProfile.kt` in `:domain:auth`):** Added domain property `isProfileComplete` requiring both non-blank `displayName` and valid non-null `familyRole` (avatar remains optional).
+    - **Single Post-Auth Routing Use Case (`DeterminePostAuthDestinationUseCase` in `:domain:auth`):** Created `DeterminePostAuthDestinationUseCase` returning sealed `PostAuthDestination` (`VerifyEmail`, `ProfileSetup`, `Dashboard`) based on email verification and Supabase profile completeness.
+    - **Auth Flow Unification (`AuthViewModel.kt` in `:feature:auth`):** Replaced divergent Google and email routing with unified `handlePostAuthDestination()`. Eliminated premature `syncUserProfileUseCase` in `signInWithGoogle` that previously corrupted existing Supabase profiles by wiping `role`.
+    - **Cold Startup & Session Restoration (`MainActivity.kt` & `StartupRouting` in `:app`):** Updated `StartupAuthState` to hold `UserProfile?` and `StartupRouting.determineStartDestination` to gate `DashboardRoute` on `profile.isProfileComplete` for both Google and Email accounts. Added graceful profile load error handling with retry UI.
+    - **Automated Verification:** 100% tests passing across `:domain:auth` (`DeterminePostAuthDestinationUseCaseTest`), `:feature:auth` (`AuthViewModelTest`), and `:app` (`StartupRoutingTest`). Full production debug build `assembleDebug` succeeded with Exit Code 0.
 - **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`, `DECISIONS.md`, `SPRINT-02-PLAN.md`, `SPRINT-02-AUDIT-REPORT.md`.
-- **Build/Test Evidence:** All unit tests passing project-wide (`testDebugUnitTest` passing with Exit Code 0). Production debug build `assembleDebug` passing with Exit Code 0.
-- **Sprint 2 Status:** Increment 2.1 Complete (Profile Role & Parent-Friendly Home Header). Ready for Increment 3 (Connect Box Secondary Screen).
+- **Build/Test Evidence:** All unit tests passing project-wide (`testDebugUnitTest` passing with Exit Code 0 across 462 tasks). Production debug build `assembleDebug` passing with Exit Code 0.
+- **Sprint 2 Status:** Increment 2.1 Complete & Auth Routing Fixed. Ready for Increment 3 (Connect Box Secondary Screen).
 
 
 ## Phase 8 Feature-by-Feature Implementation Rule
