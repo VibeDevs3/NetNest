@@ -44,6 +44,8 @@ import com.vibedevs3.netnest.feature.dashboard.ui.DashboardScreen
 import com.vibedevs3.netnest.feature.devices.DevicesScreen
 import com.vibedevs3.netnest.feature.setup.ConnectBoxRoute
 import com.vibedevs3.netnest.feature.setup.ConnectBoxScreen
+import com.vibedevs3.netnest.feature.setup.ManualConnectBoxRoute
+import com.vibedevs3.netnest.feature.setup.ManualConnectBoxScreen
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
@@ -247,6 +249,12 @@ class MainActivity : ComponentActivity() {
                                 }
                                 composable<ConnectBoxRoute> {
                                     ConnectBoxScreen(
+                                        onNavigateBack = { navController.popBackStack() },
+                                        onNavigateToManualConnect = { navController.navigate(ManualConnectBoxRoute) }
+                                    )
+                                }
+                                composable<ManualConnectBoxRoute> {
+                                    ManualConnectBoxScreen(
                                         onNavigateBack = { navController.popBackStack() }
                                     )
                                 }

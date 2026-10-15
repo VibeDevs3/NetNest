@@ -1,0 +1,105 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="240dp"
+    android:height="240dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+
+    <!-- Layer 1: Ambient background aura (radial soft backdrop) -->
+    <path
+        android:fillColor="#F5F3FF"
+        android:pathData="M120,120m-96,0a96,96 0,1,1 192,0a96,96 0,1,1 -192,0" />
+
+    <!-- Layer 2: Concentric beacon search waves (pulsing radar ripples) -->
+    <path
+        android:fillColor="#EDE9FE"
+        android:pathData="M120,52a68,68 0,1,1 -0.1,0" />
+    <path
+        android:fillColor="#F5F3FF"
+        android:pathData="M120,66a54,54 0,1,1 -0.1,0" />
+
+    <!-- Outer Wi-Fi / DNS signal arc (top wave) -->
+    <path
+        android:fillColor="#C4B5FD"
+        android:pathData="M120,58c-26.5,0 -48,21.5 -48,48h6c0,-23.2 18.8,-42 42,-42s42,18.8 42,42h6c0,-26.5 -21.5,-48 -48,-48z" />
+
+    <!-- Mid Wi-Fi / DNS signal arc -->
+    <path
+        android:fillColor="#8B5CF6"
+        android:pathData="M120,72c-18.8,0 -34,15.2 -34,34h6c0,-15.5 12.5,-28 28,-28s28,12.5 28,28h6c0,-18.8 -15.2,-34 -34,-34z" />
+
+    <!-- Inner Wi-Fi / DNS signal arc -->
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M120,86c-11,0 -20,9 -20,20h6c0,-7.7 6.3,-14 14,-14s14,6.3 14,14h6c0,-11 -9,-20 -20,-20z" />
+
+    <!-- Layer 3: Left and right router antennas -->
+    <!-- Left Antenna -->
+    <path
+        android:fillColor="#312E81"
+        android:pathData="M68,82h8v48h-8z" />
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M66,76h12a4,4 0,0,1 4,4v6h-20v-6a4,4 0,0,1 4,-4z" />
+    <!-- Right Antenna -->
+    <path
+        android:fillColor="#312E81"
+        android:pathData="M164,82h8v48h-8z" />
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M162,76h12a4,4 0,0,1 4,4v6h-20v-6a4,4 0,0,1 4,-4z" />
+
+    <!-- Layer 4: NetNest Box Appliance - Main Chassis -->
+    <!-- Chassis Top / Depth Shadow -->
+    <path
+        android:fillColor="#1E1B4B"
+        android:pathData="M52,126h136a10,10 0,0,1 10,10v44a10,10 0,0,1 -10,10h-136a10,10 0,0,1 -10,-10v-44a10,10 0,0,1 10,-10z" />
+
+    <!-- Chassis Front Bevel Panel -->
+    <path
+        android:fillColor="#2E1065"
+        android:pathData="M50,138h140v38a8,8 0,0,1 -8,8h-124a8,8 0,0,1 -8,-8z" />
+
+    <!-- Chassis Accent Trim Line (Coral Brand Highlight) -->
+    <path
+        android:fillColor="#FB7185"
+        android:pathData="M50,136h140v2h-140z" />
+
+    <!-- Layer 5: Front Panel Status Indicators -->
+    <!-- Power/System Status LED (Emerald Green) -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M70,154a4,4 0,1,1 0,8a4,4 0,1,1 0,-8z" />
+
+    <!-- DNS Engine Active LED (Soft Cyan Blue) -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M84,154a4,4 0,1,1 0,8a4,4 0,1,1 0,-8z" />
+
+    <!-- Cloud Link LED (Violet) -->
+    <path
+        android:fillColor="#A78BFA"
+        android:pathData="M98,154a4,4 0,1,1 0,8a4,4 0,1,1 0,-8z" />
+
+    <!-- Layer 6: Center Guardian Shield Emblem -->
+    <!-- Shield Outer Shell (Violet) -->
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M148,144c0,0 12,-3 18,-8c6,5 18,8 18,8c0,14 -7,26 -18,32c-11,-6 -18,-18 -18,-32z" />
+
+    <!-- Shield Inner Core (Coral Rose) -->
+    <path
+        android:fillColor="#FB7185"
+        android:pathData="M152,146c0,0 9,-2.2 14,-6c5,3.8 14,6 14,6c0,11 -5.5,20.5 -14,25.5c-8.5,-5 -14,-14.5 -14,-25.5z" />
+
+    <!-- Shield Checkmark (White) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M162,157l-4,-4l-1.5,1.5l5.5,5.5l10,-10l-1.5,-1.5z" />
+
+    <!-- Layer 7: Ground Contact Shadow -->
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M56,192h128a6,3 0,0,1 6,3v1a6,3 0,0,1 -6,3h-128a6,3 0,0,1 -6,-3v-1a6,3 0,0,1 6,-3z" />
+
+</vector>

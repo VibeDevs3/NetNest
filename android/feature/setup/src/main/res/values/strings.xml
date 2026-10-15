@@ -1,13 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Screen titles -->
     <string name="connect_box_title">Connect NetNest Box</string>
+    <string name="connect_box_manual_title">Connect Manually</string>
     <string name="connect_box_intro">Connect your home appliance to manage internet rules, block unsafe content, and protect your children\'s devices.</string>
+
+    <!-- First-run Hero State -->
+    <string name="connect_box_hero_title">Find your NetNest Box</string>
+    <string name="connect_box_hero_subtitle">We\'ll search your home network to find and connect your NetNest Box automatically.</string>
+    <string name="connect_box_start_scan_button">Search for Box</string>
+    <string name="connect_box_action_manual">Connect manually</string>
+
+    <!-- Automatic Discovery Progress -->
     <string name="connect_box_auto_title">Searching for NetNest Box</string>
     <string name="connect_box_auto_scanning">Searching your local Wi-Fi for your NetNest Box…</string>
-    <string name="connect_box_auto_found_title">Discovered on your network</string>
-    <string name="connect_box_auto_empty_title">No Box Found Automatically</string>
-    <string name="connect_box_auto_empty_desc">Make sure your phone is connected to your home Wi-Fi and your NetNest Box is powered on. You can search again or enter its IP address below.</string>
+    <string name="connect_box_cancel_scan">Cancel Search</string>
+
+    <!-- Candidates Found -->
+    <string name="connect_box_auto_found_title">NetNest Box Found</string>
+    <string name="connect_box_discovered_item_title">%1$s</string>
+    <string name="connect_box_discovered_item_subtitle">%1$s:%2$d • Ready to connect</string>
+    <string name="connect_box_connect_this_box">Connect</string>
+    <string name="connect_box_verifying">Verifying…</string>
+
+    <!-- Empty State -->
+    <string name="connect_box_auto_empty_title">No NetNest Box Found</string>
+    <string name="connect_box_auto_empty_desc">Make sure your NetNest Box is powered on and connected to the same home network as this phone.</string>
     <string name="connect_box_scan_again">Search Again</string>
+
+    <!-- Active Connected State -->
+    <string name="connect_box_connected_title">Connected to NetNest Box</string>
+    <string name="connect_box_connected_desc">Your phone is currently connected to %1$s. Local family protection is active.</string>
+    <string name="connect_box_disconnect_button">Disconnect Box</string>
+    <string name="connect_box_switch_button">Search for another Box</string>
+    <string name="connect_box_current_saved">Active Box: %1$s</string>
+    <string name="connect_box_connected_badge">Active Connection</string>
+
+    <!-- Manual Connection Screen -->
+    <string name="connect_box_manual_intro">Enter your NetNest Box\'s local IP address and port to connect manually.</string>
     <string name="connect_box_manual_header">Enter Box Address Manually</string>
     <string name="connect_box_manual_desc">If automatic search didn\'t find your Box, enter its local IP address (e.g. 192.168.0.171).</string>
     <string name="connect_box_ip_label">Box IP Address</string>
@@ -17,17 +47,14 @@
     <string name="connect_box_test_button">Test Connection</string>
     <string name="connect_box_save_button">Save &amp; Connect</string>
     <string name="connect_box_testing">Testing connection…</string>
+
+    <!-- Health status & Diagnostics -->
     <string name="connect_box_status_healthy">Connected! NetNest Box is healthy and ready.</string>
     <string name="connect_box_status_degraded">Connected, but some services reported degraded status.</string>
     <string name="connect_box_error_unreachable">Unable to reach NetNest Box. Ensure it is powered on and on the same Wi-Fi/LAN.</string>
     <string name="connect_box_error_invalid_url">Invalid IP or hostname. Only local LAN addresses on port 8000 are permitted.</string>
-    <string name="connect_box_current_saved">Active Box: %1$s</string>
-    <string name="connect_box_connected_badge">Active Connection</string>
-    <string name="connect_box_connected_title">Connected to NetNest Box</string>
-    <string name="connect_box_connected_desc">Your phone is currently connected to %1$s. Local family protection is active.</string>
-    <string name="connect_box_disconnect_button">Disconnect Box</string>
+    <string name="connect_box_chip_api">API: %1$s</string>
+    <string name="connect_box_chip_dns">DNS: %1$s</string>
+    <string name="connect_box_chip_status">Status: %1$s</string>
     <string name="connect_box_cd_back">Go back</string>
-    <string name="connect_box_discovered_item_title">%1$s</string>
-    <string name="connect_box_discovered_item_subtitle">%1$s:%2$d • Ready to connect</string>
-    <string name="connect_box_connect_this_box">Connect</string>
 </resources>

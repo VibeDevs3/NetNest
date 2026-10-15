@@ -68,7 +68,14 @@ class ConnectBoxViewModel @Inject constructor(
     fun startDiscovery() {
         discoveryJob?.cancel()
         discoveryJob = viewModelScope.launch {
-            _uiState.update { it.copy(isScanning = true, hasScanned = false, discoveryErrorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isScanning = true,
+                    hasScanned = false,
+                    discoveryErrorMessage = null,
+                    errorMessage = null
+                )
+            }
             discoverBoxesUseCase().collect { state ->
                 when (state) {
                     is DiscoveryState.Idle -> {
@@ -109,6 +116,12 @@ class ConnectBoxViewModel @Inject constructor(
         }
     }
 
+    fun stopDiscovery() {
+        discoveryJob?.cancel()
+        discoveryJob = null
+        _uiState.update { it.copy(isScanning = false, hasScanned = true) }
+    }
+
     fun onHostInputChanged(newHost: String) {
         _uiState.update {
             it.copy(
@@ -135,12 +148,20 @@ class ConnectBoxViewModel @Inject constructor(
 
     fun connectToDiscoveredBox(box: DiscoveredBoxUiModel) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isSaving = true, errorMessage = null, successMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isSaving = true,
+                    selectedBox = box,
+                    errorMessage = null,
+                    successMessage = null
+                )
+            }
             val saveResult = appSettingsRepository.setBoxBaseUrl(box.baseUrl)
             if (saveResult.isSuccess) {
                 _uiState.update {
                     it.copy(
                         isSaving = false,
+                        selectedBox = null,
                         configuredBoxUrl = box.baseUrl,
                         successMessage = UiText.StringResource(R.string.connect_box_status_healthy)
                     )
@@ -150,6 +171,7 @@ class ConnectBoxViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isSaving = false,
+                        selectedBox = null,
                         errorMessage = UiText.DynamicString(
                             saveResult.exceptionOrNull()?.message ?: "Failed to save Box connection"
                         )
@@ -189,7 +211,7 @@ class ConnectBoxViewModel @Inject constructor(
                         )
                     }
                 },
-                onFailure = { error ->
+                onFailure = { _ ->
                     _uiState.update {
                         it.copy(
                             isTesting = false,

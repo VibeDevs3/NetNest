@@ -28,6 +28,7 @@ Breakdown by Functional Domain:
 ================================================================================
 2. CORE DOCUMENTATION (docs/ DIRECTORY) - 66 FILES
 --------------------------------------------------------------------------------
+docs/00-START-HERE/ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md
 docs/00-START-HERE/DECISIONS.md
 docs/00-START-HERE/PROJECT.md
 docs/01-REQUIREMENTS/SPEC.md
@@ -75,6 +76,7 @@ docs/04-DESIGN/logo/netnest-logo-symbol-48.png
 docs/04-DESIGN/logo/netnest-logo-symbol-512.png
 docs/04-DESIGN/logo/netnest-logo-symbol.svg
 docs/04-DESIGN/logo/shield-check.svg
+docs/05-RESEARCH/CONNECT_BOX_UX_RESEARCH.md
 docs/05-RESEARCH/RESEARCH_NOTES.md
 docs/06-STATUS/CHANGELOG.md
 docs/06-STATUS/CURRENT_STATUS.md
@@ -106,6 +108,8 @@ Prototype/Ovi/netnest_expressive_parental_system/DESIGN.md
 Prototype/Rahatul/netnest_expressive_parental_system/DESIGN.md
 README.md
 backend/README.md
+backend/deploy/README.md
+backend/deploy/netnest.service
 backend/requirements.txt
 docs_list.txt
 docs_list_formatted.txt

@@ -34,6 +34,7 @@ data class ConnectBoxUiState(
     val isScanning: Boolean = false,
     val hasScanned: Boolean = false,
     val discoveredBoxes: List<DiscoveredBoxUiModel> = emptyList(),
+    val selectedBox: DiscoveredBoxUiModel? = null,
     val discoveryErrorMessage: UiText? = null,
     val isTesting: Boolean = false,
     val isSaving: Boolean = false,

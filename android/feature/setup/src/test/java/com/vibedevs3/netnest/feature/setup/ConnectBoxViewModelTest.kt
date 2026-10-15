@@ -38,6 +38,7 @@ class ConnectBoxViewModelTest {
 
     private class FakeAppSettingsRepository : AppSettingsRepository {
         val storedUrl = MutableStateFlow<String?>(null)
+        var failSetBoxBaseUrl: Boolean = false
 
         override val isOnboardingCompleted: Flow<Result<Boolean>>
             get() = MutableStateFlow(Result.success(true))
@@ -50,6 +51,9 @@ class ConnectBoxViewModelTest {
         override suspend fun getBoxBaseUrl(): Result<String?> = Result.success(storedUrl.value)
 
         override suspend fun setBoxBaseUrl(url: String): Result<Unit> {
+            if (failSetBoxBaseUrl) {
+                return Result.failure(IOException("Failed to save box url"))
+            }
             storedUrl.value = url
             return Result.success(Unit)
         }
@@ -180,6 +184,46 @@ class ConnectBoxViewModelTest {
 
         assertEquals("http://192.168.0.171:8000/api/v1/", appSettingsRepository.storedUrl.value)
         assertEquals("http://192.168.0.171:8000/api/v1/", viewModel.uiState.value.configuredBoxUrl)
+    }
+
+    @Test
+    fun `connectToDiscoveredBox when repository save fails sets error and does not update configuredBoxUrl`() = runTest {
+        appSettingsRepository.failSetBoxBaseUrl = true
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val box = DiscoveredBoxUiModel(
+            serviceName = "NetNest Box",
+            hostAddress = "192.168.0.171",
+            port = 8000,
+            baseUrl = "http://192.168.0.171:8000/api/v1/",
+            isVerified = true
+        )
+
+        viewModel.connectToDiscoveredBox(box)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isSaving)
+        assertNull(state.selectedBox)
+        assertNull(appSettingsRepository.storedUrl.value)
+        assertNull(state.configuredBoxUrl)
+        assertNotNull(state.errorMessage)
+        assertEquals("Failed to save box url", (state.errorMessage as UiText.DynamicString).value)
+    }
+
+    @Test
+    fun `stopDiscovery cancels active scan and updates isScanning to false`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        boxDiscoveryRepository.stateFlow.value = DiscoveryState.Scanning
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isScanning)
+
+        viewModel.stopDiscovery()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isScanning)
     }
 
     @Test

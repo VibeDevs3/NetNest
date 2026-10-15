@@ -1,5 +1,6 @@
 package com.vibedevs3.netnest.feature.setup
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,11 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -25,17 +24,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,6 +46,7 @@ import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
 @Composable
 fun ConnectBoxScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToManualConnect: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ConnectBoxViewModel = hiltViewModel()
 ) {
@@ -62,13 +64,11 @@ fun ConnectBoxScreen(
     ConnectBoxContent(
         uiState = uiState,
         onNavigateBack = onNavigateBack,
-        onHostChanged = viewModel::onHostInputChanged,
-        onPortChanged = viewModel::onPortInputChanged,
-        onTestConnection = viewModel::testConnection,
-        onSaveAndConnect = viewModel::saveConnection,
-        onDisconnect = viewModel::disconnectBox,
-        onScanAgain = viewModel::startDiscovery,
+        onNavigateToManualConnect = onNavigateToManualConnect,
+        onStartDiscovery = viewModel::startDiscovery,
+        onStopDiscovery = viewModel::stopDiscovery,
         onConnectToDiscoveredBox = viewModel::connectToDiscoveredBox,
+        onDisconnect = viewModel::disconnectBox,
         modifier = modifier
     )
 }
@@ -77,13 +77,11 @@ fun ConnectBoxScreen(
 fun ConnectBoxContent(
     uiState: ConnectBoxUiState,
     onNavigateBack: () -> Unit,
-    onHostChanged: (String) -> Unit,
-    onPortChanged: (String) -> Unit,
-    onTestConnection: () -> Unit,
-    onSaveAndConnect: () -> Unit,
-    onDisconnect: () -> Unit,
-    onScanAgain: () -> Unit,
+    onNavigateToManualConnect: () -> Unit,
+    onStartDiscovery: () -> Unit,
+    onStopDiscovery: () -> Unit,
     onConnectToDiscoveredBox: (DiscoveredBoxUiModel) -> Unit,
+    onDisconnect: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -99,24 +97,19 @@ fun ConnectBoxContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 24.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Intro text for parents
-            Text(
-                text = stringResource(R.string.connect_box_intro),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Spacer(modifier = Modifier.height(8.dp))
 
             // 1. Active Connection Card (if currently connected)
             if (uiState.configuredBoxUrl != null) {
                 ActiveConnectionCard(
                     configuredUrl = uiState.configuredBoxUrl,
-                    onDisconnect = onDisconnect
+                    onDisconnect = onDisconnect,
+                    onSwitchBox = onStartDiscovery
                 )
             }
 
@@ -173,188 +166,287 @@ fun ConnectBoxContent(
                 }
             }
 
-            // 3. Automatic Discovery Section
-            if (uiState.isScanning) {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                    modifier = Modifier.fillMaxWidth()
+            // 3. Dynamic Discovery Flow
+            when {
+                uiState.isScanning -> {
+                    // Scanning State
+                    DiscoveryScanningSection(
+                        onStopDiscovery = onStopDiscovery,
+                        onNavigateToManualConnect = onNavigateToManualConnect
+                    )
+                }
+
+                uiState.discoveredBoxes.isNotEmpty() -> {
+                    // Candidates Found State
+                    DiscoveredCandidatesSection(
+                        boxes = uiState.discoveredBoxes,
+                        selectedBox = uiState.selectedBox,
+                        isSaving = uiState.isSaving,
+                        onConnectBox = onConnectToDiscoveredBox,
+                        onScanAgain = onStartDiscovery,
+                        onNavigateToManualConnect = onNavigateToManualConnect
+                    )
+                }
+
+                uiState.hasScanned && uiState.discoveredBoxes.isEmpty() -> {
+                    // Empty Discovery State (No box found)
+                    DiscoveryEmptySection(
+                        onScanAgain = onStartDiscovery,
+                        onNavigateToManualConnect = onNavigateToManualConnect
+                    )
+                }
+
+                else -> {
+                    // Initial First-Run State
+                    DiscoveryHeroSection(
+                        onStartDiscovery = onStartDiscovery,
+                        onNavigateToManualConnect = onNavigateToManualConnect
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun DiscoveryHeroSection(
+    onStartDiscovery: () -> Unit,
+    onNavigateToManualConnect: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Image(
+            painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_connect_box_hero),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(180.dp)
+        )
+
+        Text(
+            text = stringResource(R.string.connect_box_hero_title),
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+
+        Text(
+            text = stringResource(R.string.connect_box_hero_subtitle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = onStartDiscovery,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.connect_box_start_scan_button),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+            )
+        }
+
+        OutlinedButton(
+            onClick = onNavigateToManualConnect,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.connect_box_action_manual),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DiscoveryScanningSection(
+    onStopDiscovery: () -> Unit,
+    onNavigateToManualConnect: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(56.dp),
+            strokeWidth = 4.dp,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        Text(
+            text = stringResource(R.string.connect_box_auto_title),
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+
+        Text(
+            text = stringResource(R.string.connect_box_auto_scanning),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedButton(
+            onClick = onStopDiscovery,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(stringResource(R.string.connect_box_cancel_scan))
+        }
+
+        TextButton(onClick = onNavigateToManualConnect) {
+            Text(stringResource(R.string.connect_box_action_manual))
+        }
+    }
+}
+
+@Composable
+private fun DiscoveredCandidatesSection(
+    boxes: List<DiscoveredBoxUiModel>,
+    selectedBox: DiscoveredBoxUiModel?,
+    isSaving: Boolean,
+    onConnectBox: (DiscoveredBoxUiModel) -> Unit,
+    onScanAgain: () -> Unit,
+    onNavigateToManualConnect: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.connect_box_auto_found_title),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        boxes.forEach { box ->
+            val isCurrentCandidateSelected = isSaving && selectedBox == box
+
+            OutlinedCard(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(32.dp),
-                            strokeWidth = 3.dp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(R.string.connect_box_auto_scanning),
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = stringResource(R.string.connect_box_discovered_item_title, box.serviceName),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.connect_box_discovered_item_subtitle,
+                                box.hostAddress,
+                                box.port
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                }
-            } else if (uiState.discoveredBoxes.isNotEmpty()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.connect_box_auto_found_title),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
 
-                    uiState.discoveredBoxes.forEach { box ->
-                        OutlinedCard(
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.connect_box_discovered_item_title, box.serviceName),
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = stringResource(
-                                            R.string.connect_box_discovered_item_subtitle,
-                                            box.hostAddress,
-                                            box.port
-                                        ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Button(
-                                    onClick = { onConnectToDiscoveredBox(box) },
-                                    enabled = !uiState.isSaving
-                                ) {
-                                    Text(stringResource(R.string.connect_box_connect_this_box))
-                                }
-                            }
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    Button(
+                        onClick = { onConnectBox(box) },
+                        enabled = !isSaving
+                    ) {
+                        if (isCurrentCandidateSelected) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.connect_box_verifying))
+                        } else {
+                            Text(stringResource(R.string.connect_box_connect_this_box))
                         }
                     }
+                }
+            }
+        }
 
-                    OutlinedButton(
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedButton(
+            onClick = onScanAgain,
+            enabled = !isSaving,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(stringResource(R.string.connect_box_scan_again))
+        }
+
+        TextButton(
+            onClick = onNavigateToManualConnect,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        ) {
+            Text(stringResource(R.string.connect_box_action_manual))
+        }
+    }
+}
+
+@Composable
+private fun DiscoveryEmptySection(
+    onScanAgain: () -> Unit,
+    onNavigateToManualConnect: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        NetNestEmptyState(
+            illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_box,
+            title = stringResource(R.string.connect_box_auto_empty_title),
+            subtitle = stringResource(R.string.connect_box_auto_empty_desc),
+            action = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Button(
                         onClick = onScanAgain,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.connect_box_scan_again))
                     }
-                }
-            } else if (uiState.hasScanned && uiState.discoveredBoxes.isEmpty()) {
-                // Card-free empty state
-                NetNestEmptyState(
-                    illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_box,
-                    title = stringResource(R.string.connect_box_auto_empty_title),
-                    subtitle = stringResource(R.string.connect_box_auto_empty_desc),
-                    action = {
-                        OutlinedButton(onClick = onScanAgain) {
-                            Text(stringResource(R.string.connect_box_scan_again))
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
 
-            // 4. Manual IP Entry Section
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.connect_box_manual_header),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = stringResource(R.string.connect_box_manual_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    OutlinedTextField(
-                        value = uiState.hostInput,
-                        onValueChange = onHostChanged,
-                        label = { Text(stringResource(R.string.connect_box_ip_label)) },
-                        placeholder = { Text(stringResource(R.string.connect_box_ip_placeholder)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                    OutlinedButton(
+                        onClick = onNavigateToManualConnect,
                         modifier = Modifier.fillMaxWidth()
-                    )
-
-                    OutlinedTextField(
-                        value = uiState.portInput,
-                        onValueChange = onPortChanged,
-                        label = { Text(stringResource(R.string.connect_box_port_label)) },
-                        placeholder = { Text(stringResource(R.string.connect_box_port_placeholder)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        OutlinedButton(
-                            onClick = onTestConnection,
-                            enabled = !uiState.isTesting && !uiState.isSaving,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            if (uiState.isTesting) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(stringResource(R.string.connect_box_testing))
-                            } else {
-                                Text(stringResource(R.string.connect_box_test_button))
-                            }
-                        }
-
-                        Button(
-                            onClick = onSaveAndConnect,
-                            enabled = !uiState.isTesting && !uiState.isSaving,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            if (uiState.isSaving) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    strokeWidth = 2.dp
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                            }
-                            Text(stringResource(R.string.connect_box_save_button))
-                        }
+                        Text(stringResource(R.string.connect_box_action_manual))
                     }
                 }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-        }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
@@ -362,6 +454,7 @@ fun ConnectBoxContent(
 private fun ActiveConnectionCard(
     configuredUrl: String,
     onDisconnect: () -> Unit,
+    onSwitchBox: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -373,7 +466,7 @@ private fun ActiveConnectionCard(
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -395,11 +488,18 @@ private fun ActiveConnectionCard(
                 color = MaterialTheme.colorScheme.onSecondaryContainer
             )
 
-            OutlinedButton(
-                onClick = onDisconnect,
-                modifier = Modifier.align(Alignment.End)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(R.string.connect_box_disconnect_button))
+                TextButton(onClick = onSwitchBox) {
+                    Text(stringResource(R.string.connect_box_switch_button))
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                OutlinedButton(onClick = onDisconnect) {
+                    Text(stringResource(R.string.connect_box_disconnect_button))
+                }
             }
         }
     }
