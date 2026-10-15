@@ -193,7 +193,20 @@
     - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
     - **Affected Tests:** `DashboardViewModelTest` (added tab selection tests), `:feature:dashboard:testDebugUnitTest`, `testDebugUnitTest`.
     - **Migration/Compatibility:** Fully backwards-compatible.
-    - **Comprehensive Build & Test Verification:** 100% automated unit tests passing project-wide (`.\gradlew testDebugUnitTest` Exit Code 0). Production debug build (`.\gradlew assembleDebug` Exit Code 0).
+      - **Automated Verification:** All unit tests passing project-wide (`.\gradlew testDebugUnitTest` Exit Code 0, 0 failures across all modules). Production debug build (`.\gradlew assembleDebug` Exit Code 0).
+  - **Sprint 1 — Bottom Navigation Bar Redesign & Outlined/Filled Icon States**:
+    - **Date:** 2026-10-15
+    - **Decision/Reference:** DIU Bottom Navigation Bar reference design specification & UX Polish.
+    - **What Changed:**
+      1. Created `NetNestBottomNavigationBar.kt` in `:feature:dashboard:ui:components` featuring a 0.5dp top outline divider, transparent `NavigationBar` with `.navigationBarsPadding()`, `3.dp` tonal elevation, active/inactive icon toggling with adaptive sizing (24.dp active, 22.dp inactive), bold active typography, and primary-tinted item indicators.
+      2. Updated `DashboardTab.kt` to define `selectedIcon` and `unselectedIcon` drawable resource IDs for each of the 5 destinations (`Home`, `Children`, `Devices`, `Activity`, `More`), maintaining backwards-compatible accessors (`iconResId`, `selectedIconResId`, `unselectedIconResId`).
+      3. Integrated 10 custom vector drawables (`ic_nav_{home,children,devices,activity,more}_{filled,outlined}.xml`), replacing legacy single-state drawables.
+      4. Updated `DashboardScreen.kt` to bind `NetNestBottomNavigationBar` and reference `DashboardTab.*.selectedIcon` in unconnected tab placeholders.
+    - **Why It Changed:** Elevates the application navigation UX to match production-grade Material 3 Expressive standards with explicit filled/outlined icon active state indication, clean system bar insets, and subtle tonal separation.
+    - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+    - **Affected Tests:** `:feature:dashboard:testDebugUnitTest`, `testDebugUnitTest`.
+    - **Migration/Compatibility:** Fully backwards-compatible.
+    - **Comprehensive Build & Test Verification:** 100% automated unit tests passing project-wide (`.\gradlew testDebugUnitTest` Exit Code 0, 568 actionable tasks). Production debug build (`.\gradlew assembleDebug` Exit Code 0, 868 actionable tasks).
 
 ## Change Log Rule
 

@@ -158,9 +158,15 @@ This documentation structure adds:
       - `Children`, `Devices`, `Activity`: Display localized, clear unconnected-state placeholder cards with feature descriptions and "Connect Box" CTA triggering `onConnectBox` (with zero premature Box API calls).
       - `More`: Implemented secondary hub featuring "Upcoming Box Features" (Schedules, Rules, System Status with "Requires Box" pill), "Legal & Privacy" (Terms & Conditions and Privacy Policy links opening via `LocalUriHandler`), "About NetNest" (Version 1.0.0 Local MVP and Hybrid Local-First architecture), and primary "Sign Out" button with loading indicator.
     - **Automated Verification:** All unit tests passing project-wide (`.\gradlew testDebugUnitTest` Exit Code 0, 0 failures across all modules). Production debug build `.\gradlew assembleDebug` succeeded with Exit Code 0.
+    - **Bottom Navigation Bar Redesign & Outlined/Filled Icon States (Complete & Verified):**
+      - Created `NetNestBottomNavigationBar.kt` in `:feature:dashboard:ui:components` implementing the `DIUBottomNavigationBar` reference layout: 0.5dp top outline divider (12% alpha), transparent `NavigationBar` with `.navigationBarsPadding()`, `3.dp` tonal elevation, active/inactive icon toggling with adaptive sizing (24.dp active, 22.dp inactive), `FontWeight.Bold`/`Medium` label typography, and primary-tinted item indicators.
+      - Updated `DashboardTab.kt` to bind `selectedIcon` and `unselectedIcon` for all 5 destinations (`Home`, `Children`, `Devices`, `Activity`, `More`), maintaining backwards-compatible accessors.
+      - Integrated 10 custom vector drawables (`ic_nav_{home,children,devices,activity,more}_{filled,outlined}.xml`), replacing legacy single-state drawables.
+      - Connected `NetNestBottomNavigationBar` to `DashboardScreen.kt` Scaffold `bottomBar` slot.
+      - Automated verification: 100% tests passing project-wide (`testDebugUnitTest` passing with Exit Code 0 across 568 actionable tasks; `:feature:dashboard:testDebugUnitTest` passing). Production debug build `assembleDebug` succeeded with Exit Code 0 (868 actionable tasks).
 - **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`, `DECISIONS.md`, `UX_SPEC.md`, `COMPONENT_MATRIX.md`.
 - **Build/Test Evidence:** All unit tests passing project-wide (`testDebugUnitTest` passing with Exit Code 0). Production debug build `assembleDebug` passing with Exit Code 0.
-- **Sprint 1 Status:** 100% Complete across all 4 steps (Step 1: Firebase Auth Repository, Step 2: Auth UI/UX, Step 3: Supabase Sync & RLS, Step 4: App Shell & Navigation). Ready for Git commit and push.
+- **Sprint 1 Status:** 100% Complete across all 4 steps and visual polish (Step 1: Firebase Auth Repository, Step 2: Auth UI/UX, Step 3: Supabase Sync & RLS, Step 4: App Shell & Navigation Redesign). Ready for Git commit and push.
 
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).

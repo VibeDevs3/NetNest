@@ -35,8 +35,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -68,6 +66,7 @@ import com.vibedevs3.netnest.core.ui.theme.NetNestViolet
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
+import com.vibedevs3.netnest.feature.dashboard.ui.components.NetNestBottomNavigationBar
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardNavigationEvent
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardUiState
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardViewModel
@@ -146,32 +145,10 @@ fun DashboardScreen(
             )
         },
         bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                tonalElevation = 3.dp
-            ) {
-                DashboardTab.entries.forEach { tab ->
-                    val selected = uiState.selectedTab == tab
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { viewModel.selectTab(tab) },
-                        icon = {
-                            Icon(
-                                painter = painterResource(id = tab.iconResId),
-                                contentDescription = stringResource(id = tab.labelResId),
-                                modifier = Modifier.size(24.dp)
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = stringResource(id = tab.labelResId),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                            )
-                        }
-                    )
-                }
-            }
+            NetNestBottomNavigationBar(
+                selectedTab = uiState.selectedTab,
+                onTabSelected = { tab -> viewModel.selectTab(tab) }
+            )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background
@@ -194,21 +171,21 @@ fun DashboardScreen(
                     modifier = Modifier.padding(innerPadding)
                 )
                 DashboardTab.CHILDREN -> UnconnectedTabPlaceholder(
-                    iconResId = R.drawable.ic_nav_children,
+                    iconResId = DashboardTab.CHILDREN.selectedIcon,
                     title = stringResource(R.string.dashboard_children_title),
                     description = stringResource(R.string.dashboard_children_unconnected_desc),
                     onConnectBox = onConnectBox,
                     modifier = Modifier.padding(innerPadding)
                 )
                 DashboardTab.DEVICES -> UnconnectedTabPlaceholder(
-                    iconResId = R.drawable.ic_nav_devices,
+                    iconResId = DashboardTab.DEVICES.selectedIcon,
                     title = stringResource(R.string.dashboard_devices_title),
                     description = stringResource(R.string.dashboard_devices_unconnected_desc),
                     onConnectBox = onConnectBox,
                     modifier = Modifier.padding(innerPadding)
                 )
                 DashboardTab.ACTIVITY -> UnconnectedTabPlaceholder(
-                    iconResId = R.drawable.ic_nav_activity,
+                    iconResId = DashboardTab.ACTIVITY.selectedIcon,
                     title = stringResource(R.string.dashboard_activity_title),
                     description = stringResource(R.string.dashboard_activity_unconnected_desc),
                     onConnectBox = onConnectBox,
