@@ -98,6 +98,7 @@ class UserProfileRepositoryImplTest {
         val recorded = mockWebServer.takeRequest()
         assertEquals("Bearer valid.jwt.token", recorded.getHeader("Authorization"))
         assertTrue(recorded.path?.contains("id=eq.user-123") == true)
+        assertTrue(recorded.path?.contains("role") == true)
     }
 
     @Test
@@ -192,6 +193,7 @@ class UserProfileRepositoryImplTest {
         assertEquals("Bearer auth.token", recorded.getHeader("Authorization"))
         assertEquals("resolution=merge-duplicates,return=representation", recorded.getHeader("Prefer"))
         assertTrue(recorded.path?.contains("on_conflict=id") == true)
+        assertTrue(recorded.path?.contains("role") == true)
     }
 
     @Test

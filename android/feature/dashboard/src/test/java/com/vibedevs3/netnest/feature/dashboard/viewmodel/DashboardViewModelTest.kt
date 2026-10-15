@@ -256,6 +256,36 @@ class DashboardViewModelTest {
         assertEquals(DashboardTab.MORE, viewModel.uiState.value.selectedTab)
     }
 
+    @Test
+    fun `re-emission of currentUser does not wipe existing profile role and avatarUrl`() = runTest(testDispatcher) {
+        val testUser = CloudUser(uid = "user_role_preserve", email = "father@domain.com", displayName = "Father Initial")
+        fakeAuthRepo.emitUser(testUser)
+        fakeProfileRepo.profiles["user_role_preserve"] = UserProfile(
+            id = "user_role_preserve",
+            email = "father@domain.com",
+            displayName = "Father Name",
+            avatarUrl = "https://example.com/avatar.png",
+            role = "father",
+            provider = "password"
+        )
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("father", viewModel.uiState.value.user?.role)
+        assertEquals("Father Name", viewModel.uiState.value.user?.displayName)
+
+        // Re-emit currentUser (e.g. token refresh / reload without role in CloudUser)
+        val refreshedUser = CloudUser(uid = "user_role_preserve", email = "father@domain.com", displayName = "Father Refreshed")
+        fakeAuthRepo.emitUser(refreshedUser)
+        testScheduler.advanceUntilIdle()
+
+        // Role and avatar must be preserved
+        val state = viewModel.uiState.value
+        assertEquals("father", state.user?.role)
+        assertEquals("https://example.com/avatar.png", state.user?.avatarUrl)
+    }
+
     private class FakeUserProfileRepository : UserProfileRepository {
         val profiles = mutableMapOf<String, UserProfile>()
         var getProfileFailure: Throwable? = null

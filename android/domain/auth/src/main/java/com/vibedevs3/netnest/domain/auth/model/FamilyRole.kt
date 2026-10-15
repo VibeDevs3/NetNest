@@ -20,7 +20,10 @@ enum class FamilyRole(val storageKey: String) {
          */
         fun fromStorageKey(key: String?): FamilyRole? {
             if (key.isNullOrBlank()) return null
-            return entries.firstOrNull { it.storageKey.equals(key.trim(), ignoreCase = true) }
+            val trimmed = key.trim()
+            return entries.firstOrNull {
+                it.storageKey.equals(trimmed, ignoreCase = true) || it.name.equals(trimmed, ignoreCase = true)
+            }
         }
     }
 }

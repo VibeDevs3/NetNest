@@ -44,12 +44,12 @@ class DashboardViewModel @Inject constructor(
                 currentUser = user
                 _uiState.update { current ->
                     current.copy(
-                        user = user?.toUiModel(),
+                        user = user?.toUiModel(current.user),
                         isLoading = false,
                         profileSyncState = if (user == null) ProfileSyncState.NotStarted else current.profileSyncState
                     )
                 }
-                if (user != null && _uiState.value.profileSyncState is ProfileSyncState.NotStarted) {
+                if (user != null && (_uiState.value.profileSyncState is ProfileSyncState.NotStarted || _uiState.value.user?.role == null)) {
                     reconcileUserProfile(user)
                 }
             }
@@ -64,17 +64,18 @@ class DashboardViewModel @Inject constructor(
                     val existing = profileResult.getOrNull()
                     if (existing != null) {
                         _uiState.update { current ->
-                            val updatedDisplayName = existing.displayName?.takeIf { it.isNotBlank() } ?: current.user?.displayName ?: ""
+                            val baseUser = current.user ?: user.toUiModel()
+                            val updatedDisplayName = existing.displayName?.takeIf { it.isNotBlank() } ?: baseUser.displayName
                             val updatedInitials = when {
                                 updatedDisplayName.isNotBlank() -> updatedDisplayName.take(2).uppercase()
-                                current.user?.email?.isNotBlank() == true -> current.user.email.take(2).uppercase()
+                                baseUser.email.isNotBlank() -> baseUser.email.take(2).uppercase()
                                 else -> "NN"
                             }
-                            val updatedUser = current.user?.copy(
+                            val updatedUser = baseUser.copy(
                                 displayName = updatedDisplayName,
                                 initials = updatedInitials,
-                                role = existing.role ?: current.user.role,
-                                avatarUrl = existing.avatarUrl ?: current.user.avatarUrl
+                                role = existing.role ?: baseUser.role,
+                                avatarUrl = existing.avatarUrl ?: baseUser.avatarUrl
                             )
                             current.copy(
                                 profileSyncState = ProfileSyncState.Synced(existing),
@@ -87,17 +88,18 @@ class DashboardViewModel @Inject constructor(
                         if (syncResult.isSuccess) {
                             val syncedProfile = syncResult.getOrThrow()
                             _uiState.update { current ->
-                                val updatedDisplayName = syncedProfile.displayName?.takeIf { it.isNotBlank() } ?: current.user?.displayName ?: ""
+                                val baseUser = current.user ?: user.toUiModel()
+                                val updatedDisplayName = syncedProfile.displayName?.takeIf { it.isNotBlank() } ?: baseUser.displayName
                                 val updatedInitials = when {
                                     updatedDisplayName.isNotBlank() -> updatedDisplayName.take(2).uppercase()
-                                    current.user?.email?.isNotBlank() == true -> current.user.email.take(2).uppercase()
+                                    baseUser.email.isNotBlank() -> baseUser.email.take(2).uppercase()
                                     else -> "NN"
                                 }
-                                val updatedUser = current.user?.copy(
+                                val updatedUser = baseUser.copy(
                                     displayName = updatedDisplayName,
                                     initials = updatedInitials,
-                                    role = syncedProfile.role ?: current.user.role,
-                                    avatarUrl = syncedProfile.avatarUrl ?: current.user.avatarUrl
+                                    role = syncedProfile.role ?: baseUser.role,
+                                    avatarUrl = syncedProfile.avatarUrl ?: baseUser.avatarUrl
                                 )
                                 current.copy(
                                     profileSyncState = ProfileSyncState.Synced(syncedProfile),
@@ -132,17 +134,18 @@ class DashboardViewModel @Inject constructor(
                 if (syncResult.isSuccess) {
                     val syncedProfile = syncResult.getOrThrow()
                     _uiState.update { current ->
-                        val updatedDisplayName = syncedProfile.displayName?.takeIf { it.isNotBlank() } ?: current.user?.displayName ?: ""
+                        val baseUser = current.user ?: user.toUiModel()
+                        val updatedDisplayName = syncedProfile.displayName?.takeIf { it.isNotBlank() } ?: baseUser.displayName
                         val updatedInitials = when {
                             updatedDisplayName.isNotBlank() -> updatedDisplayName.take(2).uppercase()
-                            current.user?.email?.isNotBlank() == true -> current.user.email.take(2).uppercase()
+                            baseUser.email.isNotBlank() -> baseUser.email.take(2).uppercase()
                             else -> "NN"
                         }
-                        val updatedUser = current.user?.copy(
+                        val updatedUser = baseUser.copy(
                             displayName = updatedDisplayName,
                             initials = updatedInitials,
-                            role = syncedProfile.role ?: current.user.role,
-                            avatarUrl = syncedProfile.avatarUrl ?: current.user.avatarUrl
+                            role = syncedProfile.role ?: baseUser.role,
+                            avatarUrl = syncedProfile.avatarUrl ?: baseUser.avatarUrl
                         )
                         current.copy(
                             profileSyncState = ProfileSyncState.Synced(syncedProfile),
@@ -185,9 +188,11 @@ class DashboardViewModel @Inject constructor(
         _uiState.update { it.copy(errorMessage = null) }
     }
 
-    private fun CloudUser.toUiModel(): UserUiModel {
-        val safeEmail = email ?: ""
-        val safeName = displayName?.takeIf { it.isNotBlank() } ?: safeEmail.substringBefore("@")
+    private fun CloudUser.toUiModel(existingUser: UserUiModel? = null): UserUiModel {
+        val safeEmail = email ?: existingUser?.email ?: ""
+        val safeName = existingUser?.displayName?.takeIf { it.isNotBlank() }
+            ?: displayName?.takeIf { it.isNotBlank() }
+            ?: safeEmail.substringBefore("@")
         val initials = when {
             safeName.isNotBlank() -> safeName.take(2).uppercase()
             safeEmail.isNotBlank() -> safeEmail.take(2).uppercase()
@@ -197,7 +202,8 @@ class DashboardViewModel @Inject constructor(
             email = safeEmail,
             displayName = safeName,
             initials = initials,
-            avatarUrl = avatarUrl
+            role = existingUser?.role,
+            avatarUrl = existingUser?.avatarUrl ?: avatarUrl
         )
     }
 }

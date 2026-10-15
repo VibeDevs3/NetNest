@@ -57,6 +57,13 @@ fun HomeTopAppBar(
             }
         }
     }
+    val roleText = if (roleLabelResId != null) {
+        stringResource(roleLabelResId)
+    } else if (!user?.role.isNullOrBlank()) {
+        user.role.trim().replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+    } else {
+        null
+    }
 
     TopAppBar(
         title = {
@@ -105,9 +112,9 @@ fun HomeTopAppBar(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (roleLabelResId != null) {
+                    if (roleText != null) {
                         Text(
-                            text = stringResource(roleLabelResId),
+                            text = roleText,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

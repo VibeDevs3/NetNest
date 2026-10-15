@@ -17,7 +17,7 @@ interface SupabaseProfileApi {
     suspend fun getProfile(
         @Header("Authorization") authHeader: String,
         @Query("id") idFilter: String, // e.g. "eq.UID"
-        @Query("select") select: String = "id,email,display_name,avatar_url,provider,created_at,updated_at"
+        @Query("select") select: String = "id,email,display_name,avatar_url,role,provider,created_at,updated_at"
     ): Response<List<SupabaseProfileDto>>
 
     @POST("rest/v1/profiles")
@@ -25,7 +25,7 @@ interface SupabaseProfileApi {
         @Header("Authorization") authHeader: String,
         @Header("Prefer") prefer: String = "resolution=merge-duplicates,return=representation",
         @Query("on_conflict") onConflict: String = "id",
-        @Query("select") select: String = "id,email,display_name,avatar_url,provider,created_at,updated_at",
+        @Query("select") select: String = "id,email,display_name,avatar_url,role,provider,created_at,updated_at",
         @Body profile: SupabaseProfileDto
     ): Response<List<SupabaseProfileDto>>
 }
