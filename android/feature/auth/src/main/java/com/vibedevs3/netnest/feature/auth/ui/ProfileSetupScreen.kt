@@ -235,7 +235,6 @@ fun ProfileSetupScreen(
                             onValueChange = {
                                 viewModel.setFullName(it)
                             },
-                            label = { Text(stringResource(R.string.auth_full_name_label)) },
                             placeholder = { Text(stringResource(R.string.auth_full_name_hint)) },
                             leadingIcon = {
                                 Icon(
@@ -298,7 +297,6 @@ fun ProfileSetupScreen(
                                 value = uiState.selectedRole?.let { stringResource(it.getLabelResId()) } ?: "",
                                 onValueChange = {},
                                 readOnly = true,
-                                label = { Text(stringResource(com.vibedevs3.netnest.core.ui.R.string.profile_role_label)) },
                                 placeholder = { Text(stringResource(com.vibedevs3.netnest.core.ui.R.string.profile_role_placeholder)) },
                                 trailingIcon = {
                                     ExposedDropdownMenuDefaults.TrailingIcon(expanded = roleDropdownExpanded)
