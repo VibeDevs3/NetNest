@@ -1,49 +1,213 @@
-# Sprint 02: Profiles, Policies & Devices
+# NetNest — Sprint 02 Implementation Plan: Box Connectivity, Local Auth & Device Management
 
-## 1. Sprint Goal and Value
-Deliver the core Layer 2 parental controls. Allow the user to view LAN devices, organize them into Profiles, and apply domain-blocking Policies to those Profiles.
+**Sprint:** 02  
+**Document Version:** 2.0 (Reconciled with ADR-015, Master Plan & Current Implementation)  
+**Date:** 2026-10-15  
+**Author:** Senior Software Architect & Agile Lead  
+**Status:** Planned — Pending Owner Review & Approval  
+**Authority:** Governed by `docs/00-START-HERE/DECISIONS.md` and `docs/07-AGILE/PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`  
 
-## 2. Scope and Non-Goals
-- **In Scope:** Profiles UI (CRUD), Policies UI (CRUD + Domain Rules via `POST /policies/{id}/rules`), Devices UI (List, Rename, Assign Profile).
-- **Non-Goals:** Schedule-based blocking (Layer 3), DNS activity viewing.
+---
 
-## 3. Prerequisites and Dependencies
-- Sprint 01 completed (Dashboard Navigation Shell and Auth).
-- Box API must be reachable and returning 200 OK for CRUD endpoints.
+## 1. Sprint Objective & Deliverables
 
-## 4. Documentation References
-- `openapi.yaml` (`/profiles`, `/policies`, `/policies/{id}/rules`, `/devices`).
+### Objective
+Establish the live local communication link between the NetNest Android application and the local NetNest Box appliance. **Sprint 02 prioritizes reliable Box connection and local Box Admin authentication first.** Full Child Profiles, Policies, Schedules, and DNS Activity log functionality remain outside this increment and are deferred to Sprint 03.
 
-## 5. User Stories and Backlog
-1. **FEAT-201 (Profiles):** As a user, I can create and manage Profiles (e.g., "Kids", "IoT"). I can assign a `policy_id` to a Profile.
-2. **FEAT-202 (Policies):** As a user, I can create Policies and add specific domain block rules.
-3. **FEAT-203 (Devices):** As a user, I can view all devices on my LAN, rename them, and assign them to a Profile via `profile_id`.
+Allow the parent to connect to the Box via LAN using **Manual IP entry (primary reliable fallback) alongside Automatic mDNS Discovery**, authenticate as the Local Box Admin (`POST /api/v1/auth/setup` or `POST /api/v1/auth/login`), store local session tokens securely with host scoping, transition the Dashboard from Unconnected to Connected state, refactor the application to support screen-specific Top Bars, and deliver the Devices management vertical slice (`GET /devices`, `PUT /devices/{id}`).
 
-## 6. Technical Design Boundaries
-- Modules: `:feature:profiles`, `:feature:policies`, `:feature:devices`.
-- Adheres strictly to the **Global Room Cache Policy** (Sprint 00): Box API is authoritative, writes hit the API first, Room caches on HTTP 2xx.
+### Key Deliverables
+1. **Dynamic Network Layer (`:core:network`):** Dynamic host resolution replacing the hardcoded `192.168.0.171` IP with DataStore-backed runtime Base URL configuration, strict host scheme/format validation, and token host-scoping security in `AuthInterceptor`.
+2. **Screen-Specific Top Bar Architecture (`:feature:dashboard`, `:core:ui`):** Decoupled Top Bar architecture replacing the static Scaffold header with dedicated, screen-specific Top Bars for `Children`, `Devices`, `Activity`, and `More`, preserving the rich profile-oriented header for `Home`.
+3. **Connect Box Secondary Flow (`:feature:setup` / `:feature:dashboard`):** Standalone route without bottom navigation bar, featuring Manual IP entry as primary fallback, health probe verification (`GET /health`), and mDNS network discovery.
+4. **Local Box Admin Authentication (`:domain:auth`, `:data:auth`, `:feature:setup`):** Domain and data integration for `/auth/setup` (first-time admin creation) and `/auth/login` (returning admin login), with session validation via `GET /auth/me`. Correctly disambiguates 401 Unauthorized (invalid/missing credentials) from uninitialized Box state.
+5. **Connected Dashboard Transition (`:feature:dashboard`):** Real-time observation of Box connection state and health metrics, switching the UI from unconnected placeholders to live appliance status.
+6. **Devices Management Screen (`:feature:devices`):** List LAN devices, view online/protection status, rename devices, and toggle device protection.
 
-## 7. API / Endpoints
-- `GET/POST/PUT/DELETE /profiles` (Supports `policy_id` assignment).
-- `GET/POST/PUT/DELETE /policies`
-- `POST /policies/{policy_id}/rules` (Creates domain rules on policy).
-- `DELETE /policies/rules/{rule_id}`
-- `GET/PUT /devices` (Supports `profile_id` assignment).
+---
 
-## 8. UI Flows and States
-- **List Screens:** Loading, Empty (illustration), Populated List, Offline (Stale Data visual warning indicator).
-- **Editor Screens:** Form validation (e.g., valid domain format for rules), API Error dialogs.
+## 2. Scope, Dependencies & Exclusions
 
-## 9. Automated Test Requirements
-- Unit Tests: ViewModel state flows, ensuring Room is updated correctly *only* after successful network calls.
-- Repository Tests: Verify local caching vs network fallback logic.
+### In-Scope
+- **Sprint 2 Priority:** Reliable Box connection and local Box Admin authentication first.
+- Dynamic Base URL switching, LAN reachability validation, and strict endpoint scheme/host validation (local LAN IPv4/hostnames only; forbidding cloud/public targets for local endpoints).
+- Token host-scoping in `AuthInterceptor`: tokens are tied to the configured Box host and never leaked to foreign hosts.
+- Top Bar architectural refactoring (screen-specific headers for all tabs).
+- Full-screen `ConnectBoxRoute` with Back arrow, title, and action, supporting Manual IP fallback and mDNS discovery.
+- Disambiguation of Setup Admin (`POST /auth/setup`), Login (`POST /auth/login`), and Session Validation (`GET /auth/me`).
+- Local token storage in `EncryptedTokenDataStore`.
+- Connected Dashboard state rendering real Box status.
+- Devices List, Device detail/rename dialog, enable/disable toggle.
+- Unit and MockWebServer integration tests for all increments.
 
-## 10. Definition of Ready & Definition of Done
-- **DoR:** API schemas for Profile, Policy, and Device assignment verified.
-- **DoD:** User can successfully create a Profile, create a Policy, add a rule, and assign a device to that Profile. Offline behavior displays cached data with a warning.
+### Non-Goals & Exclusions (Deferred to Sprint 03 / Phase 13)
+- Full Child Profile creation and Policy domain rules (Deferred to Sprint 03; foundation models prepared).
+- Schedules and DNS Activity log viewing (Sprint 03).
+- Remote management over WAN (Phase 13).
+- Hardware PIN physical pairing (Phase 13).
+- Uptime metric display (Excluded by design; backend does not supply uptime in `/health`).
 
-## 11. Risks and Unresolved Decisions
-- Cache invalidation bugs if the backend modifies data out-of-band. Rely on `GET` refetches after mutations.
+### Prerequisites & Dependencies
+- Sprint 01 complete (Firebase Auth, Supabase Profile Sync, Bottom Navigation Shell verified).
+- NetNest Box API reachable on LAN (VirtualBox Debian 13 VM or physical SBC on port 8000).
 
-## 12. Sprint Review and Exit Criteria
-- Owner demo showing the complete Profile/Policy creation and Device assignment flow.
+---
+
+## 3. Screen-by-Screen Incremental Implementation Breakdown
+
+To ensure agile predictability, clean review checkpoints, and verifiable testing, Sprint 02 is broken down into 6 self-contained increments.
+
+---
+
+### Increment 1: Dynamic Box Host & Network Layer (`:core:network`, `:domain:auth`, `:data:auth`)
+- **Problem:** `NetworkModule.kt` currently has hardcoded `.baseUrl("http://192.168.0.171:8000/api/v1/")`. If the Box IP changes or during initial setup, requests cannot reach the correct host. Furthermore, `AuthInterceptor` attaches the bearer token without validating whether the request is destined for the configured Box host, creating a token leakage risk across host switches.
+- **Tasks:**
+  1. Add `boxBaseUrl: Flow<String?>` and `setBoxBaseUrl(url: String): Result<Unit>` to `AppSettingsRepository` and `DataStoreAppSettingsRepository`.
+  2. Implement strict endpoint validation and normalization:
+     - Supported schemes: `http` (local LAN/debug) and `https`.
+     - Permitted hosts: RFC 1918 private IPv4 (`192.168.0.0/16`, `10.0.0.0/8`, `172.16.0.0/12`), loopback (`127.0.0.1`, `localhost`), and local network hostnames (e.g. `*.local`).
+     - Disallowed: public internet IPs, cloud domains, and non-http(s) schemes.
+     - Normalized path suffix: automatically ensure `/api/v1/` trailing format.
+  3. Implement `DynamicHostInterceptor` in `:core:network` that intercepts outgoing Box API requests and dynamically swaps the scheme, host, and port based on the active `boxBaseUrl`.
+  4. Enforce Token Host-Scoping in `AuthInterceptor`: only attach `Authorization: Bearer <token>` if `request.url.host` matches the configured Box host. If the user changes the Box host, existing tokens are not sent to the new host unless re-authenticated.
+  5. Support cleartext HTTP on local subnets (`192.168.x.x`, `10.x.x.x`, `172.16.x.x`) per `network_security_config.xml`.
+- **Acceptance Criteria:**
+  - *Scenario 1 (Dynamic Host Switching):* Given a configured `boxBaseUrl` of `http://192.168.1.100:8000/api/v1/`, When any Retrofit Box API call is dispatched, Then `DynamicHostInterceptor` redirects the request to `192.168.1.100` on port `8000`.
+  - *Scenario 2 (Invalid Host Rejection):* Given an external/public URL like `http://example.com/api/v1/` or invalid scheme `ftp://192.168.1.10`, When `setBoxBaseUrl` is called, Then it returns a failure `Result` and does not save the URL.
+  - *Scenario 3 (Token Host Isolation):* Given a saved token for Box host `192.168.0.171`, When a request is dispatched to `192.168.1.100` (or any other host), Then `AuthInterceptor` does NOT attach the bearer token.
+- **Verification:** Unit tests with MockWebServer testing URL rewriting, host validation, and token isolation.
+
+---
+
+### Increment 2: Screen-Specific Top Bar Refactoring (`:feature:dashboard`, `:core:ui`)
+- **Problem:** `DashboardScreen.kt` currently renders a single static `TopAppBar` at the root Scaffold. All tabs share this identical header, violating the UX requirement for screen-specific Top Bars and profile-oriented Home headers.
+- **Tasks:**
+  1. Refactor `DashboardScreen.kt` Scaffold: remove the rigid global `TopAppBar`.
+  2. Implement screen-specific Top Bars:
+     - **Home:** Profile-oriented header (User Avatar, "Hello, [Name]", Cloud sync pill, Box connection card).
+     - **Children:** `NetNestTopAppBar` with title "Children & Profiles", subtitle "Manage family members", optional action: "Add Child".
+     - **Devices:** `NetNestTopAppBar` with title "Devices", subtitle "Network inventory", action: "Refresh".
+     - **Activity:** `NetNestTopAppBar` with title "Activity", subtitle "DNS logs", action: "Filters".
+     - **More:** `NetNestTopAppBar` with title "Settings & More", subtitle "App and appliance configuration".
+  3. Ensure the Bottom Navigation Bar remains visible across all 5 primary tabs.
+- **Acceptance Criteria:**
+  - *Scenario 1 (Header per Tab):* Given the user is on the Dashboard, When selecting between Home, Children, Devices, Activity, and More, Then each tab renders its distinct title, subtitle, and appropriate actions.
+  - *Scenario 2 (Home Profile Display):* Given a signed-in parent with name and avatar, When on the Home tab, Then the profile-oriented header displays the user's avatar, localized greeting, and cloud sync indicator.
+- **Verification:** Unit and UI composable tests verifying top bar state switching on tab selection.
+
+---
+
+### Increment 3: Connect Box Secondary Screen (`:feature:setup`, `:app`)
+- **Problem:** Tapping "Connect Box" currently does nothing because no secondary route exists.
+- **Tasks:**
+  1. Define type-safe `ConnectBoxRoute` in `MainActivity.kt`.
+  2. Build full-screen `ConnectBoxScreen`:
+     - Top Bar: Left Back Button, Center Title "Connect NetNest Box", Right Help action.
+     - Bottom Navigation Bar is hidden on this secondary route.
+     - Section A: Automatic Discovery scanner (mDNS via Android NSD) discovering `_netnest._tcp`.
+     - Section B: Manual IP Entry card (Input for IP/Hostname and Port 8000, "Test Connection" button) as the primary guaranteed fallback.
+     - Section C: Probe `GET /health` using `OkHttpClient` to verify reachability and DNS engine status before saving configuration.
+  3. Wire `onConnectBox` callback in `DashboardScreen` and `MainActivity` to navigate to `ConnectBoxRoute`.
+- **Acceptance Criteria:**
+  - *Scenario 1 (Manual IP Entry):* Given the user enters a valid local IP `192.168.0.171` and port `8000`, When tapping "Test Connection", Then the app probes `GET /health` and displays a success indicator if reachable.
+  - *Scenario 2 (Unreachable Box):* Given an unreachable IP or timeout, When testing connection, Then the app displays a clear, localized error without crashing or saving invalid state.
+  - *Scenario 3 (Back Navigation):* When tapping the Back button on `ConnectBoxScreen`, Then the user returns to the Dashboard with bottom navigation restored.
+- **Verification:** Compose UI tests for IP input validation, reachability errors, and successful connection.
+
+---
+
+### Increment 4: Local Box Admin Authentication (`:domain:auth`, `:data:auth`, `:feature:setup`)
+- **Problem:** Once the Box IP is reachable, the app must authenticate as Local Admin (`/auth/setup` if new box, `/auth/login` if existing).
+- **Core Architecture Rules for Local Box Auth:**
+  - **401 Unauthorized from `GET /auth/me`:** Indicates missing, expired, or invalid credentials. It does **NOT** indicate that the Box is uninitialized.
+  - **Uninitialized Box:** An uninitialized Box has no Admin account. Calling `POST /api/v1/auth/setup` with password returns `200 OK` and issues the initial JWT.
+  - **Initialized Box:** If the Box already has an Admin account, calling `POST /api/v1/auth/setup` returns `400 Bad Request` with detail "Admin account already exists". In this state, the app must prompt for `POST /api/v1/auth/login`.
+- **Tasks:**
+  1. Extend `AuthApi` with `setup(adminCreate: AdminCreate)` and `getMe()`.
+  2. Implement `AuthRepository.setup(password: String)` and `AuthRepository.checkSession()`.
+  3. Implement connection/auth verification flow in `ConnectBoxScreen`:
+     - Step 1: Probe `GET /health` to confirm engine reachability.
+     - Step 2: Probe `GET /auth/me` with cached token (if present):
+       - If `200 OK`: session valid, return to Dashboard as connected.
+       - If `401 Unauthorized` or no cached token: present Auth Dialog/Form:
+         - Option A (First-time Box): "Create Admin Password" (`POST /auth/setup`). If backend returns `400 Admin account already exists`, automatically switch form to "Enter Admin Password".
+         - Option B (Existing Box): "Enter Admin Password" (`POST /auth/login`).
+  4. Save issued JWT in `EncryptedTokenDataStore` scoped to the current Box host.
+- **Acceptance Criteria:**
+  - *Scenario 1 (First-time Setup):* Given an uninitialized Box, When the parent enters a strong admin password, Then `POST /auth/setup` succeeds, the JWT is stored, and the app transitions to Connected.
+  - *Scenario 2 (Existing Admin Login):* Given an initialized Box, When the parent enters the correct password, Then `POST /auth/login` returns a JWT and session is established.
+  - *Scenario 3 (401 Disambiguation):* Given a Box that already has an admin, When `/auth/me` returns 401, Then the app prompts for login rather than assuming the box is uninitialized.
+- **Verification:** Unit tests in `AuthRepositoryImplTest` for setup, login, 400 Admin Exists, and 401 Unauthorized handling.
+
+---
+
+### Increment 5: Connected Dashboard State (`:feature:dashboard`)
+- **Problem:** Once connected and authenticated, `DashboardScreen` must reflect the connected state rather than showing the "Connect NetNest Box" hero card and unconnected placeholders.
+- **Tasks:**
+  1. Add `isBoxConnected: Boolean` and `boxHealth: HealthUiModel?` to `DashboardUiState`.
+  2. Update `DashboardViewModel` to observe Box reachability when `boxBaseUrl` is present.
+  3. Update `Home` tab: replace the "Connect Box" card with the "Box Active & Protecting" summary card (showing Engine status, active IP, and protection toggle).
+  4. Update `Children`, `Devices`, and `Activity` tabs: hide the unconnected placeholder card when `isBoxConnected == true`.
+- **Acceptance Criteria:**
+  - *Scenario 1 (Connected Dashboard):* Given a valid Box connection and session, When the Home tab loads, Then it displays the active protection status, Box IP, and DNS engine health.
+  - *Scenario 2 (Tab Placeholders Cleared):* Given `isBoxConnected == true`, When navigating to Children or Devices, Then the "Connect NetNest Box" banner is absent.
+- **Verification:** Unit tests in `DashboardViewModelTest` testing state transitions between unconnected and connected modes.
+
+---
+
+### Increment 6: Devices Screen Vertical Slice (`:feature:devices`, `:domain:device`, `:data:device`)
+- **Problem:** Devices tab currently displays only an unconnected placeholder.
+- **Tasks:**
+  1. Complete `DeviceRepositoryImpl`: implement `getDevices(): Flow<Result<List<Device>>>` and `updateDevice(id, update): Result<Device>`.
+  2. Implement `GetDevicesUseCase` and `UpdateDeviceUseCase` in `:domain:device`.
+  3. Build `DevicesViewModel` with `DevicesUiState` (Loading, Empty, Content, Offline Stale Data, Error).
+  4. Build `DevicesScreen` in `:feature:devices`:
+     - Screen-specific Top Bar (Title: "Devices", Subtitle: "Connected LAN devices", Refresh icon).
+     - Search / filter chip bar (All, Protected, Blocked).
+     - Device card: Device name, IP address, MAC/Identifier, Protection Switch, Profile pill.
+     - Device rename dialog.
+- **Acceptance Criteria:**
+  - *Scenario 1 (List Devices):* Given connected Box with 3 LAN devices, When Devices tab is opened, Then all 3 devices are displayed with correct protection toggles.
+  - *Scenario 2 (Toggle Protection):* Given a device in the list, When toggling protection, Then `PUT /devices/{id}` is executed and local cache is updated on success.
+- **Verification:** Unit tests in `DevicesViewModelTest` and `DeviceRepositoryImplTest` with MockWebServer.
+
+---
+
+## 4. Architectural Rules & Technical Standards
+
+1. **Top Bar Decoupling:** Reusable component architecture (`NetNestTopAppBar`) with screen-specific title, subtitle, navigation icon, and actions. No hardcoded global title across different destinations.
+2. **Global Room Cache Policy:** API is SSOT. Writes hit the API first; Room caches results on HTTP 2xx. Offline reads display cached data with an explicit "Stale / Offline" banner.
+3. **Dual Token Separation & Host Scoping:** Local Box JWT (`EncryptedTokenDataStore`) is completely distinct from Firebase Cloud Auth tokens. Never send Firebase tokens to the local Box, and never send Local Box JWTs to Supabase. Local Box tokens are scoped to the active Box host and must never be sent to any other host.
+4. **Endpoint Validation:** Local Box URLs must be validated before persistence. Only RFC 1918 private IPv4 addresses, loopback, or local hostnames (`.local`) with HTTP/HTTPS schemes are permitted. External cloud endpoints are rejected.
+5. **Zero Hardcoded Strings:** All titles, descriptions, buttons, and error messages must be extracted to `res/values/strings.xml`.
+6. **Typed Error Handling:** Use cases return `Result<T>`. ViewModels expose explicit `UiState` with `Loading`, `Content`, `Empty`, and `Error` states.
+
+
+---
+
+## 5. Testing & Quality Gates
+
+### Unit & Integration Testing Strategy
+- **JUnit 5 + Coroutines Test + Turbine:** Every ViewModel and UseCase must have unit tests covering loading, success, failure, and edge cases.
+- **MockWebServer:** Test Retrofit endpoints (`/health`, `/auth/setup`, `/auth/login`, `/devices`) for schema parsing, 401 unauthorized handling, and connection timeouts.
+- **UI Semantic Testing:** Compose tests verifying Top Bar content and Back navigation behavior.
+
+### Sprint Exit Quality Gate
+Before requesting Owner review:
+1. `.\gradlew testDebugUnitTest` passes project-wide with 0 failures.
+2. `.\gradlew assembleDebug` compiles cleanly with zero warnings treated as errors.
+3. Physical Device Test Checklist provided to Owner for verification on a real Android device.
+
+---
+
+## 6. Definition of Done (DoD)
+
+Sprint 02 is complete only when:
+1. User can enter the NetNest Box IP or scan via mDNS and successfully verify connection.
+2. User can set up initial Admin credentials or log in with an existing password.
+3. Local Box session token is saved securely in `TokenDataStore`.
+4. Dashboard switches to the Connected State displaying real Box health.
+5. All 5 primary destinations have screen-specific Top Bars (Home profile header, Children, Devices, Activity, More).
+6. Devices screen renders real devices from the Box API and allows renaming and toggling protection.
+7. 100% automated tests passing and `assembleDebug` succeeds.
+8. Status documentation (`CURRENT_STATUS.md`, `CHANGELOG.md`, `TODO.md`) updated.

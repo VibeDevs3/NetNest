@@ -1,13 +1,16 @@
 package com.vibedevs3.netnest.core.network.interceptor
 
+import com.vibedevs3.netnest.core.network.BoxHostProvider
 import com.vibedevs3.netnest.core.security.storage.TokenDataStore
 import kotlinx.coroutines.runBlocking
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.Response
 import javax.inject.Inject
 
 class AuthInterceptor @Inject constructor(
-    private val tokenDataStore: TokenDataStore
+    private val tokenDataStore: TokenDataStore,
+    private val boxHostProvider: BoxHostProvider
 ) : Interceptor {
 
     private val unauthenticatedEndpoints = listOf(
@@ -24,6 +27,20 @@ class AuthInterceptor @Inject constructor(
         val isUnauthenticated = unauthenticatedEndpoints.any { path.endsWith(it) }
 
         if (isUnauthenticated) {
+            return chain.proceed(request)
+        }
+
+        // Token Host-Scoping Security:
+        // Ensure request target host matches the configured Box host.
+        // Never send credentials to different, foreign, or unverified hosts.
+        val configuredUrlString = boxHostProvider.getBaseUrl()
+        val configuredHost = configuredUrlString?.toHttpUrlOrNull()?.host
+
+        val isTargetingConfiguredBox = configuredHost != null &&
+            request.url.host.equals(configuredHost, ignoreCase = true)
+
+        if (!isTargetingConfiguredBox) {
+            // Do not attach token if request is not directed to the configured Box host
             return chain.proceed(request)
         }
 
@@ -49,3 +66,4 @@ class AuthInterceptor @Inject constructor(
         return response
     }
 }
+

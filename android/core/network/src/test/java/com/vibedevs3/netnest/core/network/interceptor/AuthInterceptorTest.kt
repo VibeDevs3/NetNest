@@ -1,8 +1,10 @@
 package com.vibedevs3.netnest.core.network.interceptor
 
+import com.vibedevs3.netnest.core.network.BoxHostProvider
 import com.vibedevs3.netnest.core.security.storage.TokenDataStore
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
@@ -19,6 +21,7 @@ class AuthInterceptorTest {
 
     private lateinit var mockWebServer: MockWebServer
     private lateinit var tokenDataStore: TokenDataStore
+    private lateinit var boxHostProvider: BoxHostProvider
     private lateinit var okHttpClient: OkHttpClient
 
     @Before
@@ -27,8 +30,12 @@ class AuthInterceptorTest {
         mockWebServer.start()
 
         tokenDataStore = mockk(relaxed = true)
+        boxHostProvider = mockk()
 
-        val authInterceptor = AuthInterceptor(tokenDataStore)
+        // By default, configure BoxHostProvider to point to MockWebServer
+        every { boxHostProvider.getBaseUrl() } returns mockWebServer.url("/api/v1/").toString()
+
+        val authInterceptor = AuthInterceptor(tokenDataStore, boxHostProvider)
         okHttpClient = OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
             .build()
@@ -40,7 +47,7 @@ class AuthInterceptorTest {
     }
 
     @Test
-    fun `intercept adds Authorization header when token exists`() = runTest {
+    fun `intercept adds Authorization header when token exists and host matches`() = runTest {
         val testToken = "test_jwt_token"
         coEvery { tokenDataStore.getToken() } returns testToken
 
@@ -57,6 +64,47 @@ class AuthInterceptorTest {
     }
 
     @Test
+    fun `intercept does not add Authorization header when host does not match configured Box host`() = runTest {
+        val testToken = "test_jwt_token"
+        coEvery { tokenDataStore.getToken() } returns testToken
+
+        // Configured host is set to a different address
+        every { boxHostProvider.getBaseUrl() } returns "http://192.168.0.171:8000/api/v1/"
+
+        mockWebServer.enqueue(MockResponse().setResponseCode(200))
+
+        // Request dispatched to MockWebServer (whose host is localhost/127.0.0.1, not 192.168.0.171)
+        val request = Request.Builder()
+            .url(mockWebServer.url("/devices"))
+            .build()
+
+        okHttpClient.newCall(request).execute()
+
+        val recordedRequest = mockWebServer.takeRequest()
+        assertNull(recordedRequest.getHeader("Authorization"))
+        coVerify(exactly = 0) { tokenDataStore.getToken() }
+    }
+
+    @Test
+    fun `intercept does not add Authorization header when configured Box host is null`() = runTest {
+        val testToken = "test_jwt_token"
+        coEvery { tokenDataStore.getToken() } returns testToken
+        every { boxHostProvider.getBaseUrl() } returns null
+
+        mockWebServer.enqueue(MockResponse().setResponseCode(200))
+
+        val request = Request.Builder()
+            .url(mockWebServer.url("/devices"))
+            .build()
+
+        okHttpClient.newCall(request).execute()
+
+        val recordedRequest = mockWebServer.takeRequest()
+        assertNull(recordedRequest.getHeader("Authorization"))
+        coVerify(exactly = 0) { tokenDataStore.getToken() }
+    }
+
+    @Test
     fun `intercept skips Authorization header for unauthenticated endpoints`() = runTest {
         coEvery { tokenDataStore.getToken() } returns "some_token"
 
@@ -70,8 +118,6 @@ class AuthInterceptorTest {
 
         val recordedRequest = mockWebServer.takeRequest()
         assertNull(recordedRequest.getHeader("Authorization"))
-        
-        // Ensure token was never even fetched from datastore
         coVerify(exactly = 0) { tokenDataStore.getToken() }
     }
 

@@ -24,12 +24,16 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(authInterceptor: com.vibedevs3.netnest.core.network.interceptor.AuthInterceptor): OkHttpClient {
+    fun provideOkHttpClient(
+        authInterceptor: com.vibedevs3.netnest.core.network.interceptor.AuthInterceptor,
+        dynamicHostInterceptor: com.vibedevs3.netnest.core.network.interceptor.DynamicHostInterceptor
+    ): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BODY
             redactHeader("Authorization")
         }
         return OkHttpClient.Builder()
+            .addInterceptor(dynamicHostInterceptor)
             .addInterceptor(authInterceptor)
             .addInterceptor(logging)
             .build()
@@ -40,7 +44,7 @@ object NetworkModule {
     fun provideRetrofit(okHttpClient: OkHttpClient, json: Json): Retrofit {
         val contentType = "application/json".toMediaType()
         return Retrofit.Builder()
-            .baseUrl("http://192.168.0.171:8000/api/v1/") // Updated to actual VM IP
+            .baseUrl("http://127.0.0.1:8000/api/v1/") // Placeholder, rewritten by DynamicHostInterceptor
             .client(okHttpClient)
             .addConverterFactory(json.asConverterFactory(contentType))
             .build()

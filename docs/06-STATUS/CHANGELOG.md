@@ -207,6 +207,23 @@
     - **Affected Tests:** `:feature:dashboard:testDebugUnitTest`, `testDebugUnitTest`.
     - **Migration/Compatibility:** Fully backwards-compatible.
     - **Comprehensive Build & Test Verification:** 100% automated unit tests passing project-wide (`.\gradlew testDebugUnitTest` Exit Code 0, 568 actionable tasks). Production debug build (`.\gradlew assembleDebug` Exit Code 0, 868 actionable tasks).
+  - **Sprint 2 Increment 1 — Dynamic Box Host & Network Layer**:
+    - **Date:** 2026-10-15
+    - **Decision/Reference:** ADR-015, Sprint 02 Implementation Plan (`docs/07-AGILE/SPRINT-02-PLAN.md`), and Sprint 2 Audit Report.
+    - **What Changed:**
+      1. Replaced hardcoded Box API base URL (`192.168.0.171:8000`) in `NetworkModule.kt` with a dynamic placeholder (`http://127.0.0.1:8000/api/v1/`).
+      2. Created `BoxHostProvider` interface in `:core:network` for dependency inversion between the network interceptors and configuration data store.
+      3. Implemented `DynamicHostInterceptor` in `:core:network:interceptor` to dynamically rewrite request scheme, host, and port based on the active Box base URL.
+      4. Implemented `BoxUrlValidator` in `:core:network` enforcing strict local LAN endpoint isolation (RFC 1918 private IPv4 subnets, link-local, loopback, and local hostnames `.local`), rejecting external cloud domains or public IPs, and normalizing default port (8000) and path (`/api/v1/`).
+      5. Enforced Token Host-Scoping Security in `AuthInterceptor`: verified that requests match the configured Box host before attaching the `Authorization: Bearer <token>` header, preventing credential leakage to foreign hosts.
+      6. Extended `AppSettingsRepository` and implemented `DataStoreAppSettingsRepository` in `:data:auth` with `box_base_url` persistence, URL validation, and automatic local session token invalidation upon host change.
+      7. Bound `BoxHostProvider` in `CloudAuthModule`.
+      8. Added unit test suites: `BoxUrlValidatorTest`, `DynamicHostInterceptorTest`, updated `AuthInterceptorTest` (with host-isolation tests), and updated `DataStoreAppSettingsRepositoryTest`.
+    - **Why It Changed:** Enables runtime-configurable connection to NetNest Box appliances across varied LAN subnets while guaranteeing credential isolation and preventing local JWT leakage to foreign or untrusted network hosts.
+    - **Affected Documents:** `docs/07-AGILE/SPRINT-02-PLAN.md`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+    - **Affected Tests:** `BoxUrlValidatorTest`, `DynamicHostInterceptorTest`, `AuthInterceptorTest`, `DataStoreAppSettingsRepositoryTest`, `testDebugUnitTest`.
+    - **Migration/Compatibility:** Backwards-compatible; falls back safely to default localhost placeholder when no custom Box URL is configured.
+    - **Comprehensive Build & Test Verification:** 100% automated unit tests passing project-wide (`.\gradlew testDebugUnitTest` Exit Code 0, 568 actionable tasks). Production debug build (`.\gradlew assembleDebug` Exit Code 0, 860 actionable tasks).
 
 ## Change Log Rule
 

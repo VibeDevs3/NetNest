@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.google.firebase.auth.FirebaseAuth
+import com.vibedevs3.netnest.core.network.BoxHostProvider
 import com.vibedevs3.netnest.data.auth.repository.DataStoreAppSettingsRepository
 import com.vibedevs3.netnest.data.auth.repository.FirebaseAuthRepositoryImpl
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
@@ -34,6 +35,13 @@ abstract class CloudAuthModule {
     abstract fun bindAppSettingsRepository(
         dataStoreAppSettingsRepository: DataStoreAppSettingsRepository
     ): AppSettingsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindBoxHostProvider(
+        dataStoreAppSettingsRepository: DataStoreAppSettingsRepository
+    ): BoxHostProvider
+
     
     companion object {
         @Provides

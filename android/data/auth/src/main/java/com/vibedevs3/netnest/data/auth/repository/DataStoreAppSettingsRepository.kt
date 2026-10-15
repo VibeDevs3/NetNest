@@ -5,21 +5,30 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.vibedevs3.netnest.core.network.BoxHostProvider
+import com.vibedevs3.netnest.core.network.BoxUrlValidator
+import com.vibedevs3.netnest.core.security.storage.TokenDataStore
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class DataStoreAppSettingsRepository @Inject constructor(
-    private val dataStore: DataStore<Preferences>
-) : AppSettingsRepository {
+    private val dataStore: DataStore<Preferences>,
+    private val tokenDataStore: TokenDataStore
+) : AppSettingsRepository, BoxHostProvider {
 
     private object PreferencesKeys {
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val BOX_BASE_URL = stringPreferencesKey("box_base_url")
     }
 
     override val isOnboardingCompleted: Flow<Result<Boolean>> = dataStore.data
@@ -40,4 +49,70 @@ class DataStoreAppSettingsRepository @Inject constructor(
             Result.failure(e)
         }
     }
+
+    override val boxBaseUrl: Flow<Result<String?>> = dataStore.data
+        .map { preferences ->
+            Result.success(preferences[PreferencesKeys.BOX_BASE_URL])
+        }
+        .catch { exception ->
+            emit(Result.failure(exception))
+        }
+
+    override suspend fun getBoxBaseUrl(): Result<String?> {
+        return try {
+            val prefs = dataStore.data.firstOrNull()
+            Result.success(prefs?.get(PreferencesKeys.BOX_BASE_URL))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun setBoxBaseUrl(url: String): Result<Unit> {
+        val validationResult = BoxUrlValidator.normalizeAndValidate(url)
+        val normalizedUrl = validationResult.getOrElse { return Result.failure(it) }
+
+        return try {
+            val currentPrefs = dataStore.data.firstOrNull()
+            val currentUrl = currentPrefs?.get(PreferencesKeys.BOX_BASE_URL)
+            val currentHost = currentUrl?.toHttpUrlOrNull()?.host
+            val newHost = normalizedUrl.toHttpUrlOrNull()?.host
+
+            dataStore.edit { preferences ->
+                preferences[PreferencesKeys.BOX_BASE_URL] = normalizedUrl
+            }
+
+            // Credential/token scoping: If the host changes, clear stored local token
+            // to prevent token leakage across distinct hosts.
+            if (currentHost != null && newHost != null && !currentHost.equals(newHost, ignoreCase = true)) {
+                tokenDataStore.clearToken()
+            }
+
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun clearBoxBaseUrl(): Result<Unit> {
+        return try {
+            dataStore.edit { preferences ->
+                preferences.remove(PreferencesKeys.BOX_BASE_URL)
+            }
+            tokenDataStore.clearToken()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override fun getBaseUrl(): String? {
+        return runBlocking {
+            try {
+                dataStore.data.firstOrNull()?.get(PreferencesKeys.BOX_BASE_URL)
+            } catch (e: Exception) {
+                null
+            }
+        }
+    }
 }
+

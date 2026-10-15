@@ -47,10 +47,14 @@ This file tracks verified outstanding work.
   - [x] Sign-up Full Name, Profile Picture Upload & Client-Side Image Compression (Tasks 1–7 Complete; 100% test coverage & clean assembleDebug build).
   - [x] Dedicated Profile Setup Screen & Streamlined Bottom Sheet UX (Clean Account Creation sheet, full-screen Material 3 setup screen, photo upload retry/skip fallback, startup routing & 100% automated test coverage).
   - [x] Sprint 1 Step 4: App Shell & Session Management (5-tab Material 3 Navigation Shell: Home, Children, Devices, Activity, More; Unconnected state placeholders; Legal & App Info links; 100% automated test coverage & assembleDebug verified).
+- [-] Sprint 2: Box Connectivity, Local Auth & Device Management
+  - [x] Increment 1: Dynamic Box Host & Network Layer (DynamicHostInterceptor, BoxUrlValidator, Token Host-Scoping in AuthInterceptor, DataStore boxBaseUrl persistence, host-change token invalidation).
+  - [ ] Increment 2: Screen-Specific Top Bar Refactoring (Home profile header, Children, Devices, Activity, More).
+  - [ ] Increment 3: Connect Box Secondary Screen (Manual IP entry fallback, mDNS discovery, /health probe).
+  - [ ] Increment 4: Local Box Admin Authentication (POST /auth/setup vs POST /auth/login, GET /auth/me session check, 401 disambiguation).
+  - [ ] Increment 5: Connected Dashboard State (Real Box health observation, connected home hero card, placeholder dismissal).
+  - [ ] Increment 6: Devices Screen Vertical Slice (Device list, rename dialog, protection toggle).
 - [ ] Implement secure pairing flow.
-- [ ] Implement discovery/setup.
-- [ ] Implement dashboard.
-- [ ] Implement device/profile management.
 - [ ] Implement policy management.
 - [ ] Implement schedules.
 - [ ] Implement activity/status.

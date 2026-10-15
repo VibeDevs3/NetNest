@@ -1,0 +1,461 @@
+================================================================================
+NetNest Repository Documentation Inventory
+Generated Date: 2026-10-15
+Audit Context: Sprint 2 Planning & Comprehensive Project Audit
+================================================================================
+
+1. SUMMARY METRICS (ORIGINAL BASELINE)
+--------------------------------------------------------------------------------
+Total Discovered Documentation Files (Pre-Inventory Creation): 408
+Total Discovered Documentation Files (Post-Inventory Creation): 409
+
+Discovered Files by Extension (Pre-Inventory Creation):
+  .md    : 377 files
+  .png   :   6 files
+  .svg   :   6 files
+  .txt   :   9 files
+  .yaml  :   9 files
+  .yml   :   1 files
+
+Breakdown by Functional Domain:
+  - Core Documentation (docs/ directory)                  :  66 files
+  - Project Documentation Outside docs/                   :  11 files
+  - Engineering & Architecture Rules (.agents/rules/)     :  11 files
+  - Teamwork & Historical Audit Transcripts (.agents/teamwork/) :  28 files
+  - Agent Skills Knowledge Base (.agents/skills/)         : 172 files
+  - Claude Skills Knowledge Base (.claude/skills/)        : 120 files
+
+================================================================================
+2. CORE DOCUMENTATION (docs/ DIRECTORY) - 66 FILES
+--------------------------------------------------------------------------------
+docs/00-START-HERE/DECISIONS.md
+docs/00-START-HERE/PROJECT.md
+docs/01-REQUIREMENTS/SPEC.md
+docs/01-REQUIREMENTS/SRS.md
+docs/02-ARCHITECTURE/ANDROID.md
+docs/02-ARCHITECTURE/ARCHITECTURE.md
+docs/02-ARCHITECTURE/BACKEND.md
+docs/02-ARCHITECTURE/DATABASE.md
+docs/02-ARCHITECTURE/DNS.md
+docs/03-IMPLEMENTATION/API.md
+docs/03-IMPLEMENTATION/PHASE.md
+docs/03-IMPLEMENTATION/PHASE7_ANDROID_FOUNDATION_PLAN.md
+docs/03-IMPLEMENTATION/SECURITY.md
+docs/03-IMPLEMENTATION/TESTING.md
+docs/03-IMPLEMENTATION/openapi.yaml
+docs/04-DESIGN/BRAND_GUIDELINES.md
+docs/04-DESIGN/UX-UI/DESIGN_CHANGELOG.md
+docs/04-DESIGN/UX-UI/DESIGN_DECISIONS.md
+docs/04-DESIGN/UX-UI/PROTOTYPE/PROTOTYPE_SPEC.md
+docs/04-DESIGN/UX-UI/PROTOTYPE/STITCH_MASTER_PROMPT.md
+docs/04-DESIGN/UX-UI/README.md
+docs/04-DESIGN/UX-UI/RESEARCH/MATERIAL3_RESEARCH_NOTES.md
+docs/04-DESIGN/UX-UI/UI/ACCESSIBILITY.md
+docs/04-DESIGN/UX-UI/UI/COLOR_SYSTEM.md
+docs/04-DESIGN/UX-UI/UI/COMPONENT_MATRIX.md
+docs/04-DESIGN/UX-UI/UI/COMPONENT_SPEC.md
+docs/04-DESIGN/UX-UI/UI/DESIGN_SYSTEM.md
+docs/04-DESIGN/UX-UI/UI/MATERIAL3_COMPONENT_REFERENCE.md
+docs/04-DESIGN/UX-UI/UI/MOTION.md
+docs/04-DESIGN/UX-UI/UI/TYPOGRAPHY.md
+docs/04-DESIGN/UX-UI/UX/INFORMATION_ARCHITECTURE.md
+docs/04-DESIGN/UX-UI/UX/SCREEN_SPEC.md
+docs/04-DESIGN/UX-UI/UX/USER_FLOWS.md
+docs/04-DESIGN/UX-UI/UX/UX_SPEC.md
+docs/04-DESIGN/UX-UI/UX/UX_STATES.md
+docs/04-DESIGN/logo/netnest-icon-foreground.svg
+docs/04-DESIGN/logo/netnest-icon-preview-1024.png
+docs/04-DESIGN/logo/netnest-icon-symbol.svg
+docs/04-DESIGN/logo/netnest-logo-monochrome.svg
+docs/04-DESIGN/logo/netnest-logo-reversed.svg
+docs/04-DESIGN/logo/netnest-logo-symbol-1024.png
+docs/04-DESIGN/logo/netnest-logo-symbol-192.png
+docs/04-DESIGN/logo/netnest-logo-symbol-2048.png
+docs/04-DESIGN/logo/netnest-logo-symbol-48.png
+docs/04-DESIGN/logo/netnest-logo-symbol-512.png
+docs/04-DESIGN/logo/netnest-logo-symbol.svg
+docs/04-DESIGN/logo/shield-check.svg
+docs/05-RESEARCH/RESEARCH_NOTES.md
+docs/06-STATUS/CHANGELOG.md
+docs/06-STATUS/CURRENT_STATUS.md
+docs/06-STATUS/DOCUMENTATION_CONFLICTS.md
+docs/06-STATUS/PHASE8_RESEARCH_AND_PLANNING_DRAFT.md
+docs/06-STATUS/PROJECT_CONTEXT_AUDIT.md
+docs/06-STATUS/TODO.md
+docs/06-STATUS/UNIFIED_PROJECT_CONTEXT.md
+docs/07-AGILE/PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md
+docs/07-AGILE/PHASE8_AGILE_ROADMAP.md
+docs/07-AGILE/SPRINT-00-PLAN.md
+docs/07-AGILE/SPRINT-01-PLAN.md
+docs/07-AGILE/SPRINT-02-AUDIT-REPORT.md
+docs/07-AGILE/SPRINT-02-PLAN.md
+docs/07-AGILE/SPRINT-03-PLAN.md
+docs/07-AGILE/plans/2026-10-10-onboarding-completion.md
+docs/README.md
+docs/archive/NetNest_Project_Documentation.md
+docs/superpowers/plans/2026-10-14-signup-name-avatar-upload.md
+
+================================================================================
+3. PROJECT DOCUMENTATION OUTSIDE docs/ - 11 FILES
+--------------------------------------------------------------------------------
+.github/workflows/deploy-pages.yml
+AGENTS.md
+CLAUDE.md
+Prototype/Arian/netnest_expressive_parental_system/DESIGN.md
+Prototype/Ovi/netnest_expressive_parental_system/DESIGN.md
+Prototype/Rahatul/netnest_expressive_parental_system/DESIGN.md
+README.md
+backend/README.md
+backend/requirements.txt
+docs_list.txt
+docs_list_formatted.txt
+
+================================================================================
+4. REPOSITORY AGENT RULES & ENGINEERING STANDARDS (.agents/rules/) - 11 FILES
+--------------------------------------------------------------------------------
+.agents/rules/agent-guardrails.md
+.agents/rules/android-architecture.md
+.agents/rules/architecture-monorepo.md
+.agents/rules/backend.md
+.agents/rules/config-deployment.md
+.agents/rules/cross-cutting.md
+.agents/rules/dependencies-modules.md
+.agents/rules/engineering-standards.md
+.agents/rules/frontend.md
+.agents/rules/security-seo.md
+.agents/rules/testing.md
+
+================================================================================
+5. TEAMWORK LOGS & AUDIT TRANSCRIPTS (.agents/teamwork/) - 28 FILES
+--------------------------------------------------------------------------------
+.agents/teamwork/ORIGINAL_REQUEST.md
+.agents/teamwork/auditor/BRIEFING.md
+.agents/teamwork/auditor/DISPATCH.md
+.agents/teamwork/auditor/handoff.md
+.agents/teamwork/auditor/progress.md
+.agents/teamwork/implementer_phase11_r1/DISPATCH.md
+.agents/teamwork/implementer_phase11_r1/handoff.md
+.agents/teamwork/reviewer_phase11_r2/DISPATCH.md
+.agents/teamwork/reviewer_r1/handoff.md
+.agents/teamwork/reviewer_r1/progress.md
+.agents/teamwork/reviewer_r2/handoff.md
+.agents/teamwork/reviewer_r2/progress.md
+.agents/teamwork/reviewer_r3/handoff.md
+.agents/teamwork/reviewer_r3/progress.md
+.agents/teamwork/sentinel/BRIEFING.md
+.agents/teamwork/sentinel/handoff.md
+.agents/teamwork/swe_phase10_1/BRIEFING.md
+.agents/teamwork/swe_phase10_1/DISPATCH.md
+.agents/teamwork/swe_phase10_1/handoff.md
+.agents/teamwork/swe_phase10_1/progress.md
+.agents/teamwork/swe_phase11_1/BRIEFING.md
+.agents/teamwork/swe_phase11_1/DISPATCH.md
+.agents/teamwork/swe_phase11_1/context.md
+.agents/teamwork/swe_phase11_1/progress.md
+.agents/teamwork/victory_auditor_1/BRIEFING.md
+.agents/teamwork/victory_auditor_1/DISPATCH.md
+.agents/teamwork/victory_auditor_1/handoff.md
+.agents/teamwork/victory_auditor_1/progress.md
+
+================================================================================
+6. AGENT & CLAUDE SKILLS REPOSITORIES - 292 FILES
+--------------------------------------------------------------------------------
+Agent Skills in .agents/skills/ (172 files):
+  .agents/skills/agent-memory-systems/SKILL.md
+  .agents/skills/cavecrew/README.md
+  .agents/skills/cavecrew/SKILL.md
+  .agents/skills/caveman-commit/README.md
+  .agents/skills/caveman-commit/SKILL.md
+  .agents/skills/caveman-compress/README.md
+  .agents/skills/caveman-compress/SECURITY.md
+  .agents/skills/caveman-compress/SKILL.md
+  .agents/skills/caveman-discover/SKILL.md
+  .agents/skills/caveman-evidence-review/SKILL.md
+  .agents/skills/caveman-explore/SKILL.md
+  .agents/skills/caveman-help/README.md
+  .agents/skills/caveman-help/SKILL.md
+  .agents/skills/caveman-learn/CLAUDE.md
+  .agents/skills/caveman-learn/README.md
+  .agents/skills/caveman-learn/SKILL.md
+  .agents/skills/caveman-manage/SKILL.md
+  .agents/skills/caveman-optimize/SKILL.md
+  .agents/skills/caveman-review/README.md
+  .agents/skills/caveman-review/SKILL.md
+  .agents/skills/caveman-setup/SKILL.md
+  .agents/skills/caveman-stats/README.md
+  .agents/skills/caveman-stats/SKILL.md
+  .agents/skills/caveman/README.md
+  .agents/skills/caveman/SKILL.md
+  .agents/skills/clean-code/SKILL.md
+  .agents/skills/code-reviewer/SKILL.md
+  .agents/skills/code-reviewer/references/code_review_checklist.md
+  .agents/skills/code-reviewer/references/coding_standards.md
+  .agents/skills/code-reviewer/references/common_antipatterns.md
+  .agents/skills/frontend-design/LICENSE.txt
+  .agents/skills/frontend-design/SKILL.md
+  .agents/skills/investigate-first/SKILL.md
+  .agents/skills/investigate-first/agents/openai.yaml
+  .agents/skills/lean-build/SKILL.md
+  .agents/skills/lean-build/agents/openai.yaml
+  .agents/skills/logo-design/SKILL.md
+  .agents/skills/logo-design/references/color.md
+  .agents/skills/logo-design/references/critique.md
+  .agents/skills/logo-design/references/discovery-brief.md
+  .agents/skills/logo-design/references/identity-system.md
+  .agents/skills/logo-design/references/library-guide.md
+  .agents/skills/logo-design/references/mark-types.md
+  .agents/skills/logo-design/references/presentation-delivery.md
+  .agents/skills/logo-design/references/principles.md
+  .agents/skills/logo-design/references/process.md
+  .agents/skills/logo-design/references/redesign.md
+  .agents/skills/logo-design/references/svg-construction.md
+  .agents/skills/logo-design/references/testing-checklist.md
+  .agents/skills/logo-design/references/typography.md
+  .agents/skills/logo-design/references/visual-techniques.md
+  .agents/skills/logo-design/templates/brand-guidelines-template.md
+  .agents/skills/material-3-expressive/SKILL.md
+  .agents/skills/material-3-expressive/agents/openai.yaml
+  .agents/skills/material-3-expressive/assets/examples/ux/expressive-ux-brief-template.md
+  .agents/skills/material-3-expressive/references/android-ui-design-hub.md
+  .agents/skills/material-3-expressive/references/compose-mapping.md
+  .agents/skills/material-3-expressive/references/expressive-catalog.md
+  .agents/skills/material-3-expressive/references/expressive-research.md
+  .agents/skills/material-3-expressive/references/m3-app-bars-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-app-bars.md
+  .agents/skills/material-3-expressive/references/m3-bottom-sheets-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-button-groups-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-button-groups.md
+  .agents/skills/material-3-expressive/references/m3-buttons-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-buttons.md
+  .agents/skills/material-3-expressive/references/m3-carousel-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-carousel.md
+  .agents/skills/material-3-expressive/references/m3-color-foundation-tokens.md
+  .agents/skills/material-3-expressive/references/m3-color-system.md
+  .agents/skills/material-3-expressive/references/m3-component-token-output-template.md
+  .agents/skills/material-3-expressive/references/m3-dialogs-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-dialogs.md
+  .agents/skills/material-3-expressive/references/m3-elevation-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-elevation.md
+  .agents/skills/material-3-expressive/references/m3-expressive-blog.md
+  .agents/skills/material-3-expressive/references/m3-expressive-components.md
+  .agents/skills/material-3-expressive/references/m3-expressive-guidelines.md
+  .agents/skills/material-3-expressive/references/m3-expressive-specs-tokens-index.md
+  .agents/skills/material-3-expressive/references/m3-extended-fab-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-extended-fab.md
+  .agents/skills/material-3-expressive/references/m3-fab-menu-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-fab-menu.md
+  .agents/skills/material-3-expressive/references/m3-fabs-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-fabs.md
+  .agents/skills/material-3-expressive/references/m3-icon-buttons-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-icon-buttons.md
+  .agents/skills/material-3-expressive/references/m3-loading-indicator-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-loading-indicator.md
+  .agents/skills/material-3-expressive/references/m3-motion-foundation-tokens.md
+  .agents/skills/material-3-expressive/references/m3-motion-physics.md
+  .agents/skills/material-3-expressive/references/m3-motion-specs.md
+  .agents/skills/material-3-expressive/references/m3-navigation-bar-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-navigation-bar.md
+  .agents/skills/material-3-expressive/references/m3-navigation-rail-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-navigation-rail.md
+  .agents/skills/material-3-expressive/references/m3-progress-indicators-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-progress-indicators.md
+  .agents/skills/material-3-expressive/references/m3-shape-corner-radius-scale.md
+  .agents/skills/material-3-expressive/references/m3-shape-foundation-tokens.md
+  .agents/skills/material-3-expressive/references/m3-shape-morph.md
+  .agents/skills/material-3-expressive/references/m3-shape.md
+  .agents/skills/material-3-expressive/references/m3-sheets.md
+  .agents/skills/material-3-expressive/references/m3-side-sheets-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-split-button-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-split-button.md
+  .agents/skills/material-3-expressive/references/m3-state-foundation-tokens.md
+  .agents/skills/material-3-expressive/references/m3-testing-material-3.md
+  .agents/skills/material-3-expressive/references/m3-toolbars-specs-tokens.md
+  .agents/skills/material-3-expressive/references/m3-toolbars.md
+  .agents/skills/material-3-expressive/references/m3-typography-fonts.md
+  .agents/skills/material-3-expressive/references/m3-typography-foundation-tokens.md
+  .agents/skills/material-3-expressive/references/m3-typography-type-scale-tokens.md
+  .agents/skills/material-3-expressive/references/m3-typography.md
+  .agents/skills/material-3-expressive/references/medium-ux-article.md
+  .agents/skills/material-3-expressive/references/wear-compose-material3.md
+  .agents/skills/material-3-expressive/references/wear-expressive-benefits.md
+  .agents/skills/material-3-expressive/references/wear-expressive-blog.md
+  .agents/skills/material-3-expressive/references/wear-expressive-design-language.md
+  .agents/skills/material-3-expressive/references/wear-levels-of-expression.md
+  .agents/skills/mcp-builder/LICENSE.txt
+  .agents/skills/mcp-builder/SKILL.md
+  .agents/skills/mcp-builder/reference/evaluation.md
+  .agents/skills/mcp-builder/reference/mcp_best_practices.md
+  .agents/skills/mcp-builder/reference/node_mcp_server.md
+  .agents/skills/mcp-builder/reference/python_mcp_server.md
+  .agents/skills/mcp-builder/scripts/requirements.txt
+  .agents/skills/migration/SKILL.md
+  .agents/skills/migration/agents/openai.yaml
+  .agents/skills/mobile-design/SKILL.md
+  .agents/skills/mobile-design/decision-trees.md
+  .agents/skills/mobile-design/mobile-backend.md
+  .agents/skills/mobile-design/mobile-color-system.md
+  .agents/skills/mobile-design/mobile-debugging.md
+  .agents/skills/mobile-design/mobile-design-thinking.md
+  .agents/skills/mobile-design/mobile-navigation.md
+  .agents/skills/mobile-design/mobile-performance.md
+  .agents/skills/mobile-design/mobile-testing.md
+  .agents/skills/mobile-design/mobile-typography.md
+  .agents/skills/mobile-design/platform-android.md
+  .agents/skills/mobile-design/platform-ios.md
+  .agents/skills/mobile-design/touch-psychology.md
+  .agents/skills/safe-refactor/SKILL.md
+  .agents/skills/safe-refactor/agents/openai.yaml
+  .agents/skills/senior-architect/SKILL.md
+  .agents/skills/senior-architect/references/architecture_patterns.md
+  .agents/skills/senior-architect/references/system_design_workflows.md
+  .agents/skills/senior-architect/references/tech_decision_guide.md
+  .agents/skills/senior-backend/SKILL.md
+  .agents/skills/senior-backend/references/api_design_patterns.md
+  .agents/skills/senior-backend/references/backend_security_practices.md
+  .agents/skills/senior-backend/references/database_optimization_guide.md
+  .agents/skills/senior-frontend/SKILL.md
+  .agents/skills/senior-frontend/references/frontend_best_practices.md
+  .agents/skills/senior-frontend/references/nextjs_optimization_guide.md
+  .agents/skills/senior-frontend/references/react_patterns.md
+  .agents/skills/senior-qa/SKILL.md
+  .agents/skills/senior-qa/references/qa_best_practices.md
+  .agents/skills/senior-qa/references/test_automation_patterns.md
+  .agents/skills/senior-qa/references/testing_strategies.md
+  .agents/skills/senior-security/SKILL.md
+  .agents/skills/senior-security/references/cryptography_implementation.md
+  .agents/skills/senior-security/references/penetration_testing_guide.md
+  .agents/skills/senior-security/references/security_architecture_patterns.md
+  .agents/skills/seo-optimizer/SKILL.md
+  .agents/skills/surgical-patch/SKILL.md
+  .agents/skills/surgical-patch/agents/openai.yaml
+  .agents/skills/tailwind-patterns/SKILL.md
+  .agents/skills/ui-ux-pro-max/SKILL.md
+  .agents/skills/ux-researcher-designer/SKILL.md
+  .agents/skills/verify-and-stop/SKILL.md
+  .agents/skills/verify-and-stop/agents/openai.yaml
+
+Claude Skills in .claude/skills/ (120 files):
+  .claude/skills/agent-memory-systems/SKILL.md
+  .claude/skills/clean-code/SKILL.md
+  .claude/skills/code-reviewer/SKILL.md
+  .claude/skills/code-reviewer/references/code_review_checklist.md
+  .claude/skills/code-reviewer/references/coding_standards.md
+  .claude/skills/code-reviewer/references/common_antipatterns.md
+  .claude/skills/frontend-design/LICENSE.txt
+  .claude/skills/frontend-design/SKILL.md
+  .claude/skills/material-3-expressive/SKILL.md
+  .claude/skills/material-3-expressive/agents/openai.yaml
+  .claude/skills/material-3-expressive/assets/examples/ux/expressive-ux-brief-template.md
+  .claude/skills/material-3-expressive/references/android-ui-design-hub.md
+  .claude/skills/material-3-expressive/references/compose-mapping.md
+  .claude/skills/material-3-expressive/references/expressive-catalog.md
+  .claude/skills/material-3-expressive/references/expressive-research.md
+  .claude/skills/material-3-expressive/references/m3-app-bars-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-app-bars.md
+  .claude/skills/material-3-expressive/references/m3-bottom-sheets-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-button-groups-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-button-groups.md
+  .claude/skills/material-3-expressive/references/m3-buttons-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-buttons.md
+  .claude/skills/material-3-expressive/references/m3-carousel-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-carousel.md
+  .claude/skills/material-3-expressive/references/m3-color-foundation-tokens.md
+  .claude/skills/material-3-expressive/references/m3-color-system.md
+  .claude/skills/material-3-expressive/references/m3-component-token-output-template.md
+  .claude/skills/material-3-expressive/references/m3-dialogs-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-dialogs.md
+  .claude/skills/material-3-expressive/references/m3-elevation-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-elevation.md
+  .claude/skills/material-3-expressive/references/m3-expressive-blog.md
+  .claude/skills/material-3-expressive/references/m3-expressive-components.md
+  .claude/skills/material-3-expressive/references/m3-expressive-guidelines.md
+  .claude/skills/material-3-expressive/references/m3-expressive-specs-tokens-index.md
+  .claude/skills/material-3-expressive/references/m3-extended-fab-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-extended-fab.md
+  .claude/skills/material-3-expressive/references/m3-fab-menu-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-fab-menu.md
+  .claude/skills/material-3-expressive/references/m3-fabs-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-fabs.md
+  .claude/skills/material-3-expressive/references/m3-icon-buttons-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-icon-buttons.md
+  .claude/skills/material-3-expressive/references/m3-loading-indicator-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-loading-indicator.md
+  .claude/skills/material-3-expressive/references/m3-motion-foundation-tokens.md
+  .claude/skills/material-3-expressive/references/m3-motion-physics.md
+  .claude/skills/material-3-expressive/references/m3-motion-specs.md
+  .claude/skills/material-3-expressive/references/m3-navigation-bar-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-navigation-bar.md
+  .claude/skills/material-3-expressive/references/m3-navigation-rail-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-navigation-rail.md
+  .claude/skills/material-3-expressive/references/m3-progress-indicators-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-progress-indicators.md
+  .claude/skills/material-3-expressive/references/m3-shape-corner-radius-scale.md
+  .claude/skills/material-3-expressive/references/m3-shape-foundation-tokens.md
+  .claude/skills/material-3-expressive/references/m3-shape-morph.md
+  .claude/skills/material-3-expressive/references/m3-shape.md
+  .claude/skills/material-3-expressive/references/m3-sheets.md
+  .claude/skills/material-3-expressive/references/m3-side-sheets-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-split-button-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-split-button.md
+  .claude/skills/material-3-expressive/references/m3-state-foundation-tokens.md
+  .claude/skills/material-3-expressive/references/m3-testing-material-3.md
+  .claude/skills/material-3-expressive/references/m3-toolbars-specs-tokens.md
+  .claude/skills/material-3-expressive/references/m3-toolbars.md
+  .claude/skills/material-3-expressive/references/m3-typography-fonts.md
+  .claude/skills/material-3-expressive/references/m3-typography-foundation-tokens.md
+  .claude/skills/material-3-expressive/references/m3-typography-type-scale-tokens.md
+  .claude/skills/material-3-expressive/references/m3-typography.md
+  .claude/skills/material-3-expressive/references/medium-ux-article.md
+  .claude/skills/material-3-expressive/references/wear-compose-material3.md
+  .claude/skills/material-3-expressive/references/wear-expressive-benefits.md
+  .claude/skills/material-3-expressive/references/wear-expressive-blog.md
+  .claude/skills/material-3-expressive/references/wear-expressive-design-language.md
+  .claude/skills/material-3-expressive/references/wear-levels-of-expression.md
+  .claude/skills/mcp-builder/LICENSE.txt
+  .claude/skills/mcp-builder/SKILL.md
+  .claude/skills/mcp-builder/reference/evaluation.md
+  .claude/skills/mcp-builder/reference/mcp_best_practices.md
+  .claude/skills/mcp-builder/reference/node_mcp_server.md
+  .claude/skills/mcp-builder/reference/python_mcp_server.md
+  .claude/skills/mcp-builder/scripts/requirements.txt
+  .claude/skills/mobile-design/SKILL.md
+  .claude/skills/mobile-design/decision-trees.md
+  .claude/skills/mobile-design/mobile-backend.md
+  .claude/skills/mobile-design/mobile-color-system.md
+  .claude/skills/mobile-design/mobile-debugging.md
+  .claude/skills/mobile-design/mobile-design-thinking.md
+  .claude/skills/mobile-design/mobile-navigation.md
+  .claude/skills/mobile-design/mobile-performance.md
+  .claude/skills/mobile-design/mobile-testing.md
+  .claude/skills/mobile-design/mobile-typography.md
+  .claude/skills/mobile-design/platform-android.md
+  .claude/skills/mobile-design/platform-ios.md
+  .claude/skills/mobile-design/touch-psychology.md
+  .claude/skills/senior-architect/SKILL.md
+  .claude/skills/senior-architect/references/architecture_patterns.md
+  .claude/skills/senior-architect/references/system_design_workflows.md
+  .claude/skills/senior-architect/references/tech_decision_guide.md
+  .claude/skills/senior-backend/SKILL.md
+  .claude/skills/senior-backend/references/api_design_patterns.md
+  .claude/skills/senior-backend/references/backend_security_practices.md
+  .claude/skills/senior-backend/references/database_optimization_guide.md
+  .claude/skills/senior-frontend/SKILL.md
+  .claude/skills/senior-frontend/references/frontend_best_practices.md
+  .claude/skills/senior-frontend/references/nextjs_optimization_guide.md
+  .claude/skills/senior-frontend/references/react_patterns.md
+  .claude/skills/senior-qa/SKILL.md
+  .claude/skills/senior-qa/references/qa_best_practices.md
+  .claude/skills/senior-qa/references/test_automation_patterns.md
+  .claude/skills/senior-qa/references/testing_strategies.md
+  .claude/skills/senior-security/SKILL.md
+  .claude/skills/senior-security/references/cryptography_implementation.md
+  .claude/skills/senior-security/references/penetration_testing_guide.md
+  .claude/skills/senior-security/references/security_architecture_patterns.md
+  .claude/skills/seo-optimizer/SKILL.md
+  .claude/skills/tailwind-patterns/SKILL.md
+  .claude/skills/ui-ux-pro-max/SKILL.md
+  .claude/skills/ux-researcher-designer/SKILL.md
+
+================================================================================
+END OF DOCUMENTATION INVENTORY
+================================================================================
