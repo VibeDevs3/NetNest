@@ -9,10 +9,12 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -32,6 +34,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBox
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
@@ -46,6 +49,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,6 +63,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -77,6 +82,7 @@ import com.vibedevs3.netnest.core.ui.theme.NetNestCoral
 import com.vibedevs3.netnest.core.ui.theme.NetNestViolet
 import com.vibedevs3.netnest.domain.auth.model.FamilyRole
 import com.vibedevs3.netnest.feature.auth.R
+import com.vibedevs3.netnest.feature.auth.model.getIcon
 import com.vibedevs3.netnest.feature.auth.model.getLabelResId
 import com.vibedevs3.netnest.feature.auth.ui.components.AvatarPicker
 import com.vibedevs3.netnest.feature.auth.viewmodel.ProfileSetupViewModel
@@ -248,7 +254,13 @@ fun ProfileSetupScreen(
                                 )
                             },
                             singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                            ),
                             supportingText = if (uiState.error != null && !uiState.avatarUploadError && !uiState.roleError) {
                                 {
                                     Text(
@@ -272,7 +284,7 @@ fun ProfileSetupScreen(
 
                         Spacer(modifier = Modifier.height(20.dp))
 
-                        // 3. Relationship to the family with section header (Required Material 3 Dropdown)
+                        // 3. Relationship to the family with section header (Material 3 Expressive Dropdown)
                         Text(
                             text = stringResource(R.string.profile_setup_section_relationship),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
@@ -297,23 +309,33 @@ fun ProfileSetupScreen(
                                 value = uiState.selectedRole?.let { stringResource(it.getLabelResId()) } ?: "",
                                 onValueChange = {},
                                 readOnly = true,
-                                placeholder = { Text(stringResource(com.vibedevs3.netnest.core.ui.R.string.profile_role_placeholder)) },
+                                placeholder = {
+                                    Text(
+                                        text = stringResource(com.vibedevs3.netnest.core.ui.R.string.profile_role_placeholder),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                },
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                    fontWeight = if (uiState.selectedRole != null) FontWeight.SemiBold else FontWeight.Normal
+                                ),
                                 trailingIcon = {
                                     ExposedDropdownMenuDefaults.TrailingIcon(expanded = roleDropdownExpanded)
                                 },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Default.AccountBox,
+                                        imageVector = uiState.selectedRole?.getIcon() ?: Icons.Default.AccountBox,
                                         contentDescription = null,
                                         tint = if (uiState.roleError) {
                                             MaterialTheme.colorScheme.error
-                                        } else {
+                                        } else if (uiState.selectedRole != null) {
                                             MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
                                         }
                                     )
                                 },
                                 singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(16.dp),
                                 isError = uiState.roleError,
                                 supportingText = if (uiState.roleError) {
                                     {
@@ -324,7 +346,12 @@ fun ProfileSetupScreen(
                                         )
                                     }
                                 } else null,
-                                colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                                colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(
+                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                                ),
                                 modifier = Modifier
                                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                     .fillMaxWidth()
@@ -332,21 +359,67 @@ fun ProfileSetupScreen(
 
                             ExposedDropdownMenu(
                                 expanded = roleDropdownExpanded,
-                                onDismissRequest = { roleDropdownExpanded = false }
+                                onDismissRequest = { roleDropdownExpanded = false },
+                                shape = RoundedCornerShape(20.dp),
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                tonalElevation = 6.dp,
+                                shadowElevation = 8.dp,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             ) {
                                 FamilyRole.entries.forEach { role ->
+                                    val isSelected = uiState.selectedRole == role
                                     DropdownMenuItem(
                                         text = {
                                             Text(
                                                 text = stringResource(role.getLabelResId()),
-                                                style = MaterialTheme.typography.bodyLarge
+                                                style = MaterialTheme.typography.bodyLarge.copy(
+                                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                                                ),
+                                                color = if (isSelected) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                }
                                             )
                                         },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = role.getIcon(),
+                                                contentDescription = null,
+                                                tint = if (isSelected) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                },
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                        },
+                                        trailingIcon = if (isSelected) {
+                                            {
+                                                Icon(
+                                                    imageVector = Icons.Default.Check,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            }
+                                        } else null,
                                         onClick = {
                                             viewModel.setRole(role)
                                             roleDropdownExpanded = false
                                         },
-                                        contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(
+                                                if (isSelected) {
+                                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                                } else {
+                                                    Color.Transparent
+                                                }
+                                            )
                                     )
                                 }
                             }
