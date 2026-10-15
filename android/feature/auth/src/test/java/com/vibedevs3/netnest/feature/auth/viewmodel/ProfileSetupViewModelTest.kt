@@ -4,9 +4,11 @@ import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
+import com.vibedevs3.netnest.domain.auth.model.FamilyRole
 import com.vibedevs3.netnest.domain.auth.model.UserProfile
 import com.vibedevs3.netnest.domain.auth.repository.AvatarStorageRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
+import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.feature.auth.R
 import io.mockk.coEvery
@@ -37,6 +39,7 @@ class ProfileSetupViewModelTest {
     private lateinit var viewModel: ProfileSetupViewModel
     private val cloudAuthRepository: CloudAuthRepository = mockk(relaxed = true)
     private val syncUserProfileUseCase: SyncUserProfileUseCase = mockk(relaxed = true)
+    private val getUserProfileUseCase: GetUserProfileUseCase = mockk(relaxed = true)
     private val avatarStorageRepository: AvatarStorageRepository = mockk(relaxed = true)
     private val context: Context = mockk(relaxed = true)
     private lateinit var savedStateHandle: SavedStateHandle
@@ -58,6 +61,7 @@ class ProfileSetupViewModelTest {
         email = "parent@example.com",
         displayName = "Parent User",
         avatarUrl = null,
+        role = "father",
         provider = "password",
         createdAt = "2026-10-15T00:00:00Z",
         updatedAt = "2026-10-15T00:00:00Z"
@@ -72,11 +76,13 @@ class ProfileSetupViewModelTest {
         savedStateHandle = SavedStateHandle()
         currentUserFlow.value = testUser
         coEvery { cloudAuthRepository.currentUser } returns currentUserFlow
-        coEvery { syncUserProfileUseCase(any(), any(), any()) } returns Result.success(testProfile)
+        coEvery { getUserProfileUseCase(any()) } returns Result.success(null)
+        coEvery { syncUserProfileUseCase(any(), any(), any(), any()) } returns Result.success(testProfile)
 
         viewModel = ProfileSetupViewModel(
             cloudAuthRepository = cloudAuthRepository,
             syncUserProfileUseCase = syncUserProfileUseCase,
+            getUserProfileUseCase = getUserProfileUseCase,
             avatarStorageRepository = avatarStorageRepository,
             savedStateHandle = savedStateHandle,
             context = context
@@ -95,11 +101,64 @@ class ProfileSetupViewModelTest {
         val vm = ProfileSetupViewModel(
             cloudAuthRepository = cloudAuthRepository,
             syncUserProfileUseCase = syncUserProfileUseCase,
+            getUserProfileUseCase = getUserProfileUseCase,
             avatarStorageRepository = avatarStorageRepository,
             savedStateHandle = initialHandle,
             context = context
         )
         assertEquals("Restored Name", vm.uiState.value.fullName)
+    }
+
+    @Test
+    fun `initial state restores selectedRole from SavedStateHandle if present`() {
+        val initialHandle = SavedStateHandle(mapOf(ProfileSetupViewModel.KEY_ROLE to "mother"))
+        val vm = ProfileSetupViewModel(
+            cloudAuthRepository = cloudAuthRepository,
+            syncUserProfileUseCase = syncUserProfileUseCase,
+            getUserProfileUseCase = getUserProfileUseCase,
+            avatarStorageRepository = avatarStorageRepository,
+            savedStateHandle = initialHandle,
+            context = context
+        )
+        assertEquals(FamilyRole.MOTHER, vm.uiState.value.selectedRole)
+    }
+
+    @Test
+    fun `initial state restores profile role and displayName from GetUserProfileUseCase`() = runTest {
+        val existingProfile = testProfile.copy(displayName = "Existing Father", role = "father")
+        coEvery { getUserProfileUseCase(testUser.uid) } returns Result.success(existingProfile)
+
+        val vm = ProfileSetupViewModel(
+            cloudAuthRepository = cloudAuthRepository,
+            syncUserProfileUseCase = syncUserProfileUseCase,
+            getUserProfileUseCase = getUserProfileUseCase,
+            avatarStorageRepository = avatarStorageRepository,
+            savedStateHandle = SavedStateHandle(),
+            context = context
+        )
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("Existing Father", vm.uiState.value.fullName)
+        assertEquals(FamilyRole.FATHER, vm.uiState.value.selectedRole)
+    }
+
+    @Test
+    fun `initial state handles profile with null role safely without assigning fake role`() = runTest {
+        val existingProfile = testProfile.copy(displayName = "Existing User", role = null)
+        coEvery { getUserProfileUseCase(testUser.uid) } returns Result.success(existingProfile)
+
+        val vm = ProfileSetupViewModel(
+            cloudAuthRepository = cloudAuthRepository,
+            syncUserProfileUseCase = syncUserProfileUseCase,
+            getUserProfileUseCase = getUserProfileUseCase,
+            avatarStorageRepository = avatarStorageRepository,
+            savedStateHandle = SavedStateHandle(),
+            context = context
+        )
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("Existing User", vm.uiState.value.fullName)
+        assertNull(vm.uiState.value.selectedRole)
     }
 
     @Test
@@ -111,6 +170,7 @@ class ProfileSetupViewModelTest {
         val vm = ProfileSetupViewModel(
             cloudAuthRepository = cloudAuthRepository,
             syncUserProfileUseCase = syncUserProfileUseCase,
+            getUserProfileUseCase = getUserProfileUseCase,
             avatarStorageRepository = avatarStorageRepository,
             savedStateHandle = SavedStateHandle(),
             context = context
@@ -132,6 +192,38 @@ class ProfileSetupViewModelTest {
         assertEquals("John Doe", viewModel.uiState.value.fullName)
         assertEquals("John Doe", savedStateHandle.get<String>(ProfileSetupViewModel.KEY_FULL_NAME))
         assertNull(viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun `setRole updates selectedRole in state and clears roleError`() {
+        viewModel.setFullName("Jane Doe")
+        viewModel.completeProfileSetup() // validation error for missing role
+        assertTrue(viewModel.uiState.value.roleError)
+        assertEquals(
+            UiText.StringResource(com.vibedevs3.netnest.core.ui.R.string.profile_setup_error_role_required),
+            viewModel.uiState.value.error
+        )
+
+        viewModel.setRole(FamilyRole.GUARDIAN)
+        assertEquals(FamilyRole.GUARDIAN, viewModel.uiState.value.selectedRole)
+        assertFalse(viewModel.uiState.value.roleError)
+        assertNull(viewModel.uiState.value.error)
+        assertEquals("guardian", savedStateHandle.get<String>(ProfileSetupViewModel.KEY_ROLE))
+    }
+
+    @Test
+    fun `completeProfileSetup validation rejects when role is not selected`() {
+        viewModel.setFullName("Jane Doe")
+        viewModel.completeProfileSetup()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.roleError)
+        assertFalse(state.isSuccess)
+        assertEquals(
+            UiText.StringResource(com.vibedevs3.netnest.core.ui.R.string.profile_setup_error_role_required),
+            state.error
+        )
+        coVerify(exactly = 0) { syncUserProfileUseCase(any(), any(), any(), any()) }
     }
 
     @Test
@@ -201,9 +293,12 @@ class ProfileSetupViewModelTest {
 
         val updatedUser = testUser.copy(displayName = "Jane Doe")
         coEvery { cloudAuthRepository.updateProfile("Jane Doe", null) } returns Result.success(updatedUser)
-        coEvery { syncUserProfileUseCase(updatedUser, "password", null) } returns Result.success(testProfile.copy(displayName = "Jane Doe"))
+        coEvery { syncUserProfileUseCase(updatedUser, "password", null, "father") } returns Result.success(
+            testProfile.copy(displayName = "Jane Doe", role = "father")
+        )
 
         viewModel.setFullName("Jane Doe")
+        viewModel.setRole(FamilyRole.FATHER)
         viewModel.completeProfileSetup()
         testScheduler.advanceUntilIdle()
 
@@ -213,7 +308,7 @@ class ProfileSetupViewModelTest {
         assertNull(state.error)
 
         coVerify(exactly = 1) { cloudAuthRepository.updateProfile("Jane Doe", null) }
-        coVerify(exactly = 1) { syncUserProfileUseCase(updatedUser, "password", null) }
+        coVerify(exactly = 1) { syncUserProfileUseCase(updatedUser, "password", null, "father") }
         coVerify(exactly = 0) { avatarStorageRepository.uploadAvatar(any(), any()) }
     }
 
@@ -227,11 +322,12 @@ class ProfileSetupViewModelTest {
 
         coEvery { avatarStorageRepository.uploadAvatar(testUser.uid, avatarBytes) } returns Result.success(uploadedUrl)
         coEvery { cloudAuthRepository.updateProfile("Jane Doe", uploadedUrl) } returns Result.success(updatedUser)
-        coEvery { syncUserProfileUseCase(updatedUser, "password", uploadedUrl) } returns Result.success(
-            testProfile.copy(displayName = "Jane Doe", avatarUrl = uploadedUrl)
+        coEvery { syncUserProfileUseCase(updatedUser, "password", uploadedUrl, "mother") } returns Result.success(
+            testProfile.copy(displayName = "Jane Doe", avatarUrl = uploadedUrl, role = "mother")
         )
 
         viewModel.setFullName("Jane Doe")
+        viewModel.setRole(FamilyRole.MOTHER)
         viewModel.setAvatarBytes(avatarBytes)
         viewModel.completeProfileSetup()
         testScheduler.advanceUntilIdle()
@@ -244,7 +340,7 @@ class ProfileSetupViewModelTest {
 
         coVerify(exactly = 1) { avatarStorageRepository.uploadAvatar(testUser.uid, avatarBytes) }
         coVerify(exactly = 1) { cloudAuthRepository.updateProfile("Jane Doe", uploadedUrl) }
-        coVerify(exactly = 1) { syncUserProfileUseCase(updatedUser, "password", uploadedUrl) }
+        coVerify(exactly = 1) { syncUserProfileUseCase(updatedUser, "password", uploadedUrl, "mother") }
     }
 
     @Test
@@ -255,6 +351,7 @@ class ProfileSetupViewModelTest {
         coEvery { avatarStorageRepository.uploadAvatar(testUser.uid, avatarBytes) } returns Result.failure(Exception("Upload timeout"))
 
         viewModel.setFullName("Jane Doe")
+        viewModel.setRole(FamilyRole.FATHER)
         viewModel.setAvatarBytes(avatarBytes)
         viewModel.completeProfileSetup()
         testScheduler.advanceUntilIdle()
@@ -271,7 +368,7 @@ class ProfileSetupViewModelTest {
         )
 
         coVerify(exactly = 0) { cloudAuthRepository.updateProfile(any(), any()) }
-        coVerify(exactly = 0) { syncUserProfileUseCase(any(), any(), any()) }
+        coVerify(exactly = 0) { syncUserProfileUseCase(any(), any(), any(), any()) }
     }
 
     @Test
@@ -282,9 +379,12 @@ class ProfileSetupViewModelTest {
         val updatedUser = testUser.copy(displayName = "Jane Doe")
 
         coEvery { cloudAuthRepository.updateProfile("Jane Doe", null) } returns Result.success(updatedUser)
-        coEvery { syncUserProfileUseCase(updatedUser, "password", null) } returns Result.success(testProfile.copy(displayName = "Jane Doe"))
+        coEvery { syncUserProfileUseCase(updatedUser, "password", null, "sister") } returns Result.success(
+            testProfile.copy(displayName = "Jane Doe", role = "sister")
+        )
 
         viewModel.setFullName("Jane Doe")
+        viewModel.setRole(FamilyRole.SISTER)
         viewModel.setAvatarBytes(avatarBytes)
         viewModel.completeProfileSetup(skipFailedAvatar = true)
         testScheduler.advanceUntilIdle()
@@ -296,7 +396,7 @@ class ProfileSetupViewModelTest {
 
         coVerify(exactly = 0) { avatarStorageRepository.uploadAvatar(any(), any()) }
         coVerify(exactly = 1) { cloudAuthRepository.updateProfile("Jane Doe", null) }
-        coVerify(exactly = 1) { syncUserProfileUseCase(updatedUser, "password", null) }
+        coVerify(exactly = 1) { syncUserProfileUseCase(updatedUser, "password", null, "sister") }
     }
 
     @Test
@@ -306,6 +406,7 @@ class ProfileSetupViewModelTest {
         coEvery { cloudAuthRepository.updateProfile("Jane Doe", null) } returns Result.failure(Exception("Auth error"))
 
         viewModel.setFullName("Jane Doe")
+        viewModel.setRole(FamilyRole.BROTHER)
         viewModel.completeProfileSetup()
         testScheduler.advanceUntilIdle()
 
@@ -314,7 +415,7 @@ class ProfileSetupViewModelTest {
         assertFalse(state.isSuccess)
         assertEquals(UiText.DynamicString("Auth error"), state.error)
 
-        coVerify(exactly = 0) { syncUserProfileUseCase(any(), any(), any()) }
+        coVerify(exactly = 0) { syncUserProfileUseCase(any(), any(), any(), any()) }
     }
 
     @Test
@@ -323,9 +424,10 @@ class ProfileSetupViewModelTest {
 
         val updatedUser = testUser.copy(displayName = "Jane Doe")
         coEvery { cloudAuthRepository.updateProfile("Jane Doe", null) } returns Result.success(updatedUser)
-        coEvery { syncUserProfileUseCase(updatedUser, "password", null) } returns Result.failure(Exception("Supabase sync failed"))
+        coEvery { syncUserProfileUseCase(updatedUser, "password", null, "other") } returns Result.failure(Exception("Supabase sync failed"))
 
         viewModel.setFullName("Jane Doe")
+        viewModel.setRole(FamilyRole.OTHER)
         viewModel.completeProfileSetup()
         testScheduler.advanceUntilIdle()
 

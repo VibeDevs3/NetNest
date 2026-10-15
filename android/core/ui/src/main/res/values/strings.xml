@@ -1,3 +1,14 @@
 <resources>
     <string name="top_bar_back">Back</string>
+
+    <!-- Family Roles & Relationship -->
+    <string name="profile_role_label">Relationship to the family</string>
+    <string name="profile_role_placeholder">Select your role</string>
+    <string name="profile_role_father">Father</string>
+    <string name="profile_role_mother">Mother</string>
+    <string name="profile_role_guardian">Guardian</string>
+    <string name="profile_role_brother">Brother</string>
+    <string name="profile_role_sister">Sister</string>
+    <string name="profile_role_other">Other</string>
+    <string name="profile_setup_error_role_required">Please select your relationship to the family.</string>
 </resources>

@@ -66,4 +66,5 @@
     <string name="dashboard_more_architecture_value">Hybrid Local-First DNS Protection</string>
 
     <string name="dashboard_more_account_section">Account &amp; Session</string>
+    <string name="dashboard_profile_picture_desc">Profile picture</string>
 </resources>

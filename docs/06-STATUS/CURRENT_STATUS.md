@@ -181,9 +181,21 @@ This documentation structure adds:
       - `More`: `NetNestTopAppBar` with title `Settings & More` and subtitle `System status, rules & account`.
     - **Tab Metadata & Strings (`DashboardTab.kt` & `strings.xml`):** Added `topBarTitleResId` and `topBarSubtitleResId` to `DashboardTab` enum. Added all localized title and subtitle string resources to `feature:dashboard:res:values:strings.xml`.
     - **Automated Verification:** Added unit test suite `DashboardTabTopBarTest` covering title and subtitle resources, unique icon states, and tab definitions across all 5 destinations. 100% unit tests passing project-wide (`.\gradlew testDebugUnitTest` Exit Code 0 across 568 actionable tasks). Production debug build `.\gradlew assembleDebug` succeeded with Exit Code 0 (860 actionable tasks).
+  - **Sprint 2 Increment 2.1 (Profile Role & Parent-Friendly Home Header — Complete & Verified):**
+    - **Family Role Domain Model (`FamilyRole.kt` in `:domain:auth`):** Created `FamilyRole` enum representing `father`, `mother`, `guardian`, `brother`, `sister`, `other` with `storageKey` and safe parser `fromStorageKey(key)`. Added `role: String?` and `familyRole: FamilyRole?` to `UserProfile`. Added optional `role` parameter to `SyncUserProfileUseCase`.
+    - **Supabase Migration & Data Mapping (`20261015000000_profile_role.sql` & `:data:auth`):** Added `role TEXT NULL` column and updated `handle_profile_mutation()` trigger in Supabase PostgreSQL migration. Added `@SerialName("role") val role: String? = null` to `SupabaseProfileDto` and mapped to/from domain entity. Tested in `UserProfileRepositoryImplTest`.
+    - **Complete Your Profile Relationship Selector (`:feature:auth`):** Implemented Material 3 `ExposedDropdownMenuBox` with `PrimaryNotEditable` anchor in `ProfileSetupScreen.kt` labeled "Relationship to the family", placeholder "Select your role", and required field validation ("Please select your relationship to the family"). Added `setRole(role)` to `ProfileSetupViewModel` with `SavedStateHandle` restoration and profile prefetch restoration. Tested in `ProfileSetupViewModelTest`.
+    - **Parent-Friendly Home Header (`HomeTopAppBar.kt` in `:feature:dashboard`):**
+      - Integrated Coil `SubcomposeAsyncImage` to render remote avatar photos with smooth circular clipping and gradient `InitialsBadge` fallback.
+      - Displayed user's display name prominently (`titleLarge`, `FontWeight.Bold`).
+      - Displayed localized family role directly underneath the name (`bodyMedium`, `onSurfaceVariant`); gracefully omitted line if role is null.
+      - Removed "Welcome back" greeting.
+      - Removed "Cloud Account Active" pill entirely (`actions = {}`).
+      - Updated `DashboardViewModel` and `UserUiModel` to reconcile role and avatarUrl. Tested in `DashboardViewModelTest`.
+    - **Automated Verification:** 100% unit tests passing project-wide (`.\gradlew testDebugUnitTest` Exit Code 0 across 568 actionable tasks). Full production debug build `.\gradlew assembleDebug` succeeded with Exit Code 0 (860 actionable tasks).
 - **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`, `DECISIONS.md`, `SPRINT-02-PLAN.md`, `SPRINT-02-AUDIT-REPORT.md`.
 - **Build/Test Evidence:** All unit tests passing project-wide (`testDebugUnitTest` passing with Exit Code 0). Production debug build `assembleDebug` passing with Exit Code 0.
-- **Sprint 2 Status:** Increment 2 Complete (Screen-Specific Top Bar Refactoring). Ready for Increment 3 (Connect Box Secondary Screen).
+- **Sprint 2 Status:** Increment 2.1 Complete (Profile Role & Parent-Friendly Home Header). Ready for Increment 3 (Connect Box Secondary Screen).
 
 
 ## Phase 8 Feature-by-Feature Implementation Rule

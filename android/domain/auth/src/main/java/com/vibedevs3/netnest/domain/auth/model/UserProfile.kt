@@ -16,7 +16,11 @@ data class UserProfile(
     val email: String?,
     val displayName: String?,
     val avatarUrl: String?,
+    val role: String? = null,
     val provider: String = "password",
     val createdAt: String? = null,
     val updatedAt: String? = null
-)
+) {
+    val familyRole: FamilyRole?
+        get() = FamilyRole.fromStorageKey(role)
+}

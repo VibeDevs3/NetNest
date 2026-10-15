@@ -97,6 +97,31 @@ To ensure agile predictability, clean review checkpoints, and verifiable testing
 
 ---
 
+### Increment 2.1: Profile Role & Parent-Friendly Home Header (`:feature:auth`, `:domain:auth`, `:data:auth`, `:feature:dashboard`, `:core:ui`)
+- **Problem:**
+  1. Complete Your Profile lacked a relationship/role selector, preventing parents/guardians from establishing their family role.
+  2. The Home Top Bar displayed generic placeholder greetings ("Welcome back") and an unnecessary "Cloud Account Active" pill, instead of parent-focused identification with the user's role displayed directly beneath their name.
+  3. Avatar image loading on Home Top Bar relied on initials badges even when profile avatars were uploaded.
+- **Tasks:**
+  1. Add domain model `FamilyRole` (`FATHER`, `MOTHER`, `GUARDIAN`, `BROTHER`, `SISTER`, `OTHER`) with storage keys and localized string mapping.
+  2. Add `role` column to Supabase `public.profiles` via database migration `20261015000000_profile_role.sql` with RLS preservation.
+  3. Update `UserProfile`, `SupabaseProfileDto`, `UserProfileRepositoryImpl`, and `SyncUserProfileUseCase` with role support.
+  4. Add required `Relationship to the family` Material 3 `ExposedDropdownMenuBox` to `ProfileSetupScreen.kt` with placeholder "Select your role" and required-field validation.
+  5. Restore role in `ProfileSetupViewModel` from existing profile prefetch and `SavedStateHandle`.
+  6. Refactor `HomeTopAppBar.kt`:
+     - Load avatar with Coil `SubcomposeAsyncImage` and smooth circular clipping, with gradient initials badge fallback.
+     - Display user name prominently (`titleLarge`, `FontWeight.Bold`).
+     - Display localized family role directly underneath the name (`bodyMedium`, `onSurfaceVariant`). Omit line gracefully if role is null.
+     - Remove "Welcome back" greeting.
+     - Remove "Cloud Account Active" pill entirely (`actions = {}`).
+- **Acceptance Criteria:**
+  - *Scenario 1 (Role Selection Required):* Given the user is on Profile Setup, When attempting to complete setup without selecting a relationship, Then validation blocks submission with "Please select your relationship to the family".
+  - *Scenario 2 (Role Persistence & Sync):* Given a selected role (e.g. Father), When profile setup completes, Then the role is persisted in Supabase `public.profiles` and restored on subsequent logins/reloads.
+  - *Scenario 3 (Home Top Bar Hierarchy):* Given a signed-in user with display name and role, When viewing the Home tab, Then the top bar displays their profile photo (or initials), bold name, and localized role underneath, with zero extraneous greeting or status pills.
+- **Verification:** Unit tests in `ProfileSetupViewModelTest`, `DashboardViewModelTest`, and `UserProfileRepositoryImplTest`. Full debug build `assembleDebug` passing.
+
+---
+
 ### Increment 3: Connect Box Secondary Screen (`:feature:setup`, `:app`)
 - **Problem:** Tapping "Connect Box" currently does nothing because no secondary route exists.
 - **Tasks:**

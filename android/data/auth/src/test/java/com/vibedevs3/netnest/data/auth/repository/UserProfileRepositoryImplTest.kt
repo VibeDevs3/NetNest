@@ -73,6 +73,7 @@ class UserProfileRepositoryImplTest {
                 "display_name": "Parent Name",
                 "avatar_url": "https://example.com/avatar.jpg",
                 "provider": "google",
+                "role": "father",
                 "created_at": "2026-10-13T12:00:00Z",
                 "updated_at": "2026-10-13T12:00:00Z"
               }
@@ -90,6 +91,8 @@ class UserProfileRepositoryImplTest {
         assertEquals("Parent Name", profile?.displayName)
         assertEquals("https://example.com/avatar.jpg", profile?.avatarUrl)
         assertEquals("google", profile?.provider)
+        assertEquals("father", profile?.role)
+        assertEquals(com.vibedevs3.netnest.domain.auth.model.FamilyRole.FATHER, profile?.familyRole)
         assertEquals("2026-10-13T12:00:00Z", profile?.createdAt)
 
         val recorded = mockWebServer.takeRequest()

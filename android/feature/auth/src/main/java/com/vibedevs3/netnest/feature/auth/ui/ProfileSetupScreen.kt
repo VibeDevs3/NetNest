@@ -31,13 +31,19 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -47,8 +53,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -67,11 +75,14 @@ import com.vibedevs3.netnest.core.ui.components.NetNestLogo
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.core.ui.theme.NetNestCoral
 import com.vibedevs3.netnest.core.ui.theme.NetNestViolet
+import com.vibedevs3.netnest.domain.auth.model.FamilyRole
 import com.vibedevs3.netnest.feature.auth.R
+import com.vibedevs3.netnest.feature.auth.model.getLabelResId
 import com.vibedevs3.netnest.feature.auth.ui.components.AvatarPicker
 import com.vibedevs3.netnest.feature.auth.viewmodel.ProfileSetupViewModel
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileSetupScreen(
     onSetupComplete: () -> Unit,
@@ -221,7 +232,7 @@ fun ProfileSetupScreen(
                                 Icon(
                                     imageVector = Icons.Default.Person,
                                     contentDescription = null,
-                                    tint = if (uiState.error != null && !uiState.avatarUploadError) {
+                                    tint = if (uiState.error != null && !uiState.avatarUploadError && !uiState.roleError) {
                                         MaterialTheme.colorScheme.error
                                     } else {
                                         MaterialTheme.colorScheme.primary
@@ -230,7 +241,7 @@ fun ProfileSetupScreen(
                             },
                             singleLine = true,
                             shape = RoundedCornerShape(14.dp),
-                            supportingText = if (uiState.error != null && !uiState.avatarUploadError) {
+                            supportingText = if (uiState.error != null && !uiState.avatarUploadError && !uiState.roleError) {
                                 {
                                     Text(
                                         text = uiState.error?.asString(context) ?: "",
@@ -238,19 +249,92 @@ fun ProfileSetupScreen(
                                     )
                                 }
                             } else null,
-                            isError = uiState.error != null && !uiState.avatarUploadError,
+                            isError = uiState.error != null && !uiState.avatarUploadError && !uiState.roleError,
                             keyboardOptions = KeyboardOptions(
                                 capitalization = KeyboardCapitalization.Words,
-                                imeAction = ImeAction.Done
+                                imeAction = ImeAction.Next
                             ),
                             keyboardActions = KeyboardActions(
-                                onDone = {
+                                onNext = {
                                     focusManager.clearFocus()
-                                    viewModel.completeProfileSetup()
                                 }
                             ),
                             modifier = Modifier.fillMaxWidth()
                         )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // 3. Relationship to the family (Required Material 3 Dropdown)
+                        var roleDropdownExpanded by remember { mutableStateOf(false) }
+
+                        ExposedDropdownMenuBox(
+                            expanded = roleDropdownExpanded,
+                            onExpandedChange = {
+                                if (!uiState.isLoading) {
+                                    roleDropdownExpanded = !roleDropdownExpanded
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            OutlinedTextField(
+                                value = uiState.selectedRole?.let { stringResource(it.getLabelResId()) } ?: "",
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text(stringResource(com.vibedevs3.netnest.core.ui.R.string.profile_role_label)) },
+                                placeholder = { Text(stringResource(com.vibedevs3.netnest.core.ui.R.string.profile_role_placeholder)) },
+                                trailingIcon = {
+                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = roleDropdownExpanded)
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.AccountBox,
+                                        contentDescription = null,
+                                        tint = if (uiState.roleError) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            MaterialTheme.colorScheme.primary
+                                        }
+                                    )
+                                },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                isError = uiState.roleError,
+                                supportingText = if (uiState.roleError) {
+                                    {
+                                        Text(
+                                            text = uiState.error?.asString(context)
+                                                ?: stringResource(com.vibedevs3.netnest.core.ui.R.string.profile_setup_error_role_required),
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                } else null,
+                                colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                                modifier = Modifier
+                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                    .fillMaxWidth()
+                            )
+
+                            ExposedDropdownMenu(
+                                expanded = roleDropdownExpanded,
+                                onDismissRequest = { roleDropdownExpanded = false }
+                            ) {
+                                FamilyRole.entries.forEach { role ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = stringResource(role.getLabelResId()),
+                                                style = MaterialTheme.typography.bodyLarge
+                                            )
+                                        },
+                                        onClick = {
+                                            viewModel.setRole(role)
+                                            roleDropdownExpanded = false
+                                        },
+                                        contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                                    )
+                                }
+                            }
+                        }
 
                         Spacer(modifier = Modifier.height(16.dp))
 

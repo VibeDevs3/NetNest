@@ -6,8 +6,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
+import com.vibedevs3.netnest.domain.auth.model.FamilyRole
 import com.vibedevs3.netnest.domain.auth.repository.AvatarStorageRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
+import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.feature.auth.R
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,6 +25,7 @@ import javax.inject.Inject
 
 data class ProfileSetupUiState(
     val fullName: String = "",
+    val selectedRole: FamilyRole? = null,
     val selectedAvatarBytes: ByteArray? = null,
     val isCompressingImage: Boolean = false,
     val isAvatarUploading: Boolean = false,
@@ -30,6 +33,7 @@ data class ProfileSetupUiState(
     val isSuccess: Boolean = false,
     val avatarUploadError: Boolean = false,
     val canSkipAvatar: Boolean = false,
+    val roleError: Boolean = false,
     val error: UiText? = null
 ) {
     override fun equals(other: Any?): Boolean {
@@ -39,6 +43,7 @@ data class ProfileSetupUiState(
         other as ProfileSetupUiState
 
         if (fullName != other.fullName) return false
+        if (selectedRole != other.selectedRole) return false
         if (selectedAvatarBytes != null) {
             if (other.selectedAvatarBytes == null) return false
             if (!selectedAvatarBytes.contentEquals(other.selectedAvatarBytes)) return false
@@ -49,6 +54,7 @@ data class ProfileSetupUiState(
         if (isSuccess != other.isSuccess) return false
         if (avatarUploadError != other.avatarUploadError) return false
         if (canSkipAvatar != other.canSkipAvatar) return false
+        if (roleError != other.roleError) return false
         if (error != other.error) return false
 
         return true
@@ -56,6 +62,7 @@ data class ProfileSetupUiState(
 
     override fun hashCode(): Int {
         var result = fullName.hashCode()
+        result = 31 * result + (selectedRole?.hashCode() ?: 0)
         result = 31 * result + (selectedAvatarBytes?.contentHashCode() ?: 0)
         result = 31 * result + isCompressingImage.hashCode()
         result = 31 * result + isAvatarUploading.hashCode()
@@ -63,6 +70,7 @@ data class ProfileSetupUiState(
         result = 31 * result + isSuccess.hashCode()
         result = 31 * result + avatarUploadError.hashCode()
         result = 31 * result + canSkipAvatar.hashCode()
+        result = 31 * result + roleError.hashCode()
         result = 31 * result + (error?.hashCode() ?: 0)
         return result
     }
@@ -72,14 +80,17 @@ data class ProfileSetupUiState(
 class ProfileSetupViewModel @Inject constructor(
     private val cloudAuthRepository: CloudAuthRepository,
     private val syncUserProfileUseCase: SyncUserProfileUseCase,
+    private val getUserProfileUseCase: GetUserProfileUseCase,
     private val avatarStorageRepository: AvatarStorageRepository,
     private val savedStateHandle: SavedStateHandle,
     @param:ApplicationContext private val context: Context
 ) : ViewModel() {
 
+    private val initialRoleKey = savedStateHandle.get<String>(KEY_ROLE)
     private val _uiState = MutableStateFlow(
         ProfileSetupUiState(
-            fullName = savedStateHandle.get<String>(KEY_FULL_NAME).orEmpty()
+            fullName = savedStateHandle.get<String>(KEY_FULL_NAME).orEmpty(),
+            selectedRole = FamilyRole.fromStorageKey(initialRoleKey)
         )
     )
     val uiState: StateFlow<ProfileSetupUiState> = _uiState.asStateFlow()
@@ -99,13 +110,38 @@ class ProfileSetupViewModel @Inject constructor(
                 if (user?.displayName?.isNotBlank() == true && _uiState.value.fullName.isBlank()) {
                     setFullName(user.displayName.orEmpty())
                 }
+                if (user != null) {
+                    loadExistingProfile(user.uid)
+                }
             }
+        }
+    }
+
+    private suspend fun loadExistingProfile(userId: String) {
+        try {
+            val profile = getUserProfileUseCase(userId).getOrNull() ?: return
+            if (_uiState.value.fullName.isBlank() && !profile.displayName.isNullOrBlank()) {
+                setFullName(profile.displayName.orEmpty())
+            }
+            if (_uiState.value.selectedRole == null && profile.role != null) {
+                val restoredRole = FamilyRole.fromStorageKey(profile.role)
+                if (restoredRole != null) {
+                    setRole(restoredRole)
+                }
+            }
+        } catch (_: Exception) {
+            // Non-fatal profile prefetch failure
         }
     }
 
     fun setFullName(name: String) {
         savedStateHandle[KEY_FULL_NAME] = name
-        _uiState.update { it.copy(fullName = name, error = null) }
+        _uiState.update { it.copy(fullName = name, error = if (!it.roleError) null else it.error) }
+    }
+
+    fun setRole(role: FamilyRole) {
+        savedStateHandle[KEY_ROLE] = role.storageKey
+        _uiState.update { it.copy(selectedRole = role, roleError = false, error = if (it.roleError) null else it.error) }
     }
 
     fun setAvatarBytes(bytes: ByteArray?) {
@@ -147,15 +183,36 @@ class ProfileSetupViewModel @Inject constructor(
 
         val trimmedName = _uiState.value.fullName.trim()
         if (trimmedName.isBlank()) {
-            _uiState.update { it.copy(error = UiText.StringResource(R.string.auth_validation_empty_full_name)) }
+            _uiState.update {
+                it.copy(
+                    error = UiText.StringResource(R.string.auth_validation_empty_full_name),
+                    roleError = false
+                )
+            }
             return
         }
         if (trimmedName.length < 2 || trimmedName.length > 70) {
-            _uiState.update { it.copy(error = UiText.StringResource(R.string.auth_validation_invalid_full_name)) }
+            _uiState.update {
+                it.copy(
+                    error = UiText.StringResource(R.string.auth_validation_invalid_full_name),
+                    roleError = false
+                )
+            }
             return
         }
 
-        _uiState.update { it.copy(isLoading = true, error = null) }
+        val selectedRole = _uiState.value.selectedRole
+        if (selectedRole == null) {
+            _uiState.update {
+                it.copy(
+                    error = UiText.StringResource(com.vibedevs3.netnest.core.ui.R.string.profile_setup_error_role_required),
+                    roleError = true
+                )
+            }
+            return
+        }
+
+        _uiState.update { it.copy(isLoading = true, error = null, roleError = false) }
 
         viewModelScope.launch {
             val user = currentUser ?: cloudAuthRepository.currentUser.firstOrNull()
@@ -208,7 +265,12 @@ class ProfileSetupViewModel @Inject constructor(
             }
 
             val updatedUser = updateResult.getOrThrow()
-            val syncResult = syncUserProfileUseCase(updatedUser, provider = "password", avatarUrl = avatarUrl)
+            val syncResult = syncUserProfileUseCase(
+                user = updatedUser,
+                provider = user.provider,
+                avatarUrl = avatarUrl,
+                role = selectedRole.storageKey
+            )
             if (syncResult.isSuccess) {
                 clearPendingAvatarFromDisk(user.uid)
                 _uiState.update {
@@ -236,13 +298,15 @@ class ProfileSetupViewModel @Inject constructor(
         _uiState.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
             clearAllPendingAvatarsFromDisk()
+            savedStateHandle.remove<String>(KEY_FULL_NAME)
+            savedStateHandle.remove<String>(KEY_ROLE)
             cloudAuthRepository.signOut()
             _uiState.update { ProfileSetupUiState() }
         }
     }
 
     fun dismissError() {
-        _uiState.update { it.copy(error = null) }
+        _uiState.update { it.copy(error = null, roleError = false) }
     }
 
     private fun getPendingAvatarFile(uid: String): File {
@@ -287,5 +351,6 @@ class ProfileSetupViewModel @Inject constructor(
 
     companion object {
         const val KEY_FULL_NAME = "key_profile_setup_full_name"
+        const val KEY_ROLE = "key_profile_setup_role"
     }
 }

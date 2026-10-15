@@ -241,6 +241,29 @@
     - **Affected Tests:** `DashboardTabTopBarTest`, `DashboardViewModelTest`, `StartupRoutingTest`, `testDebugUnitTest`.
     - **Migration/Compatibility:** Fully backwards-compatible.
     - **Comprehensive Build & Test Verification:** 100% automated unit tests passing project-wide (`.\gradlew testDebugUnitTest` Exit Code 0 across 568 actionable tasks). Production debug build (`.\gradlew assembleDebug` Exit Code 0 across 860 actionable tasks).
+  - **Sprint 2 Increment 2.1 — Profile Role & Parent-Friendly Home Header**:
+    - **Date:** 2026-10-15
+    - **Decision/Reference:** UX Specification, Sprint 02 Implementation Plan (`docs/07-AGILE/SPRINT-02-PLAN.md`), and Sprint 2 Increment 2.1 requirements.
+    - **What Changed:**
+      1. Created `FamilyRole` domain enum in `:domain:auth` with keys `father`, `mother`, `guardian`, `brother`, `sister`, `other`, `storageKey` serialization, and safe resolver `fromStorageKey(key)`.
+      2. Created Supabase SQL migration `20261015000000_profile_role.sql` adding `role TEXT NULL` to `public.profiles` and updating the `handle_profile_mutation()` trigger while preserving strict RLS policies.
+      3. Updated `UserProfile`, `SupabaseProfileDto`, `UserProfileRepositoryImpl`, and `SyncUserProfileUseCase` with role mapping and persistence.
+      4. Implemented Material 3 `ExposedDropdownMenuBox` with `PrimaryNotEditable` anchor in `ProfileSetupScreen.kt` labeled "Relationship to the family", placeholder "Select your role", and required field validation ("Please select your relationship to the family").
+      5. Enhanced `ProfileSetupViewModel` with `setRole(role)`, `SavedStateHandle` restoration across process death, and prefetch role restoration via `GetUserProfileUseCase`.
+      6. Redesigned `HomeTopAppBar.kt`:
+         - Loaded remote avatar photos via Coil `SubcomposeAsyncImage` with smooth circular clipping and gradient `InitialsBadge` fallback.
+         - Displayed user's display name prominently (`titleLarge`, `FontWeight.Bold`).
+         - Displayed localized family role directly underneath the name (`bodyMedium`, `onSurfaceVariant`); gracefully omitted line if role is null.
+         - Removed "Welcome back" greeting.
+         - Removed "Cloud Account Active" pill entirely (`actions = {}`).
+      7. Updated `DashboardViewModel` and `UserUiModel` to reconcile role and avatarUrl.
+      8. Added localized strings to `:core:ui` and `:feature:dashboard`.
+      9. Added comprehensive unit tests in `ProfileSetupViewModelTest`, `DashboardViewModelTest`, and `UserProfileRepositoryImplTest`.
+    - **Why It Changed:** Enables parents to establish their relationship to the household, guarantees role persistence in the cloud profile, and presents a clean, dignified, parent-friendly header on the Home dashboard without extraneous status badges or redundant greetings.
+    - **Affected Documents:** `docs/07-AGILE/SPRINT-02-PLAN.md`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+    - **Affected Tests:** `ProfileSetupViewModelTest`, `DashboardViewModelTest`, `UserProfileRepositoryImplTest`, `testDebugUnitTest`.
+    - **Migration/Compatibility:** Backwards-compatible; existing profiles without a role render safely with role omitted until updated.
+    - **Comprehensive Build & Test Verification:** 100% automated unit tests passing project-wide (`.\gradlew testDebugUnitTest` Exit Code 0 across 568 actionable tasks). Production debug build (`.\gradlew assembleDebug` Exit Code 0 across 860 actionable tasks).
 
 ## Change Log Rule
 

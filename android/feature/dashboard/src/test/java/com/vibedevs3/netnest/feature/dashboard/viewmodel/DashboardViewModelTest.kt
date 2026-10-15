@@ -101,6 +101,30 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `profile reconciliation updates user role and avatarUrl in UI state`() = runTest(testDispatcher) {
+        val testUser = CloudUser(uid = "user_789", email = "mother@domain.com", displayName = "Initial Name")
+        fakeAuthRepo.emitUser(testUser)
+        fakeProfileRepo.profiles["user_789"] = UserProfile(
+            id = "user_789",
+            email = "mother@domain.com",
+            displayName = "Mother Name",
+            avatarUrl = "https://example.com/avatar.png",
+            role = "mother",
+            provider = "password"
+        )
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertEquals("Mother Name", state.user?.displayName)
+            assertEquals("mother", state.user?.role)
+            assertEquals("https://example.com/avatar.png", state.user?.avatarUrl)
+        }
+    }
+
+    @Test
     fun `initial mount triggers lazy sync when profile does not exist and sets Synced state`() = runTest(testDispatcher) {
         val testUser = CloudUser(uid = "user_456", email = "new@domain.com", displayName = "New User")
         fakeAuthRepo.emitUser(testUser)
