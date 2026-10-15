@@ -220,7 +220,16 @@ fun ProfileSetupScreen(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        // 2. Full Name Input Field with helper text and clean rounded corners
+                        // 2. Full Name Input Field with section header
+                        Text(
+                            text = stringResource(R.string.profile_setup_section_full_name),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 4.dp, bottom = 8.dp)
+                        )
+
                         OutlinedTextField(
                             value = uiState.fullName,
                             onValueChange = {
@@ -262,9 +271,18 @@ fun ProfileSetupScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(20.dp))
 
-                        // 3. Relationship to the family (Required Material 3 Dropdown)
+                        // 3. Relationship to the family with section header (Required Material 3 Dropdown)
+                        Text(
+                            text = stringResource(R.string.profile_setup_section_relationship),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 4.dp, bottom = 8.dp)
+                        )
+
                         var roleDropdownExpanded by remember { mutableStateOf(false) }
 
                         ExposedDropdownMenuBox(
