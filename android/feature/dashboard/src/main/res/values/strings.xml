@@ -34,6 +34,16 @@
     <string name="dashboard_activity_title">DNS Activity</string>
     <string name="dashboard_activity_unconnected_desc">Real-time DNS query events, blocked domain history, and protection analytics will appear here once your NetNest Box is active.</string>
 
+    <!-- Screen-Specific Top Bar Titles and Subtitles -->
+    <string name="dashboard_topbar_children_title">Children Profiles</string>
+    <string name="dashboard_topbar_children_subtitle">Family members &amp; bedtime rules</string>
+    <string name="dashboard_topbar_devices_title">Network Devices</string>
+    <string name="dashboard_topbar_devices_subtitle">Hardware discovery &amp; assignment</string>
+    <string name="dashboard_topbar_activity_title">DNS Activity</string>
+    <string name="dashboard_topbar_activity_subtitle">Real-time queries &amp; security events</string>
+    <string name="dashboard_topbar_more_title">Settings &amp; More</string>
+    <string name="dashboard_topbar_more_subtitle">System status, rules &amp; account</string>
+
     <!-- More Tab Content -->
     <string name="dashboard_more_title">More</string>
     <string name="dashboard_more_features_section">Upcoming Box Features</string>

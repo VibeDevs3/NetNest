@@ -49,7 +49,7 @@ This file tracks verified outstanding work.
   - [x] Sprint 1 Step 4: App Shell & Session Management (5-tab Material 3 Navigation Shell: Home, Children, Devices, Activity, More; Unconnected state placeholders; Legal & App Info links; 100% automated test coverage & assembleDebug verified).
 - [-] Sprint 2: Box Connectivity, Local Auth & Device Management
   - [x] Increment 1: Dynamic Box Host & Network Layer (DynamicHostInterceptor, BoxUrlValidator, Token Host-Scoping in AuthInterceptor, DataStore boxBaseUrl persistence, host-change token invalidation).
-  - [ ] Increment 2: Screen-Specific Top Bar Refactoring (Home profile header, Children, Devices, Activity, More).
+  - [x] Increment 2: Screen-Specific Top Bar Refactoring (Reusable NetNestTopAppBar & NetNestSecondaryTopAppBar in :core:ui, HomeTopAppBar with profile avatar & status pill, screen-specific titles/subtitles for Children, Devices, Activity, More, and unit tests).
   - [ ] Increment 3: Connect Box Secondary Screen (Manual IP entry fallback, mDNS discovery, /health probe).
   - [ ] Increment 4: Local Box Admin Authentication (POST /auth/setup vs POST /auth/login, GET /auth/me session check, 401 disambiguation).
   - [ ] Increment 5: Connected Dashboard State (Real Box health observation, connected home hero card, placeholder dismissal).

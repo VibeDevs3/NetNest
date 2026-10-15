@@ -224,6 +224,23 @@
     - **Affected Tests:** `BoxUrlValidatorTest`, `DynamicHostInterceptorTest`, `AuthInterceptorTest`, `DataStoreAppSettingsRepositoryTest`, `testDebugUnitTest`.
     - **Migration/Compatibility:** Backwards-compatible; falls back safely to default localhost placeholder when no custom Box URL is configured.
     - **Comprehensive Build & Test Verification:** 100% automated unit tests passing project-wide (`.\gradlew testDebugUnitTest` Exit Code 0, 568 actionable tasks). Production debug build (`.\gradlew assembleDebug` Exit Code 0, 860 actionable tasks).
+  - **Sprint 2 Increment 2 — Screen-Specific Top Bar Refactoring**:
+    - **Date:** 2026-10-15
+    - **Decision/Reference:** UX Specification, Sprint 02 Implementation Plan (`docs/07-AGILE/SPRINT-02-PLAN.md`), and Sprint 2 Increment 2 requirements.
+    - **What Changed:**
+      1. Created reusable Material 3 `NetNestTopAppBar` in `:core:ui:components` providing standard primary left-aligned top bar with title, optional subtitle, and actions slot.
+      2. Created `NetNestSecondaryTopAppBar` in `:core:ui:components` providing Material 3 `CenterAlignedTopAppBar` with back navigation arrow, centered title, optional subtitle, and actions slot for secondary/full-screen routes.
+      3. Added localized string `top_bar_back` in `:core:ui:res:values:strings.xml`.
+      4. Implemented `HomeTopAppBar` in `:feature:dashboard:ui:components` featuring a profile-oriented header with user initials avatar badge, greeting, user display name, and active cloud account status pill. Removed duplicate greeting card from `HomeTabContent` body.
+      5. Decoupled the rigid global Scaffold top bar in `DashboardScreen.kt`, wiring screen-specific top bars across all 5 primary tabs: `Home` (`HomeTopAppBar`), `Children`, `Devices`, `Activity`, and `More` (`NetNestTopAppBar` with dedicated titles and subtitles).
+      6. Extended `DashboardTab` enum with `topBarTitleResId` and `topBarSubtitleResId` properties and added localized string resources in `:feature:dashboard:res:values:strings.xml`.
+      7. Maintained `NetNestBottomNavigationBar` visibility across all 5 primary destinations while keeping secondary destination architecture clean and bottom-bar-free.
+      8. Added unit test suite `DashboardTabTopBarTest` covering title and subtitle resources, unique icon states, and tab definitions across all 5 destinations.
+    - **Why It Changed:** Replaces rigid shared Scaffold header with clean, screen-specific Top App Bars following Material 3 Expressive guidelines and prepares the architecture for secondary screen navigation (such as the upcoming `ConnectBoxScreen`).
+    - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+    - **Affected Tests:** `DashboardTabTopBarTest`, `DashboardViewModelTest`, `StartupRoutingTest`, `testDebugUnitTest`.
+    - **Migration/Compatibility:** Fully backwards-compatible.
+    - **Comprehensive Build & Test Verification:** 100% automated unit tests passing project-wide (`.\gradlew testDebugUnitTest` Exit Code 0 across 568 actionable tasks). Production debug build (`.\gradlew assembleDebug` Exit Code 0 across 860 actionable tasks).
 
 ## Change Log Rule
 

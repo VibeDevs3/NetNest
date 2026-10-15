@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Settings
@@ -41,8 +40,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -51,7 +48,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -60,12 +56,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.vibedevs3.netnest.core.ui.components.NetNestLogo
-import com.vibedevs3.netnest.core.ui.theme.NetNestCoral
-import com.vibedevs3.netnest.core.ui.theme.NetNestViolet
+import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
+import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeTopAppBar
 import com.vibedevs3.netnest.feature.dashboard.ui.components.NetNestBottomNavigationBar
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardNavigationEvent
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardUiState
@@ -101,48 +96,27 @@ fun DashboardScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        NetNestLogo(size = 32.dp, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = stringResource(R.string.dashboard_title),
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                        )
-                    }
-                },
-                actions = {
-                    // Active Cloud Account Status Pill
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.padding(end = 16.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.dashboard_account_active),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+            when (uiState.selectedTab) {
+                DashboardTab.HOME -> HomeTopAppBar(
+                    user = uiState.user
                 )
-            )
+                DashboardTab.CHILDREN -> NetNestTopAppBar(
+                    title = stringResource(DashboardTab.CHILDREN.topBarTitleResId),
+                    subtitle = DashboardTab.CHILDREN.topBarSubtitleResId?.let { stringResource(it) }
+                )
+                DashboardTab.DEVICES -> NetNestTopAppBar(
+                    title = stringResource(DashboardTab.DEVICES.topBarTitleResId),
+                    subtitle = DashboardTab.DEVICES.topBarSubtitleResId?.let { stringResource(it) }
+                )
+                DashboardTab.ACTIVITY -> NetNestTopAppBar(
+                    title = stringResource(DashboardTab.ACTIVITY.topBarTitleResId),
+                    subtitle = DashboardTab.ACTIVITY.topBarSubtitleResId?.let { stringResource(it) }
+                )
+                DashboardTab.MORE -> NetNestTopAppBar(
+                    title = stringResource(DashboardTab.MORE.topBarTitleResId),
+                    subtitle = DashboardTab.MORE.topBarSubtitleResId?.let { stringResource(it) }
+                )
+            }
         },
         bottomBar = {
             NetNestBottomNavigationBar(
@@ -215,64 +189,6 @@ private fun HomeTabContent(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // User Profile Greeting Card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            )
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // User Avatar with Initials
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(NetNestViolet, NetNestCoral)
-                            )
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = uiState.user?.initials ?: "NN",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.dashboard_welcome_back),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = uiState.user?.displayName?.ifBlank { null }
-                            ?: stringResource(R.string.dashboard_user_fallback),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    if (!uiState.user?.email.isNullOrBlank()) {
-                        Text(
-                            text = uiState.user?.email ?: "",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-
         // Profile Sync Status Banner (reconciliation failure/retry)
         AnimatedVisibility(
             visible = uiState.profileSyncState is ProfileSyncState.Failed,

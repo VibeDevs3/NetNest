@@ -170,9 +170,20 @@ This documentation structure adds:
     - **Token Host-Scoping Security (`AuthInterceptor` in `:core:network`):** Updated `AuthInterceptor` to inject `BoxHostProvider` and verify `request.url.host.equals(configuredHost, ignoreCase = true)` before attaching `Authorization: Bearer <token>`. Guarantees credentials are never leaked to foreign, untrusted, or external hosts.
     - **Configuration Storage & Host-Change Credential Isolation (`:domain:auth` & `:data:auth`):** Added `boxBaseUrl: Flow<Result<String?>>`, `getBoxBaseUrl()`, `setBoxBaseUrl(url)`, and `clearBoxBaseUrl()` to `AppSettingsRepository`. Implemented in `DataStoreAppSettingsRepository` with DataStore persistence (`box_base_url`), `BoxUrlValidator` validation, and automatic token invalidation (`tokenDataStore.clearToken()`) if the configured Box host changes. Bound `BoxHostProvider` in `CloudAuthModule`.
     - **Automated Verification:** 100% unit tests passing across `:core:network` (`BoxUrlValidatorTest`, `DynamicHostInterceptorTest`, `AuthInterceptorTest`) and `:data:auth` (`DataStoreAppSettingsRepositoryTest`). 100% unit tests passing project-wide (`.\gradlew testDebugUnitTest` Exit Code 0 across 568 actionable tasks). Production debug build `.\gradlew assembleDebug` succeeded with Exit Code 0 (860 actionable tasks).
+  - **Sprint 2 Increment 2 (Screen-Specific Top Bar Refactoring — Complete & Verified):**
+    - **Reusable Top App Bar Primitives (`:core:ui:components`):** Created `NetNestTopAppBar` (standard primary left-aligned Material 3 `TopAppBar` with title, optional subtitle, and actions) and `NetNestSecondaryTopAppBar` (modal / secondary `CenterAlignedTopAppBar` with back arrow navigation icon, centered title, optional subtitle, and actions). Added localized string resource `top_bar_back` in `:core:ui`.
+    - **Profile-Oriented Home Header (`HomeTopAppBar` in `:feature:dashboard:ui:components`):** Implemented dedicated `HomeTopAppBar` showing user initials avatar with gradient badge, welcome greeting, user display name, and active cloud account status pill. Removed duplicate profile greeting card from `HomeTabContent` body to eliminate redundant UI.
+    - **Screen-Specific Top Bar Configuration (`:feature:dashboard`):** Decoupled the rigid global Scaffold top bar in `DashboardScreen.kt`. Tabs now independently render distinct TopAppBars:
+      - `Home`: `HomeTopAppBar` with user profile header and cloud status pill.
+      - `Children`: `NetNestTopAppBar` with title `Children Profiles` and subtitle `Family members & bedtime rules`.
+      - `Devices`: `NetNestTopAppBar` with title `Network Devices` and subtitle `Hardware discovery & assignment`.
+      - `Activity`: `NetNestTopAppBar` with title `DNS Activity` and subtitle `Real-time queries & security events`.
+      - `More`: `NetNestTopAppBar` with title `Settings & More` and subtitle `System status, rules & account`.
+    - **Tab Metadata & Strings (`DashboardTab.kt` & `strings.xml`):** Added `topBarTitleResId` and `topBarSubtitleResId` to `DashboardTab` enum. Added all localized title and subtitle string resources to `feature:dashboard:res:values:strings.xml`.
+    - **Automated Verification:** Added unit test suite `DashboardTabTopBarTest` covering title and subtitle resources, unique icon states, and tab definitions across all 5 destinations. 100% unit tests passing project-wide (`.\gradlew testDebugUnitTest` Exit Code 0 across 568 actionable tasks). Production debug build `.\gradlew assembleDebug` succeeded with Exit Code 0 (860 actionable tasks).
 - **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`, `DECISIONS.md`, `SPRINT-02-PLAN.md`, `SPRINT-02-AUDIT-REPORT.md`.
 - **Build/Test Evidence:** All unit tests passing project-wide (`testDebugUnitTest` passing with Exit Code 0). Production debug build `assembleDebug` passing with Exit Code 0.
-- **Sprint 2 Status:** Increment 1 Complete (Dynamic Box Host & Network Layer). Ready for Increment 2.
+- **Sprint 2 Status:** Increment 2 Complete (Screen-Specific Top Bar Refactoring). Ready for Increment 3 (Connect Box Secondary Screen).
 
 
 ## Phase 8 Feature-by-Feature Implementation Rule
