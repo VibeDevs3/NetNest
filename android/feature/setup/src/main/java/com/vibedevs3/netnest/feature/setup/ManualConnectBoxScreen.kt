@@ -1,5 +1,6 @@
 package com.vibedevs3.netnest.feature.setup
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -33,9 +35,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -92,17 +97,29 @@ fun ManualConnectBoxContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 24.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(modifier = Modifier.height(4.dp))
+
+            Image(
+                painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_connect_box_hero),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(110.dp)
+            )
 
             Text(
                 text = stringResource(R.string.connect_box_manual_intro),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 8.dp)
             )
+
+            Spacer(modifier = Modifier.height(4.dp))
 
             // Input Fields
             OutlinedTextField(
@@ -110,7 +127,16 @@ fun ManualConnectBoxContent(
                 onValueChange = onHostChanged,
                 label = { Text(stringResource(R.string.connect_box_ip_label)) },
                 placeholder = { Text(stringResource(R.string.connect_box_ip_placeholder)) },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                },
                 singleLine = true,
+                shape = RoundedCornerShape(16.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -120,10 +146,21 @@ fun ManualConnectBoxContent(
                 onValueChange = onPortChanged,
                 label = { Text(stringResource(R.string.connect_box_port_label)) },
                 placeholder = { Text(stringResource(R.string.connect_box_port_placeholder)) },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_power),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                },
                 singleLine = true,
+                shape = RoundedCornerShape(16.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
             )
+
+            Spacer(modifier = Modifier.height(4.dp))
 
             // Action Buttons
             Row(
@@ -133,7 +170,10 @@ fun ManualConnectBoxContent(
                 OutlinedButton(
                     onClick = onTestConnection,
                     enabled = !uiState.isTesting && !uiState.isSaving,
-                    modifier = Modifier.weight(1f)
+                    shape = RoundedCornerShape(26.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp)
                 ) {
                     if (uiState.isTesting) {
                         CircularProgressIndicator(
@@ -143,14 +183,20 @@ fun ManualConnectBoxContent(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(stringResource(R.string.connect_box_testing))
                     } else {
-                        Text(stringResource(R.string.connect_box_test_button))
+                        Text(
+                            text = stringResource(R.string.connect_box_test_button),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                        )
                     }
                 }
 
                 Button(
                     onClick = onSaveAndConnect,
                     enabled = !uiState.isTesting && !uiState.isSaving,
-                    modifier = Modifier.weight(1f)
+                    shape = RoundedCornerShape(26.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp)
                 ) {
                     if (uiState.isSaving) {
                         CircularProgressIndicator(
@@ -160,7 +206,10 @@ fun ManualConnectBoxContent(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                     }
-                    Text(stringResource(R.string.connect_box_save_button))
+                    Text(
+                        text = stringResource(R.string.connect_box_save_button),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                    )
                 }
             }
 
@@ -171,6 +220,7 @@ fun ManualConnectBoxContent(
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer
                     ),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -198,6 +248,7 @@ fun ManualConnectBoxContent(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     ),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -220,20 +271,37 @@ fun ManualConnectBoxContent(
 
             // Diagnostics Breakdown (Only shown after test probe)
             if (uiState.probeResult != null) {
-                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                OutlinedCard(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.outlinedCardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            text = stringResource(R.string.connect_box_chip_status, uiState.probeResult.statusText),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = if (uiState.probeResult.isHealthy) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.error
-                            }
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (uiState.probeResult.isHealthy) Icons.Default.CheckCircle else Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = if (uiState.probeResult.isHealthy) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.connect_box_chip_status, uiState.probeResult.statusText),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = if (uiState.probeResult.isHealthy) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.error
+                                }
+                            )
+                        }
 
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -241,11 +309,13 @@ fun ManualConnectBoxContent(
                         ) {
                             SuggestionChip(
                                 onClick = {},
-                                label = { Text(stringResource(R.string.connect_box_chip_api, uiState.probeResult.apiStatus)) }
+                                label = { Text(stringResource(R.string.connect_box_chip_api, uiState.probeResult.apiStatus)) },
+                                shape = RoundedCornerShape(12.dp)
                             )
                             SuggestionChip(
                                 onClick = {},
-                                label = { Text(stringResource(R.string.connect_box_chip_dns, uiState.probeResult.dnsEngineStatus)) }
+                                label = { Text(stringResource(R.string.connect_box_chip_dns, uiState.probeResult.dnsEngineStatus)) },
+                                shape = RoundedCornerShape(12.dp)
                             )
                         }
                     }

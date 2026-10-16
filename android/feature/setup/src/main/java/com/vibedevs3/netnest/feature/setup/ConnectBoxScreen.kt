@@ -316,6 +316,7 @@ private fun DiscoveryHeroSection(
 
         Button(
             onClick = onStartDiscovery,
+            shape = RoundedCornerShape(26.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)
@@ -328,6 +329,7 @@ private fun DiscoveryHeroSection(
 
         OutlinedButton(
             onClick = onNavigateToManualConnect,
+            shape = RoundedCornerShape(26.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)
@@ -377,9 +379,15 @@ private fun DiscoveryScanningSection(
 
         OutlinedButton(
             onClick = onStopDiscovery,
-            modifier = Modifier.fillMaxWidth()
+            shape = RoundedCornerShape(26.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
         ) {
-            Text(stringResource(R.string.connect_box_cancel_scan))
+            Text(
+                text = stringResource(R.string.connect_box_cancel_scan),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+            )
         }
 
         TextButton(onClick = onNavigateToManualConnect) {
@@ -412,6 +420,10 @@ private fun DiscoveredCandidatesSection(
             val isCurrentCandidateSelected = isSaving && selectedBox == box
 
             OutlinedCard(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.outlinedCardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -443,7 +455,8 @@ private fun DiscoveredCandidatesSection(
 
                     Button(
                         onClick = { onConnectBox(box) },
-                        enabled = !isSaving
+                        enabled = !isSaving,
+                        shape = RoundedCornerShape(20.dp)
                     ) {
                         if (isCurrentCandidateSelected) {
                             CircularProgressIndicator(
@@ -466,9 +479,15 @@ private fun DiscoveredCandidatesSection(
         OutlinedButton(
             onClick = onScanAgain,
             enabled = !isSaving,
-            modifier = Modifier.fillMaxWidth()
+            shape = RoundedCornerShape(26.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
         ) {
-            Text(stringResource(R.string.connect_box_scan_again))
+            Text(
+                text = stringResource(R.string.connect_box_scan_again),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+            )
         }
 
         TextButton(
@@ -501,16 +520,28 @@ private fun DiscoveryEmptySection(
                 ) {
                     Button(
                         onClick = onScanAgain,
-                        modifier = Modifier.fillMaxWidth()
+                        shape = RoundedCornerShape(26.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
                     ) {
-                        Text(stringResource(R.string.connect_box_scan_again))
+                        Text(
+                            text = stringResource(R.string.connect_box_scan_again),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                        )
                     }
 
                     OutlinedButton(
                         onClick = onNavigateToManualConnect,
-                        modifier = Modifier.fillMaxWidth()
+                        shape = RoundedCornerShape(26.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
                     ) {
-                        Text(stringResource(R.string.connect_box_action_manual))
+                        Text(
+                            text = stringResource(R.string.connect_box_action_manual),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                        )
                     }
                 }
             },
