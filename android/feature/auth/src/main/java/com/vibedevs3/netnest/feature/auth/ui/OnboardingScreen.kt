@@ -279,13 +279,15 @@ fun OnboardingScreen(
         ) {
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-                tonalElevation = 3.dp
+                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp
             ) {
                 TextButton(
                     onClick = { viewModel.completeOnboarding() },
                     enabled = !uiState.isSaving,
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.onboarding_skip_button),
