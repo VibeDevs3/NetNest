@@ -134,11 +134,13 @@ fun AuthScreen(
             "string",
             context.packageName
         )
-        val webClientId = if (webClientIdResId != 0) {
-            context.getString(webClientIdResId)
-        } else {
-            "716828785207-uv0al2jjut5osk85jt1qcp0jca4r7d9b.apps.googleusercontent.com"
+        if (webClientIdResId == 0) {
+            viewModel.setErrorMessage(
+                com.vibedevs3.netnest.core.ui.text.UiText.StringResource(R.string.auth_error_google_client_id_missing)
+            )
+            return
         }
+        val webClientId = context.getString(webClientIdResId)
 
         val googleIdOption = GetGoogleIdOption.Builder()
             .setFilterByAuthorizedAccounts(false)
@@ -236,9 +238,9 @@ fun AuthScreen(
                     .fillMaxWidth()
                     .weight(0.65f),
                 shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 3.dp,
-                shadowElevation = 8.dp
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp
             ) {
                 Column(
                     modifier = Modifier

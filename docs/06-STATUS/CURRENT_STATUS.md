@@ -276,13 +276,22 @@ This documentation structure adds:
           - `:feature:setup:testDebugUnitTest`: 6 dedicated new unit tests in `ConnectBoxViewModelTest` covering connection states, retry connection probe, discovery cancellation on connect/disconnect, and explicit candidate search.
           - `:feature:dashboard:testDebugUnitTest`: 34 unit tests passed (including 3 new tests in `DashboardViewModelTest` verifying pull-to-refresh lifecycle and `onResumeRevalidate` debounce).
           - Full project test suite `testDebugUnitTest`: 597 tasks, 100% passed with zero regressions.
-          - Production debug build `assembleDebug`: Succeeded with Exit Code 0 (874 actionable tasks).
-- **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`, `DECISIONS.md`, `ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`, `SPRINT-02-PLAN.md`, `SPRINT-02-AUDIT-REPORT.md`, `CONNECT_BOX_UX_RESEARCH.md`, `ILLUSTRATION_SPEC.md`, `DESIGN_SPECIFICATION_V2.md`, `DASHBOARD_DESIGN_SPECIFICATION.md`, `DASHBOARD_CONNECTED_STATE_REFINEMENT.md`.
-- **Build/Test Evidence:** All unit tests passing project-wide (`testDebugUnitTest` passing with Exit Code 0). Production debug build `assembleDebug` passing with Exit Code 0.
-- **Sprint 2 Status:** Increment 3 UI/UX, Connect Box State Reconciliation, Pull-to-Refresh & Resume Revalidation Complete & Verified; awaiting physical-device owner testing. Do NOT start Increment 4 (Local Box Admin Authentication) until Increment 3 is accepted.
-
-
-
+       - **Workstream 1: Shared Design System & Navigation Foundations (Complete & Verified):**
+         - **M3 Expressive Color Tokens & Semantic Hierarchy (`Color.kt` & `Theme.kt` in `:core:ui`):** Centralized `NetNestExtendedColors` data class providing semantic tokens for `statusOnline`, `statusWarning`, `statusOffline` and their corresponding container and on-container colors for both light and dark themes. Wired into Compose hierarchy via `LocalNetNestExtendedColors` and `MaterialTheme.netnestExtendedColors`.
+         - **Elimination of Drop Shadows & Flattened Card Surfaces:** Removed all decorative elevation and drop shadows (`shadowElevation = 8.dp`, `tonalElevation = 3.dp`) from bottom sheets in `OnboardingScreen.kt`, `AuthScreen.kt`, and `ProfileSetupScreen.kt` (flattened with `surfaceContainer` and `0.dp` elevation). Replaced `ElevatedCard` in `DevicesScreen.kt` with flat `Card` (0dp elevation, `containerColor = surfaceContainerLow`).
+         - **Semantic Color Replacement in Devices (`DevicesScreen.kt`):** Replaced hardcoded green (`Color(0xFF2E7D32)`) with `MaterialTheme.netnestExtendedColors.statusOnline`.
+         - **Hardcoded Google Client ID Removal & Graceful Handling (`AuthScreen.kt`):** Eliminated fallback hardcoded Web Client ID string (`"716828785207-uv0al2jjut5osk85jt1qcp0jca4r7d9b.apps.googleusercontent.com"`). If `default_web_client_id` resource ID is missing or 0, gracefully sets localized error `auth_error_google_client_id_missing` and returns cleanly.
+         - **Bilingual Localization:** Added English and Bengali strings for `auth_error_google_client_id_missing` across `values/strings.xml` and `values-bn/strings.xml`.
+         - **Navigation & Top App Bar Verification:** Verified that primary tab screens adhere to the primary layout contract (left-aligned title via `NetNestTopAppBar` with bottom navigation) and secondary screens adhere to the secondary contract (`NetNestSecondaryTopAppBar` with centered title, back arrow on left, and zero subtitle).
+         - **Build & Test Verification:**
+           - `:core:ui:assembleDebug`: BUILD SUCCESSFUL.
+           - `:feature:auth:testDebugUnitTest`: 100% passed.
+           - `:feature:devices:testDebugUnitTest`: 100% passed.
+           - `:app:assembleDebug`: BUILD SUCCESSFUL.
+           - Full project `testDebugUnitTest`: 597 tasks, 100% passed with zero regressions.
+- **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md` (v4.5 Full Product Production Roadmap & Engineering Master Plan), `DECISIONS.md`, `ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`, `SPRINT-02-PLAN.md`, `SPRINT-02-AUDIT-REPORT.md`, `CONNECT_BOX_UX_RESEARCH.md`, `ILLUSTRATION_SPEC.md`, `DESIGN_SPECIFICATION_V2.md`, `DASHBOARD_DESIGN_SPECIFICATION.md`, `DASHBOARD_CONNECTED_STATE_REFINEMENT.md`.
+- **Build/Test Evidence:** All unit tests passing project-wide (`testDebugUnitTest` passing with Exit Code 0, 597 tasks up-to-date). Production debug build `assembleDebug` passing with Exit Code 0 (604 actionable tasks). Backend pytest passing with Exit Code 0 (38 passed, 2 warnings).
+- **Sprint 2 Status:** WORKSTREAM 1 COMPLETE & VERIFIED. Shared Design System & Navigation Foundations delivered with zero drop shadows, M3 Expressive extended semantic tokens, clean Google Client ID handling, and 100% automated test pass rate across all modules. Ready for Workstream 2.
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

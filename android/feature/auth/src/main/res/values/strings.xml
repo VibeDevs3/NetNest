@@ -58,6 +58,7 @@
     <string name="auth_error_account_creation_failed">Account creation failed.</string>
     <string name="auth_error_reset_failed">Failed to send reset email.</string>
     <string name="auth_error_unsupported_credential">Unsupported credential returned.</string>
+    <string name="auth_error_google_client_id_missing">Google Sign-In configuration error: Client ID missing.</string>
     
     <string name="auth_verify_email_title">Verify your email</string>
     <string name="auth_verify_email_subtitle">We\'ve sent a verification link to %s. Please check your inbox and verify your email to continue.</string>

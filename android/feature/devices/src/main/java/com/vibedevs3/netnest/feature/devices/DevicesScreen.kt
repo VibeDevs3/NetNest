@@ -23,10 +23,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -217,9 +217,13 @@ private fun DeviceCard(
     device: DeviceUiModel,
     modifier: Modifier = Modifier
 ) {
-    ElevatedCard(
+    Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
@@ -241,7 +245,7 @@ private fun DeviceCard(
                         .size(10.dp)
                         .clip(CircleShape)
                         .background(
-                            if (device.isOnline) Color(0xFF2E7D32) else MaterialTheme.colorScheme.outline
+                            if (device.isOnline) MaterialTheme.netnestExtendedColors.statusOnline else MaterialTheme.colorScheme.outline
                         )
                         .semantics { contentDescription = statusDescription }
                 )

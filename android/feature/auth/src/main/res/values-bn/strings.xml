@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_error_google_client_id_missing">গুগল সাইন-ইন কনফিগারেশন ত্রুটি: ক্লায়েন্ট আইডি অনুপস্থিত।</string>
+</resources>

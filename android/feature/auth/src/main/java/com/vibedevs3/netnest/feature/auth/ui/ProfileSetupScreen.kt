@@ -184,15 +184,15 @@ fun ProfileSetupScreen(
                 )
             }
 
-            // Elevated Bottom Surface Container Sheet with 36.dp Rounded Corners
+            // Bottom Surface Container Sheet with 36.dp Rounded Corners
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(0.70f),
                 shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 3.dp,
-                shadowElevation = 8.dp
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),

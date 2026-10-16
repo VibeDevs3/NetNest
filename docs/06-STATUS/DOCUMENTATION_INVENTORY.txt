@@ -18,7 +18,7 @@ Discovered Files by Extension (Pre-Inventory Creation):
   .yml   :   1 files
 
 Breakdown by Functional Domain:
-  - Core Documentation (docs/ directory)                  :  66 files
+  - Core Documentation (docs/ directory)                  :  74 files
   - Project Documentation Outside docs/                   :  11 files
   - Engineering & Architecture Rules (.agents/rules/)     :  11 files
   - Teamwork & Historical Audit Transcripts (.agents/teamwork/) :  28 files
@@ -26,7 +26,7 @@ Breakdown by Functional Domain:
   - Claude Skills Knowledge Base (.claude/skills/)        : 120 files
 
 ================================================================================
-2. CORE DOCUMENTATION (docs/ DIRECTORY) - 66 FILES
+2. CORE DOCUMENTATION (docs/ DIRECTORY) - 74 FILES
 --------------------------------------------------------------------------------
 docs/00-START-HERE/ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md
 docs/00-START-HERE/DECISIONS.md
@@ -59,6 +59,7 @@ docs/04-DESIGN/UX-UI/UI/COLOR_SYSTEM.md
 docs/04-DESIGN/UX-UI/UI/COMPONENT_MATRIX.md
 docs/04-DESIGN/UX-UI/UI/COMPONENT_SPEC.md
 docs/04-DESIGN/UX-UI/UI/DESIGN_SYSTEM.md
+docs/04-DESIGN/UX-UI/UI/ILLUSTRATION_SPEC.md
 docs/04-DESIGN/UX-UI/UI/MATERIAL3_COMPONENT_REFERENCE.md
 docs/04-DESIGN/UX-UI/UI/MOTION.md
 docs/04-DESIGN/UX-UI/UI/TYPOGRAPHY.md
@@ -84,6 +85,7 @@ docs/05-RESEARCH/RESEARCH_NOTES.md
 docs/06-STATUS/CHANGELOG.md
 docs/06-STATUS/CURRENT_STATUS.md
 docs/06-STATUS/DOCUMENTATION_CONFLICTS.md
+docs/06-STATUS/DOCUMENTATION_INVENTORY.txt
 docs/06-STATUS/PHASE8_RESEARCH_AND_PLANNING_DRAFT.md
 docs/06-STATUS/PROJECT_CONTEXT_AUDIT.md
 docs/06-STATUS/TODO.md
@@ -99,6 +101,7 @@ docs/07-AGILE/plans/2026-10-10-onboarding-completion.md
 docs/README.md
 docs/archive/NetNest_Project_Documentation.md
 docs/superpowers/plans/2026-10-14-signup-name-avatar-upload.md
+docs/superpowers/plans/2026-10-16-dashboard-production-ux-redesign.md
 
 ================================================================================
 3. PROJECT DOCUMENTATION OUTSIDE docs/ - 11 FILES

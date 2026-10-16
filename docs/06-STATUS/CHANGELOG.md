@@ -461,6 +461,20 @@
     - **Why It Changed:** Resolves user physical-device feedback regarding: conflicting states between Dashboard Home ("NetNest Box Unreachable") and Connect Box (falsely displaying "Connected to NetNest Box" while scanning indefinitely); lack of pull-to-refresh on Dashboard; necessity to restart the app to see live Box status updates; and candidate discovery running unexpectedly when a Box is already configured.
     - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
     - **Affected Tests:** `ConnectBoxViewModelTest`, `DashboardViewModelTest`, `DashboardConnectedStateStringsTest`, `testDebugUnitTest`, `assembleDebug`.
+  - **Phase 8 Workstream 1: Shared Design System & Navigation Foundations**:
+    - **Date:** 2026-10-16
+    - **Decision/Reference:** Phase 8 Android Implementation Master Plan v4.5 (`docs/07-AGILE/PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`), Material 3 Expressive Specification (`docs/04-DESIGN/UX-UI/DESIGN_SPECIFICATION_V2.md`).
+    - **What Changed:**
+      1. Centralized M3 Expressive extended semantic color tokens (`Color.kt` & `Theme.kt` in `:core:ui`): Created `NetNestExtendedColors` data class providing `statusOnline`, `statusWarning`, `statusOffline` and container/on-container pairs for light and dark themes. Exposed via `CompositionLocalProvider(LocalNetNestExtendedColors provides ...)` and accessible via `MaterialTheme.netnestExtendedColors`.
+      2. Removed drop shadows and decorative elevation (`shadowElevation = 8.dp`, `tonalElevation = 3.dp` set to `0.dp` with `surfaceContainer`) across bottom sheets in `OnboardingScreen.kt`, `AuthScreen.kt`, and `ProfileSetupScreen.kt`.
+      3. Flattened device cards (`DevicesScreen.kt`): Replaced `ElevatedCard` with `Card` (0dp elevation, `surfaceContainerLow`) and replaced hardcoded green `Color(0xFF2E7D32)` with `MaterialTheme.netnestExtendedColors.statusOnline`.
+      4. Safe Google Client ID Handling (`AuthScreen.kt`): Removed fallback hardcoded Google Web Client ID string (`"716828785207-uv0al2jjut5osk85jt1qcp0jca4r7d9b.apps.googleusercontent.com"`). If `default_web_client_id` is missing or 0, sets localized error `auth_error_google_client_id_missing` and exits gracefully.
+      5. Bilingual Localization: Added English and Bengali string resources for `auth_error_google_client_id_missing` in `values/strings.xml` and `values-bn/strings.xml`.
+      6. Enforced layout contracts: Primary tab screens follow primary top bar contract (`NetNestTopAppBar` with left-aligned title & bottom navigation); secondary screens follow secondary contract (`NetNestSecondaryTopAppBar` with centered title, back navigation arrow, and zero subtitle).
+      7. Automated Verification: `:core:ui:assembleDebug` passed, `:feature:auth:testDebugUnitTest` passed, `:feature:devices:testDebugUnitTest` passed, `:app:assembleDebug` passed, and full project unit test suite `testDebugUnitTest` passed 100% (597 tasks, 0 failures).
+    - **Why It Changed:** User direct instruction to stop audit loops and execute Workstream 1 of Master Plan v4.5, establishing clean, senior-level M3 Expressive foundations across shared tokens, eliminating shadow clutter, securing client credentials, and validating navigation contracts.
+    - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+    - **Affected Tests:** `:core:ui:assembleDebug`, `:feature:auth:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:app:assembleDebug`, `testDebugUnitTest`.
     - **Migration/Compatibility:** Fully backwards-compatible.
 
 ## Change Log Rule

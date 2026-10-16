@@ -8,6 +8,9 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -18,6 +21,14 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+
+val LocalNetNestExtendedColors = staticCompositionLocalOf { LightExtendedColors }
+
+val MaterialTheme.netnestExtendedColors: NetNestExtendedColors
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalNetNestExtendedColors.current
+
 
 private val DarkColorScheme = darkColorScheme(
     primary = md_theme_dark_primary,
@@ -136,11 +147,17 @@ fun NetNestTheme(
         else -> LightColorScheme
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography, // Assume Typography is properly defined according to Expressive type scales
-        content = content
-    )
+    val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
+
+    CompositionLocalProvider(
+        LocalNetNestExtendedColors provides extendedColors
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography, // Assume Typography is properly defined according to Expressive type scales
+            content = content
+        )
+    }
 }
 
 @Preview(showBackground = true)

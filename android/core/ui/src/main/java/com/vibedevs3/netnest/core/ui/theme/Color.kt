@@ -126,3 +126,84 @@ val md_theme_dark_surfaceContainerLow = Color(0xFF181B28)
 val md_theme_dark_surfaceContainer = Color(0xFF1F2233)
 val md_theme_dark_surfaceContainerHigh = Color(0xFF272B3E)
 val md_theme_dark_surfaceContainerHighest = Color(0xFF30354A)
+
+// ============================================================================
+// SEMANTIC STATUS TOKENS (MATERIAL 3 EXPRESSIVE)
+// Used for network reachability, protection status, and diagnostic chips
+// ============================================================================
+
+val StatusOnlineLight = Color(0xFF15803D)
+val OnStatusOnlineLight = Color(0xFFFFFFFF)
+val StatusOnlineContainerLight = Color(0xFFDCFCE7)
+val OnStatusOnlineContainerLight = Color(0xFF14532D)
+
+val StatusOnlineDark = Color(0xFF34D399)
+val OnStatusOnlineDark = Color(0xFF064E3B)
+val StatusOnlineContainerDark = Color(0xFF065F46)
+val OnStatusOnlineContainerDark = Color(0xFFD1FAE5)
+
+val StatusWarningLight = Color(0xFFB45309)
+val OnStatusWarningLight = Color(0xFFFFFFFF)
+val StatusWarningContainerLight = Color(0xFFFEF3C7)
+val OnStatusWarningContainerLight = Color(0xFF78350F)
+
+val StatusWarningDark = Color(0xFFFBBF24)
+val OnStatusWarningDark = Color(0xFF451A03)
+val StatusWarningContainerDark = Color(0xFF78350F)
+val OnStatusWarningContainerDark = Color(0xFFFEF3C7)
+
+val StatusOfflineLight = Color(0xFF6B7280)
+val OnStatusOfflineLight = Color(0xFFFFFFFF)
+val StatusOfflineContainerLight = Color(0xFFF3F4F6)
+val OnStatusOfflineContainerLight = Color(0xFF374151)
+
+val StatusOfflineDark = Color(0xFF9CA3AF)
+val OnStatusOfflineDark = Color(0xFF1F2937)
+val StatusOfflineContainerDark = Color(0xFF374151)
+val OnStatusOfflineContainerDark = Color(0xFFE5E7EB)
+
+@androidx.compose.runtime.Immutable
+data class NetNestExtendedColors(
+    val statusOnline: Color,
+    val onStatusOnline: Color,
+    val statusOnlineContainer: Color,
+    val onStatusOnlineContainer: Color,
+    val statusWarning: Color,
+    val onStatusWarning: Color,
+    val statusWarningContainer: Color,
+    val onStatusWarningContainer: Color,
+    val statusOffline: Color,
+    val onStatusOffline: Color,
+    val statusOfflineContainer: Color,
+    val onStatusOfflineContainer: Color,
+)
+
+val LightExtendedColors = NetNestExtendedColors(
+    statusOnline = StatusOnlineLight,
+    onStatusOnline = OnStatusOnlineLight,
+    statusOnlineContainer = StatusOnlineContainerLight,
+    onStatusOnlineContainer = OnStatusOnlineContainerLight,
+    statusWarning = StatusWarningLight,
+    onStatusWarning = OnStatusWarningLight,
+    statusWarningContainer = StatusWarningContainerLight,
+    onStatusWarningContainer = OnStatusWarningContainerLight,
+    statusOffline = StatusOfflineLight,
+    onStatusOffline = OnStatusOfflineLight,
+    statusOfflineContainer = StatusOfflineContainerLight,
+    onStatusOfflineContainer = OnStatusOfflineContainerLight,
+)
+
+val DarkExtendedColors = NetNestExtendedColors(
+    statusOnline = StatusOnlineDark,
+    onStatusOnline = OnStatusOnlineDark,
+    statusOnlineContainer = StatusOnlineContainerDark,
+    onStatusOnlineContainer = OnStatusOnlineContainerDark,
+    statusWarning = StatusWarningDark,
+    onStatusWarning = OnStatusWarningDark,
+    statusWarningContainer = StatusWarningContainerDark,
+    onStatusWarningContainer = OnStatusWarningContainerDark,
+    statusOffline = StatusOfflineDark,
+    onStatusOffline = OnStatusOfflineDark,
+    statusOfflineContainer = StatusOfflineContainerDark,
+    onStatusOfflineContainer = OnStatusOfflineContainerDark,
+)
