@@ -19,7 +19,7 @@
     <string name="dashboard_home_unconfigured_title">Protect Your Home Network</string>
     <string name="dashboard_home_unconfigured_desc">Connect your NetNest Box to activate real-time parental controls, block inappropriate content, and view network activity.</string>
     <string name="dashboard_home_unpaired_headline">No NetNest Box paired</string>
-    <string name="dashboard_home_unpaired_description">Pair your NetNest appliance to manage internet bedtime rules, block mature websites, and protect your home network.</string>
+    <string name="dashboard_home_unpaired_description">Connect your NetNest Box to start protecting your home network</string>
     <string name="dashboard_home_pair_box_button">Pair a Box</string>
     <string name="dashboard_home_add_box_content_desc">Pair or switch NetNest Box</string>
     <string name="dashboard_home_box_title">NetNest Box</string>

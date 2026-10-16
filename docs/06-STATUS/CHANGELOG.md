@@ -404,6 +404,20 @@
     - **Affected Tests:** `DashboardViewModelTest`, `DashboardConnectedStateStringsTest`, `testDebugUnitTest`, `assembleDebug`.
     - **Migration/Compatibility:** Fully backwards-compatible.
 
+  - **Sprint 2 Dashboard Unpaired State Refinement & Official Hardware Asset**:
+    - **Date:** 2026-10-16
+    - **Decision/Reference:** Dashboard Design Specification (`docs/04-DESIGN/UX-UI/DASHBOARD_DESIGN_SPECIFICATION.md`), Material 3 Expressive Design Guidelines, User Direct Request.
+    - **What Changed:**
+      1. Official Hardware Appliance Asset (`img_netnest_box.png` in `:core:ui`): Integrated the official, realistic white mini-PC appliance hardware render (`img_netnest_box.png`, 779×229, transparent background with soft contact shadow) into `android/core/ui/src/main/res/drawable-nodpi/` to replace the vector illustration on the first-run Home screen.
+      2. NetNestEmptyState Extensibility (`NetNestEmptyState.kt`): Added optional `illustrationModifier: Modifier` parameter defaulting to `Modifier.size(160.dp).padding(bottom = 20.dp)`, enabling custom wide-aspect sizing (`Modifier.size(width = 240.dp, height = 110.dp).padding(bottom = 16.dp)`) while maintaining 100% backwards compatibility across all callers.
+      3. Direct Action-Oriented Copy (`strings.xml` & `values-bn/strings.xml`): Updated `dashboard_home_unpaired_description` from abstract bedtime rules text to direct action-oriented copy: `"Connect your NetNest Box to start protecting your home network"` (English) and `"আপনার হোম নেটওয়ার্ক সুরক্ষিত রাখতে নেটনেস্ট বক্স সংযুক্ত করুন"` (Bengali).
+      4. Plus Icon on Pair Button (`DashboardScreen.kt`): Replaced `Icons.Default.Settings` with `Icons.Default.Add` on the primary "Pair a Box" button, creating consistent visual synergy with the top app bar add action.
+      5. Automated Verification & Testing: Expanded `DashboardConnectedStateStringsTest.kt` to verify exact English and Bengali strings for headline, description, and button label.
+    - **Why It Changed:** User direct request to feature the actual hardware appliance photo on the unpaired first-run screen, streamline explanatory copy to action-oriented guidance, and use the intuitive `+` icon on the primary pair button.
+    - **Affected Documents:** `docs/04-DESIGN/UX-UI/DASHBOARD_DESIGN_SPECIFICATION.md`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+    - **Affected Tests:** `DashboardConnectedStateStringsTest`, `DashboardViewModelTest`, `testDebugUnitTest`, `assembleDebug`.
+    - **Migration/Compatibility:** Fully backwards-compatible.
+
 ## Change Log Rule
 
 Every architecture-affecting change must include:

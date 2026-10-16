@@ -36,6 +36,9 @@ fun NetNestEmptyState(
     subtitle: String,
     modifier: Modifier = Modifier,
     illustrationContentDescription: String? = null,
+    illustrationModifier: Modifier = Modifier
+        .size(160.dp)
+        .padding(bottom = 20.dp),
     action: (@Composable () -> Unit)? = null
 ) {
     Column(
@@ -48,9 +51,7 @@ fun NetNestEmptyState(
         Image(
             painter = painterResource(id = illustrationResId),
             contentDescription = illustrationContentDescription,
-            modifier = Modifier
-                .size(160.dp)
-                .padding(bottom = 20.dp),
+            modifier = illustrationModifier,
             contentScale = ContentScale.Fit
         )
 

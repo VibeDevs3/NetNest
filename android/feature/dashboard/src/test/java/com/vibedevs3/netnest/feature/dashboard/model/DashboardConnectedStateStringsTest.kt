@@ -58,6 +58,14 @@ class DashboardConnectedStateStringsTest {
         // Verify manage box action
         assertEquals("Manage Box", englishMap["dashboard_home_manage_box"])
         assertEquals("বক্স পরিচালনা করুন", bengaliMap["dashboard_home_manage_box"])
+
+        // Verify unpaired empty state strings
+        assertEquals("No NetNest Box paired", englishMap["dashboard_home_unpaired_headline"])
+        assertEquals("কোনো নেটনেস্ট বক্স সংযুক্ত নেই", bengaliMap["dashboard_home_unpaired_headline"])
+        assertEquals("Connect your NetNest Box to start protecting your home network", englishMap["dashboard_home_unpaired_description"])
+        assertEquals("আপনার হোম নেটওয়ার্ক সুরক্ষিত রাখতে নেটনেস্ট বক্স সংযুক্ত করুন", bengaliMap["dashboard_home_unpaired_description"])
+        assertEquals("Pair a Box", englishMap["dashboard_home_pair_box_button"])
+        assertEquals("বক্স সংযুক্ত করুন", bengaliMap["dashboard_home_pair_box_button"])
     }
 
     private fun parseStringResources(file: File): Map<String, String> {

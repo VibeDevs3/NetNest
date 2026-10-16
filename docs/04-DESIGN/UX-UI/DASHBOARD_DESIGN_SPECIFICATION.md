@@ -36,7 +36,7 @@ Based on physical device feedback and comparative analysis of leading smart home
 
 | State ID | State Name | Trigger / Condition | Visual Representation | Primary Action |
 |---|---|---|---|---|
-| **ST-01** | **Unpaired / First-Run** | `isBoxConfigured == false` | Centered `ic_empty_home.xml` (compact white appliance, no antennas, lavender/purple arcs), headline, short copy | "Pair a Box" / "Pair NetNest Box" (`Button`, height 48dp, rounded 20dp, centered width) |
+| **ST-01** | **Unpaired / First-Run** | `isBoxConfigured == false` | Centered `img_netnest_box.png` (official sleek white hardware appliance render), headline, "Connect your NetNest Box to start protecting your home network" | "Pair a Box" with `+` icon (`Button`, height 48dp, rounded 20dp, centered width) |
 | **ST-02** | **Paired & Online** | `isBoxConfigured == true && isBoxReachable == true` | Device-centric Card: NetNest Box appliance graphic, "NetNest Box" title, Emerald "Online & Protected" badge, subtle IP info | "Manage Box" (`OutlinedButton`) |
 | **ST-03** | **Unreachable / Warning** | `isBoxConfigured == true && isBoxReachable == false && !isCheckingReachability` | Error Container Card: Warning icon, "NetNest Box Unreachable", explanation with host, retry option | "Retry Connection" (`Button`) + "Manage Box" (`OutlinedButton`) |
 | **ST-04** | **Checking Reachability** | `isCheckingReachability == true` | Subtle spinner in retry button or non-intrusive progress bar; preserves paired card context | Actions disabled during probe |
@@ -91,11 +91,11 @@ Based on physical device feedback and comparative analysis of leading smart home
 | String Resource ID | English (`values/strings.xml`) | Bengali (`values-bn/strings.xml`) |
 |---|---|---|
 | `dashboard_home_unpaired_headline` | No NetNest Box paired | কোনো নেটনেস্ট বক্স সংযুক্ত নেই |
-| `dashboard_home_unpaired_description` | Pair your NetNest appliance to manage internet bedtime rules, block mature websites, and protect your home network. | আপনার পরিবারের ইন্টারনেট ব্যবহারের সময় নির্ধারণ, অনুপযুক্ত ওয়েবসাইট ব্লক এবং হোম নেটওয়ার্ক সুরক্ষিত রাখতে নেটনেস্ট বক্স সংযুক্ত করুন। |
+| `dashboard_home_unpaired_description` | Connect your NetNest Box to start protecting your home network | আপনার হোম নেটওয়ার্ক সুরক্ষিত রাখতে নেটনেস্ট বক্স সংযুক্ত করুন |
 | `dashboard_home_pair_box_button` | Pair a Box | বক্স সংযুক্ত করুন |
 | `dashboard_home_add_box_content_desc` | Pair or switch NetNest Box | নেটনেস্ট বক্স সংযুক্ত বা পরিবর্তন করুন |
 | `dashboard_home_box_title` | NetNest Box | নেটনেস্ট বক্স |
-| `dashboard_home_status_online` | Online & Protected | সক্রিয় ও সুরক্ষিত |
+| `dashboard_home_status_online` | Online | সক্রিয় |
 | `dashboard_home_connected_details` | Connected to home network • Protection active | হোম নেটওয়ার্কে সংযুক্ত • সুরক্ষা ব্যবস্থা সক্রিয় |
 | `dashboard_home_manage_box` | Manage Box | বক্স পরিচালনা করুন |
 | `dashboard_home_box_unreachable_title` | NetNest Box Unreachable | নেটনেস্ট বক্স পাওয়া যাচ্ছে না |

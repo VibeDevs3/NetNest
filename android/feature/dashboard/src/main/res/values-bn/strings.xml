@@ -19,7 +19,7 @@
     <string name="dashboard_home_unconfigured_title">আপনার হোম নেটওয়ার্ক সুরক্ষিত রাখুন</string>
     <string name="dashboard_home_unconfigured_desc">প্যারেন্টাল কন্ট্রোল সক্রিয় করতে, ক্ষতিকর কনটেন্ট বন্ধ করতে এবং নেটওয়ার্ক অ্যাক্টিভিটি দেখতে নেটনেস্ট বক্স সংযুক্ত করুন।</string>
     <string name="dashboard_home_unpaired_headline">কোনো নেটনেস্ট বক্স সংযুক্ত নেই</string>
-    <string name="dashboard_home_unpaired_description">আপনার পরিবারের ইন্টারনেট ব্যবহারের সময় নির্ধারণ, অনুপযুক্ত ওয়েবসাইট ব্লক এবং হোম নেটওয়ার্ক সুরক্ষিত রাখতে নেটনেস্ট বক্স সংযুক্ত করুন।</string>
+    <string name="dashboard_home_unpaired_description">আপনার হোম নেটওয়ার্ক সুরক্ষিত রাখতে নেটনেস্ট বক্স সংযুক্ত করুন</string>
     <string name="dashboard_home_pair_box_button">বক্স সংযুক্ত করুন</string>
     <string name="dashboard_home_add_box_content_desc">নেটনেস্ট বক্স সংযুক্ত বা পরিবর্তন করুন</string>
     <string name="dashboard_home_box_title">নেটনেস্ট বক্স</string>

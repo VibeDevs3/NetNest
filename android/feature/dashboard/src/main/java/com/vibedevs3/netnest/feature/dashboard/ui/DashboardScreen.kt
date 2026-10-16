@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
@@ -266,11 +267,14 @@ private fun HomeTabContent(
         }
 
         if (!uiState.isBoxConfigured) {
-            // Single-focus empty state with 100% transparent vector illustration
+            // Single-focus empty state with official hardware appliance image
             NetNestEmptyState(
-                illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_home,
+                illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box,
                 title = stringResource(R.string.dashboard_home_unpaired_headline),
                 subtitle = stringResource(R.string.dashboard_home_unpaired_description),
+                illustrationModifier = Modifier
+                    .size(width = 240.dp, height = 110.dp)
+                    .padding(bottom = 16.dp),
                 action = {
                     Button(
                         onClick = onConnectBox,
@@ -283,7 +287,7 @@ private fun HomeTabContent(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Settings,
+                            imageVector = Icons.Default.Add,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
