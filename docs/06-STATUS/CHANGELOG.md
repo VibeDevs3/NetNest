@@ -373,6 +373,23 @@
     - **Affected Tests:** `DashboardViewModelTest`, `ConnectBoxViewModelTest`, `DevicesViewModelTest`, `testDebugUnitTest`, `assembleDebug`.
     - **Migration/Compatibility:** Fully backwards-compatible.
 
+  - **Sprint 2 Dashboard Production UX Redesign & Top Bar Plus Action**:
+    - **Date:** 2026-10-16
+    - **Decision/Reference:** Dashboard Design Specification (`docs/04-DESIGN/UX-UI/DASHBOARD_DESIGN_SPECIFICATION.md`), Sprint 02 Plan (`docs/07-AGILE/SPRINT-02-PLAN.md`), ADR-017 Room Offline-First Architecture (`docs/00-START-HERE/ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`), and Material 3 Expressive Design Guidelines.
+    - **What Changed:**
+      1. Antenna-Free Appliance Vector Artwork (`ic_empty_home.xml` in `:core:ui`): Redesigned the home hero illustration to depict a modern, compact white plastic NetNest network appliance (`#F8FAFC`, `#FFFFFF`) with subtle lower shell shadow (`#CBD5E1`), recessed lavender groove band (`#EDE9FE`), glowing status LEDs (Power/Online emerald, LAN cyan, DNS violet), and center protective shield emblem with verified checkmark. Completely removed all external router antennas. 100% transparent background.
+      2. Top Bar Plus Action Affordance (`HomeTopAppBar.kt` & `DashboardScreen.kt` in `:feature:dashboard`): Added an accessible "Add / Switch Box" `IconButton` (`Icons.Default.Add`, >= 48dp touch target) to the Home Top App Bar in `actions`, wired directly to `onConnectBox`.
+      3. Single-Box Architectural Boundary Honest Documentation (`DASHBOARD_DESIGN_SPECIFICATION.md`): Formally documented that the NetNest local MVP supports a single active configured Box in `AppSettingsRepository`. The Top Bar "+" action safely triggers the pair/switch flow without inventing unsupported multi-box fleet switching UI.
+      4. Refined Unpaired First-Run Screen (`DashboardScreen.kt`): Replaced oversized full-width button with a well-proportioned, centered Material 3 button ("Pair a Box" / "বক্স সংযুক্ত করুন", height 48dp, rounded 20dp). Updated headline to "No NetNest Box paired" / "কোনো নেটনেস্ট বক্স সংযুক্ত নেই" and added calm, reassuring explanatory copy.
+      5. Polished Device-Centric Connected Presentation (`DashboardScreen.kt`): Replaced generic status card with a dedicated hardware appliance card: appliance visual badge, authoritative device identity ("NetNest Box"), emerald green "Online & Protected" status chip backed by real `/health` probe, clean network details without raw URL as headline, and a prominent "Manage Box" action.
+      6. Hardened Unreachable State (`DashboardScreen.kt`): Warning card with clean host display, working "Retry Connection" button with inline progress spinner during live probe, and "Manage Box" fallback.
+      7. Bilingual Localization (English & Bengali): Added string keys in `values/strings.xml` and `values-bn/strings.xml` across all new and updated strings.
+      8. Automated Verification: 100% unit tests passing across `:feature:dashboard` (`DashboardViewModelTest`), 100% full project test suite passing (`testDebugUnitTest` 597 tasks), and production debug build `assembleDebug` succeeded with Exit Code 0 (874 actionable tasks).
+    - **Why It Changed:** Eliminates false Wi-Fi router mental model (NetNest is a compact LAN appliance, not a Wi-Fi router), provides an immediate accessible Top Bar action to pair or switch boxes, replaces oversized full-width buttons with ergonomic centered M3 components, cleans up raw gateway URLs from UI headlines, and provides authoritative appliance presentation backed by real health probes.
+    - **Affected Documents:** `docs/04-DESIGN/UX-UI/DASHBOARD_DESIGN_SPECIFICATION.md`, `docs/06-STATUS/DOCUMENTATION_INVENTORY.txt`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+    - **Affected Tests:** `DashboardViewModelTest`, `testDebugUnitTest`, `assembleDebug`.
+    - **Migration/Compatibility:** Fully backwards-compatible.
+
 ## Change Log Rule
 
 Every architecture-affecting change must include:

@@ -102,7 +102,8 @@ fun DashboardScreen(
         topBar = {
             when (uiState.selectedTab) {
                 DashboardTab.HOME -> HomeTopAppBar(
-                    user = uiState.user
+                    user = uiState.user,
+                    onAddBox = onConnectBox
                 )
                 DashboardTab.CHILDREN -> NetNestTopAppBar(
                     title = stringResource(DashboardTab.CHILDREN.topBarTitleResId)
@@ -265,14 +266,14 @@ private fun HomeTabContent(
             // Single-focus empty state with 100% transparent vector illustration
             NetNestEmptyState(
                 illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_home,
-                title = stringResource(R.string.dashboard_home_unconfigured_title),
-                subtitle = stringResource(R.string.dashboard_home_unconfigured_desc),
+                title = stringResource(R.string.dashboard_home_unpaired_headline),
+                subtitle = stringResource(R.string.dashboard_home_unpaired_description),
                 action = {
                     Button(
                         onClick = onConnectBox,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp),
+                            .height(48.dp)
+                            .padding(horizontal = 16.dp),
                         shape = RoundedCornerShape(20.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary
@@ -281,12 +282,12 @@ private fun HomeTabContent(
                         Icon(
                             imageVector = Icons.Default.Settings,
                             contentDescription = null,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = stringResource(R.string.dashboard_connect_box_button),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                            text = stringResource(R.string.dashboard_home_pair_box_button),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
                 },
@@ -295,7 +296,7 @@ private fun HomeTabContent(
                     .padding(top = 16.dp)
             )
         } else if (uiState.isBoxReachable) {
-            // Active Protection Card (Online & Healthy)
+            // Device-Centric Connected Hardware Presentation
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
@@ -308,48 +309,109 @@ private fun HomeTabContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    // Header Row: Visual Anchor + Device Identity + Online Badge
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .size(12.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF10B981))
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Lock,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.dashboard_home_box_title),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = stringResource(R.string.dashboard_home_box_subtitle),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFF10B981).copy(alpha = 0.12f)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF10B981))
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.dashboard_home_status_online),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = Color(0xFF047857)
+                                )
+                            }
+                        }
+                    }
+
+                    // Network & Protection Details
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.dashboard_home_connected_details),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        uiState.configuredBoxUrl?.let { rawUrl ->
+                            val displayHost = rawUrl.removePrefix("http://").removePrefix("https://").trimEnd('/')
                             Text(
-                                text = stringResource(R.string.dashboard_home_connected_title),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
+                                text = stringResource(R.string.dashboard_home_connected_ip, displayHost),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
 
-                    Text(
-                        text = stringResource(R.string.dashboard_home_connected_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    uiState.configuredBoxUrl?.let { url ->
-                        Text(
-                            text = stringResource(R.string.dashboard_home_connected_ip, url),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
+                    // Manage Box Action Button
                     OutlinedButton(
                         onClick = onConnectBox,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
                         shape = RoundedCornerShape(16.dp)
                     ) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.dashboard_home_manage_box),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
@@ -387,10 +449,12 @@ private fun HomeTabContent(
                         )
                     }
 
+                    val displayHost = uiState.configuredBoxUrl
+                        ?.removePrefix("http://")?.removePrefix("https://")?.trimEnd('/') ?: ""
                     Text(
                         text = stringResource(
                             R.string.dashboard_home_box_unreachable_desc,
-                            uiState.configuredBoxUrl ?: ""
+                            displayHost
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onErrorContainer
@@ -403,12 +467,14 @@ private fun HomeTabContent(
                         Button(
                             onClick = onRetryBoxConnection,
                             enabled = !uiState.isCheckingReachability,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
                             shape = RoundedCornerShape(16.dp)
                         ) {
                             if (uiState.isCheckingReachability) {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
+                                    modifier = Modifier.size(18.dp),
                                     strokeWidth = 2.dp,
                                     color = MaterialTheme.colorScheme.onPrimary
                                 )
@@ -422,7 +488,9 @@ private fun HomeTabContent(
 
                         OutlinedButton(
                             onClick = onConnectBox,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
                             shape = RoundedCornerShape(16.dp)
                         ) {
                             Text(

@@ -11,7 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -43,6 +47,7 @@ import com.vibedevs3.netnest.feature.dashboard.model.UserUiModel
 @Composable
 fun HomeTopAppBar(
     user: UserUiModel?,
+    onAddBox: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val roleLabelResId = remember(user?.role) {
@@ -124,7 +129,18 @@ fun HomeTopAppBar(
                 }
             }
         },
-        actions = {},
+        actions = {
+            IconButton(
+                onClick = onAddBox,
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = stringResource(R.string.dashboard_home_add_box_content_desc),
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.background
         ),

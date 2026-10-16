@@ -18,13 +18,21 @@
     <!-- Home Unconfigured Empty State & Connected States -->
     <string name="dashboard_home_unconfigured_title">Protect Your Home Network</string>
     <string name="dashboard_home_unconfigured_desc">Connect your NetNest Box to activate real-time parental controls, block inappropriate content, and view network activity.</string>
+    <string name="dashboard_home_unpaired_headline">No NetNest Box paired</string>
+    <string name="dashboard_home_unpaired_description">Pair your NetNest appliance to manage internet bedtime rules, block mature websites, and protect your home network.</string>
+    <string name="dashboard_home_pair_box_button">Pair a Box</string>
+    <string name="dashboard_home_add_box_content_desc">Pair or switch NetNest Box</string>
+    <string name="dashboard_home_box_title">NetNest Box</string>
+    <string name="dashboard_home_box_subtitle">Smart Network Appliance</string>
+    <string name="dashboard_home_status_online">Online &amp; Protected</string>
+    <string name="dashboard_home_connected_details">Connected to home network • Protection active</string>
     <string name="dashboard_home_connected_title">Home Network Protected</string>
     <string name="dashboard_home_connected_subtitle">NetNest Box is online and actively filtering traffic</string>
     <string name="dashboard_home_connected_ip">Gateway: %1$s</string>
     <string name="dashboard_home_manage_box">Manage Box</string>
-    <string name="dashboard_home_box_unreachable_title">Box Unreachable</string>
-    <string name="dashboard_home_box_unreachable_desc">Unable to reach NetNest Box at %1$s. Check power and network connection.</string>
-    <string name="dashboard_home_retry_connection">Check Connection</string>
+    <string name="dashboard_home_box_unreachable_title">NetNest Box Unreachable</string>
+    <string name="dashboard_home_box_unreachable_desc">Cannot connect to your NetNest Box at %1$s. Check power and home network.</string>
+    <string name="dashboard_home_retry_connection">Retry Connection</string>
 
     <!-- Navigation Bar Tab Labels -->
     <string name="dashboard_tab_home">Home</string>
