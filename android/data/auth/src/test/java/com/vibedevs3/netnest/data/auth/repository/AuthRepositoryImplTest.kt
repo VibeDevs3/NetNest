@@ -203,4 +203,74 @@ class AuthRepositoryImplTest {
         coVerify(exactly = 1) { tokenDataStore.clearToken() }
         io.mockk.verify(exactly = 1) { database.clearAllTables() }
     }
+
+    @Test
+    fun `isInitialized returns true when box status is initialized`() = runTest {
+        coEvery { authApi.getStatus() } returns com.vibedevs3.netnest.data.auth.remote.AuthStatusDto(isInitialized = true)
+
+        val result = authRepository.isInitialized()
+
+        assertTrue(result.isSuccess)
+        assertEquals(true, result.getOrNull())
+    }
+
+    @Test
+    fun `isInitialized returns false when box status is not initialized`() = runTest {
+        coEvery { authApi.getStatus() } returns com.vibedevs3.netnest.data.auth.remote.AuthStatusDto(isInitialized = false)
+
+        val result = authRepository.isInitialized()
+
+        assertTrue(result.isSuccess)
+        assertEquals(false, result.getOrNull())
+    }
+
+    @Test
+    fun `isInitialized IOException maps to BoxUnreachableException`() = runTest {
+        coEvery { authApi.getStatus() } throws IOException("No route to host")
+
+        val result = authRepository.isInitialized()
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is BoxUnreachableException)
+    }
+
+    @Test
+    fun `changePassword success saves new token and returns success`() = runTest {
+        val newJwt = "new_refreshed_jwt"
+        coEvery {
+            authApi.changePassword(
+                com.vibedevs3.netnest.data.auth.remote.PasswordChangeRequest(
+                    currentPassword = "old_pass_123",
+                    newPassword = "new_pass_456"
+                )
+            )
+        } returns LoginResponse(accessToken = newJwt, tokenType = "bearer")
+
+        val result = authRepository.changePassword("old_pass_123", "new_pass_456")
+
+        assertTrue(result.isSuccess)
+        coVerify(exactly = 1) { tokenDataStore.saveToken(newJwt) }
+    }
+
+    @Test
+    fun `changePassword 400 maps to InvalidCredentialsException`() = runTest {
+        coEvery { authApi.changePassword(any()) } throws createHttpException(400, "Incorrect current password")
+
+        val result = authRepository.changePassword("wrong_pass", "new_pass_456")
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is InvalidCredentialsException)
+        coVerify(exactly = 0) { tokenDataStore.saveToken(any()) }
+    }
+
+    @Test
+    fun `changePassword 401 maps to UnauthorizedException`() = runTest {
+        coEvery { authApi.changePassword(any()) } throws createHttpException(401, "Token expired")
+
+        val result = authRepository.changePassword("old_pass_123", "new_pass_456")
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is UnauthorizedException)
+        coVerify(exactly = 0) { tokenDataStore.saveToken(any()) }
+    }
 }

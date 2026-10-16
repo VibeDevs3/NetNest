@@ -39,7 +39,9 @@ class ConnectBoxViewModel @Inject constructor(
     private val getLocalAdminSessionUseCase: GetLocalAdminSessionUseCase,
     private val loginLocalAdminUseCase: LoginLocalAdminUseCase,
     private val setupLocalAdminUseCase: SetupLocalAdminUseCase,
-    private val logoutLocalAdminUseCase: LogoutLocalAdminUseCase
+    private val logoutLocalAdminUseCase: LogoutLocalAdminUseCase,
+    private val checkBoxInitializedUseCase: com.vibedevs3.netnest.domain.auth.usecase.CheckBoxInitializedUseCase,
+    private val changeLocalAdminPasswordUseCase: com.vibedevs3.netnest.domain.auth.usecase.ChangeLocalAdminPasswordUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ConnectBoxUiState())
@@ -73,9 +75,27 @@ class ConnectBoxViewModel @Inject constructor(
                     } else {
                         state.connectionState
                     }
+                    val newWizardStep = if (isConfigured) {
+                        if (state.wizardStep == SetupWizardStep.SECURE_NEW_BOX ||
+                            state.wizardStep == SetupWizardStep.ENTER_BOX_PASSCODE ||
+                            state.wizardStep == SetupWizardStep.CANDIDATES_DISCOVERED ||
+                            state.wizardStep == SetupWizardStep.RADAR_SCANNING ||
+                            state.isSaving ||
+                            state.selectedBox != null
+                        ) {
+                            state.wizardStep
+                        } else {
+                            SetupWizardStep.ACTIVE_CONNECTED
+                        }
+                    } else if (state.wizardStep == SetupWizardStep.ACTIVE_CONNECTED) {
+                        SetupWizardStep.HARDWARE_GUIDE
+                    } else {
+                        state.wizardStep
+                    }
                     val newState = state.copy(
                         configuredBoxUrl = configuredUrl,
                         connectionState = newConnectionState,
+                        wizardStep = newWizardStep,
                         discoveredBoxes = filteredDiscovered,
                         probeResult = if (!isConfigured) null else state.probeResult
                     )
@@ -95,9 +115,6 @@ class ConnectBoxViewModel @Inject constructor(
                 }
                 if (!configuredUrl.isNullOrBlank()) {
                     probeConfiguredBox(configuredUrl)
-                } else if (!hasInitiatedInitialDiscovery) {
-                    hasInitiatedInitialDiscovery = true
-                    startDiscovery()
                 }
             }
         }
@@ -130,7 +147,22 @@ class ConnectBoxViewModel @Inject constructor(
 
     fun validateCurrentAdminSession() {
         viewModelScope.launch {
-            getLocalAdminSessionUseCase.validateSession()
+            val sessionResult = getLocalAdminSessionUseCase.validateSession()
+            if (sessionResult.isFailure) {
+                // Device is not authenticated on this box. Check if box is initialized
+                val initResult = checkBoxInitializedUseCase()
+                if (initResult.isSuccess && !initResult.getOrThrow()) {
+                    // Box has never been secured -> ask parent to CREATE a new passcode
+                    _uiState.update {
+                        it.copy(
+                            wizardStep = SetupWizardStep.SECURE_NEW_BOX,
+                            adminPasswordInput = "",
+                            adminPasswordConfirmInput = "",
+                            adminAuthError = null
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -175,6 +207,25 @@ class ConnectBoxViewModel @Inject constructor(
         probeConfiguredBox(url)
     }
 
+    fun onNearbyPermissionResult(isGranted: Boolean) {
+        _uiState.update { it.copy(isNearbyPermissionGranted = isGranted) }
+        if (isGranted) {
+            _uiState.update { it.copy(showPermissionRationale = false) }
+            startDiscovery()
+        } else {
+            _uiState.update { it.copy(showPermissionRationale = true) }
+        }
+    }
+
+    fun dismissPermissionRationale() {
+        _uiState.update { it.copy(showPermissionRationale = false) }
+    }
+
+    fun backToHardwareGuide() {
+        stopDiscovery()
+        _uiState.update { it.copy(wizardStep = SetupWizardStep.HARDWARE_GUIDE) }
+    }
+
     fun startDiscovery() {
         discoveryJob?.cancel()
         discoveryJob = viewModelScope.launch {
@@ -183,6 +234,7 @@ class ConnectBoxViewModel @Inject constructor(
                     isScanning = true,
                     hasScanned = false,
                     discoveryStatus = BoxDiscoveryStatus.SCANNING,
+                    wizardStep = SetupWizardStep.RADAR_SCANNING,
                     discoveryErrorMessage = null,
                     errorMessage = null
                 )
@@ -202,6 +254,7 @@ class ConnectBoxViewModel @Inject constructor(
                             it.copy(
                                 isScanning = true,
                                 discoveryStatus = BoxDiscoveryStatus.SCANNING,
+                                wizardStep = SetupWizardStep.RADAR_SCANNING,
                                 discoveryErrorMessage = null
                             )
                         }
@@ -224,11 +277,17 @@ class ConnectBoxViewModel @Inject constructor(
                         } else {
                             BoxDiscoveryStatus.COMPLETED_NO_RESULTS
                         }
+                        val nextStep = if (boxUiModels.isNotEmpty()) {
+                            SetupWizardStep.CANDIDATES_DISCOVERED
+                        } else {
+                            SetupWizardStep.NO_BOX_FOUND
+                        }
                         _uiState.update {
                             it.copy(
                                 isScanning = false,
                                 hasScanned = true,
                                 discoveryStatus = status,
+                                wizardStep = nextStep,
                                 discoveredBoxes = boxUiModels
                             )
                         }
@@ -239,6 +298,7 @@ class ConnectBoxViewModel @Inject constructor(
                                 isScanning = false,
                                 hasScanned = true,
                                 discoveryStatus = BoxDiscoveryStatus.ERROR,
+                                wizardStep = SetupWizardStep.NO_BOX_FOUND,
                                 discoveryErrorMessage = UiText.DynamicString(state.message)
                             )
                         }
@@ -249,10 +309,13 @@ class ConnectBoxViewModel @Inject constructor(
     }
 
     fun startDiscoveryForAnotherBox() {
+        stopDiscovery()
         _uiState.update {
             it.copy(
+                wizardStep = SetupWizardStep.RADAR_SCANNING,
                 discoveredBoxes = emptyList(),
-                discoveryErrorMessage = null
+                discoveryErrorMessage = null,
+                selectedBox = null
             )
         }
         startDiscovery()
@@ -265,7 +328,8 @@ class ConnectBoxViewModel @Inject constructor(
             it.copy(
                 isScanning = false,
                 hasScanned = true,
-                discoveryStatus = BoxDiscoveryStatus.CANCELLED
+                discoveryStatus = BoxDiscoveryStatus.CANCELLED,
+                wizardStep = if (it.configuredBoxUrl != null) SetupWizardStep.ACTIVE_CONNECTED else SetupWizardStep.HARDWARE_GUIDE
             )
         }
     }
@@ -320,20 +384,7 @@ class ConnectBoxViewModel @Inject constructor(
 
             val health = probeResult.getOrThrow()
             val saveResult = appSettingsRepository.setBoxBaseUrl(box.baseUrl)
-            if (saveResult.isSuccess) {
-                _uiState.update { current ->
-                    current.copy(
-                        isSaving = false,
-                        selectedBox = null,
-                        configuredBoxUrl = box.baseUrl,
-                        connectionState = BoxConnectionState.REACHABLE,
-                        probeResult = health.toUiModel(),
-                        discoveredBoxes = current.discoveredBoxes.filterNot { isSameEndpoint(it.baseUrl, box.baseUrl) },
-                        successMessage = UiText.StringResource(R.string.connect_box_status_healthy)
-                    )
-                }
-                _events.send(ConnectBoxEvent.ConnectionSaved)
-            } else {
+            if (!saveResult.isSuccess) {
                 _uiState.update {
                     it.copy(
                         isSaving = false,
@@ -343,6 +394,57 @@ class ConnectBoxViewModel @Inject constructor(
                         )
                     )
                 }
+                return@launch
+            }
+
+            // Check if this device is already authenticated
+            val isSessionValid = getLocalAdminSessionUseCase.validateSession().isSuccess
+            if (isSessionValid) {
+                _uiState.update { current ->
+                    current.copy(
+                        isSaving = false,
+                        selectedBox = null,
+                        configuredBoxUrl = box.baseUrl,
+                        connectionState = BoxConnectionState.REACHABLE,
+                        wizardStep = SetupWizardStep.ACTIVE_CONNECTED,
+                        probeResult = health.toUiModel(),
+                        discoveredBoxes = current.discoveredBoxes.filterNot { isSameEndpoint(it.baseUrl, box.baseUrl) },
+                        successMessage = UiText.StringResource(R.string.connect_box_status_healthy)
+                    )
+                }
+                _events.send(ConnectBoxEvent.ConnectionSaved)
+                return@launch
+            }
+
+            // Check if box is initialized (Option C)
+            val initResult = checkBoxInitializedUseCase()
+            if (initResult.isFailure) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        selectedBox = null,
+                        errorMessage = UiText.StringResource(R.string.connect_box_admin_error_unreachable)
+                    )
+                }
+                return@launch
+            }
+            val isInitialized = initResult.getOrThrow()
+            val nextStep = if (!isInitialized) SetupWizardStep.SECURE_NEW_BOX else SetupWizardStep.ENTER_BOX_PASSCODE
+
+            _uiState.update { current ->
+                current.copy(
+                    isSaving = false,
+                    selectedBox = null,
+                    candidateBaseUrl = box.baseUrl,
+                    candidateServiceName = box.serviceName,
+                    configuredBoxUrl = box.baseUrl,
+                    connectionState = BoxConnectionState.REACHABLE,
+                    probeResult = health.toUiModel(),
+                    wizardStep = nextStep,
+                    adminPasswordInput = "",
+                    adminPasswordConfirmInput = "",
+                    adminAuthError = null
+                )
             }
         }
     }
@@ -419,25 +521,293 @@ class ConnectBoxViewModel @Inject constructor(
 
             val health = probeResult.getOrThrow()
             val saveResult = appSettingsRepository.setBoxBaseUrl(candidateUrl)
-            if (saveResult.isSuccess) {
-                _uiState.update { current ->
-                    current.copy(
-                        isSaving = false,
-                        configuredBoxUrl = candidateUrl,
-                        connectionState = BoxConnectionState.REACHABLE,
-                        probeResult = health.toUiModel(),
-                        discoveredBoxes = current.discoveredBoxes.filterNot { isSameEndpoint(it.baseUrl, candidateUrl) },
-                        successMessage = UiText.StringResource(R.string.connect_box_status_healthy)
-                    )
-                }
-                _events.send(ConnectBoxEvent.ConnectionSaved)
-            } else {
+            if (!saveResult.isSuccess) {
                 _uiState.update {
                     it.copy(
                         isSaving = false,
                         errorMessage = UiText.DynamicString(
                             saveResult.exceptionOrNull()?.message ?: "Failed to save Box connection"
                         )
+                    )
+                }
+                return@launch
+            }
+
+            val isSessionValid = getLocalAdminSessionUseCase.validateSession().isSuccess
+            if (isSessionValid) {
+                _uiState.update { current ->
+                    current.copy(
+                        isSaving = false,
+                        configuredBoxUrl = candidateUrl,
+                        connectionState = BoxConnectionState.REACHABLE,
+                        wizardStep = SetupWizardStep.ACTIVE_CONNECTED,
+                        probeResult = health.toUiModel(),
+                        discoveredBoxes = current.discoveredBoxes.filterNot { isSameEndpoint(it.baseUrl, candidateUrl) },
+                        successMessage = UiText.StringResource(R.string.connect_box_status_healthy)
+                    )
+                }
+                _events.send(ConnectBoxEvent.ConnectionSaved)
+                return@launch
+            }
+
+            val initResult = checkBoxInitializedUseCase()
+            if (initResult.isFailure) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        errorMessage = UiText.StringResource(R.string.connect_box_admin_error_unreachable)
+                    )
+                }
+                return@launch
+            }
+            val isInitialized = initResult.getOrThrow()
+            val nextStep = if (!isInitialized) SetupWizardStep.SECURE_NEW_BOX else SetupWizardStep.ENTER_BOX_PASSCODE
+
+            _uiState.update { current ->
+                current.copy(
+                    isSaving = false,
+                    candidateBaseUrl = candidateUrl,
+                    candidateServiceName = "NetNest Box",
+                    configuredBoxUrl = candidateUrl,
+                    connectionState = BoxConnectionState.REACHABLE,
+                    probeResult = health.toUiModel(),
+                    wizardStep = nextStep,
+                    adminPasswordInput = "",
+                    adminPasswordConfirmInput = "",
+                    adminAuthError = null
+                )
+            }
+        }
+    }
+
+    fun startPasscodeAuth() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            val initResult = checkBoxInitializedUseCase()
+            _uiState.update { it.copy(isSaving = false) }
+            if (initResult.isFailure) {
+                _uiState.update {
+                    it.copy(errorMessage = UiText.StringResource(R.string.connect_box_admin_error_unreachable))
+                }
+                return@launch
+            }
+            val isInitialized = initResult.getOrThrow()
+            val nextStep = if (!isInitialized) SetupWizardStep.SECURE_NEW_BOX else SetupWizardStep.ENTER_BOX_PASSCODE
+            _uiState.update {
+                it.copy(
+                    wizardStep = nextStep,
+                    adminPasswordInput = "",
+                    adminPasswordConfirmInput = "",
+                    adminAuthError = null
+                )
+            }
+        }
+    }
+
+    fun submitCreatePasscode() {
+        val password = _uiState.value.adminPasswordInput.trim()
+        val confirm = _uiState.value.adminPasswordConfirmInput.trim()
+        if (password.length < 8) {
+            _uiState.update {
+                it.copy(adminAuthError = UiText.StringResource(R.string.connect_box_admin_error_password_length))
+            }
+            return
+        }
+        if (password != confirm) {
+            _uiState.update {
+                it.copy(adminAuthError = UiText.StringResource(R.string.connect_box_admin_error_password_mismatch))
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isAdminAuthenticating = true, adminAuthError = null) }
+            val setupResult = setupLocalAdminUseCase(LocalAdminCredentials(password = password))
+            if (setupResult.isFailure) {
+                val error = setupResult.exceptionOrNull()
+                val errorUiText = when (error) {
+                    is AdminAlreadyExistsException -> UiText.StringResource(R.string.connect_box_admin_error_already_exists)
+                    is BoxUnreachableException -> UiText.StringResource(R.string.connect_box_admin_error_unreachable)
+                    is IllegalArgumentException -> UiText.StringResource(R.string.connect_box_admin_error_password_length)
+                    else -> UiText.DynamicString(error?.message ?: "Admin setup failed")
+                }
+                _uiState.update {
+                    it.copy(
+                        isAdminAuthenticating = false,
+                        adminAuthError = errorUiText
+                    )
+                }
+                return@launch
+            }
+
+            // Immediately authenticate to save token and establish active session
+            val loginResult = loginLocalAdminUseCase(LocalAdminCredentials(password = password))
+            if (loginResult.isFailure) {
+                val error = loginResult.exceptionOrNull()
+                _uiState.update {
+                    it.copy(
+                        isAdminAuthenticating = false,
+                        adminAuthError = UiText.DynamicString(error?.message ?: "Authentication failed")
+                    )
+                }
+                return@launch
+            }
+
+            _uiState.update { current ->
+                current.copy(
+                    isAdminAuthenticating = false,
+                    isAdminAuthenticated = true,
+                    adminUsername = "admin",
+                    adminPasswordInput = "",
+                    adminPasswordConfirmInput = "",
+                    adminAuthError = null,
+                    wizardStep = SetupWizardStep.ACTIVE_CONNECTED,
+                    successMessage = UiText.StringResource(R.string.connect_box_passcode_setup_success)
+                )
+            }
+        }
+    }
+
+    fun submitEnterPasscode() {
+        val password = _uiState.value.adminPasswordInput.trim()
+        if (password.isBlank()) {
+            _uiState.update {
+                it.copy(adminAuthError = UiText.StringResource(R.string.connect_box_admin_error_invalid_credentials))
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isAdminAuthenticating = true, adminAuthError = null) }
+            val result = loginLocalAdminUseCase(LocalAdminCredentials(password = password))
+            result.onSuccess {
+                _uiState.update { current ->
+                    current.copy(
+                        isAdminAuthenticating = false,
+                        isAdminAuthenticated = true,
+                        adminUsername = "admin",
+                        adminPasswordInput = "",
+                        adminPasswordConfirmInput = "",
+                        adminAuthError = null,
+                        wizardStep = SetupWizardStep.ACTIVE_CONNECTED,
+                        successMessage = UiText.StringResource(R.string.connect_box_passcode_login_success)
+                    )
+                }
+            }.onFailure { error ->
+                val errorUiText = when (error) {
+                    is InvalidCredentialsException -> UiText.StringResource(R.string.connect_box_passcode_incorrect)
+                    is RateLimitedException -> UiText.StringResource(R.string.connect_box_admin_error_rate_limited)
+                    is BoxUnreachableException -> UiText.StringResource(R.string.connect_box_admin_error_unreachable)
+                    else -> UiText.DynamicString(error.message ?: "Authentication failed")
+                }
+                _uiState.update {
+                    it.copy(
+                        isAdminAuthenticating = false,
+                        adminAuthError = errorUiText
+                    )
+                }
+            }
+        }
+    }
+
+    fun backFromPasscodeSetup() {
+        _uiState.update {
+            it.copy(
+                adminPasswordInput = "",
+                adminPasswordConfirmInput = "",
+                adminAuthError = null,
+                wizardStep = if (it.discoveredBoxes.isNotEmpty()) {
+                    SetupWizardStep.CANDIDATES_DISCOVERED
+                } else {
+                    SetupWizardStep.HARDWARE_GUIDE
+                }
+            )
+        }
+    }
+
+    fun openChangePasscodeDialog() {
+        _uiState.update {
+            it.copy(
+                showChangePasscodeDialog = true,
+                currentPasswordInput = "",
+                newPasswordInput = "",
+                newPasswordConfirmInput = "",
+                changePasscodeError = null,
+                isChangingPasscode = false
+            )
+        }
+    }
+
+    fun dismissChangePasscodeDialog() {
+        _uiState.update {
+            it.copy(
+                showChangePasscodeDialog = false,
+                currentPasswordInput = "",
+                newPasswordInput = "",
+                newPasswordConfirmInput = "",
+                changePasscodeError = null,
+                isChangingPasscode = false
+            )
+        }
+    }
+
+    fun onCurrentPasswordChanged(value: String) {
+        _uiState.update { it.copy(currentPasswordInput = value, changePasscodeError = null) }
+    }
+
+    fun onNewPasswordChanged(value: String) {
+        _uiState.update { it.copy(newPasswordInput = value, changePasscodeError = null) }
+    }
+
+    fun onNewPasswordConfirmChanged(value: String) {
+        _uiState.update { it.copy(newPasswordConfirmInput = value, changePasscodeError = null) }
+    }
+
+    fun submitChangePasscode() {
+        val current = _uiState.value.currentPasswordInput.trim()
+        val newPass = _uiState.value.newPasswordInput.trim()
+        val confirm = _uiState.value.newPasswordConfirmInput.trim()
+
+        if (current.isBlank()) {
+            _uiState.update { it.copy(changePasscodeError = UiText.StringResource(R.string.connect_box_passcode_current_incorrect)) }
+            return
+        }
+        if (newPass.length < 8) {
+            _uiState.update { it.copy(changePasscodeError = UiText.StringResource(R.string.connect_box_admin_error_password_length)) }
+            return
+        }
+        if (newPass != confirm) {
+            _uiState.update { it.copy(changePasscodeError = UiText.StringResource(R.string.connect_box_admin_error_password_mismatch)) }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isChangingPasscode = true, changePasscodeError = null) }
+            val result = changeLocalAdminPasswordUseCase(current, newPass)
+            result.onSuccess {
+                _uiState.update {
+                    it.copy(
+                        isChangingPasscode = false,
+                        showChangePasscodeDialog = false,
+                        currentPasswordInput = "",
+                        newPasswordInput = "",
+                        newPasswordConfirmInput = "",
+                        successMessage = UiText.StringResource(R.string.connect_box_passcode_change_success)
+                    )
+                }
+                _events.send(ConnectBoxEvent.ShowMessage(UiText.StringResource(R.string.connect_box_passcode_change_success)))
+            }.onFailure { error ->
+                val errorUiText = when (error) {
+                    is InvalidCredentialsException -> UiText.StringResource(R.string.connect_box_passcode_current_incorrect)
+                    is com.vibedevs3.netnest.domain.auth.exception.UnauthorizedException -> UiText.StringResource(R.string.connect_box_admin_error_unauthorized)
+                    is BoxUnreachableException -> UiText.StringResource(R.string.connect_box_admin_error_unreachable)
+                    is IllegalArgumentException -> UiText.StringResource(R.string.connect_box_admin_error_password_length)
+                    else -> UiText.DynamicString(error.message ?: "Failed to update passcode")
+                }
+                _uiState.update {
+                    it.copy(
+                        isChangingPasscode = false,
+                        changePasscodeError = errorUiText
                     )
                 }
             }
@@ -456,6 +826,8 @@ class ConnectBoxViewModel @Inject constructor(
                         isSaving = false,
                         configuredBoxUrl = null,
                         connectionState = BoxConnectionState.NOT_CONFIGURED,
+                        discoveryStatus = BoxDiscoveryStatus.IDLE,
+                        wizardStep = SetupWizardStep.HARDWARE_GUIDE,
                         probeResult = null,
                         isAdminAuthenticated = false,
                         adminUsername = null,

@@ -98,6 +98,47 @@ paths:
         '400':
           description: Bad Request
       operationId: get_auth_me
+  /auth/status:
+    get:
+      tags:
+      - auth
+      summary: Check if local admin is initialized
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthStatusResponse'
+      security: []
+      operationId: get_auth_status
+  /auth/password:
+    put:
+      tags:
+      - auth
+      summary: Change local admin password
+      security:
+      - OAuth2PasswordBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+      responses:
+        '200':
+          description: Password updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Token'
+        '400':
+          description: Incorrect current password or invalid new password
+        '401':
+          description: Not authenticated
+        '403':
+          description: Could not validate credentials
+      operationId: put_auth_password
   /devices:
     get:
       tags:
@@ -811,6 +852,23 @@ components:
       required:
       - id
       - username
+    AuthStatusResponse:
+      type: object
+      properties:
+        is_initialized:
+          type: boolean
+      required:
+      - is_initialized
+    PasswordChangeRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+        new_password:
+          type: string
+      required:
+      - current_password
+      - new_password
     DeviceCreate:
       type: object
       properties:

@@ -33,6 +33,19 @@ enum class AdminAuthMode {
 }
 
 /**
+ * Firewalla-style step-by-step wizard phases for Box pairing flow.
+ */
+enum class SetupWizardStep {
+    HARDWARE_GUIDE,
+    RADAR_SCANNING,
+    CANDIDATES_DISCOVERED,
+    NO_BOX_FOUND,
+    SECURE_NEW_BOX,
+    ENTER_BOX_PASSCODE,
+    ACTIVE_CONNECTED
+}
+
+/**
  * Immutable UI model representing the tested health of a Box.
  */
 data class ConnectionProbeUiModel(
@@ -58,7 +71,10 @@ data class DiscoveredBoxUiModel(
  * UI State for the Connect Box screen.
  */
 data class ConnectBoxUiState(
+    val wizardStep: SetupWizardStep = SetupWizardStep.HARDWARE_GUIDE,
     val configuredBoxUrl: String? = null,
+    val candidateBaseUrl: String? = null,
+    val candidateServiceName: String? = null,
     val connectionState: BoxConnectionState = BoxConnectionState.NOT_CONFIGURED,
     val discoveryStatus: BoxDiscoveryStatus = BoxDiscoveryStatus.IDLE,
     val hostInput: String = "",
@@ -74,7 +90,11 @@ data class ConnectBoxUiState(
     val errorMessage: UiText? = null,
     val successMessage: UiText? = null,
 
-    // Box Admin Authentication State
+    // Nearby Devices runtime permission status
+    val isNearbyPermissionGranted: Boolean = false,
+    val showPermissionRationale: Boolean = false,
+
+    // Box Admin Authentication & Passcode Setup State
     val isAdminAuthenticated: Boolean = false,
     val adminUsername: String? = null,
     val isAdminAuthenticating: Boolean = false,
@@ -82,7 +102,15 @@ data class ConnectBoxUiState(
     val adminAuthMode: AdminAuthMode = AdminAuthMode.LOGIN,
     val adminPasswordInput: String = "",
     val adminPasswordConfirmInput: String = "",
-    val adminAuthError: UiText? = null
+    val adminAuthError: UiText? = null,
+
+    // Change Box Passcode Dialog State
+    val showChangePasscodeDialog: Boolean = false,
+    val currentPasswordInput: String = "",
+    val newPasswordInput: String = "",
+    val newPasswordConfirmInput: String = "",
+    val isChangingPasscode: Boolean = false,
+    val changePasscodeError: UiText? = null
 )
 
 /**

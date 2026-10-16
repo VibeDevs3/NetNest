@@ -18,6 +18,16 @@ def test_login_incorrect_password(client, test_admin):
     assert response.status_code == 400
     assert response.json()["detail"] == "Incorrect username or password"
 
+def test_login_with_default_admin_username_for_single_admin(client, test_admin):
+    # App sends username="admin" by default in passcode mode
+    login_data = {
+        "username": "admin",
+        "password": "testpassword"
+    }
+    response = client.post("/api/v1/auth/login", data=login_data)
+    assert response.status_code == 200
+    assert "access_token" in response.json()
+
 def test_login_nonexistent_user(client):
     login_data = {
         "username": "nonexistent",
@@ -93,3 +103,85 @@ def test_rate_limit(client, test_admin):
     response = client.post("/api/v1/auth/login", data=login_data)
     assert response.status_code == 429
     assert response.json()["detail"] == "Too many login attempts. Please try again later."
+
+def test_auth_status_uninitialized(client, db):
+    from app.models.admin import Admin
+    db.query(Admin).delete()
+    db.commit()
+
+    response = client.get("/api/v1/auth/status")
+    assert response.status_code == 200
+    assert response.json() == {"is_initialized": False}
+
+def test_auth_status_initialized(client, test_admin):
+    response = client.get("/api/v1/auth/status")
+    assert response.status_code == 200
+    assert response.json() == {"is_initialized": True}
+
+def test_change_password_success(client, test_admin):
+    login_data = {"username": "testadmin", "password": "testpassword"}
+    r = client.post("/api/v1/auth/login", data=login_data)
+    token = r.json()["access_token"]
+
+    change_payload = {
+        "current_password": "testpassword",
+        "new_password": "newSecurePassword123"
+    }
+    response = client.put(
+        "/api/v1/auth/password",
+        json=change_payload,
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 200
+    assert "access_token" in response.json()
+
+    # Old password should no longer work
+    r_old = client.post("/api/v1/auth/login", data=login_data)
+    assert r_old.status_code == 400
+
+    # New password should work
+    r_new = client.post("/api/v1/auth/login", data={"username": "testadmin", "password": "newSecurePassword123"})
+    assert r_new.status_code == 200
+
+def test_change_password_incorrect_current(client, test_admin):
+    login_data = {"username": "testadmin", "password": "testpassword"}
+    r = client.post("/api/v1/auth/login", data=login_data)
+    token = r.json()["access_token"]
+
+    change_payload = {
+        "current_password": "wrongOldPassword",
+        "new_password": "newSecurePassword123"
+    }
+    response = client.put(
+        "/api/v1/auth/password",
+        json=change_payload,
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Incorrect current password"
+
+def test_change_password_too_short(client, test_admin):
+    login_data = {"username": "testadmin", "password": "testpassword"}
+    r = client.post("/api/v1/auth/login", data=login_data)
+    token = r.json()["access_token"]
+
+    change_payload = {
+        "current_password": "testpassword",
+        "new_password": "short"
+    }
+    response = client.put(
+        "/api/v1/auth/password",
+        json=change_payload,
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Password must be at least 8 characters long"
+
+def test_change_password_unauthorized(client):
+    change_payload = {
+        "current_password": "testpassword",
+        "new_password": "newSecurePassword123"
+    }
+    response = client.put("/api/v1/auth/password", json=change_payload)
+    assert response.status_code == 401
+

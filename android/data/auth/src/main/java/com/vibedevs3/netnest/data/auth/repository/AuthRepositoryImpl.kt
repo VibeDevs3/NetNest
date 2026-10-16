@@ -110,6 +110,40 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun isInitialized(): Result<Boolean> {
+        return try {
+            val response = authApi.getStatus()
+            Result.success(response.isInitialized)
+        } catch (e: IOException) {
+            Result.failure(BoxUnreachableException(cause = e))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun changePassword(currentPassword: String, newPassword: String): Result<Unit> {
+        return try {
+            val response = authApi.changePassword(
+                com.vibedevs3.netnest.data.auth.remote.PasswordChangeRequest(
+                    currentPassword = currentPassword,
+                    newPassword = newPassword
+                )
+            )
+            tokenDataStore.saveToken(response.accessToken)
+            Result.success(Unit)
+        } catch (e: HttpException) {
+            when (e.code()) {
+                400 -> Result.failure(InvalidCredentialsException())
+                401 -> Result.failure(UnauthorizedException())
+                else -> Result.failure(e)
+            }
+        } catch (e: IOException) {
+            Result.failure(BoxUnreachableException(cause = e))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun logout() {
         cachedAdmin = null
         tokenDataStore.clearToken()

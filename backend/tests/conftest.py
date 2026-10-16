@@ -59,4 +59,8 @@ def test_admin(db) -> Admin:
         db.add(admin)
         db.commit()
         db.refresh(admin)
+    else:
+        admin.hashed_password = get_password_hash("testpassword")
+        db.commit()
+        db.refresh(admin)
     return admin

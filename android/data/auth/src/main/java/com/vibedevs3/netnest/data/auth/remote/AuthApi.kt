@@ -26,7 +26,21 @@ data class LoginResponse(
     @SerialName("token_type") val tokenType: String = "bearer"
 )
 
+@Serializable
+data class AuthStatusDto(
+    @SerialName("is_initialized") val isInitialized: Boolean
+)
+
+@Serializable
+data class PasswordChangeRequest(
+    @SerialName("current_password") val currentPassword: String,
+    @SerialName("new_password") val newPassword: String
+)
+
 interface AuthApi {
+
+    @GET("auth/status")
+    suspend fun getStatus(): AuthStatusDto
 
     @POST("auth/setup")
     suspend fun setup(
@@ -38,6 +52,11 @@ interface AuthApi {
     suspend fun login(
         @Field("username") username: String,
         @Field("password") password: String
+    ): LoginResponse
+
+    @retrofit2.http.PUT("auth/password")
+    suspend fun changePassword(
+        @Body request: PasswordChangeRequest
     ): LoginResponse
 
     @GET("auth/me")

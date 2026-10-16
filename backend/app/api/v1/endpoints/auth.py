@@ -12,6 +12,13 @@ class AdminCreate(BaseModel):
     username: str
     password: str
 
+class AuthStatusResponse(BaseModel):
+    is_initialized: bool
+
+class PasswordChangeRequest(BaseModel):
+    current_password: str
+    new_password: str
+
 router = APIRouter()
 
 from fastapi import Request
@@ -60,6 +67,9 @@ def login_access_token(
         raise HTTPException(status_code=429, detail="Too many login attempts. Please try again later.")
         
     admin = session.query(Admin).filter(Admin.username == form_data.username).first()
+    if not admin and form_data.username == "admin":
+        admin = session.query(Admin).first()
+
     if not admin or not verify_password(form_data.password, admin.hashed_password):
         login_attempts[client_ip].append(current_time)
         raise HTTPException(status_code=400, detail="Incorrect username or password")
@@ -74,3 +84,36 @@ def read_admin_me(current_admin: AdminDep) -> AdminResponse:
     Get current admin.
     """
     return current_admin
+
+@router.get("/status", response_model=AuthStatusResponse)
+def get_auth_status(session: SessionDep) -> AuthStatusResponse:
+    """
+    Check if the Box has an initialized admin account.
+    Public endpoint to allow the setup wizard to present the correct flow.
+    """
+    has_admin = session.query(Admin).first() is not None
+    return AuthStatusResponse(is_initialized=has_admin)
+
+@router.put("/password", response_model=Token)
+def change_admin_password(
+    body: PasswordChangeRequest,
+    current_admin: AdminDep,
+    session: SessionDep
+) -> Token:
+    """
+    Change the admin password. Requires active authentication.
+    """
+    if not verify_password(body.current_password, current_admin.hashed_password):
+        raise HTTPException(status_code=400, detail="Incorrect current password")
+    
+    if len(body.new_password) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters long")
+    
+    current_admin.hashed_password = get_password_hash(body.new_password)
+    session.commit()
+    session.refresh(current_admin)
+    
+    return Token(
+        access_token=create_access_token(current_admin.id)
+    )
+

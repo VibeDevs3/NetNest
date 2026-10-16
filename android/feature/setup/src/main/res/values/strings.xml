@@ -5,16 +5,48 @@
     <string name="connect_box_manual_title">Connect Manually</string>
     <string name="connect_box_intro">Connect your home appliance to manage internet rules, block unsafe content, and protect your children\'s devices.</string>
 
-    <!-- First-run Hero State -->
+    <!-- First-run Hardware Setup Guide (Firewalla-style wizard) -->
     <string name="connect_box_hero_title">Find your NetNest Box</string>
     <string name="connect_box_hero_subtitle">We\'ll search your home network to find and connect your NetNest Box automatically.</string>
     <string name="connect_box_start_scan_button">Search for Box</string>
     <string name="connect_box_action_manual">Connect manually</string>
+    <string name="connect_box_guide_header_title">NetNest Box Setup</string>
+    <string name="connect_box_guide_header_subtitle">Follow these quick steps to prepare your NetNest hardware appliance before scanning.</string>
+    <string name="connect_box_step_power_title">1. Power On Appliance</string>
+    <string name="connect_box_step_power_desc">Connect the power adapter to the DC-in jack and plug it into a power outlet.</string>
+    <string name="connect_box_step_lan_title">2. Connect to Router</string>
+    <string name="connect_box_step_lan_desc">Connect the Ethernet cable from the NetNest LAN port to your home router.</string>
+    <string name="connect_box_step_wifi_title">3. Join Home Wi-Fi</string>
+    <string name="connect_box_step_wifi_desc">Ensure your phone is connected to the same home Wi-Fi network (not mobile data).</string>
+    <string name="connect_box_guide_start_scan">Search for NetNest Box</string>
 
-    <!-- Automatic Discovery Progress -->
+    <!-- Android Nearby Devices Permission Flow -->
+    <string name="connect_box_permission_title">Nearby Devices Permission</string>
+    <string name="connect_box_permission_desc">Android requires nearby device access to discover and pair with your NetNest Box over local Wi-Fi multicast without tracking your location.</string>
+    <string name="connect_box_permission_grant_button">Grant Nearby Devices Access</string>
+    <string name="connect_box_permission_denied_hint">Nearby device permission is needed for automatic network discovery. You can grant permission or connect manually.</string>
+    <string name="connect_box_permission_open_settings">Open App Settings</string>
+
+    <!-- Radar Scanning State -->
     <string name="connect_box_auto_title">Searching for NetNest Box</string>
     <string name="connect_box_auto_scanning">Searching your local Wi-Fi for your NetNest Box…</string>
     <string name="connect_box_cancel_scan">Cancel Search</string>
+    <string name="connect_box_radar_scanning_title">Searching for NetNest Box…</string>
+    <string name="connect_box_radar_scanning_subtitle">Searching your local home network</string>
+    <string name="connect_box_radar_subnet_label">Scanning local Wi-Fi</string>
+
+    <!-- Discovered Candidate -->
+    <string name="connect_box_candidate_pair_button">Pair with this Box</string>
+    <string name="connect_box_candidate_verified_badge">Verified NetNest Box</string>
+    <string name="connect_box_candidate_ready">Online • Ready to pair</string>
+
+    <!-- Troubleshooting Checklist -->
+    <string name="connect_box_troubleshoot_title">Troubleshooting Checklist</string>
+    <string name="connect_box_troubleshoot_1">Verify the power cable is firmly attached and the status LED is lit.</string>
+    <string name="connect_box_troubleshoot_2">Ensure the Ethernet cable is connected to a working LAN port on your router.</string>
+    <string name="connect_box_troubleshoot_3">Make sure your phone is connected to your primary home Wi-Fi, not mobile data or guest Wi-Fi.</string>
+    <string name="connect_box_troubleshoot_4">Check that Client/AP Isolation is disabled in your router settings.</string>
+    <string name="connect_box_troubleshoot_back_to_guide">Review Hardware Guide</string>
 
     <!-- Candidates Found -->
     <string name="connect_box_auto_found_title">NetNest Box Found</string>
@@ -29,14 +61,44 @@
     <string name="connect_box_scan_again">Search Again</string>
 
     <!-- Active Connected State -->
-    <string name="connect_box_connected_title">Connected to NetNest Box</string>
-    <string name="connect_box_connected_desc">Your phone is currently connected to %1$s. Local family protection is active.</string>
+    <string name="connect_box_device_name">NetNest Box</string>
+    <string name="connect_box_connected_title">NetNest Box</string>
+    <string name="connect_box_connected_desc">Connected to %1$s</string>
+    <string name="connect_box_status_online">Online • Protection Active</string>
+    <string name="connect_box_status_offline">Offline • Appliance Unreachable</string>
+    <string name="connect_box_status_checking">Checking connection…</string>
     <string name="connect_box_disconnect_button">Disconnect Box</string>
-    <string name="connect_box_switch_button">Search for another Box</string>
+    <string name="connect_box_switch_button">Pair Another Box</string>
     <string name="connect_box_current_saved">Active Box: %1$s</string>
-    <string name="connect_box_connected_badge">Active Connection</string>
+    <string name="connect_box_connected_badge">Online • Protected</string>
+
+    <!-- Appliance & Network Details -->
+    <string name="connect_box_info_header">Device &amp; Network Details</string>
+    <string name="connect_box_info_ip">Local IP Address</string>
+    <string name="connect_box_info_port">Port</string>
+    <string name="connect_box_info_dns">DNS Protection</string>
+    <string name="connect_box_info_dns_active">Active • Filtering</string>
+    <string name="connect_box_info_dns_offline">Offline</string>
+    <string name="connect_box_test_connection_button">Test Connection</string>
+
+    <!-- Box Admin Security Section -->
+    <string name="connect_box_admin_section_header">Box Admin Security</string>
+    <string name="connect_box_admin_auth_granted">Admin Session Active</string>
+    <string name="connect_box_admin_auth_user_desc">Signed in as %1$s • Full control enabled</string>
+    <string name="connect_box_admin_auth_required_header">Admin Access Required</string>
+    <string name="connect_box_admin_auth_required_sub">Log in with your Box password to configure rules, devices, and schedules.</string>
+    <string name="connect_box_admin_btn_signin">Sign In</string>
+    <string name="connect_box_admin_btn_signout">Sign Out</string>
+
+    <!-- Unreachable Troubleshooting Guidance -->
+    <string name="connect_box_unreachable_guide_title">Appliance Troubleshooting</string>
+    <string name="connect_box_unreachable_step_1">Check that your NetNest Box is powered on with a steady indicator light.</string>
+    <string name="connect_box_unreachable_step_2">Ensure this phone is connected to the same home Wi-Fi network.</string>
+    <string name="connect_box_unreachable_step_3">If the Box received a new IP address, pair again or connect manually.</string>
 
     <!-- Manual Connection Screen -->
+    <string name="connect_box_manual_hero_title">Direct LAN Connection</string>
+    <string name="connect_box_manual_hero_subtitle">Enter your NetNest Box\'s local IP address and port to connect directly.</string>
     <string name="connect_box_manual_intro">Enter your NetNest Box\'s local IP address and port to connect manually.</string>
     <string name="connect_box_manual_header">Enter Box Address Manually</string>
     <string name="connect_box_manual_desc">If automatic search didn\'t find your Box, enter its local IP address (e.g. 192.168.0.171).</string>
@@ -44,15 +106,21 @@
     <string name="connect_box_ip_placeholder">192.168.0.171</string>
     <string name="connect_box_port_label">Port</string>
     <string name="connect_box_port_placeholder">8000</string>
+    <string name="connect_box_manual_ip_hint">e.g. 192.168.1.100 or netnest.local</string>
+    <string name="connect_box_manual_port_hint">Default port is 8000</string>
+    <string name="connect_box_manual_connect_button">Connect to Box</string>
     <string name="connect_box_test_button">Test Connection</string>
     <string name="connect_box_save_button">Save &amp; Connect</string>
     <string name="connect_box_testing">Testing connection…</string>
+    <string name="connect_box_manual_test_result_title">Connection Test</string>
+    <string name="connect_box_manual_test_success_desc">NetNest Box is online, reachable, and ready.</string>
+    <string name="connect_box_manual_test_failed_desc">Cannot reach NetNest Box at this address. Check power and Wi-Fi connection.</string>
 
     <!-- Health status & Diagnostics -->
     <string name="connect_box_status_healthy">Connected! NetNest Box is healthy and ready.</string>
     <string name="connect_box_status_degraded">Connected, but some services reported degraded status.</string>
     <string name="connect_box_error_unreachable">Unable to reach NetNest Box. Ensure it is powered on and on the same Wi-Fi/LAN.</string>
-    <string name="connect_box_error_invalid_url">Invalid IP or hostname. Only local LAN addresses on port 8000 are permitted.</string>
+    <string name="connect_box_error_invalid_url">Please enter a valid local LAN IP address (e.g. 192.168.0.171) or local hostname.</string>
     <string name="connect_box_chip_api">API: %1$s</string>
     <string name="connect_box_chip_dns">DNS: %1$s</string>
     <string name="connect_box_chip_status">Status: %1$s</string>
@@ -96,4 +164,36 @@
     <string name="connect_box_admin_success_logout">Logged out from Box Admin.</string>
     <string name="connect_box_admin_password_show">Show password</string>
     <string name="connect_box_admin_password_hide">Hide password</string>
+
+    <!-- Parent Passcode Flow (Option C) -->
+    <string name="connect_box_secure_title">Secure Your NetNest Box</string>
+    <string name="connect_box_secure_subtitle">Choose an 8+ character passcode to protect your family\'s network rules and parental controls.</string>
+    <string name="connect_box_passcode_label">Parent Passcode</string>
+    <string name="connect_box_passcode_placeholder">Enter at least 8 characters</string>
+    <string name="connect_box_passcode_confirm_label">Confirm Passcode</string>
+    <string name="connect_box_passcode_confirm_placeholder">Re-enter passcode</string>
+    <string name="connect_box_btn_secure_and_connect">Secure &amp; Connect</string>
+    <string name="connect_box_passcode_setup_success">NetNest Box secured! Connected successfully.</string>
+
+    <string name="connect_box_enter_passcode_title">Enter Box Passcode</string>
+    <string name="connect_box_enter_passcode_subtitle">This NetNest Box is already secured. Enter the Parent Passcode to connect this device.</string>
+    <string name="connect_box_btn_connect_passcode">Connect to Box</string>
+    <string name="connect_box_passcode_login_success">Connected to NetNest Box successfully.</string>
+    <string name="connect_box_passcode_incorrect">Incorrect passcode. Please check and try again.</string>
+
+    <string name="connect_box_passcode_required_badge">Passcode Required</string>
+    <string name="connect_box_passcode_protected_title">Protected by Passcode</string>
+    <string name="connect_box_passcode_protected_desc">Parent passcode active on this device</string>
+    <string name="connect_box_btn_change_passcode">Change Passcode</string>
+    <string name="connect_box_change_passcode_dialog_title">Change Parent Passcode</string>
+    <string name="connect_box_change_passcode_dialog_desc">Enter your current passcode and choose a new 8+ character passcode.</string>
+    <string name="connect_box_current_passcode_label">Current Passcode</string>
+    <string name="connect_box_new_passcode_label">New Passcode</string>
+    <string name="connect_box_confirm_new_passcode_label">Confirm New Passcode</string>
+    <string name="connect_box_btn_update_passcode">Update Passcode</string>
+    <string name="connect_box_btn_cancel">Cancel</string>
+    <string name="connect_box_passcode_change_success">Passcode updated successfully.</string>
+    <string name="connect_box_passcode_current_incorrect">Incorrect current passcode.</string>
+    <string name="connect_box_change_passcode_row_title">Change Parent Passcode</string>
+    <string name="connect_box_change_passcode_row_desc">Update the security passcode for this Box</string>
 </resources>

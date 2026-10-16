@@ -11,6 +11,8 @@ import com.vibedevs3.netnest.domain.auth.model.LocalAdminSessionStatus
 import com.vibedevs3.netnest.domain.auth.model.LocalAdminUser
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.repository.AuthRepository
+import com.vibedevs3.netnest.domain.auth.usecase.ChangeLocalAdminPasswordUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.CheckBoxInitializedUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.GetLocalAdminSessionUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.LoginLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
@@ -105,14 +107,18 @@ class ConnectBoxViewModelTest {
         val statusFlow = MutableStateFlow<LocalAdminSessionStatus>(LocalAdminSessionStatus.Unauthenticated)
         var setupResult: Result<LocalAdminUser> = Result.success(LocalAdminUser(1, "admin"))
         var loginResult: Result<Unit> = Result.success(Unit)
-        var getCurrentAdminResult: Result<LocalAdminUser> = Result.success(LocalAdminUser(1, "admin"))
+        var getCurrentAdminResult: Result<LocalAdminUser> = Result.failure(InvalidCredentialsException("Not authenticated"))
+        var isInitializedResult: Result<Boolean> = Result.success(false)
+        var changePasswordResult: Result<Unit> = Result.success(Unit)
 
         override val sessionStatus: Flow<LocalAdminSessionStatus> = statusFlow
 
         override suspend fun setup(credentials: LocalAdminCredentials): Result<LocalAdminUser> {
             return setupResult.also {
                 if (it.isSuccess) {
-                    statusFlow.value = LocalAdminSessionStatus.Authenticated(it.getOrThrow())
+                    val user = it.getOrThrow()
+                    getCurrentAdminResult = Result.success(user)
+                    statusFlow.value = LocalAdminSessionStatus.Authenticated(user)
                 }
             }
         }
@@ -120,12 +126,18 @@ class ConnectBoxViewModelTest {
         override suspend fun login(credentials: LocalAdminCredentials): Result<Unit> {
             return loginResult.also {
                 if (it.isSuccess) {
-                    statusFlow.value = LocalAdminSessionStatus.Authenticated(LocalAdminUser(1, credentials.username))
+                    val user = LocalAdminUser(1, credentials.username)
+                    getCurrentAdminResult = Result.success(user)
+                    statusFlow.value = LocalAdminSessionStatus.Authenticated(user)
                 }
             }
         }
 
         override suspend fun getCurrentAdmin(): Result<LocalAdminUser> {
+            val currentStatus = statusFlow.value
+            if (currentStatus is LocalAdminSessionStatus.Authenticated && getCurrentAdminResult.isFailure) {
+                return Result.success(currentStatus.admin)
+            }
             return getCurrentAdminResult.also {
                 if (it.isSuccess) {
                     statusFlow.value = LocalAdminSessionStatus.Authenticated(it.getOrThrow())
@@ -134,8 +146,13 @@ class ConnectBoxViewModelTest {
         }
 
         override suspend fun logout() {
+            getCurrentAdminResult = Result.failure(InvalidCredentialsException("Logged out"))
             statusFlow.value = LocalAdminSessionStatus.Unauthenticated
         }
+
+        override suspend fun isInitialized(): Result<Boolean> = isInitializedResult
+
+        override suspend fun changePassword(currentPassword: String, newPassword: String): Result<Unit> = changePasswordResult
     }
 
     private lateinit var appSettingsRepository: FakeAppSettingsRepository
@@ -148,6 +165,8 @@ class ConnectBoxViewModelTest {
     private lateinit var loginLocalAdminUseCase: LoginLocalAdminUseCase
     private lateinit var setupLocalAdminUseCase: SetupLocalAdminUseCase
     private lateinit var logoutLocalAdminUseCase: LogoutLocalAdminUseCase
+    private lateinit var checkBoxInitializedUseCase: CheckBoxInitializedUseCase
+    private lateinit var changeLocalAdminPasswordUseCase: ChangeLocalAdminPasswordUseCase
 
     @BeforeEach
     fun setUp() {
@@ -162,6 +181,8 @@ class ConnectBoxViewModelTest {
         loginLocalAdminUseCase = LoginLocalAdminUseCase(authRepository)
         setupLocalAdminUseCase = SetupLocalAdminUseCase(authRepository)
         logoutLocalAdminUseCase = LogoutLocalAdminUseCase(authRepository)
+        checkBoxInitializedUseCase = CheckBoxInitializedUseCase(authRepository)
+        changeLocalAdminPasswordUseCase = ChangeLocalAdminPasswordUseCase(authRepository)
     }
 
     @AfterEach
@@ -177,7 +198,9 @@ class ConnectBoxViewModelTest {
             getLocalAdminSessionUseCase = getLocalAdminSessionUseCase,
             loginLocalAdminUseCase = loginLocalAdminUseCase,
             setupLocalAdminUseCase = setupLocalAdminUseCase,
-            logoutLocalAdminUseCase = logoutLocalAdminUseCase
+            logoutLocalAdminUseCase = logoutLocalAdminUseCase,
+            checkBoxInitializedUseCase = checkBoxInitializedUseCase,
+            changeLocalAdminPasswordUseCase = changeLocalAdminPasswordUseCase
         )
     }
 
@@ -199,6 +222,9 @@ class ConnectBoxViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        viewModel.startDiscovery()
+        advanceUntilIdle()
+
         val sampleBoxes = listOf(
             DiscoveredBox(
                 serviceName = "NetNest Box Living Room",
@@ -212,6 +238,7 @@ class ConnectBoxViewModelTest {
         boxDiscoveryRepository.stateFlow.value = DiscoveryState.Scanning
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.isScanning)
+        assertEquals(SetupWizardStep.RADAR_SCANNING, viewModel.uiState.value.wizardStep)
 
         boxDiscoveryRepository.stateFlow.value = DiscoveryState.Results(sampleBoxes)
         advanceUntilIdle()
@@ -219,6 +246,7 @@ class ConnectBoxViewModelTest {
         val state = viewModel.uiState.value
         assertFalse(state.isScanning)
         assertTrue(state.hasScanned)
+        assertEquals(SetupWizardStep.CANDIDATES_DISCOVERED, state.wizardStep)
         assertEquals(1, state.discoveredBoxes.size)
         assertEquals("NetNest Box Living Room", state.discoveredBoxes.first().serviceName)
         assertEquals("http://192.168.0.171:8000/api/v1/", state.discoveredBoxes.first().baseUrl)
@@ -226,6 +254,8 @@ class ConnectBoxViewModelTest {
 
     @Test
     fun `connectToDiscoveredBox saves baseUrl and emits ConnectionSaved event`() = runTest {
+        authRepository.statusFlow.value = LocalAdminSessionStatus.Authenticated(LocalAdminUser(1, "admin"))
+        authRepository.getCurrentAdminResult = Result.success(LocalAdminUser(1, "admin"))
         val viewModel = createViewModel()
         advanceUntilIdle()
 
@@ -278,6 +308,9 @@ class ConnectBoxViewModelTest {
     @Test
     fun `stopDiscovery cancels active scan and updates isScanning to false`() = runTest {
         val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.startDiscovery()
         advanceUntilIdle()
 
         boxDiscoveryRepository.stateFlow.value = DiscoveryState.Scanning
@@ -350,6 +383,8 @@ class ConnectBoxViewModelTest {
 
     @Test
     fun `saveAndConnect persists normalized url and emits ConnectionSaved event`() = runTest {
+        authRepository.statusFlow.value = LocalAdminSessionStatus.Authenticated(LocalAdminUser(1, "admin"))
+        authRepository.getCurrentAdminResult = Result.success(LocalAdminUser(1, "admin"))
         val viewModel = createViewModel()
         advanceUntilIdle()
 
@@ -423,6 +458,9 @@ class ConnectBoxViewModelTest {
     @Test
     fun `observeConfiguredBox filters existing discovered candidates matching newly configured url`() = runTest {
         val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.startDiscovery()
         advanceUntilIdle()
 
         val sampleBoxes = listOf(
@@ -789,4 +827,294 @@ class ConnectBoxViewModelTest {
         assertFalse(viewModel.uiState.value.isAdminAuthenticated)
         assertNull(viewModel.uiState.value.adminUsername)
     }
+
+    @Test
+    fun `connectToDiscoveredBox routes to SECURE_NEW_BOX when box is not initialized`() = runTest {
+        authRepository.isInitializedResult = Result.success(false)
+        authRepository.statusFlow.value = LocalAdminSessionStatus.Unauthenticated
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val candidate = DiscoveredBoxUiModel(
+            serviceName = "NetNest Box",
+            hostAddress = "192.168.0.171",
+            port = 8000,
+            baseUrl = "http://192.168.0.171:8000/api/v1/",
+            isVerified = true
+        )
+
+        viewModel.connectToDiscoveredBox(candidate)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(SetupWizardStep.SECURE_NEW_BOX, state.wizardStep)
+        assertFalse(state.isSaving)
+        assertNull(state.errorMessage)
+    }
+
+    @Test
+    fun `connectToDiscoveredBox routes to ENTER_BOX_PASSCODE when box is already initialized`() = runTest {
+        authRepository.isInitializedResult = Result.success(true)
+        authRepository.statusFlow.value = LocalAdminSessionStatus.Unauthenticated
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val candidate = DiscoveredBoxUiModel(
+            serviceName = "NetNest Box",
+            hostAddress = "192.168.0.171",
+            port = 8000,
+            baseUrl = "http://192.168.0.171:8000/api/v1/",
+            isVerified = true
+        )
+
+        viewModel.connectToDiscoveredBox(candidate)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(SetupWizardStep.ENTER_BOX_PASSCODE, state.wizardStep)
+        assertFalse(state.isSaving)
+        assertNull(state.errorMessage)
+    }
+
+    @Test
+    fun `submitCreatePasscode rejects short and mismatched passwords`() = runTest {
+        authRepository.isInitializedResult = Result.success(false)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val candidate = DiscoveredBoxUiModel(
+            serviceName = "NetNest Box",
+            hostAddress = "192.168.0.171",
+            port = 8000,
+            baseUrl = "http://192.168.0.171:8000/api/v1/",
+            isVerified = true
+        )
+        viewModel.connectToDiscoveredBox(candidate)
+        advanceUntilIdle()
+
+        // Short password (< 8 chars)
+        viewModel.onAdminPasswordChanged("short")
+        viewModel.onAdminPasswordConfirmChanged("short")
+        viewModel.submitCreatePasscode()
+        advanceUntilIdle()
+
+        assertNotNull(viewModel.uiState.value.adminAuthError)
+
+        // Mismatched passwords
+        viewModel.onAdminPasswordChanged("password123")
+        viewModel.onAdminPasswordConfirmChanged("password456")
+        viewModel.submitCreatePasscode()
+        advanceUntilIdle()
+
+        assertNotNull(viewModel.uiState.value.adminAuthError)
+    }
+
+    @Test
+    fun `submitCreatePasscode succeeds and transitions to ACTIVE_CONNECTED`() = runTest {
+        authRepository.isInitializedResult = Result.success(false)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val candidate = DiscoveredBoxUiModel(
+            serviceName = "NetNest Box",
+            hostAddress = "192.168.0.171",
+            port = 8000,
+            baseUrl = "http://192.168.0.171:8000/api/v1/",
+            isVerified = true
+        )
+        viewModel.connectToDiscoveredBox(candidate)
+        advanceUntilIdle()
+
+        viewModel.onAdminPasswordChanged("securePassword123")
+        viewModel.onAdminPasswordConfirmChanged("securePassword123")
+
+        viewModel.submitCreatePasscode()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(SetupWizardStep.ACTIVE_CONNECTED, state.wizardStep)
+        assertTrue(state.isAdminAuthenticated)
+        assertEquals("http://192.168.0.171:8000/api/v1/", appSettingsRepository.storedUrl.value)
+        assertNull(state.adminAuthError)
+    }
+
+    @Test
+    fun `submitEnterPasscode validates blank password`() = runTest {
+        authRepository.isInitializedResult = Result.success(true)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val candidate = DiscoveredBoxUiModel(
+            serviceName = "NetNest Box",
+            hostAddress = "192.168.0.171",
+            port = 8000,
+            baseUrl = "http://192.168.0.171:8000/api/v1/",
+            isVerified = true
+        )
+        viewModel.connectToDiscoveredBox(candidate)
+        advanceUntilIdle()
+
+        viewModel.onAdminPasswordChanged("")
+        viewModel.submitEnterPasscode()
+        advanceUntilIdle()
+
+        assertNotNull(viewModel.uiState.value.adminAuthError)
+        assertFalse(viewModel.uiState.value.isAdminAuthenticated)
+    }
+
+    @Test
+    fun `submitEnterPasscode succeeds and transitions to ACTIVE_CONNECTED`() = runTest {
+        authRepository.isInitializedResult = Result.success(true)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val candidate = DiscoveredBoxUiModel(
+            serviceName = "NetNest Box",
+            hostAddress = "192.168.0.171",
+            port = 8000,
+            baseUrl = "http://192.168.0.171:8000/api/v1/",
+            isVerified = true
+        )
+        viewModel.connectToDiscoveredBox(candidate)
+        advanceUntilIdle()
+
+        viewModel.onAdminPasswordChanged("correctPasscode123")
+        viewModel.submitEnterPasscode()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(SetupWizardStep.ACTIVE_CONNECTED, state.wizardStep)
+        assertTrue(state.isAdminAuthenticated)
+        assertEquals("http://192.168.0.171:8000/api/v1/", appSettingsRepository.storedUrl.value)
+        assertNull(state.adminAuthError)
+    }
+
+    @Test
+    fun `submitEnterPasscode maps InvalidCredentialsException`() = runTest {
+        authRepository.isInitializedResult = Result.success(true)
+        authRepository.loginResult = Result.failure(InvalidCredentialsException("Invalid passcode"))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val candidate = DiscoveredBoxUiModel(
+            serviceName = "NetNest Box",
+            hostAddress = "192.168.0.171",
+            port = 8000,
+            baseUrl = "http://192.168.0.171:8000/api/v1/",
+            isVerified = true
+        )
+        viewModel.connectToDiscoveredBox(candidate)
+        advanceUntilIdle()
+
+        viewModel.onAdminPasswordChanged("wrongPasscode")
+        viewModel.submitEnterPasscode()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertNotNull(state.adminAuthError)
+        assertFalse(state.isAdminAuthenticated)
+    }
+
+    @Test
+    fun `submitChangePasscode validates matching new passwords`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.openChangePasscodeDialog()
+        viewModel.onCurrentPasswordChanged("oldPass123")
+        viewModel.onNewPasswordChanged("newPass123")
+        viewModel.onNewPasswordConfirmChanged("mismatchPass")
+
+        viewModel.submitChangePasscode()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.showChangePasscodeDialog)
+        assertNotNull(state.changePasscodeError)
+    }
+
+    @Test
+    fun `submitChangePasscode succeeds and dismisses dialog`() = runTest {
+        authRepository.changePasswordResult = Result.success(Unit)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.openChangePasscodeDialog()
+        viewModel.onCurrentPasswordChanged("oldPass123")
+        viewModel.onNewPasswordChanged("newSecurePass123")
+        viewModel.onNewPasswordConfirmChanged("newSecurePass123")
+
+        viewModel.submitChangePasscode()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.showChangePasscodeDialog)
+        assertNull(state.changePasscodeError)
+        assertNotNull(state.successMessage)
+    }
+
+    @Test
+    fun `submitChangePasscode handles invalid current password error`() = runTest {
+        authRepository.changePasswordResult = Result.failure(InvalidCredentialsException("Current password incorrect"))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.openChangePasscodeDialog()
+        viewModel.onCurrentPasswordChanged("wrongOldPass")
+        viewModel.onNewPasswordChanged("newSecurePass123")
+        viewModel.onNewPasswordConfirmChanged("newSecurePass123")
+
+        viewModel.submitChangePasscode()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.showChangePasscodeDialog)
+        assertNotNull(state.changePasscodeError)
+    }
+
+    @Test
+    fun `startPasscodeAuth routes to SECURE_NEW_BOX when box is not initialized`() = runTest {
+        authRepository.isInitializedResult = Result.success(false)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.startPasscodeAuth()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(SetupWizardStep.SECURE_NEW_BOX, state.wizardStep)
+        assertEquals("", state.adminPasswordInput)
+        assertEquals("", state.adminPasswordConfirmInput)
+        assertNull(state.adminAuthError)
+    }
+
+    @Test
+    fun `startPasscodeAuth routes to ENTER_BOX_PASSCODE when box is already initialized`() = runTest {
+        authRepository.isInitializedResult = Result.success(true)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.startPasscodeAuth()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(SetupWizardStep.ENTER_BOX_PASSCODE, state.wizardStep)
+        assertEquals("", state.adminPasswordInput)
+        assertNull(state.adminAuthError)
+    }
+
+    @Test
+    fun `startPasscodeAuth reports error when checkBoxInitialized fails`() = runTest {
+        authRepository.isInitializedResult = Result.failure(BoxUnreachableException("Box unreachable"))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.startPasscodeAuth()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertNotNull(state.errorMessage)
+        assertEquals(R.string.connect_box_admin_error_unreachable, (state.errorMessage as UiText.StringResource).resId)
+    }
 }
+
