@@ -267,41 +267,48 @@ private fun HomeTabContent(
         }
 
         if (!uiState.isBoxConfigured) {
-            // Single-focus empty state with official hardware appliance image
-            NetNestEmptyState(
-                illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box,
-                title = stringResource(R.string.dashboard_home_unpaired_headline),
-                subtitle = stringResource(R.string.dashboard_home_unpaired_description),
-                illustrationModifier = Modifier
-                    .size(width = 240.dp, height = 110.dp)
-                    .padding(bottom = 16.dp),
-                action = {
-                    Button(
-                        onClick = onConnectBox,
-                        modifier = Modifier
-                            .height(48.dp)
-                            .padding(horizontal = 16.dp),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.dashboard_home_pair_box_button),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
-                        )
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp)
-            )
+            // Unpaired state enclosed in flat Card with zero shadow and zero elevation
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
+                NetNestEmptyState(
+                    illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box,
+                    title = stringResource(R.string.dashboard_home_unpaired_headline),
+                    subtitle = stringResource(R.string.dashboard_home_unpaired_description),
+                    illustrationModifier = Modifier
+                        .size(width = 200.dp, height = 135.dp)
+                        .padding(bottom = 12.dp),
+                    action = {
+                        Button(
+                            onClick = onConnectBox,
+                            modifier = Modifier
+                                .height(48.dp)
+                                .padding(horizontal = 16.dp),
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.dashboard_home_pair_box_button),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         } else if (uiState.isBoxReachable) {
             // Refined Compact Device-Centric Connected Hardware Presentation
             Card(

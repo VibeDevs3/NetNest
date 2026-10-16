@@ -36,7 +36,7 @@ Based on physical device feedback and comparative analysis of leading smart home
 
 | State ID | State Name | Trigger / Condition | Visual Representation | Primary Action |
 |---|---|---|---|---|
-| **ST-01** | **Unpaired / First-Run** | `isBoxConfigured == false` | Centered `img_netnest_box.png` (official sleek white hardware appliance render), headline, "Connect your NetNest Box to start protecting your home network" | "Pair a Box" with `+` icon (`Button`, height 48dp, rounded 20dp, centered width) |
+| **ST-01** | **Unpaired / First-Run** | `isBoxConfigured == false` | Flat Card (`surface` color, `RoundedCornerShape(20.dp)`, `0.dp` elevation & zero drop shadow) containing `img_netnest_box.png` (889×584 appliance render with brand logo, floating + orb, beacon waves), headline, and "Connect your NetNest Box to start protecting your home network" | "Pair a Box" with `+` icon (M3 Pill `Button` with `CircleShape`, height 48dp, centered) |
 | **ST-02** | **Paired & Online** | `isBoxConfigured == true && isBoxReachable == true` | Device-centric Card: NetNest Box appliance graphic, "NetNest Box" title, Emerald "Online & Protected" badge, subtle IP info | "Manage Box" (`OutlinedButton`) |
 | **ST-03** | **Unreachable / Warning** | `isBoxConfigured == true && isBoxReachable == false && !isCheckingReachability` | Error Container Card: Warning icon, "NetNest Box Unreachable", explanation with host, retry option | "Retry Connection" (`Button`) + "Manage Box" (`OutlinedButton`) |
 | **ST-04** | **Checking Reachability** | `isCheckingReachability == true` | Subtle spinner in retry button or non-intrusive progress bar; preserves paired card context | Actions disabled during probe |
@@ -62,8 +62,8 @@ Based on physical device feedback and comparative analysis of leading smart home
 - **Diagnostic / Host Subtext:** `MaterialTheme.typography.bodySmall` (12sp, FontWeight.Normal, `onSurfaceVariant`)
 
 ### 3.3 Geometry & Elevation
-- **Cards:** `RoundedCornerShape(24.dp)` with `2.dp` tonal elevation
-- **Buttons:** `RoundedCornerShape(20.dp)` with min height `48.dp`, min touch target `48.dp x 48.dp`
+- **Cards:** `RoundedCornerShape(24.dp)` with `2.dp` tonal elevation (Unpaired container: flat Card `RoundedCornerShape(20.dp)` with `0.dp` elevation and zero drop shadow)
+- **Buttons:** `CircleShape` (Pill) or `RoundedCornerShape(20.dp)` with min height `48.dp`, min touch target `48.dp x 48.dp`
 - **Pills / Status Badges:** `RoundedCornerShape(12.dp)` or `CircleShape`
 - **Horizontal Screen Padding:** `20.dp`
 

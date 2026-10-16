@@ -418,6 +418,19 @@
     - **Affected Tests:** `DashboardConnectedStateStringsTest`, `DashboardViewModelTest`, `testDebugUnitTest`, `assembleDebug`.
     - **Migration/Compatibility:** Fully backwards-compatible.
 
+  - **Sprint 2 Dashboard Unpaired State Card Container & Pill Button Refinement**:
+    - **Date:** 2026-10-16
+    - **Decision/Reference:** Dashboard Design Specification (`docs/04-DESIGN/UX-UI/DASHBOARD_DESIGN_SPECIFICATION.md`), Material 3 Expressive Design Guidelines, User Direct Request.
+    - **What Changed:**
+      1. Zero-Elevation Flat Card Wrapper (`DashboardScreen.kt`): Enclosed the unpaired empty state inside a flat `Card` (`shape = RoundedCornerShape(20.dp)`, `colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)`, `elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)`), eliminating both drop shadows and M3 tonal surface tints to create a clean, modern flat surface container.
+      2. Updated 3D Appliance Artwork (`img_netnest_box.png` in `:core:ui`): Replaced the appliance image with the user-provided 3D NetNest Box render featuring the official NetNest shield emblem, floating `+` orb, radiating translucent blue radio waves, and contact shadows (889×584, processed with edge noise filtering and balanced 16px padding). Sized at 200×135dp to maintain optimal 1.52 aspect ratio proportions.
+      3. Pill-Shaped "Pair a Box" Button (`DashboardScreen.kt`): Updated button shape to `CircleShape` (creating standard M3 capsule/pill rounded corners with 48dp height) with `Icons.Default.Add` and bold label.
+      4. Automated Verification: 100% unit tests passing in `:feature:dashboard` (`DashboardViewModelTest` and `DashboardConnectedStateStringsTest`), 100% full project test suite passing (`testDebugUnitTest` 597 tasks), and production debug build `assembleDebug` succeeded with Exit Code 0 (874 actionable tasks).
+    - **Why It Changed:** User direct request to wrap the "No NetNest Box paired" section in a card with no shadow and elevation, update the hero image with the new 3D appliance render, and make the "Pair a Box" button have more rounded pill corners.
+    - **Affected Documents:** `docs/04-DESIGN/UX-UI/DASHBOARD_DESIGN_SPECIFICATION.md`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+    - **Affected Tests:** `DashboardConnectedStateStringsTest`, `DashboardViewModelTest`, `testDebugUnitTest`, `assembleDebug`.
+    - **Migration/Compatibility:** Fully backwards-compatible.
+
 ## Change Log Rule
 
 Every architecture-affecting change must include:
