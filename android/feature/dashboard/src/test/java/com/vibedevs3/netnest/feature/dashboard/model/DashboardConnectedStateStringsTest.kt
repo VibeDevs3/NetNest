@@ -1,0 +1,93 @@
+package com.vibedevs3.netnest.feature.dashboard.model
+
+import com.vibedevs3.netnest.feature.dashboard.R
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.w3c.dom.Element
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
+
+class DashboardConnectedStateStringsTest {
+
+    @Test
+    fun `verify required string resource IDs exist in dashboard R`() {
+        assertNotNull(R.string.dashboard_home_box_title)
+        assertNotNull(R.string.dashboard_home_box_subtitle)
+        assertNotNull(R.string.dashboard_home_status_online)
+        assertNotNull(R.string.dashboard_home_connected_ip)
+        assertNotNull(R.string.dashboard_home_manage_box)
+        assertNotNull(R.string.dashboard_home_unpaired_headline)
+        assertNotNull(R.string.dashboard_home_unpaired_description)
+        assertNotNull(R.string.dashboard_home_pair_box_button)
+        assertNotNull(R.string.dashboard_home_box_unreachable_title)
+        assertNotNull(R.string.dashboard_home_box_unreachable_desc)
+        assertNotNull(R.string.dashboard_home_retry_connection)
+    }
+
+    @Test
+    fun `verify English and Bengali strings contain accurate neutral status without unverified claims`() {
+        val rootDir = findProjectRoot()
+        val englishStringsFile = File(rootDir, "feature/dashboard/src/main/res/values/strings.xml")
+        val bengaliStringsFile = File(rootDir, "feature/dashboard/src/main/res/values-bn/strings.xml")
+
+        assertTrue(englishStringsFile.exists(), "English strings.xml must exist at: ${englishStringsFile.absolutePath}")
+        assertTrue(bengaliStringsFile.exists(), "Bengali strings.xml must exist at: ${bengaliStringsFile.absolutePath}")
+
+        val englishMap = parseStringResources(englishStringsFile)
+        val bengaliMap = parseStringResources(bengaliStringsFile)
+
+        // Verify status online is neutral and not inferring unverified protection
+        assertEquals("Online", englishMap["dashboard_home_status_online"])
+        assertEquals("সক্রিয়", bengaliMap["dashboard_home_status_online"])
+
+        // Ensure "Protection active" or "Protected" is not part of the online status chip
+        assertFalse(englishMap["dashboard_home_status_online"]!!.contains("Protected", ignoreCase = true))
+        assertFalse(bengaliMap["dashboard_home_status_online"]!!.contains("সুরক্ষিত"))
+
+        // Verify device fallback title
+        assertEquals("NetNest Box", englishMap["dashboard_home_box_title"])
+        assertEquals("নেটনেস্ট বক্স", bengaliMap["dashboard_home_box_title"])
+
+        // Verify gateway diagnostics format
+        assertTrue(englishMap["dashboard_home_connected_ip"]!!.contains("%1\$s"))
+        assertTrue(bengaliMap["dashboard_home_connected_ip"]!!.contains("%1\$s"))
+
+        // Verify manage box action
+        assertEquals("Manage Box", englishMap["dashboard_home_manage_box"])
+        assertEquals("বক্স পরিচালনা করুন", bengaliMap["dashboard_home_manage_box"])
+    }
+
+    private fun parseStringResources(file: File): Map<String, String> {
+        val factory = DocumentBuilderFactory.newInstance()
+        val builder = factory.newDocumentBuilder()
+        val doc = builder.parse(file)
+        doc.documentElement.normalize()
+
+        val stringNodes = doc.getElementsByTagName("string")
+        val map = mutableMapOf<String, String>()
+        for (i in 0 until stringNodes.length) {
+            val element = stringNodes.item(i) as Element
+            val name = element.getAttribute("name")
+            val content = element.textContent.trim()
+            map[name] = content
+        }
+        return map
+    }
+
+    private fun findProjectRoot(): File {
+        var current: File? = File(System.getProperty("user.dir") ?: ".")
+        while (current != null) {
+            if (File(current, "feature/dashboard").exists()) {
+                return current
+            }
+            if (File(current, "android/feature/dashboard").exists()) {
+                return File(current, "android")
+            }
+            current = current.parentFile
+        }
+        return File(".")
+    }
+}

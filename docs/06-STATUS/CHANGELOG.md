@@ -390,6 +390,20 @@
     - **Affected Tests:** `DashboardViewModelTest`, `testDebugUnitTest`, `assembleDebug`.
     - **Migration/Compatibility:** Fully backwards-compatible.
 
+  - **Sprint 2 Dashboard Connected-State UX Refinement**:
+    - **Date:** 2026-10-16
+    - **Decision/Reference:** Dashboard Connected-State Refinement Specification (`docs/04-DESIGN/UX-UI/DASHBOARD_CONNECTED_STATE_REFINEMENT.md`, Document ID `DES-SPEC-004`), Sprint 02 Plan (`docs/07-AGILE/SPRINT-02-PLAN.md`), ADR-017 Room Offline-First Architecture (`docs/00-START-HERE/ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`), and Material 3 Expressive Design Guidelines.
+    - **What Changed:**
+      1. Elimination of Nested Card Containers (`DashboardScreen.kt`): Replaced the double-nested card and inner colored background container with a single, unified `Card` (`shape = RoundedCornerShape(20.dp)`, `tonalElevation = 1.dp`) resting directly on the dashboard background with zero nested container backgrounds.
+      2. Hardware Appliance Anchor Thumbnail (`DashboardScreen.kt`): Embedded the 240x240dp antenna-free NetNest appliance vector artwork (`ic_empty_home.xml`) into a 48x48dp rounded hardware thumbnail container (`RoundedCornerShape(12.dp)`), replacing the generic purple lock icon (`Icons.Default.Lock`) with genuine device identity.
+      3. Honest Verified Status Badge (`DashboardScreen.kt`, `strings.xml`, `values-bn/strings.xml`): Replaced "Online & Protected" / "Protection active" with a concise, truthful "Online" / "সক্রিয়" badge accompanied by a 7dp emerald indicator dot. Preserved architectural integrity: `/api/v1/health` confirms background daemon health (API, DB, DNS engine) without falsely asserting that client network traffic is actively being filtered.
+      4. Discrete Diagnostics & Compact Action Footer (`DashboardScreen.kt`): Replaced the dominant gateway IP container and full-width 48dp "Manage Box" button with an ergonomic footer row. Positioned secondary gateway diagnostics (`Gateway: 192.168.0.171:8000`) as a discrete footnote on the bottom-left (`bodySmall` in `onSurfaceVariant`) and placed a compact 36dp `OutlinedButton` with settings icon on the bottom-right (`dashboard_home_manage_box`), retaining full accessibility touch compliance ($\ge 48\,\text{dp}$) via M3 padding semantics.
+      5. Automated Verification & Testing: Added `DashboardConnectedStateStringsTest.kt` verifying English and Bengali strings parity and format specifiers. Expanded `DashboardViewModelTest.kt` with tests for clearing `boxBaseUrl` and verifying reachability probe without inferring unverified protection.
+    - **Why It Changed:** Resolves user physical-device feedback regarding visual heaviness, nested card containers, generic lock icons, unverified protection claims, oversized buttons, and visually dominant technical gateway IP addresses on the connected Dashboard.
+    - **Affected Documents:** `docs/04-DESIGN/UX-UI/DASHBOARD_CONNECTED_STATE_REFINEMENT.md`, `docs/06-STATUS/DOCUMENTATION_INVENTORY.txt`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+    - **Affected Tests:** `DashboardViewModelTest`, `DashboardConnectedStateStringsTest`, `testDebugUnitTest`, `assembleDebug`.
+    - **Migration/Compatibility:** Fully backwards-compatible.
+
 ## Change Log Rule
 
 Every architecture-affecting change must include:

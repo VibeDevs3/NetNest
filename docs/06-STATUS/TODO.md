@@ -55,6 +55,7 @@ This file tracks verified outstanding work.
   - [x] Profile Google Avatar Prefill & Retention: Coil integration in AvatarPicker, remote avatar prefill, zero redundant uploads, explicit avatar removal tracking, and 100% test coverage.
   - [x] Increment 3: Connect Box UX Redesign, mDNS Auto-Discovery & Devices Screen (Linux Avahi service, NsdManager multicast discovery, card-free empty states, secondary top bar rule enforced with NO subtitle, DevicesScreen with Room SSOT Flow observation, English + Bengali localization, 100% test coverage; pending owner physical device acceptance).
   - [x] Dashboard Production UX Redesign: Device-centric production redesign, antenna-free appliance hero artwork, accessible top bar '+' action, honest single-box MVP documentation, balanced centered M3 pair button, and live /health probe status (100% test coverage; pending owner physical device acceptance).
+  - [x] Dashboard Connected-State UX Refinement: Single cohesive appliance card, antenna-free hardware thumbnail, honest "Online" badge, discrete secondary gateway diagnostics, compact 36dp Manage Box button, and 100% test coverage (pending owner physical device acceptance).
   - [x] ADR-017: Lock Room Local Source of Truth and Offline-First Architecture across all remaining increments.
   - [ ] Increment 4: Local Box Admin Authentication (POST /auth/setup vs POST /auth/login, GET /auth/me session check, 401 disambiguation).
   - [ ] Increment 5: Connected Dashboard State (Real Box health observation, connected home hero card, placeholder dismissal).

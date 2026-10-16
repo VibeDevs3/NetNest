@@ -201,7 +201,7 @@ class DashboardViewModel @Inject constructor(
                         isBoxReachable = if (!isConfigured) false else current.isBoxReachable
                     )
                 }
-                if (isConfigured && configuredUrl != null) {
+                if (!configuredUrl.isNullOrBlank()) {
                     checkBoxReachability(configuredUrl)
                 }
             }

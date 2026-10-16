@@ -24,7 +24,7 @@
     <string name="dashboard_home_add_box_content_desc">নেটনেস্ট বক্স সংযুক্ত বা পরিবর্তন করুন</string>
     <string name="dashboard_home_box_title">নেটনেস্ট বক্স</string>
     <string name="dashboard_home_box_subtitle">স্মার্ট নেটওয়ার্ক অ্যাপ্লায়েন্স</string>
-    <string name="dashboard_home_status_online">সক্রিয় ও সুরক্ষিত</string>
+    <string name="dashboard_home_status_online">সক্রিয়</string>
     <string name="dashboard_home_connected_details">হোম নেটওয়ার্কে সংযুক্ত • সুরক্ষা ব্যবস্থা সক্রিয়</string>
     <string name="dashboard_home_connected_title">হোম নেটওয়ার্ক সুরক্ষিত</string>
     <string name="dashboard_home_connected_subtitle">নেটনেস্ট বক্স সচল আছে এবং ট্র্যাফিক ফিল্টার করছে</string>

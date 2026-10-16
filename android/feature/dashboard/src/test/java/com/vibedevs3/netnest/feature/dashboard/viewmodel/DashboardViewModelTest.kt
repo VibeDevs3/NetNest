@@ -391,6 +391,60 @@ class DashboardViewModelTest {
         assertEquals(testUrl, fakeHealthRepo.lastProbedUrl)
     }
 
+    @Test
+    fun `when boxBaseUrl is cleared, both isBoxConfigured and isBoxReachable become false`() = runTest(testDispatcher) {
+        val testUrl = "http://192.168.0.171:8000"
+        fakeHealthRepo.probeResult = Result.success(
+            BoxHealth(status = "ok", api = "ok", database = "ok", dnsEngine = "ok", activitySync = "ok")
+        )
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(testUrl)
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isBoxConfigured)
+        assertTrue(viewModel.uiState.value.isBoxReachable)
+
+        // Clear configured URL (unpair)
+        fakeAppSettingsRepo.emitBoxBaseUrl(null)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isBoxConfigured)
+        assertFalse(state.isBoxReachable)
+        assertNull(state.configuredBoxUrl)
+    }
+
+    @Test
+    fun `health-only probe success verifies box reachability without inferring unverified protection`() = runTest(testDispatcher) {
+        val testUrl = "http://192.168.0.171:8000"
+        fakeHealthRepo.probeResult = Result.success(
+            BoxHealth(
+                status = "ok",
+                api = "ok",
+                database = "ok",
+                dnsEngine = "ok",
+                activitySync = "idle"
+            )
+        )
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(testUrl)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isBoxConfigured)
+        assertTrue(state.isBoxReachable)
+        assertEquals(testUrl, state.configuredBoxUrl)
+        // Verify no arbitrary state mutation occurred
+        assertNull(state.errorMessage)
+        assertFalse(state.isCheckingReachability)
+    }
+
     private class FakeUserProfileRepository : UserProfileRepository {
         val profiles = mutableMapOf<String, UserProfile>()
         var getProfileFailure: Throwable? = null
