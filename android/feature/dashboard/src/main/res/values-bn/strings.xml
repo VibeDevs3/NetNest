@@ -84,7 +84,9 @@
     <string name="dashboard_more_schedules_title">সময়সূচী ও ঘুমানোর সময়</string>
     <string name="dashboard_more_schedules_desc">সময়ভিত্তিক ডিএনএস নিয়ন্ত্রণ (স্প্রিন্ট ৩)</string>
     <string name="dashboard_more_system_status_title">সিস্টেম স্ট্যাটাস ও বক্স স্বাস্থ্য</string>
-    <string name="dashboard_more_system_status_desc">হার্ডওয়্যার ডায়াগনস্টিকস ও ডিএনএস ইঞ্জিন স্বাস্থ্য (স্প্রিন্ট ৩)</string>
+    <string name="dashboard_more_system_status_desc">হার্ডওয়্যার ডায়াগনস্টিকস ও ডিএনএস ইঞ্জিন স্বাস্থ্য</string>
+    <string name="dashboard_more_router_setup_title">রাউটার ডিএনএস কনফিগারেশন</string>
+    <string name="dashboard_more_router_setup_desc">নেটনেস্টের মাধ্যমে হোম নেটওয়ার্ক ডিএনএস পরিচালনার নির্দেশিকা</string>
     <string name="dashboard_more_rules_title">ডোমেন ও ক্যাটাগরি ফিল্টার</string>
     <string name="dashboard_more_rules_desc">ওয়েব ফিল্টার ও কাস্টম ডোমেন ব্লকিং (স্প্রিন্ট ২)</string>
     <string name="dashboard_more_requires_box_badge">বক্স প্রয়োজন</string>

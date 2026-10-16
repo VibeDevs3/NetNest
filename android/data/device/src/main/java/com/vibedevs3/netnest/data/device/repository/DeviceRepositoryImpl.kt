@@ -5,6 +5,7 @@ import com.vibedevs3.netnest.core.database.entity.DeviceEntity
 import com.vibedevs3.netnest.data.device.remote.DeviceApi
 import com.vibedevs3.netnest.data.device.remote.DeviceDto
 import com.vibedevs3.netnest.data.device.remote.CreateDeviceRequest
+import com.vibedevs3.netnest.data.device.remote.DeviceUpdateRequest
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +52,44 @@ class DeviceRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
+
+    override suspend fun updateDevice(
+        id: Int,
+        name: String?,
+        profileId: Int?,
+        overridePolicyId: Int?,
+        enabled: Boolean?
+    ): Result<Device> = withContext(Dispatchers.IO) {
+        return@withContext try {
+            val updatedDto = deviceApi.updateDevice(
+                deviceId = id,
+                request = DeviceUpdateRequest(
+                    name = name,
+                    profileId = profileId,
+                    overridePolicyId = overridePolicyId,
+                    enabled = enabled
+                )
+            )
+            deviceDao.update(updatedDto.toEntity())
+            Result.success(updatedDto.toDomain())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun deleteDevice(id: Int): Result<Unit> = withContext(Dispatchers.IO) {
+        return@withContext try {
+            val response = deviceApi.deleteDevice(id)
+            if (response.isSuccessful) {
+                deviceDao.deleteById(id)
+                Result.success(Unit)
+            } else {
+                Result.failure(Exception("Failed to delete device: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }
 
 // Mappers
@@ -84,3 +123,5 @@ fun DeviceDto.toEntity(): DeviceEntity {
         updatedAt = updatedAt
     )
 }
+
+fun DeviceDto.toDomain(): Device = toEntity().toDomain()

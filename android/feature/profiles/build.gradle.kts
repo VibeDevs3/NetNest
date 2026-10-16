@@ -28,6 +28,8 @@ android {
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":domain:profile"))
+    implementation(project(":domain:device"))
+    implementation(project(":domain:auth"))
     implementation(project(":core:ui"))
     
     implementation(platform(libs.androidx.compose.bom))
@@ -47,6 +49,7 @@ dependencies {
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
     testRuntimeOnly(libs.junit.vintage.engine)
+    testImplementation("io.mockk:mockk:1.13.11")
     testImplementation(libs.turbine)
     testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.test.runner)

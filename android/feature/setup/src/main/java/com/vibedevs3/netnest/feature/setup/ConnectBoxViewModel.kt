@@ -4,7 +4,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.core.network.BoxUrlValidator
 import com.vibedevs3.netnest.core.ui.text.UiText
+import com.vibedevs3.netnest.domain.auth.exception.AdminAlreadyExistsException
+import com.vibedevs3.netnest.domain.auth.exception.BoxUnreachableException
+import com.vibedevs3.netnest.domain.auth.exception.InvalidCredentialsException
+import com.vibedevs3.netnest.domain.auth.exception.RateLimitedException
+import com.vibedevs3.netnest.domain.auth.model.LocalAdminCredentials
+import com.vibedevs3.netnest.domain.auth.model.LocalAdminSessionStatus
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
+import com.vibedevs3.netnest.domain.auth.usecase.GetLocalAdminSessionUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.LoginLocalAdminUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.SetupLocalAdminUseCase
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
 import com.vibedevs3.netnest.domain.health.repository.DiscoveryState
 import com.vibedevs3.netnest.domain.health.usecase.DiscoverBoxesUseCase
@@ -25,7 +35,11 @@ import javax.inject.Inject
 class ConnectBoxViewModel @Inject constructor(
     private val probeBoxHealthUseCase: ProbeBoxHealthUseCase,
     private val discoverBoxesUseCase: DiscoverBoxesUseCase,
-    private val appSettingsRepository: AppSettingsRepository
+    private val appSettingsRepository: AppSettingsRepository,
+    private val getLocalAdminSessionUseCase: GetLocalAdminSessionUseCase,
+    private val loginLocalAdminUseCase: LoginLocalAdminUseCase,
+    private val setupLocalAdminUseCase: SetupLocalAdminUseCase,
+    private val logoutLocalAdminUseCase: LogoutLocalAdminUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ConnectBoxUiState())
@@ -40,6 +54,7 @@ class ConnectBoxViewModel @Inject constructor(
 
     init {
         observeConfiguredBox()
+        observeAdminSession()
     }
 
     private fun observeConfiguredBox() {
@@ -88,6 +103,37 @@ class ConnectBoxViewModel @Inject constructor(
         }
     }
 
+    private fun observeAdminSession() {
+        viewModelScope.launch {
+            getLocalAdminSessionUseCase().collect { status ->
+                when (status) {
+                    is LocalAdminSessionStatus.Authenticated -> {
+                        _uiState.update {
+                            it.copy(
+                                isAdminAuthenticated = true,
+                                adminUsername = status.admin.username
+                            )
+                        }
+                    }
+                    is LocalAdminSessionStatus.Unauthenticated -> {
+                        _uiState.update {
+                            it.copy(
+                                isAdminAuthenticated = false,
+                                adminUsername = null
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun validateCurrentAdminSession() {
+        viewModelScope.launch {
+            getLocalAdminSessionUseCase.validateSession()
+        }
+    }
+
     fun probeConfiguredBox(url: String? = null) {
         val targetUrl = url ?: _uiState.value.configuredBoxUrl ?: return
         probeJob?.cancel()
@@ -103,6 +149,7 @@ class ConnectBoxViewModel @Inject constructor(
                             errorMessage = null
                         )
                     }
+                    validateCurrentAdminSession()
                 } else {
                     _uiState.update {
                         it.copy(
@@ -400,6 +447,7 @@ class ConnectBoxViewModel @Inject constructor(
     fun disconnectBox() {
         stopDiscovery()
         viewModelScope.launch {
+            logoutLocalAdminUseCase()
             _uiState.update { it.copy(isSaving = true, errorMessage = null, successMessage = null) }
             val clearResult = appSettingsRepository.clearBoxBaseUrl()
             if (clearResult.isSuccess) {
@@ -409,6 +457,9 @@ class ConnectBoxViewModel @Inject constructor(
                         configuredBoxUrl = null,
                         connectionState = BoxConnectionState.NOT_CONFIGURED,
                         probeResult = null,
+                        isAdminAuthenticated = false,
+                        adminUsername = null,
+                        showAdminAuthSheet = false,
                         successMessage = null
                     )
                 }
@@ -422,6 +473,172 @@ class ConnectBoxViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    fun openAdminAuthSheet(mode: AdminAuthMode = AdminAuthMode.LOGIN) {
+        _uiState.update {
+            it.copy(
+                showAdminAuthSheet = true,
+                adminAuthMode = mode,
+                adminPasswordInput = "",
+                adminPasswordConfirmInput = "",
+                adminAuthError = null
+            )
+        }
+    }
+
+    fun dismissAdminAuthSheet() {
+        _uiState.update {
+            it.copy(
+                showAdminAuthSheet = false,
+                adminPasswordInput = "",
+                adminPasswordConfirmInput = "",
+                adminAuthError = null,
+                isAdminAuthenticating = false
+            )
+        }
+    }
+
+    fun toggleAdminAuthMode() {
+        _uiState.update { current ->
+            val nextMode = if (current.adminAuthMode == AdminAuthMode.LOGIN) {
+                AdminAuthMode.SETUP
+            } else {
+                AdminAuthMode.LOGIN
+            }
+            current.copy(
+                adminAuthMode = nextMode,
+                adminPasswordInput = "",
+                adminPasswordConfirmInput = "",
+                adminAuthError = null
+            )
+        }
+    }
+
+    fun onAdminPasswordChanged(password: String) {
+        _uiState.update {
+            it.copy(
+                adminPasswordInput = password,
+                adminAuthError = null
+            )
+        }
+    }
+
+    fun onAdminPasswordConfirmChanged(confirm: String) {
+        _uiState.update {
+            it.copy(
+                adminPasswordConfirmInput = confirm,
+                adminAuthError = null
+            )
+        }
+    }
+
+    fun submitAdminAuth() {
+        val currentState = _uiState.value
+        val password = currentState.adminPasswordInput.trim()
+
+        if (currentState.adminAuthMode == AdminAuthMode.SETUP) {
+            val confirm = currentState.adminPasswordConfirmInput.trim()
+            if (password.length < 8) {
+                _uiState.update {
+                    it.copy(adminAuthError = UiText.StringResource(R.string.connect_box_admin_error_password_length))
+                }
+                return
+            }
+            if (password != confirm) {
+                _uiState.update {
+                    it.copy(adminAuthError = UiText.StringResource(R.string.connect_box_admin_error_password_mismatch))
+                }
+                return
+            }
+
+            viewModelScope.launch {
+                _uiState.update { it.copy(isAdminAuthenticating = true, adminAuthError = null) }
+                val result = setupLocalAdminUseCase(LocalAdminCredentials(password = password))
+                result.onSuccess { adminUser ->
+                    _uiState.update {
+                        it.copy(
+                            isAdminAuthenticating = false,
+                            showAdminAuthSheet = false,
+                            isAdminAuthenticated = true,
+                            adminUsername = adminUser.username,
+                            adminPasswordInput = "",
+                            adminPasswordConfirmInput = "",
+                            adminAuthError = null,
+                            successMessage = UiText.StringResource(R.string.connect_box_admin_success_setup)
+                        )
+                    }
+                    _events.send(ConnectBoxEvent.ShowMessage(UiText.StringResource(R.string.connect_box_admin_success_setup)))
+                }.onFailure { error ->
+                    val errorUiText = when (error) {
+                        is AdminAlreadyExistsException -> UiText.StringResource(R.string.connect_box_admin_error_already_exists)
+                        is BoxUnreachableException -> UiText.StringResource(R.string.connect_box_admin_error_unreachable)
+                        is IllegalArgumentException -> UiText.StringResource(R.string.connect_box_admin_error_password_length)
+                        else -> UiText.DynamicString(error.message ?: "Admin setup failed")
+                    }
+                    _uiState.update {
+                        it.copy(
+                            isAdminAuthenticating = false,
+                            adminAuthError = errorUiText
+                        )
+                    }
+                }
+            }
+        } else {
+            if (password.isBlank()) {
+                _uiState.update {
+                    it.copy(adminAuthError = UiText.StringResource(R.string.connect_box_admin_error_invalid_credentials))
+                }
+                return
+            }
+
+            viewModelScope.launch {
+                _uiState.update { it.copy(isAdminAuthenticating = true, adminAuthError = null) }
+                val result = loginLocalAdminUseCase(LocalAdminCredentials(password = password))
+                result.onSuccess {
+                    _uiState.update {
+                        it.copy(
+                            isAdminAuthenticating = false,
+                            showAdminAuthSheet = false,
+                            isAdminAuthenticated = true,
+                            adminUsername = "admin",
+                            adminPasswordInput = "",
+                            adminPasswordConfirmInput = "",
+                            adminAuthError = null,
+                            successMessage = UiText.StringResource(R.string.connect_box_admin_success_login)
+                        )
+                    }
+                    _events.send(ConnectBoxEvent.ShowMessage(UiText.StringResource(R.string.connect_box_admin_success_login)))
+                }.onFailure { error ->
+                    val errorUiText = when (error) {
+                        is InvalidCredentialsException -> UiText.StringResource(R.string.connect_box_admin_error_invalid_credentials)
+                        is RateLimitedException -> UiText.StringResource(R.string.connect_box_admin_error_rate_limited)
+                        is BoxUnreachableException -> UiText.StringResource(R.string.connect_box_admin_error_unreachable)
+                        else -> UiText.DynamicString(error.message ?: "Authentication failed")
+                    }
+                    _uiState.update {
+                        it.copy(
+                            isAdminAuthenticating = false,
+                            adminAuthError = errorUiText
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun logoutAdmin() {
+        viewModelScope.launch {
+            logoutLocalAdminUseCase()
+            _uiState.update {
+                it.copy(
+                    isAdminAuthenticated = false,
+                    adminUsername = null,
+                    successMessage = UiText.StringResource(R.string.connect_box_admin_success_logout)
+                )
+            }
+            _events.send(ConnectBoxEvent.ShowMessage(UiText.StringResource(R.string.connect_box_admin_success_logout)))
         }
     }
 

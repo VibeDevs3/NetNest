@@ -61,4 +61,39 @@
     <string name="connect_box_retry_button">Retry Connection</string>
     <string name="connect_box_checking">Checking connection…</string>
     <string name="connect_box_cd_back">Go back</string>
+
+    <!-- Box Admin Authentication -->
+    <string name="connect_box_admin_auth_title">NetNest Box Admin</string>
+    <string name="connect_box_admin_login_title">Log in as Box Admin</string>
+    <string name="connect_box_admin_setup_title">Create Box Admin Password</string>
+    <string name="connect_box_admin_login_desc">Enter the admin password for your NetNest Box to manage local devices, parental controls, and protection rules.</string>
+    <string name="connect_box_admin_setup_desc">Set a secure admin password for your NetNest Box (minimum 8 characters). This password protects your home appliance settings.</string>
+    <string name="connect_box_admin_status_authenticated">Admin Authenticated (%1$s)</string>
+    <string name="connect_box_admin_status_required">Admin Login Required</string>
+    <string name="connect_box_admin_status_required_desc">Log in to manage rules, devices, and schedules without restrictions.</string>
+    <string name="connect_box_admin_action_login">Admin Log In</string>
+    <string name="connect_box_admin_action_setup">Set Up Admin</string>
+    <string name="connect_box_admin_action_logout">Log Out</string>
+    <string name="connect_box_admin_username_label">Username</string>
+    <string name="connect_box_admin_password_label">Admin Password</string>
+    <string name="connect_box_admin_password_placeholder">Enter password</string>
+    <string name="connect_box_admin_password_confirm_label">Confirm Password</string>
+    <string name="connect_box_admin_password_confirm_placeholder">Re-enter password</string>
+    <string name="connect_box_admin_button_login">Log In</string>
+    <string name="connect_box_admin_button_setup">Create &amp; Log In</string>
+    <string name="connect_box_admin_switch_to_setup">First time? Create admin password</string>
+    <string name="connect_box_admin_switch_to_login">Already set up? Log in</string>
+    <string name="connect_box_admin_error_password_length">Password must be at least 8 characters.</string>
+    <string name="connect_box_admin_error_password_mismatch">Passwords do not match.</string>
+    <string name="connect_box_admin_error_invalid_credentials">Incorrect admin password. Please try again.</string>
+    <string name="connect_box_admin_error_already_exists">Admin password has already been set. Please log in instead.</string>
+    <string name="connect_box_admin_error_rate_limited">Too many failed attempts. Please wait 5 minutes.</string>
+    <string name="connect_box_admin_error_unreachable">Cannot reach NetNest Box. Please check network connection.</string>
+    <string name="connect_box_admin_error_unauthorized">Session expired or unauthorized. Please log in again.</string>
+    <string name="connect_box_admin_error_generic">Authentication failed. Please try again.</string>
+    <string name="connect_box_admin_success_login">Box Admin authenticated successfully.</string>
+    <string name="connect_box_admin_success_setup">Box Admin password created and logged in.</string>
+    <string name="connect_box_admin_success_logout">Logged out from Box Admin.</string>
+    <string name="connect_box_admin_password_show">Show password</string>
+    <string name="connect_box_admin_password_hide">Hide password</string>
 </resources>

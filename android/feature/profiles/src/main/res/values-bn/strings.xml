@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profiles_title">চাইল্ড প্রোফাইল</string>
+    <string name="profiles_subtitle">আপনার শিশুদের জন্য ইন্টারনেট সুরক্ষা নির্ধারণ করুন</string>
+    <string name="profiles_sync_button">রিফ্রেশ করুন</string>
+    <string name="profiles_syncing">হালনাগাদ করা হচ্ছে…</string>
+    <string name="profiles_add_profile">নতুন প্রোফাইল যোগ করুন</string>
+    <string name="profiles_empty_unconnected_title">নেটনেস্ট বক্স সংযুক্ত নেই</string>
+    <string name="profiles_empty_unconnected_desc">চাইল্ড প্রোফাইল তৈরি ও ইন্টারনেট সুরক্ষা পরিচালনা করতে নেটনেস্ট বক্সের সাথে সংযোগ করুন।</string>
+    <string name="profiles_empty_unconnected_action">বক্স সংযোগ করুন</string>
+    <string name="profiles_empty_no_profiles_title">কোনো প্রোফাইল তৈরি করা হয়নি</string>
+    <string name="profiles_empty_no_profiles_desc">বয়সোচিত ইন্টারনেট সুরক্ষা নির্ধারণ করতে ও ডিভাইস যুক্ত করতে একটি চাইল্ড প্রোফাইল তৈরি করুন।</string>
+    <string name="profiles_empty_no_profiles_action">প্রোফাইল তৈরি করুন</string>
+    <string name="profiles_status_protected">সুরক্ষিত</string>
+    <string name="profiles_status_paused">স্থগিত</string>
+    <string name="profiles_devices_count_zero">কোনো ডিভাইস যুক্ত নেই</string>
+    <string name="profiles_devices_count_singular">১টি ডিভাইস সুরক্ষিত</string>
+    <string name="profiles_devices_count_plural">%1$dটি ডিভাইস সুরক্ষিত</string>
+    <string name="profiles_action_more">%1$s এর জন্য অন্যান্য অপশন</string>
+    <string name="profiles_action_edit">প্রোফাইল সম্পাদনা করুন</string>
+    <string name="profiles_action_delete">প্রোফাইল মুছে ফেলুন</string>
+    <string name="profiles_create_dialog_title">নতুন চাইল্ড প্রোফাইল</string>
+    <string name="profiles_create_dialog_name_label">শিশুর নাম</string>
+    <string name="profiles_create_dialog_desc_label">বিবরণ বা বয়সের তথ্য</string>
+    <string name="profiles_create_dialog_cancel">বাতিল</string>
+    <string name="profiles_create_dialog_confirm">তৈরি করুন</string>
+    <string name="profiles_edit_dialog_title">প্রোফাইল সম্পাদনা</string>
+    <string name="profiles_edit_dialog_name_label">শিশুর নাম</string>
+    <string name="profiles_edit_dialog_desc_label">বিবরণ বা বয়সের তথ্য</string>
+    <string name="profiles_edit_dialog_cancel">বাতিল</string>
+    <string name="profiles_edit_dialog_save">সংরক্ষণ করুন</string>
+    <string name="profiles_delete_dialog_title">প্রোফাইল মুছে ফেলবেন?</string>
+    <string name="profiles_delete_dialog_desc">আপনি কি সত্যিই \"%1$s\" প্রোফাইলটি মুছে ফেলতে চান? এতে যুক্ত সকল ডিভাইস অনির্ধারিত হয়ে যাবে।</string>
+    <string name="profiles_delete_dialog_cancel">বাতিল</string>
+    <string name="profiles_delete_dialog_confirm">মুছে ফেলুন</string>
+    <string name="profiles_toggle_protection_desc">%1$s এর সুরক্ষা চালু বা বন্ধ করুন</string>
+    <string name="profiles_error_sync_failed">নেটনেস্ট বক্স থেকে প্রোফাইল হালনাগাদ করা সম্ভব হয়নি।</string>
+    <string name="profiles_error_create_failed">প্রোফাইল তৈরি করা সম্ভব হয়নি। আবার চেষ্টা করুন।</string>
+    <string name="profiles_error_update_failed">প্রোফাইল হালনাগাদ করা সম্ভব হয়নি। আবার চেষ্টা করুন।</string>
+    <string name="profiles_error_delete_failed">প্রোফাইল মুছে ফেলা সম্ভব হয়নি। আবার চেষ্টা করুন।</string>
+    <string name="profiles_success_created">চাইল্ড প্রোফাইল সফলভাবে তৈরি হয়েছে।</string>
+    <string name="profiles_success_updated">প্রোফাইল সফলভাবে হালনাগাদ হয়েছে।</string>
+    <string name="profiles_success_deleted">প্রোফাইল সফলভাবে মুছে ফেলা হয়েছে।</string>
+</resources>

@@ -16,12 +16,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -35,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -73,6 +76,13 @@ fun ConnectBoxScreen(
         onRetryConfiguredBox = viewModel::retryConfiguredBoxConnection,
         onConnectToDiscoveredBox = viewModel::connectToDiscoveredBox,
         onDisconnect = viewModel::disconnectBox,
+        onOpenAdminAuth = viewModel::openAdminAuthSheet,
+        onDismissAdminAuth = viewModel::dismissAdminAuthSheet,
+        onAdminPasswordChanged = viewModel::onAdminPasswordChanged,
+        onAdminPasswordConfirmChanged = viewModel::onAdminPasswordConfirmChanged,
+        onToggleAdminAuthMode = viewModel::toggleAdminAuthMode,
+        onSubmitAdminAuth = viewModel::submitAdminAuth,
+        onLogoutAdmin = viewModel::logoutAdmin,
         modifier = modifier
     )
 }
@@ -88,6 +98,13 @@ fun ConnectBoxContent(
     onRetryConfiguredBox: () -> Unit,
     onConnectToDiscoveredBox: (DiscoveredBoxUiModel) -> Unit,
     onDisconnect: () -> Unit,
+    onOpenAdminAuth: (AdminAuthMode) -> Unit,
+    onDismissAdminAuth: () -> Unit,
+    onAdminPasswordChanged: (String) -> Unit,
+    onAdminPasswordConfirmChanged: (String) -> Unit,
+    onToggleAdminAuthMode: () -> Unit,
+    onSubmitAdminAuth: () -> Unit,
+    onLogoutAdmin: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -117,6 +134,10 @@ fun ConnectBoxContent(
                         ActiveConnectionCard(
                             configuredUrl = uiState.configuredBoxUrl,
                             probeResult = uiState.probeResult,
+                            isAdminAuthenticated = uiState.isAdminAuthenticated,
+                            adminUsername = uiState.adminUsername,
+                            onOpenAdminAuth = onOpenAdminAuth,
+                            onLogoutAdmin = onLogoutAdmin,
                             onDisconnect = onDisconnect,
                             onSwitchBox = onStartDiscoveryForAnotherBox
                         )
@@ -243,6 +264,17 @@ fun ConnectBoxContent(
             }
 
             Spacer(modifier = Modifier.height(24.dp))
+        }
+
+        if (uiState.showAdminAuthSheet) {
+            AdminAuthBottomSheet(
+                uiState = uiState,
+                onDismiss = onDismissAdminAuth,
+                onPasswordChanged = onAdminPasswordChanged,
+                onPasswordConfirmChanged = onAdminPasswordConfirmChanged,
+                onToggleAuthMode = onToggleAdminAuthMode,
+                onSubmit = onSubmitAdminAuth
+            )
         }
     }
 }
@@ -491,6 +523,10 @@ private fun DiscoveryEmptySection(
 private fun ActiveConnectionCard(
     configuredUrl: String,
     probeResult: ConnectionProbeUiModel?,
+    isAdminAuthenticated: Boolean,
+    adminUsername: String?,
+    onOpenAdminAuth: (AdminAuthMode) -> Unit,
+    onLogoutAdmin: () -> Unit,
     onDisconnect: () -> Unit,
     onSwitchBox: () -> Unit,
     modifier: Modifier = Modifier
@@ -505,7 +541,7 @@ private fun ActiveConnectionCard(
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -546,6 +582,82 @@ private fun ActiveConnectionCard(
                             Text(stringResource(R.string.connect_box_chip_dns, probeResult.dnsEngineStatus))
                         }
                     )
+                }
+            }
+
+            // Box Admin Authentication Status
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isAdminAuthenticated) {
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHighest
+                    },
+                    contentColor = if (isAdminAuthenticated) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                ),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("admin_auth_status_card")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f, fill = false)
+                    ) {
+                        Icon(
+                            imageVector = if (isAdminAuthenticated) Icons.Default.CheckCircle else Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = if (isAdminAuthenticated) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                text = if (isAdminAuthenticated) {
+                                    stringResource(R.string.connect_box_admin_status_authenticated, adminUsername ?: "admin")
+                                } else {
+                                    stringResource(R.string.connect_box_admin_status_required)
+                                },
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                            )
+                            if (!isAdminAuthenticated) {
+                                Text(
+                                    text = stringResource(R.string.connect_box_admin_status_required_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    if (isAdminAuthenticated) {
+                        TextButton(
+                            onClick = onLogoutAdmin,
+                            modifier = Modifier.testTag("admin_logout_button")
+                        ) {
+                            Text(stringResource(R.string.connect_box_admin_action_logout))
+                        }
+                    } else {
+                        FilledTonalButton(
+                            onClick = { onOpenAdminAuth(AdminAuthMode.LOGIN) },
+                            modifier = Modifier.testTag("open_admin_login_button")
+                        ) {
+                            Text(stringResource(R.string.connect_box_admin_action_login))
+                        }
+                    }
                 }
             }
 

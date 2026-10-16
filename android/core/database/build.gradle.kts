@@ -17,13 +17,17 @@ android {
     }
 }
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     implementation(libs.androidx.core.ktx)
     
     // Room
-    implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
+    api(libs.room.runtime)
+    api(libs.room.ktx)
     ksp(libs.room.compiler)
     
     // Hilt

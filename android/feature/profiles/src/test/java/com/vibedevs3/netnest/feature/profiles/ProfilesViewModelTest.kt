@@ -1,0 +1,423 @@
+package com.vibedevs3.netnest.feature.profiles
+
+import app.cash.turbine.test
+import com.vibedevs3.netnest.core.ui.text.UiText
+import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
+import com.vibedevs3.netnest.domain.device.model.Device
+import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
+import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
+import com.vibedevs3.netnest.domain.profile.model.Profile
+import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
+import com.vibedevs3.netnest.domain.profile.usecase.CreateProfileUseCase
+import com.vibedevs3.netnest.domain.profile.usecase.DeleteProfileUseCase
+import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
+import com.vibedevs3.netnest.domain.profile.usecase.SyncProfilesUseCase
+import com.vibedevs3.netnest.domain.profile.usecase.UpdateProfileUseCase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import java.io.IOException
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ProfilesViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+
+    private class FakeAppSettingsRepository : AppSettingsRepository {
+        val storedUrl = MutableStateFlow<String?>(null)
+
+        override val isOnboardingCompleted: Flow<Result<Boolean>>
+            get() = MutableStateFlow(Result.success(true))
+
+        override suspend fun setOnboardingCompleted(completed: Boolean): Result<Unit> = Result.success(Unit)
+
+        override val boxBaseUrl: Flow<Result<String?>>
+            get() = storedUrl.asStateFlow().map { Result.success(it) }
+
+        override suspend fun getBoxBaseUrl(): Result<String?> = Result.success(storedUrl.value)
+
+        override suspend fun setBoxBaseUrl(url: String): Result<Unit> {
+            storedUrl.value = url
+            return Result.success(Unit)
+        }
+
+        override suspend fun clearBoxBaseUrl(): Result<Unit> {
+            storedUrl.value = null
+            return Result.success(Unit)
+        }
+    }
+
+    private class FakeProfileRepository : ProfileRepository {
+        val profilesFlow = MutableStateFlow<List<Profile>>(emptyList())
+        var syncResultToReturn: Result<Unit> = Result.success(Unit)
+        var createResultToReturn: Result<Profile>? = null
+        var updateResultToReturn: Result<Profile>? = null
+        var deleteResultToReturn: Result<Unit> = Result.success(Unit)
+        var syncCallCount = 0
+        var lastCreatedName: String? = null
+        var lastCreatedDesc: String? = null
+        var lastUpdatedId: Int? = null
+        var lastUpdatedName: String? = null
+        var lastUpdatedDesc: String? = null
+        var lastUpdatedEnabled: Boolean? = null
+        var lastDeletedId: Int? = null
+
+        override fun observeProfiles(): Flow<List<Profile>> = profilesFlow
+
+        override fun observeProfile(id: Int): Flow<Profile?> =
+            profilesFlow.map { list -> list.find { it.id == id } }
+
+        override suspend fun syncProfiles(): Result<Unit> {
+            syncCallCount++
+            return syncResultToReturn
+        }
+
+        override suspend fun createProfile(
+            name: String,
+            description: String?,
+            enabled: Boolean,
+            policyId: Int?
+        ): Result<Profile> {
+            lastCreatedName = name
+            lastCreatedDesc = description
+            return createResultToReturn ?: Result.success(
+                Profile(
+                    id = 99,
+                    name = name,
+                    description = description,
+                    enabled = enabled,
+                    policyId = policyId,
+                    createdAt = "2026-10-16T12:00:00Z",
+                    updatedAt = "2026-10-16T12:00:00Z"
+                )
+            )
+        }
+
+        override suspend fun updateProfile(
+            id: Int,
+            name: String?,
+            description: String?,
+            enabled: Boolean?,
+            policyId: Int?
+        ): Result<Profile> {
+            lastUpdatedId = id
+            lastUpdatedName = name
+            lastUpdatedDesc = description
+            lastUpdatedEnabled = enabled
+            return updateResultToReturn ?: Result.success(
+                Profile(
+                    id = id,
+                    name = name ?: "Updated Name",
+                    description = description,
+                    enabled = enabled ?: true,
+                    policyId = policyId,
+                    createdAt = "2026-10-16T12:00:00Z",
+                    updatedAt = "2026-10-16T12:00:00Z"
+                )
+            )
+        }
+
+        override suspend fun deleteProfile(id: Int): Result<Unit> {
+            lastDeletedId = id
+            return deleteResultToReturn
+        }
+    }
+
+    private class FakeDeviceRepository : DeviceRepository {
+        val devicesFlow = MutableStateFlow<List<Device>>(emptyList())
+
+        override fun observeDevices(): Flow<List<Device>> = devicesFlow
+        override suspend fun syncDevices(): Result<Unit> = Result.success(Unit)
+        override suspend fun addDevice(device: Device): Result<Unit> = Result.success(Unit)
+        override suspend fun updateDevice(
+            id: Int,
+            name: String?,
+            profileId: Int?,
+            overridePolicyId: Int?,
+            enabled: Boolean?
+        ): Result<Device> = Result.success(mockDevice(id = id, profileId = profileId))
+        override suspend fun deleteDevice(id: Int): Result<Unit> = Result.success(Unit)
+    }
+
+    private lateinit var appSettingsRepository: FakeAppSettingsRepository
+    private lateinit var profileRepository: FakeProfileRepository
+    private lateinit var deviceRepository: FakeDeviceRepository
+    private lateinit var viewModel: ProfilesViewModel
+
+    @BeforeEach
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+        appSettingsRepository = FakeAppSettingsRepository()
+        profileRepository = FakeProfileRepository()
+        deviceRepository = FakeDeviceRepository()
+    }
+
+    @AfterEach
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun createViewModel(): ProfilesViewModel {
+        return ProfilesViewModel(
+            observeProfilesUseCase = ObserveProfilesUseCase(profileRepository),
+            syncProfilesUseCase = SyncProfilesUseCase(profileRepository),
+            createProfileUseCase = CreateProfileUseCase(profileRepository),
+            updateProfileUseCase = UpdateProfileUseCase(profileRepository),
+            deleteProfileUseCase = DeleteProfileUseCase(profileRepository),
+            observeDevicesUseCase = ObserveDevicesUseCase(deviceRepository),
+            appSettingsRepository = appSettingsRepository
+        )
+    }
+
+    @Test
+    fun `initial state is not connected when boxBaseUrl is null`() = runTest {
+        viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isBoxConnected)
+        assertEquals(0, profileRepository.syncCallCount)
+    }
+
+    @Test
+    fun `when boxBaseUrl is set, triggers initial sync and updates isBoxConnected`() = runTest {
+        appSettingsRepository.storedUrl.value = "http://192.168.1.100:8080"
+        viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isBoxConnected)
+        assertEquals(1, profileRepository.syncCallCount)
+        assertFalse(viewModel.uiState.value.isLoading)
+    }
+
+    @Test
+    fun `combines profiles and devices correctly, counting linked devices per profile`() = runTest {
+        viewModel = createViewModel()
+
+        profileRepository.profilesFlow.value = listOf(
+            Profile(
+                id = 1,
+                name = "Ayaan",
+                description = "Age 8",
+                enabled = true,
+                policyId = 101,
+                createdAt = "2026-10-16",
+                updatedAt = "2026-10-16"
+            ),
+            Profile(
+                id = 2,
+                name = "Zara",
+                description = "Teen",
+                enabled = false,
+                policyId = null,
+                createdAt = "2026-10-16",
+                updatedAt = "2026-10-16"
+            )
+        )
+
+        deviceRepository.devicesFlow.value = listOf(
+            mockDevice(id = 10, profileId = 1),
+            mockDevice(id = 11, profileId = 1),
+            mockDevice(id = 12, profileId = 2)
+        )
+
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(2, state.profiles.size)
+
+        val ayaan = state.profiles[0]
+        assertEquals(1, ayaan.id)
+        assertEquals("Ayaan", ayaan.name)
+        assertEquals("A", ayaan.avatarInitial)
+        assertTrue(ayaan.isProtected)
+        assertEquals(2, ayaan.linkedDeviceCount)
+
+        val zara = state.profiles[1]
+        assertEquals(2, zara.id)
+        assertEquals("Zara", zara.name)
+        assertEquals("Z", zara.avatarInitial)
+        assertFalse(zara.isProtected)
+        assertEquals(1, zara.linkedDeviceCount)
+    }
+
+    @Test
+    fun `refreshProfiles sets isRefreshing and handles failure`() = runTest {
+        appSettingsRepository.storedUrl.value = "http://192.168.1.100:8080"
+        profileRepository.syncResultToReturn = Result.failure(IOException("Box unreachable"))
+        viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.refreshProfiles(isInitial = false)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isRefreshing)
+        assertNotNull(viewModel.uiState.value.errorMessage)
+    }
+
+    @Test
+    fun `onConnectBoxClicked emits NavigateToConnectBox event`() = runTest {
+        viewModel = createViewModel()
+
+        viewModel.events.test {
+            viewModel.onConnectBoxClicked()
+            assertEquals(ProfilesEvent.NavigateToConnectBox, awaitItem())
+        }
+    }
+
+    @Test
+    fun `create profile flow opens dialog, updates inputs, and successfully creates`() = runTest {
+        viewModel = createViewModel()
+
+        viewModel.onShowCreateClicked()
+        assertTrue(viewModel.uiState.value.showCreateDialog)
+
+        viewModel.onCreateNameChanged("Safwan")
+        viewModel.onCreateDescChanged("School Tablet")
+        assertEquals("Safwan", viewModel.uiState.value.createNameInput)
+        assertEquals("School Tablet", viewModel.uiState.value.createDescInput)
+
+        viewModel.events.test {
+            viewModel.onConfirmCreate()
+            advanceUntilIdle()
+
+            assertEquals("Safwan", profileRepository.lastCreatedName)
+            assertEquals("School Tablet", profileRepository.lastCreatedDesc)
+            assertFalse(viewModel.uiState.value.showCreateDialog)
+
+            val event = awaitItem()
+            assertTrue(event is ProfilesEvent.ShowMessage)
+        }
+    }
+
+    @Test
+    fun `onConfirmCreate with blank name does not call use case`() = runTest {
+        viewModel = createViewModel()
+        viewModel.onShowCreateClicked()
+        viewModel.onCreateNameChanged("   ")
+
+        viewModel.onConfirmCreate()
+        advanceUntilIdle()
+
+        assertNull(profileRepository.lastCreatedName)
+        assertTrue(viewModel.uiState.value.showCreateDialog)
+    }
+
+    @Test
+    fun `edit profile flow opens dialog and updates profile`() = runTest {
+        viewModel = createViewModel()
+        val targetProfile = ProfileUiModel(
+            id = 1,
+            name = "Old Name",
+            description = "Old Desc",
+            isProtected = true,
+            policyId = null,
+            linkedDeviceCount = 0,
+            avatarInitial = "O",
+            avatarColorIndex = 0
+        )
+
+        viewModel.onEditClicked(targetProfile)
+        assertEquals(targetProfile, viewModel.uiState.value.selectedProfileForEdit)
+        assertEquals("Old Name", viewModel.uiState.value.editNameInput)
+        assertEquals("Old Desc", viewModel.uiState.value.editDescInput)
+
+        viewModel.onEditNameChanged("New Name")
+        viewModel.onEditDescChanged("New Desc")
+
+        viewModel.events.test {
+            viewModel.onConfirmEdit()
+            advanceUntilIdle()
+
+            assertEquals(1, profileRepository.lastUpdatedId)
+            assertEquals("New Name", profileRepository.lastUpdatedName)
+            assertEquals("New Desc", profileRepository.lastUpdatedDesc)
+            assertNull(viewModel.uiState.value.selectedProfileForEdit)
+
+            val event = awaitItem()
+            assertTrue(event is ProfilesEvent.ShowMessage)
+        }
+    }
+
+    @Test
+    fun `onToggleProtection calls updateProfileUseCase with enabled flag`() = runTest {
+        viewModel = createViewModel()
+        val targetProfile = ProfileUiModel(
+            id = 1,
+            name = "Profile",
+            description = null,
+            isProtected = true,
+            policyId = null,
+            linkedDeviceCount = 0,
+            avatarInitial = "P",
+            avatarColorIndex = 1
+        )
+
+        viewModel.onToggleProtection(targetProfile, false)
+        advanceUntilIdle()
+
+        assertEquals(1, profileRepository.lastUpdatedId)
+        assertEquals(false, profileRepository.lastUpdatedEnabled)
+    }
+
+    @Test
+    fun `delete profile flow confirms and deletes profile`() = runTest {
+        viewModel = createViewModel()
+        val targetProfile = ProfileUiModel(
+            id = 1,
+            name = "Delete Me",
+            description = null,
+            isProtected = true,
+            policyId = null,
+            linkedDeviceCount = 0,
+            avatarInitial = "D",
+            avatarColorIndex = 2
+        )
+
+        viewModel.onDeleteClicked(targetProfile)
+        assertEquals(targetProfile, viewModel.uiState.value.selectedProfileForDelete)
+
+        viewModel.events.test {
+            viewModel.onConfirmDelete()
+            advanceUntilIdle()
+
+            assertEquals(1, profileRepository.lastDeletedId)
+            assertNull(viewModel.uiState.value.selectedProfileForDelete)
+
+            val event = awaitItem()
+            assertTrue(event is ProfilesEvent.ShowMessage)
+        }
+    }
+
+    private companion object {
+        fun mockDevice(id: Int, profileId: Int?): Device {
+            return Device(
+                id = id,
+                name = "Device $id",
+                ipAddress = "192.168.1.$id",
+                networkIdentifier = "AA:BB:CC:DD:EE:$id",
+                profileId = profileId,
+                overridePolicyId = null,
+                enabled = true,
+                lastSeen = "2026-10-16T12:00:00Z",
+                createdAt = "2026-10-16T12:00:00Z",
+                updatedAt = "2026-10-16T12:00:00Z"
+            )
+        }
+    }
+}

@@ -11,6 +11,7 @@ data class DeviceUiModel(
     val ipAddress: String,
     val macAddress: String,
     val isOnline: Boolean,
+    val isProtected: Boolean,
     val isBlocked: Boolean,
     val assignedProfileName: String? = null
 )
@@ -23,7 +24,13 @@ data class DevicesUiState(
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val devices: List<DeviceUiModel> = emptyList(),
-    val errorMessage: UiText? = null
+    val errorMessage: UiText? = null,
+    val selectedDeviceForRename: DeviceUiModel? = null,
+    val renameInput: String = "",
+    val isRenaming: Boolean = false,
+    val selectedDeviceForDelete: DeviceUiModel? = null,
+    val isDeleting: Boolean = false,
+    val updatingDeviceId: Int? = null
 )
 
 /**

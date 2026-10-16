@@ -33,6 +33,8 @@ import com.vibedevs3.netnest.domain.auth.model.UserProfile
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.repository.UserProfileRepository
+import com.vibedevs3.netnest.feature.activity.ActivityRoute
+import com.vibedevs3.netnest.feature.activity.ActivityScreen
 import com.vibedevs3.netnest.feature.auth.navigation.AuthRoute
 import com.vibedevs3.netnest.feature.auth.navigation.OnboardingRoute
 import com.vibedevs3.netnest.feature.auth.navigation.ProfileSetupRoute
@@ -42,6 +44,15 @@ import com.vibedevs3.netnest.feature.auth.ui.ProfileSetupScreen
 import com.vibedevs3.netnest.feature.dashboard.navigation.DashboardRoute
 import com.vibedevs3.netnest.feature.dashboard.ui.DashboardScreen
 import com.vibedevs3.netnest.feature.devices.DevicesScreen
+import com.vibedevs3.netnest.feature.policies.PoliciesRoute
+import com.vibedevs3.netnest.feature.policies.PoliciesScreen
+import com.vibedevs3.netnest.feature.profiles.ProfilesScreen
+import com.vibedevs3.netnest.feature.schedules.SchedulesRoute
+import com.vibedevs3.netnest.feature.schedules.SchedulesScreen
+import com.vibedevs3.netnest.feature.settings.DiagnosticsRoute
+import com.vibedevs3.netnest.feature.settings.RouterDnsGuideRoute
+import com.vibedevs3.netnest.feature.settings.diagnostics.DiagnosticsScreen
+import com.vibedevs3.netnest.feature.settings.guide.RouterDnsGuideScreen
 import com.vibedevs3.netnest.feature.setup.ConnectBoxRoute
 import com.vibedevs3.netnest.feature.setup.ConnectBoxScreen
 import com.vibedevs3.netnest.feature.setup.ManualConnectBoxRoute
@@ -244,7 +255,63 @@ class MainActivity : ComponentActivity() {
                                                     navController.navigate(ConnectBoxRoute)
                                                 }
                                             )
+                                        },
+                                        childrenTabContent = {
+                                            ProfilesScreen(
+                                                onNavigateToConnectBox = {
+                                                    navController.navigate(ConnectBoxRoute)
+                                                }
+                                            )
+                                        },
+                                        activityTabContent = {
+                                            ActivityScreen(
+                                                onNavigateToConnectBox = {
+                                                    navController.navigate(ConnectBoxRoute)
+                                                }
+                                            )
+                                        },
+                                        onNavigateToPolicies = {
+                                            navController.navigate(PoliciesRoute)
+                                        },
+                                        onNavigateToSchedules = {
+                                            navController.navigate(SchedulesRoute)
+                                        },
+                                        onNavigateToDiagnostics = {
+                                            navController.navigate(DiagnosticsRoute)
+                                        },
+                                        onNavigateToRouterGuide = {
+                                            navController.navigate(RouterDnsGuideRoute)
                                         }
+                                    )
+                                }
+                                composable<DiagnosticsRoute> {
+                                    DiagnosticsScreen(
+                                        onNavigateBack = { navController.popBackStack() },
+                                        onNavigateToRouterGuide = { navController.navigate(RouterDnsGuideRoute) },
+                                        onNavigateToConnectBox = { navController.navigate(ConnectBoxRoute) }
+                                    )
+                                }
+                                composable<RouterDnsGuideRoute> {
+                                    RouterDnsGuideScreen(
+                                        onNavigateBack = { navController.popBackStack() }
+                                    )
+                                }
+                                composable<ActivityRoute> {
+                                    ActivityScreen(
+                                        onNavigateBack = { navController.popBackStack() },
+                                        onNavigateToConnectBox = { navController.navigate(ConnectBoxRoute) }
+                                    )
+                                }
+                                composable<PoliciesRoute> {
+                                    PoliciesScreen(
+                                        onNavigateBack = { navController.popBackStack() },
+                                        onNavigateToConnectBox = { navController.navigate(ConnectBoxRoute) }
+                                    )
+                                }
+                                composable<SchedulesRoute> {
+                                    SchedulesScreen(
+                                        onNavigateBack = { navController.popBackStack() },
+                                        onNavigateToConnectBox = { navController.navigate(ConnectBoxRoute) }
                                     )
                                 }
                                 composable<ConnectBoxRoute> {

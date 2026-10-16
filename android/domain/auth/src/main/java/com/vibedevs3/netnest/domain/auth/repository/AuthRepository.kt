@@ -1,6 +1,15 @@
 package com.vibedevs3.netnest.domain.auth.repository
 
+import com.vibedevs3.netnest.domain.auth.model.LocalAdminCredentials
+import com.vibedevs3.netnest.domain.auth.model.LocalAdminSessionStatus
+import com.vibedevs3.netnest.domain.auth.model.LocalAdminUser
+import kotlinx.coroutines.flow.Flow
+
 interface AuthRepository {
-    suspend fun login(password: String): Result<Unit>
+    val sessionStatus: Flow<LocalAdminSessionStatus>
+    suspend fun setup(credentials: LocalAdminCredentials): Result<LocalAdminUser>
+    suspend fun login(credentials: LocalAdminCredentials): Result<Unit>
+    suspend fun login(password: String): Result<Unit> = login(LocalAdminCredentials(username = "admin", password = password))
+    suspend fun getCurrentAdmin(): Result<LocalAdminUser>
     suspend fun logout()
 }

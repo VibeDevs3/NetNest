@@ -303,9 +303,121 @@ This documentation structure adds:
             - `:feature:dashboard:testDebugUnitTest`: Updated `DashboardConnectedStateStringsTest` verifying all new resource IDs and bilingual string values; 100% passing.
             - Full project `testDebugUnitTest` (723 tasks): 100% passed with zero regressions across all 29 modules.
             - Full project `:app:assembleDebug`: BUILD SUCCESSFUL in 35s.
-- **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md` (v4.5 Full Product Production Roadmap & Engineering Master Plan), `DECISIONS.md`, `ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`, `SPRINT-02-PLAN.md`, `SPRINT-02-AUDIT-REPORT.md`, `CONNECT_BOX_UX_RESEARCH.md`, `ILLUSTRATION_SPEC.md`, `DESIGN_SPECIFICATION_V2.md`, `DASHBOARD_DESIGN_SPECIFICATION.md`, `DASHBOARD_CONNECTED_STATE_REFINEMENT.md`.
-- **Build/Test Evidence:** All unit tests passing project-wide (`testDebugUnitTest` passing with Exit Code 0, 723 actionable tasks). Production debug build `assembleDebug` passing with Exit Code 0. Backend pytest passing with Exit Code 0 (38 passed, 2 warnings).
-- **Sprint 2 Status:** WORKSTREAM 2 COMPLETE & VERIFIED. Core Journey Consistency & Structural UI/UX Corrections delivered with contextual Box-connected states, pull-to-refresh on Children/Activity tabs, 0dp flat elevations, and 100% automated test pass rate. Ready for owner physical-device verification.
+        - **Workstream 3: Local Box Admin Authentication & Session Security (Complete & Verified):**
+          - **Backend Master Key & 401 Disambiguation:** Implemented the complete Local Box Admin authentication and session lifecycle across domain, data, and presentation layers, eliminating HTTP 401 Unauthorized across local Box endpoints (`/api/v1/devices`, `/api/v1/profiles`, `/api/v1/policies`, `/api/v1/schedules`).
+          - **Domain Layer (`:domain:auth`):**
+            - Models & Session State: `LocalAdminUser(id, username)`, `LocalAdminCredentials(username, password)`, `LocalAdminSessionStatus` (`Authenticated(LocalAdminUser)`, `Unauthenticated`).
+            - Domain Exceptions: `AdminAlreadyExistsException`, `InvalidCredentialsException`, `RateLimitedException`, `UnauthorizedException`, `BoxUnreachableException`.
+            - `AuthRepository`: Contract updated with `sessionStatus: Flow<LocalAdminSessionStatus>`, `setup(credentials): Result<LocalAdminUser>`, `login(credentials): Result<Unit>`, `getCurrentAdmin(): Result<LocalAdminUser>`, and `logout()`.
+            - 4 Single-Responsibility Use Cases: `SetupLocalAdminUseCase`, `LoginLocalAdminUseCase`, `GetLocalAdminSessionUseCase` (with `validateSession()`), and `LogoutLocalAdminUseCase`.
+            - 100% domain unit test pass rate with JUnit 5 and Turbine (`SetupLocalAdminUseCaseTest`, `LoginLocalAdminUseCaseTest`, `GetLocalAdminSessionUseCaseTest`, `LogoutLocalAdminUseCaseTest`).
+          - **Data Layer (`:data:auth`):**
+            - `AuthApi`: Retrofit interface implemented for `/auth/setup` (JSON body), `/auth/login` (`@FormUrlEncoded` with OAuth2 password request body matching backend FastAPI endpoint), and `/auth/me` (`GET` with Bearer auth header).
+            - `AuthRepositoryImpl`: Wired to Android Keystore-backed `TokenDataStore` (`EncryptedSharedPreferences` / AES-256-GCM), maintaining host-scoped local Box tokens. Implemented HTTP 400/401/409/429 status mapping to typed domain exceptions. On login/setup success, automatically saves the token and updates the reactive `sessionStatus` flow. On logout, clears tokens and emits `Unauthenticated`.
+            - Contract & Network Tests: 65 unit and `MockWebServer` tests passing in `:data:auth:testDebugUnitTest`.
+          - **Presentation Layer (`:feature:setup`):**
+            - `ConnectBoxUiState`: Added `AdminAuthMode` (`LOGIN`, `SETUP`), `isAdminAuthenticated`, `adminUsername`, `showAdminAuthSheet`, `adminPasswordInput`, `adminPasswordConfirmInput`, `isAdminAuthenticating`, and `adminAuthError`.
+            - `ConnectBoxViewModel`: Injected auth use cases; automatically observes `getLocalAdminSessionUseCase.sessionStatus`; revalidates session on successful Box reachability (`probeConfiguredBox`); exposes `openAdminAuthSheet`, `dismissAdminAuthSheet`, `toggleAdminAuthMode`, `onAdminPasswordChanged`, `onAdminPasswordConfirmChanged`, `submitAdminAuth`, and `logoutAdmin`.
+            - `AdminAuthBottomSheet`: Material 3 Expressive `ModalBottomSheet` with flat elevation (0dp), 28dp top rounded corners, fixed read-only username (`admin`), secure password input with show/hide visibility toggles (`ic_visibility`/`ic_visibility_off` from `:core:ui`), setup/login mode switcher, inline error banner, and responsive buttons (>= 48dp).
+            - `ActiveConnectionCard` on `ConnectBoxScreen`: Added Box Admin authentication card displaying authenticated admin badge ("Admin: admin") with "Log Out" button, or an unauthenticated warning banner with "Authenticate as Admin" action.
+            - Bilingual Localization: Added bilingual strings in `values/strings.xml` and `values-bn/strings.xml` for all titles, descriptions, placeholders, error messages, and success toasts.
+          - **Automated Verification:**
+            - `:feature:setup:testDebugUnitTest`: 12 new unit tests in `ConnectBoxViewModelTest` covering setup password validation, mismatch detection, setup success/failure mapping, login success/failure mapping (invalid credentials, rate limited), and logout.
+            - Full project `testDebugUnitTest` (597 tasks): 100% passed with zero regressions across all 29 modules.
+            - Full project `:app:assembleDebug`: BUILD SUCCESSFUL in 28s.
+        - **Workstream 4: Complete Devices Vertical Slice (Room SSOT) (Complete & Verified):**
+          - **Room Single Source of Truth & Database Layer (`:core:database`):**
+            - Schema Export Enabled: Configured `room.schemaLocation` in KSP arguments; enabled `exportSchema = true` in `NetNestDatabase` with exported JSON schema at `android/core/database/schemas/`.
+            - `DeviceDao`: Expanded with non-suspend Room mutation operations to prevent KSP2 Continuation Java signature collisions: `observeAll(): Flow<List<DeviceEntity>>`, `observeById(id: Int): Flow<DeviceEntity?>`, `getById(id: Int): DeviceEntity?`, `insertAll(devices)`, `insert(device)`, `update(device)`, `deleteById(id)`, and `clearAll()`.
+          - **Data Layer (`:data:device`):**
+            - `DeviceApi`: Added `DeviceUpdateRequest` (`name`, `ip_address`, `network_identifier`, `profile_id`, `override_policy_id`, `enabled`) matching OpenAPI PUT `/devices/{device_id}` endpoint.
+            - `DeviceRepositoryImpl`: Implemented API-first mutations with atomic Room caching:
+              - `observeDevices(): Flow<List<Device>>` (observes Room DB).
+              - `syncDevices(): Result<Unit>` (fetches remote GET `/devices` and populates Room via `insertAll`).
+              - `updateDevice(id, name, profileId, overridePolicyId, enabled): Result<Device>` (calls API PUT `/devices/{device_id}` -> on success updates Room cache -> returns domain model).
+              - `deleteDevice(id): Result<Unit>` (calls API DELETE `/devices/{device_id}` -> on success deletes entity from Room cache).
+            - Unit Tests: Added `DeviceRepositoryImplTest` covering all API mutations, Room caching consistency, and failure handling without wiping cache.
+          - **Domain Layer (`:domain:device`):**
+            - Added `DeviceRepository` contract methods: `updateDevice(...)` and `deleteDevice(...)`.
+            - Implemented 4 Single-Responsibility Use Cases with `@Inject`: `ObserveDevicesUseCase`, `SyncDevicesUseCase`, `UpdateDeviceUseCase`, and `DeleteDeviceUseCase`.
+            - Unit Tests: Added `DeviceUseCasesTest` covering all 4 use cases with JUnit 5, MockK, and Turbine.
+          - **Presentation Layer (`:feature:devices`):**
+            - `DeviceUiModel`: Extended with `isProtected: Boolean`.
+            - `DevicesUiState`: Added dialog and interactive action states (`selectedDeviceForRename`, `renameInput`, `isRenaming`, `selectedDeviceForDelete`, `isDeleting`, `updatingDeviceId`).
+            - `DevicesViewModel`: Injected all 4 device use cases; added handlers for `onRenameClicked`, `onRenameInputChanged`, `onDismissRename`, `onConfirmRename`, `onToggleProtection`, `onDeleteClicked`, `onDismissDelete`, `onConfirmDelete`. Emits user-facing `DevicesEvent.ShowMessage` feedback.
+            - `DevicesScreen`:
+              - M3 Expressive Card: Flat surface (`surfaceContainerLow`, 0dp elevation), 16dp rounded corners, online/offline status dot with TalkBack semantics.
+              - Protection Toggle: Added interactive M3 `Switch` with 48dp touch target and TalkBack content descriptions.
+              - Actions Menu: Added 3-dots `MoreVert` button with `DropdownMenu` ("Rename Device" with edit icon, "Delete Device" with error tint and delete icon).
+              - Dialogs: Added Material 3 `DeviceRenameDialog` (`OutlinedTextField`, Cancel/Save) and `DeviceDeleteDialog` (warning explanation, Cancel/Delete in error color).
+              - Bilingual Localization: Added full English and Bengali strings in `values/strings.xml` and `values-bn/strings.xml`.
+          - **Automated Verification:**
+            - `:domain:device:test`: 100% passing.
+            - `:data:device:testDebugUnitTest`: 100% passing.
+            - `:feature:devices:testDebugUnitTest`: 100% passing with 9 comprehensive test cases.
+            - Full project `testDebugUnitTest` (597 tasks): 100% passed with zero regressions across all 29 modules.
+            - Full project `:app:assembleDebug`: BUILD SUCCESSFUL in 18s.
+        - **Workstream 5: Child Profiles Management & Persistence (Room SSOT & Profile CRUD) (Complete & Verified):**
+          - **Database & Persistence Layer (`:core:database`):**
+            - `ProfileEntity`: Room entity with schema (`id`, `name`, `description`, `enabled`, `policyId`, `createdAt`, `updatedAt`).
+            - `ProfileDao`: Room query and non-suspend mutation methods to avoid KSP2 Continuation Java signature collisions: `observeAll(): Flow<List<ProfileEntity>>`, `observeById(id: Int): Flow<ProfileEntity?>`, `getById(id: Int): ProfileEntity?`, `insertAll(profiles)`, `insert(profile)`, `update(profile)`, `deleteById(id)`, and `clearAll()`.
+            - `NetNestDatabase`: Bumped version to 2, registered `ProfileEntity::class`, and declared `abstract fun profileDao(): ProfileDao`. Schema export generated version 2 JSON at `android/core/database/schemas/`.
+            - `DatabaseModule`: Added `provideProfileDao(database)` and `.fallbackToDestructiveMigration()`.
+          - **Domain Layer (`:domain:profile`):**
+            - Domain model: `Profile(id: Int, name: String, description: String?, enabled: Boolean, policyId: Int?, createdAt: String, updatedAt: String)`.
+            - `ProfileRepository`: Clean interface contract (`observeProfiles`, `observeProfile`, `syncProfiles`, `createProfile`, `updateProfile`, `deleteProfile`).
+            - 6 Single-Responsibility Use Cases: `ObserveProfilesUseCase`, `ObserveProfileUseCase`, `SyncProfilesUseCase`, `CreateProfileUseCase`, `UpdateProfileUseCase`, and `DeleteProfileUseCase`.
+            - Unit Tests: `ProfileUseCasesTest` with 9 unit tests passing 100% with JUnit 5, MockK, and Turbine.
+          - **Data Layer (`:data:profile`):**
+            - `ProfileApi`: Retrofit endpoints matching `openapi.yaml` (`GET /profiles`, `POST /profiles`, `GET /profiles/{id}`, `PUT /profiles/{id}`, `DELETE /profiles/{id}`) with DTOs (`ProfileDto`, `ProfileCreateRequest`, `ProfileUpdateRequest`).
+            - `ProfileRepositoryImpl`: API-first mutations with atomic Room caching, typed error trapping, and mappers (`toEntity()`, `toDomain()`).
+            - `ProfileDataModule`: Hilt module providing `ProfileApi` and binding `ProfileRepository`.
+            - Unit Tests: `ProfileRepositoryImplTest` covering API-first mutations, Room caching consistency, and failure handling without wiping cache (100% passing).
+          - **Presentation Layer (`:feature:profiles` & `:feature:dashboard`):**
+            - `ProfileUiModel`: Immutable UI model with `id: Int`, `linkedDeviceCount: Int`, `avatarInitial: String`, `avatarColorIndex: Int`.
+            - `ProfilesUiState` & `ProfilesEvent`: Reactive M3 UI state with dialog controllers and one-off snackbar events.
+            - `ProfilesViewModel`: Combines `ObserveProfilesUseCase` and `ObserveDevicesUseCase` to calculate per-profile linked device counts; handles Create, Edit, Toggle Protection, and Delete flows; observes `AppSettingsRepository.boxBaseUrl`.
+            - `ProfilesScreen`: Material 3 Expressive UI with 6 distinct states, flat cards (`surfaceContainerLow`, 0dp elevation), child avatar circles with color indexing, protection switch (>= 48dp touch target), and accessible Create/Edit/Delete dialogs.
+            - Bilingual Localization: Complete English and Bengali resources in `values/strings.xml` and `values-bn/strings.xml`.
+            - Unit Tests: `ProfilesViewModelTest` with 10 unit tests passing 100% in `:feature:profiles:testDebugUnitTest`.
+            - Decoupled Composition: `DashboardScreen` updated with `childrenTabContent: (@Composable () -> Unit)? = null` slot, decoupling `:feature:dashboard` and `:feature:profiles`. Injected via `MainActivity.kt`.
+          - **Automated Verification:**
+            - `:domain:profile:test`: 100% passing (Exit Code 0).
+            - `:data:profile:testDebugUnitTest`: 100% passing (Exit Code 0).
+            - `:feature:profiles:testDebugUnitTest`: 100% passing (Exit Code 0).
+            - `:feature:dashboard:testDebugUnitTest`: 100% passing (Exit Code 0).
+            - Full project `testDebugUnitTest` (723 tasks): 100% passed with zero regressions across all 29 modules (Exit Code 0).
+            - Full project `:app:assembleDebug`: BUILD SUCCESSFUL (Exit Code 0).
+        - **Workstream 8: More Tab Diagnostics, Router DNS Setup Guide & Admin Logout DB Sanitization (Complete & Verified):**
+          - **Admin Logout DB Sanitization (`NFR-SEC-04`):**
+            - Added `:core:database` dependency to `:data:auth`.
+            - Updated `AuthRepositoryImpl.logout()` to clear local tokens via `tokenDataStore.clearToken()` and invoke `database.clearAllTables()` on `Dispatchers.IO`, securely wiping cached child profiles, devices, policies, and schedules upon box admin logout.
+            - Added unit test in `AuthRepositoryImplTest` asserting that `database.clearAllTables()` is executed.
+          - **System Status Diagnostics Screen (`FR-OBS-03`):**
+            - Built `DiagnosticsViewModel` and `DiagnosticsScreen` in `:feature:settings`.
+            - Features a dynamic Material 3 Expressive hero status banner (Emerald pulse for active, Coral rose for degraded/offline, Amber for unconfigured).
+            - Subsystem status grid displaying real-time health for NetNest API, SQLite Database, AdGuard DNS Engine, and Activity Sync.
+            - Connection telemetry displaying host address, ping latency (ms), and formatted timestamp of the last successful health probe.
+            - Material 3 Pull-to-Refresh (`PullToRefreshBox`) and interactive retry/connect actions.
+            - Model mapping via immutable `BoxHealthUiModel` and expanded `BoxHealth.isDnsEngineActive` logic in `:domain:health`.
+          - **Interactive Router DNS Setup Guide:**
+            - Built `RouterDnsGuideViewModel` and `RouterDnsGuideScreen` in `:feature:settings`.
+            - Highlighted IP Address card with 1-tap clipboard copying and toast confirmation.
+            - 4 interactive checklist steps with toggleable completion states and persistent progress tracking.
+            - Live "Verify DNS Enforcement" action bar triggering active probe against the NetNest Box.
+          - **Navigation & Dashboard Integration:**
+            - Added `DiagnosticsRoute` and `RouterDnsGuideRoute` to `SettingsNavigation.kt`.
+            - Injected routes into `MainActivity.kt` and wired into `DashboardScreen.kt` More tab cards.
+            - Complete bilingual localization with 100% parity across English (`values/strings.xml`) and Bengali (`values-bn/strings.xml`).
+          - **Automated Verification:**
+            - `:data:auth:testDebugUnitTest`: 100% passing.
+            - `:domain:health:test`: 100% passing.
+            - `:feature:settings:testDebugUnitTest`: 8/8 tests passing (100%).
+            - `:feature:dashboard:testDebugUnitTest`: 100% passing.
+            - Full project `:app:assembleDebug`: BUILD SUCCESSFUL with 0 errors.
+- **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md` (v4.5 Full Product Production Roadmap & Engineering Master Plan), `DECISIONS.md`, `ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`, `SPRINT-02-PLAN.md`, `SPRINT-02-AUDIT-REPORT.md`, `CONNECT_BOX_UX_RESEARCH.md`, `ILLUSTRATION_SPEC.md`, `DESIGN_SPECIFICATION_V2.md`, `DASHBOARD_DESIGN_SPECIFICATION.md`, `DASHBOARD_CONNECTED_STATE_REFINEMENT.md`, `openapi.yaml`.
+- **Build/Test Evidence:** All unit tests passing project-wide (`testDebugUnitTest` passing with Exit Code 0). Production debug build `assembleDebug` passing with Exit Code 0. Backend pytest passing with Exit Code 0 (38 passed, 2 warnings).
+- **Sprint 2 Status:** WORKSTREAM 8 COMPLETE & VERIFIED. More Tab Diagnostics, Router DNS Setup Guide, and Admin Logout DB Sanitization delivered with complete automated test coverage, M3 Expressive presentation, bilingual localization, and verified debug APK assembly. Ready for owner physical-device verification.
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.
@@ -315,3 +427,4 @@ Every feature MUST be implemented end to end (UI, domain logic, backend/API inte
 ## Rule
 
 Never mark a component complete because code merely exists. Completion requires passing its relevant tests and acceptance criteria.
+

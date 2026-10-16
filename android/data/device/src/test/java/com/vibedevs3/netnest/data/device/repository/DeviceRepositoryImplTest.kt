@@ -71,6 +71,28 @@ class DeviceRepositoryImplTest {
             createCalled = true
             return nextCreateResponse
         }
+
+        var updateCalled = false
+        var lastUpdateRequest: com.vibedevs3.netnest.data.device.remote.DeviceUpdateRequest? = null
+        override suspend fun updateDevice(
+            deviceId: Int,
+            request: com.vibedevs3.netnest.data.device.remote.DeviceUpdateRequest
+        ): DeviceDto {
+            updateCalled = true
+            lastUpdateRequest = request
+            return DeviceDto(
+                id = deviceId,
+                name = request.name ?: "Updated Device",
+                ipAddress = "192.168.1.1",
+                networkIdentifier = "00:11:22:33:44:55",
+                profileId = request.profileId,
+                overridePolicyId = request.overridePolicyId,
+                enabled = request.enabled ?: true,
+                lastSeen = null,
+                createdAt = "2024-01-01T00:00:00Z",
+                updatedAt = "2024-01-01T00:00:00Z"
+            )
+        }
     }
 
     @Test
@@ -209,6 +231,14 @@ class DeviceRepositoryImplTest {
             }
             override suspend fun createDevice(request: CreateDeviceRequest): Response<Unit> = Response.success(Unit)
             override suspend fun deleteDevice(deviceId: Int): Response<Unit> = Response.success(Unit)
+            override suspend fun updateDevice(
+                deviceId: Int,
+                request: com.vibedevs3.netnest.data.device.remote.DeviceUpdateRequest
+            ): DeviceDto {
+                throw retrofit2.HttpException(
+                    Response.error<Unit>(500, "Server Error".toResponseBody(null))
+                )
+            }
         }
         val failingRepo = DeviceRepositoryImpl(failingApi, dao)
 
@@ -219,6 +249,50 @@ class DeviceRepositoryImplTest {
         val remaining = failingRepo.observeDevices().first()
         assertEquals(1, remaining.size)
         assertEquals("Existing Device", remaining[0].name)
+    }
+
+    @Test
+    fun `updateDevice successful PUT updates Room cache and returns domain Device`() = runTest {
+        val repository = DeviceRepositoryImpl(fakeApi, dao)
+
+        // Seed Room with 1 device
+        repository.syncDevices()
+        val initialDevice = repository.observeDevices().first().first()
+        assertEquals("Test Router", initialDevice.name)
+
+        // Update device name and disable
+        val result = repository.updateDevice(
+            id = initialDevice.id,
+            name = "Office Gateway",
+            enabled = false
+        )
+
+        assertTrue(result.isSuccess)
+        val updated = result.getOrNull()
+        assertEquals("Office Gateway", updated?.name)
+        assertEquals(false, updated?.enabled)
+
+        // Verify Room cache reflects update
+        val cached = repository.observeDevices().first().first()
+        assertEquals("Office Gateway", cached.name)
+        assertEquals(false, cached.enabled)
+    }
+
+    @Test
+    fun `deleteDevice successful DELETE removes device from Room cache`() = runTest {
+        val repository = DeviceRepositoryImpl(fakeApi, dao)
+
+        // Seed Room with 1 device
+        repository.syncDevices()
+        assertEquals(1, repository.observeDevices().first().size)
+
+        // Delete device
+        val result = repository.deleteDevice(1)
+        assertTrue(result.isSuccess)
+
+        // Verify Room cache is now empty
+        val cached = repository.observeDevices().first()
+        assertTrue(cached.isEmpty())
     }
 }
 

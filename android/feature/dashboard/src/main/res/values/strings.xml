@@ -84,7 +84,9 @@
     <string name="dashboard_more_schedules_title">Schedules &amp; Bedtime</string>
     <string name="dashboard_more_schedules_desc">Layer 3 time-based DNS enforcement (Sprint 3)</string>
     <string name="dashboard_more_system_status_title">System Status &amp; Box Health</string>
-    <string name="dashboard_more_system_status_desc">Hardware diagnostics and DNS engine health (Sprint 3)</string>
+    <string name="dashboard_more_system_status_desc">Hardware diagnostics and DNS engine health</string>
+    <string name="dashboard_more_router_setup_title">Router DNS Setup Guide</string>
+    <string name="dashboard_more_router_setup_desc">Step-by-step guide to route home network DNS through NetNest</string>
     <string name="dashboard_more_rules_title">Domain &amp; Category Rules</string>
     <string name="dashboard_more_rules_desc">Layer 2 web filters and custom domain blocking (Sprint 2)</string>
     <string name="dashboard_more_requires_box_badge">Requires Box</string>

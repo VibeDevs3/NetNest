@@ -18,4 +18,20 @@
     <string name="devices_assigned_to">Profile: %1$s</string>
     <string name="devices_unassigned">Unassigned</string>
     <string name="devices_error_sync_failed">Unable to refresh devices from NetNest Box.</string>
+    <string name="devices_action_more">More options for %1$s</string>
+    <string name="devices_action_rename">Rename Device</string>
+    <string name="devices_action_delete">Delete Device</string>
+    <string name="devices_rename_dialog_title">Rename Device</string>
+    <string name="devices_rename_dialog_label">Device Name</string>
+    <string name="devices_rename_dialog_cancel">Cancel</string>
+    <string name="devices_rename_dialog_save">Save</string>
+    <string name="devices_delete_dialog_title">Delete Device</string>
+    <string name="devices_delete_dialog_desc">Are you sure you want to remove \"%1$s\" from NetNest? It will be rediscovered if it connects to the network again.</string>
+    <string name="devices_delete_dialog_cancel">Cancel</string>
+    <string name="devices_delete_dialog_confirm">Delete</string>
+    <string name="devices_toggle_protection_desc">Toggle protection for %1$s</string>
+    <string name="devices_error_update_failed">Failed to update device. Please try again.</string>
+    <string name="devices_error_delete_failed">Failed to delete device. Please try again.</string>
+    <string name="devices_success_renamed">Device renamed successfully.</string>
+    <string name="devices_success_deleted">Device removed successfully.</string>
 </resources>

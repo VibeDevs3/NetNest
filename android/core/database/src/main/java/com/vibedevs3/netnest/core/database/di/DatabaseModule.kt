@@ -4,6 +4,10 @@ import android.content.Context
 import androidx.room.Room
 import com.vibedevs3.netnest.core.database.DeviceDao
 import com.vibedevs3.netnest.core.database.NetNestDatabase
+import com.vibedevs3.netnest.core.database.PolicyDao
+import com.vibedevs3.netnest.core.database.PolicyRuleDao
+import com.vibedevs3.netnest.core.database.ProfileDao
+import com.vibedevs3.netnest.core.database.ScheduleDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -21,11 +25,33 @@ object DatabaseModule {
             context,
             NetNestDatabase::class.java,
             "netnest.db"
-        ).build()
+        )
+            .fallbackToDestructiveMigration()
+            .build()
     }
 
     @Provides
     fun provideDeviceDao(database: NetNestDatabase): DeviceDao {
         return database.deviceDao()
+    }
+
+    @Provides
+    fun provideProfileDao(database: NetNestDatabase): ProfileDao {
+        return database.profileDao()
+    }
+
+    @Provides
+    fun providePolicyDao(database: NetNestDatabase): PolicyDao {
+        return database.policyDao()
+    }
+
+    @Provides
+    fun providePolicyRuleDao(database: NetNestDatabase): PolicyRuleDao {
+        return database.policyRuleDao()
+    }
+
+    @Provides
+    fun provideScheduleDao(database: NetNestDatabase): ScheduleDao {
+        return database.scheduleDao()
     }
 }

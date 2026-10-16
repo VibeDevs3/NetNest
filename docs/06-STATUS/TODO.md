@@ -50,12 +50,12 @@ This file tracks verified outstanding work.
 - [-] Phase 8 Product Engineering Roadmap (Master Plan v4.5):
   - [x] Workstream 1: Shared Design System & Navigation Foundations (M3 Expressive flat surfaces 0dp, eliminate drop shadows in Onboarding/Auth/Profile/Devices, remove hardcoded colors, replace hardcoded Google client ID with BuildConfig/localized fallback, enforce NetNestSecondaryTopAppBar with centered title and NO subtitle).
   - [x] Workstream 2: Core Journey Consistency & Structural UI/UX Corrections (Reconcile Children/Activity tabs when Box connected, 6 standard UI states per screen).
-  - [ ] Workstream 3: Local Box Admin Authentication & Session Security (POST /auth/setup, POST /auth/login, GET /auth/me, Keystore EncryptedTokenDataStore, 401 disambiguation).
-  - [ ] Workstream 4: Complete Devices Vertical Slice (Room SSOT exportSchema=true, authenticated syncDevices, Device Rename dialog, Protection toggle, Profile assign sheet, flat cards).
-  - [ ] Workstream 5: Child Profiles Management & Persistence (Room ProfileEntity/Dao, Profile CRUD, Children tab list, Add/Edit profile sheet, device linking).
-  - [ ] Workstream 6: Content Policies & Real AdGuard DNS Enforcement (Backend PolicyReconciliationService + AdGuardClient.set_rules, Room PolicyEntity/Rules, Category block toggles, Custom domain rules, DNS port 53 verification).
-  - [ ] Workstream 7: Bedtime Schedules & Time Window Enforcement (Room ScheduleEntity/Dao, Bedtime/Study windows, M3 TimePickers, cross-midnight evaluation, backend schedule sync).
-  - [ ] Workstream 8: DNS Activity Feed, Diagnostics, Settings & Release Hardening (In-memory /activity feed & summary, /health breakdown, router DNS guide, admin logout clearAllTables, ProGuard/R8).
+  - [x] Workstream 3: Local Box Admin Authentication & Session Security (POST /auth/setup, POST /auth/login, GET /auth/me, Keystore EncryptedTokenDataStore, 401 disambiguation).
+  - [x] Workstream 4: Complete Devices Vertical Slice (Room SSOT exportSchema=true, authenticated syncDevices, Device Rename dialog, Protection toggle, Profile assign sheet, flat cards).
+  - [x] Workstream 5: Child Profiles Management & Persistence (Room ProfileEntity/Dao, Profile CRUD, Children tab list, Add/Edit profile dialog, device linking, bilingual i18n).
+  - [x] Workstream 6: Content Policies & Real AdGuard DNS Enforcement (Backend PolicyReconciliationService + AdGuardClient.set_rules, Room PolicyEntity/Rules, Category block toggles, Custom domain rules, DNS port 53 verification).
+  - [x] Workstream 7: Bedtime Schedules & Time Window Enforcement (Room ScheduleEntity/Dao, Bedtime/Study windows, M3 TimePickers, cross-midnight evaluation, backend schedule sync).
+  - [x] Workstream 8: DNS Activity Feed, Diagnostics, Settings & Release Hardening (In-memory /activity feed & summary, /health breakdown, router DNS guide, admin logout clearAllTables, ProGuard/R8).
   - [ ] Independent Physical Acceptance Backlog:
     - [ ] Feature 1 Manual Connection physical verification (IP 192.168.0.171:8000 against live Debian VM).
 - [ ] Implement secure pairing flow.

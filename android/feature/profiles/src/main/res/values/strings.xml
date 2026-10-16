@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profiles_title">Child Profiles</string>
+    <string name="profiles_subtitle">Manage internet protection rules for your children</string>
+    <string name="profiles_sync_button">Refresh Profiles</string>
+    <string name="profiles_syncing">Syncing…</string>
+    <string name="profiles_add_profile">Add Child Profile</string>
+    <string name="profiles_empty_unconnected_title">NetNest Box Not Connected</string>
+    <string name="profiles_empty_unconnected_desc">Connect your NetNest Box to create child profiles and manage internet safety rules.</string>
+    <string name="profiles_empty_unconnected_action">Connect Box</string>
+    <string name="profiles_empty_no_profiles_title">No Child Profiles Yet</string>
+    <string name="profiles_empty_no_profiles_desc">Create a profile to set age-appropriate internet safety rules and assign devices.</string>
+    <string name="profiles_empty_no_profiles_action">Create Profile</string>
+    <string name="profiles_status_protected">Protected</string>
+    <string name="profiles_status_paused">Paused</string>
+    <string name="profiles_devices_count_zero">No devices assigned</string>
+    <string name="profiles_devices_count_singular">1 device protected</string>
+    <string name="profiles_devices_count_plural">%1$d devices protected</string>
+    <string name="profiles_action_more">More options for %1$s</string>
+    <string name="profiles_action_edit">Edit Profile</string>
+    <string name="profiles_action_delete">Delete Profile</string>
+    <string name="profiles_create_dialog_title">New Child Profile</string>
+    <string name="profiles_create_dialog_name_label">Child\'s Name</string>
+    <string name="profiles_create_dialog_desc_label">Description or Age Notes</string>
+    <string name="profiles_create_dialog_cancel">Cancel</string>
+    <string name="profiles_create_dialog_confirm">Create</string>
+    <string name="profiles_edit_dialog_title">Edit Child Profile</string>
+    <string name="profiles_edit_dialog_name_label">Child\'s Name</string>
+    <string name="profiles_edit_dialog_desc_label">Description or Age Notes</string>
+    <string name="profiles_edit_dialog_cancel">Cancel</string>
+    <string name="profiles_edit_dialog_save">Save Changes</string>
+    <string name="profiles_delete_dialog_title">Delete Profile?</string>
+    <string name="profiles_delete_dialog_desc">Are you sure you want to delete \"%1$s\"? Any devices currently assigned to this profile will become unassigned.</string>
+    <string name="profiles_delete_dialog_cancel">Cancel</string>
+    <string name="profiles_delete_dialog_confirm">Delete</string>
+    <string name="profiles_toggle_protection_desc">Toggle protection for %1$s</string>
+    <string name="profiles_error_sync_failed">Unable to refresh profiles from NetNest Box.</string>
+    <string name="profiles_error_create_failed">Failed to create profile. Please try again.</string>
+    <string name="profiles_error_update_failed">Failed to update profile. Please try again.</string>
+    <string name="profiles_error_delete_failed">Failed to delete profile. Please try again.</string>
+    <string name="profiles_success_created">Child profile created successfully.</string>
+    <string name="profiles_success_updated">Profile updated successfully.</string>
+    <string name="profiles_success_deleted">Profile removed successfully.</string>
+</resources>

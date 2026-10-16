@@ -87,6 +87,12 @@ fun DashboardScreen(
     onSignOut: () -> Unit,
     onConnectBox: () -> Unit = {},
     devicesTabContent: (@Composable () -> Unit)? = null,
+    childrenTabContent: (@Composable () -> Unit)? = null,
+    activityTabContent: (@Composable () -> Unit)? = null,
+    onNavigateToPolicies: () -> Unit = {},
+    onNavigateToSchedules: () -> Unit = {},
+    onNavigateToDiagnostics: () -> Unit = {},
+    onNavigateToRouterGuide: () -> Unit = {},
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -169,13 +175,19 @@ fun DashboardScreen(
                     onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
                     modifier = Modifier.padding(innerPadding)
                 )
-                DashboardTab.CHILDREN -> ChildrenTabContent(
-                    uiState = uiState,
-                    onConnectBox = onConnectBox,
-                    onRetryBoxConnection = { viewModel.retryBoxConnection() },
-                    onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
-                    modifier = Modifier.padding(innerPadding)
-                )
+                DashboardTab.CHILDREN -> if (childrenTabContent != null) {
+                    Box(modifier = Modifier.padding(innerPadding)) {
+                        childrenTabContent()
+                    }
+                } else {
+                    ChildrenTabContent(
+                        uiState = uiState,
+                        onConnectBox = onConnectBox,
+                        onRetryBoxConnection = { viewModel.retryBoxConnection() },
+                        onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
                 DashboardTab.DEVICES -> if (devicesTabContent != null) {
                     Box(modifier = Modifier.padding(innerPadding)) {
                         devicesTabContent()
@@ -195,16 +207,26 @@ fun DashboardScreen(
                             .padding(innerPadding)
                     )
                 }
-                DashboardTab.ACTIVITY -> ActivityTabContent(
-                    uiState = uiState,
-                    onConnectBox = onConnectBox,
-                    onRetryBoxConnection = { viewModel.retryBoxConnection() },
-                    onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
-                    modifier = Modifier.padding(innerPadding)
-                )
+                DashboardTab.ACTIVITY -> if (activityTabContent != null) {
+                    Box(modifier = Modifier.padding(innerPadding)) {
+                        activityTabContent()
+                    }
+                } else {
+                    ActivityTabContent(
+                        uiState = uiState,
+                        onConnectBox = onConnectBox,
+                        onRetryBoxConnection = { viewModel.retryBoxConnection() },
+                        onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
                 DashboardTab.MORE -> MoreTabContent(
                     isLoading = uiState.isLoading,
                     onSignOut = { viewModel.signOut() },
+                    onNavigateToPolicies = onNavigateToPolicies,
+                    onNavigateToSchedules = onNavigateToSchedules,
+                    onNavigateToDiagnostics = onNavigateToDiagnostics,
+                    onNavigateToRouterGuide = onNavigateToRouterGuide,
                     modifier = Modifier.padding(innerPadding)
                 )
             }
@@ -545,6 +567,10 @@ private fun HomeTabContent(
 private fun MoreTabContent(
     isLoading: Boolean,
     onSignOut: () -> Unit,
+    onNavigateToPolicies: () -> Unit,
+    onNavigateToSchedules: () -> Unit,
+    onNavigateToDiagnostics: () -> Unit,
+    onNavigateToRouterGuide: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uriHandler = LocalUriHandler.current
@@ -576,17 +602,22 @@ private fun MoreTabContent(
                     FeaturePlaceholderRow(
                         title = stringResource(R.string.dashboard_more_schedules_title),
                         description = stringResource(R.string.dashboard_more_schedules_desc),
-                        badgeText = stringResource(R.string.dashboard_more_requires_box_badge)
+                        onClick = onNavigateToSchedules
                     )
                     FeaturePlaceholderRow(
                         title = stringResource(R.string.dashboard_more_rules_title),
                         description = stringResource(R.string.dashboard_more_rules_desc),
-                        badgeText = stringResource(R.string.dashboard_more_requires_box_badge)
+                        onClick = onNavigateToPolicies
                     )
                     FeaturePlaceholderRow(
                         title = stringResource(R.string.dashboard_more_system_status_title),
                         description = stringResource(R.string.dashboard_more_system_status_desc),
-                        badgeText = stringResource(R.string.dashboard_more_requires_box_badge)
+                        onClick = onNavigateToDiagnostics
+                    )
+                    FeaturePlaceholderRow(
+                        title = stringResource(R.string.dashboard_more_router_setup_title),
+                        description = stringResource(R.string.dashboard_more_router_setup_desc),
+                        onClick = onNavigateToRouterGuide
                     )
                 }
             }
@@ -761,11 +792,22 @@ private fun MoreTabContent(
 private fun FeaturePlaceholderRow(
     title: String,
     description: String,
-    badgeText: String
+    badgeText: String? = null,
+    onClick: (() -> Unit)? = null
 ) {
+    val rowModifier = if (onClick != null) {
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp)
+    } else {
+        Modifier.fillMaxWidth()
+    }
+
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top
+        modifier = rowModifier,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -780,16 +822,27 @@ private fun FeaturePlaceholderRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
-        Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = MaterialTheme.colorScheme.secondaryContainer
-        ) {
-            Text(
-                text = badgeText,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        if (badgeText != null) {
+            Spacer(modifier = Modifier.width(12.dp))
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer
+            ) {
+                Text(
+                    text = badgeText,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+        }
+        if (onClick != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
             )
         }
     }

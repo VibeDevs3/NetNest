@@ -61,4 +61,39 @@
     <string name="connect_box_retry_button">পুনরায় চেষ্টা করুন</string>
     <string name="connect_box_checking">সংযোগ পরীক্ষা করা হচ্ছে…</string>
     <string name="connect_box_cd_back">পিছনে যান</string>
+
+    <!-- Box Admin Authentication -->
+    <string name="connect_box_admin_auth_title">নেটনেস্ট বক্স অ্যাডমিন</string>
+    <string name="connect_box_admin_login_title">বক্স অ্যাডমিন লগইন</string>
+    <string name="connect_box_admin_setup_title">বক্স অ্যাডমিন পাসওয়ার্ড তৈরি করুন</string>
+    <string name="connect_box_admin_login_desc">লোকাল ডিভাইস, প্যারেন্টাল কন্ট্রোল এবং সুরক্ষা নিয়ম পরিচালনা করতে আপনার নেটনেস্ট বক্সের অ্যাডমিন পাসওয়ার্ড লিখুন।</string>
+    <string name="connect_box_admin_setup_desc">আপনার নেটনেস্ট বক্সের জন্য একটি নিরাপদ অ্যাডমিন পাসওয়ার্ড নির্ধারণ করুন (কমপক্ষে ৮ অক্ষর)। এটি আপনার হোম অ্যাপ্লায়েন্সের সেটিংস সুরক্ষিত রাখবে।</string>
+    <string name="connect_box_admin_status_authenticated">অ্যাডমিন লগইন সফল (%1$s)</string>
+    <string name="connect_box_admin_status_required">অ্যাডমিন লগইন প্রয়োজন</string>
+    <string name="connect_box_admin_status_required_desc">সীমাহীনভাবে নিয়ম, ডিভাইস এবং সময়সূচী পরিচালনা করতে লগইন করুন।</string>
+    <string name="connect_box_admin_action_login">অ্যাডমিন লগইন</string>
+    <string name="connect_box_admin_action_setup">অ্যাডমিন সেটআপ</string>
+    <string name="connect_box_admin_action_logout">লগআউট</string>
+    <string name="connect_box_admin_username_label">ইউজারনেম</string>
+    <string name="connect_box_admin_password_label">অ্যাডমিন পাসওয়ার্ড</string>
+    <string name="connect_box_admin_password_placeholder">পাসওয়ার্ড লিখুন</string>
+    <string name="connect_box_admin_password_confirm_label">পাসওয়ার্ড নিশ্চিত করুন</string>
+    <string name="connect_box_admin_password_confirm_placeholder">পাসওয়ার্ড পুনরায় লিখুন</string>
+    <string name="connect_box_admin_button_login">লগইন করুন</string>
+    <string name="connect_box_admin_button_setup">তৈরি ও লগইন করুন</string>
+    <string name="connect_box_admin_switch_to_setup">প্রথমবার? নতুন অ্যাডমিন পাসওয়ার্ড তৈরি করুন</string>
+    <string name="connect_box_admin_switch_to_login">ইতিমধ্যে তৈরি করেছেন? লগইন করুন</string>
+    <string name="connect_box_admin_error_password_length">পাসওয়ার্ডটি কমপক্ষে ৮ অক্ষরের হতে হবে।</string>
+    <string name="connect_box_admin_error_password_mismatch">পাসওয়ার্ড দুটি মেলেনি।</string>
+    <string name="connect_box_admin_error_invalid_credentials">ভুল অ্যাডমিন পাসওয়ার্ড। আবার চেষ্টা করুন।</string>
+    <string name="connect_box_admin_error_already_exists">অ্যাডমিন পাসওয়ার্ড ইতিমধ্যে সেট করা আছে। দয়া করে লগইন করুন।</string>
+    <string name="connect_box_admin_error_rate_limited">অতিরিক্ত ব্যর্থ প্রচেষ্টা। অনুগ্রহ করে ৫ মিনিট অপেক্ষা করুন।</string>
+    <string name="connect_box_admin_error_unreachable">নেটনেস্ট বক্সে পৌঁছানো যাচ্ছে না। নেটওয়ার্ক সংযোগ পরীক্ষা করুন।</string>
+    <string name="connect_box_admin_error_unauthorized">সেশনের মেয়াদ শেষ বা অননুমোদিত। অনুগ্রহ করে আবার লগইন করুন।</string>
+    <string name="connect_box_admin_error_generic">প্রমাণীকরণ ব্যর্থ হয়েছে। আবার চেষ্টা করুন।</string>
+    <string name="connect_box_admin_success_login">বক্স অ্যাডমিন সফলভাবে লগইন হয়েছে।</string>
+    <string name="connect_box_admin_success_setup">বক্স অ্যাডমিন পাসওয়ার্ড তৈরি এবং লগইন সম্পন্ন হয়েছে।</string>
+    <string name="connect_box_admin_success_logout">বক্স অ্যাডমিন থেকে লগআউট সম্পন্ন হয়েছে।</string>
+    <string name="connect_box_admin_password_show">পাসওয়ার্ড দেখুন</string>
+    <string name="connect_box_admin_password_hide">পাসওয়ার্ড লুকান</string>
 </resources>

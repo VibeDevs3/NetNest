@@ -2,7 +2,19 @@ package com.vibedevs3.netnest.feature.setup
 
 import app.cash.turbine.test
 import com.vibedevs3.netnest.core.ui.text.UiText
+import com.vibedevs3.netnest.domain.auth.exception.AdminAlreadyExistsException
+import com.vibedevs3.netnest.domain.auth.exception.BoxUnreachableException
+import com.vibedevs3.netnest.domain.auth.exception.InvalidCredentialsException
+import com.vibedevs3.netnest.domain.auth.exception.RateLimitedException
+import com.vibedevs3.netnest.domain.auth.model.LocalAdminCredentials
+import com.vibedevs3.netnest.domain.auth.model.LocalAdminSessionStatus
+import com.vibedevs3.netnest.domain.auth.model.LocalAdminUser
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
+import com.vibedevs3.netnest.domain.auth.repository.AuthRepository
+import com.vibedevs3.netnest.domain.auth.usecase.GetLocalAdminSessionUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.LoginLocalAdminUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.SetupLocalAdminUseCase
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
 import com.vibedevs3.netnest.domain.health.model.DiscoveredBox
 import com.vibedevs3.netnest.domain.health.repository.BoxDiscoveryRepository
@@ -89,11 +101,53 @@ class ConnectBoxViewModelTest {
         override fun discoverBoxes(): Flow<DiscoveryState> = stateFlow
     }
 
+    private class FakeAuthRepository : AuthRepository {
+        val statusFlow = MutableStateFlow<LocalAdminSessionStatus>(LocalAdminSessionStatus.Unauthenticated)
+        var setupResult: Result<LocalAdminUser> = Result.success(LocalAdminUser(1, "admin"))
+        var loginResult: Result<Unit> = Result.success(Unit)
+        var getCurrentAdminResult: Result<LocalAdminUser> = Result.success(LocalAdminUser(1, "admin"))
+
+        override val sessionStatus: Flow<LocalAdminSessionStatus> = statusFlow
+
+        override suspend fun setup(credentials: LocalAdminCredentials): Result<LocalAdminUser> {
+            return setupResult.also {
+                if (it.isSuccess) {
+                    statusFlow.value = LocalAdminSessionStatus.Authenticated(it.getOrThrow())
+                }
+            }
+        }
+
+        override suspend fun login(credentials: LocalAdminCredentials): Result<Unit> {
+            return loginResult.also {
+                if (it.isSuccess) {
+                    statusFlow.value = LocalAdminSessionStatus.Authenticated(LocalAdminUser(1, credentials.username))
+                }
+            }
+        }
+
+        override suspend fun getCurrentAdmin(): Result<LocalAdminUser> {
+            return getCurrentAdminResult.also {
+                if (it.isSuccess) {
+                    statusFlow.value = LocalAdminSessionStatus.Authenticated(it.getOrThrow())
+                }
+            }
+        }
+
+        override suspend fun logout() {
+            statusFlow.value = LocalAdminSessionStatus.Unauthenticated
+        }
+    }
+
     private lateinit var appSettingsRepository: FakeAppSettingsRepository
     private lateinit var healthRepository: FakeHealthRepository
     private lateinit var boxDiscoveryRepository: FakeBoxDiscoveryRepository
+    private lateinit var authRepository: FakeAuthRepository
     private lateinit var probeBoxHealthUseCase: ProbeBoxHealthUseCase
     private lateinit var discoverBoxesUseCase: DiscoverBoxesUseCase
+    private lateinit var getLocalAdminSessionUseCase: GetLocalAdminSessionUseCase
+    private lateinit var loginLocalAdminUseCase: LoginLocalAdminUseCase
+    private lateinit var setupLocalAdminUseCase: SetupLocalAdminUseCase
+    private lateinit var logoutLocalAdminUseCase: LogoutLocalAdminUseCase
 
     @BeforeEach
     fun setUp() {
@@ -101,8 +155,13 @@ class ConnectBoxViewModelTest {
         appSettingsRepository = FakeAppSettingsRepository()
         healthRepository = FakeHealthRepository()
         boxDiscoveryRepository = FakeBoxDiscoveryRepository()
+        authRepository = FakeAuthRepository()
         probeBoxHealthUseCase = ProbeBoxHealthUseCase(healthRepository)
         discoverBoxesUseCase = DiscoverBoxesUseCase(boxDiscoveryRepository)
+        getLocalAdminSessionUseCase = GetLocalAdminSessionUseCase(authRepository)
+        loginLocalAdminUseCase = LoginLocalAdminUseCase(authRepository)
+        setupLocalAdminUseCase = SetupLocalAdminUseCase(authRepository)
+        logoutLocalAdminUseCase = LogoutLocalAdminUseCase(authRepository)
     }
 
     @AfterEach
@@ -114,7 +173,11 @@ class ConnectBoxViewModelTest {
         return ConnectBoxViewModel(
             probeBoxHealthUseCase = probeBoxHealthUseCase,
             discoverBoxesUseCase = discoverBoxesUseCase,
-            appSettingsRepository = appSettingsRepository
+            appSettingsRepository = appSettingsRepository,
+            getLocalAdminSessionUseCase = getLocalAdminSessionUseCase,
+            loginLocalAdminUseCase = loginLocalAdminUseCase,
+            setupLocalAdminUseCase = setupLocalAdminUseCase,
+            logoutLocalAdminUseCase = logoutLocalAdminUseCase
         )
     }
 
@@ -530,5 +593,200 @@ class ConnectBoxViewModelTest {
 
         assertEquals(BoxConnectionState.NOT_CONFIGURED, viewModel.uiState.value.connectionState)
         assertEquals(BoxDiscoveryStatus.IDLE, viewModel.uiState.value.discoveryStatus)
+    }
+
+    @Test
+    fun `initial state observes unauthenticated admin session`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isAdminAuthenticated)
+        assertNull(state.adminUsername)
+    }
+
+    @Test
+    fun `initial state observes authenticated admin session`() = runTest {
+        authRepository.statusFlow.value = LocalAdminSessionStatus.Authenticated(LocalAdminUser(1, "admin"))
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isAdminAuthenticated)
+        assertEquals("admin", state.adminUsername)
+    }
+
+    @Test
+    fun `openAdminAuthSheet and dismissAdminAuthSheet updates modal visibility and mode`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showAdminAuthSheet)
+
+        viewModel.openAdminAuthSheet(AdminAuthMode.SETUP)
+        assertEquals(true, viewModel.uiState.value.showAdminAuthSheet)
+        assertEquals(AdminAuthMode.SETUP, viewModel.uiState.value.adminAuthMode)
+
+        viewModel.dismissAdminAuthSheet()
+        assertEquals(false, viewModel.uiState.value.showAdminAuthSheet)
+        assertEquals("", viewModel.uiState.value.adminPasswordInput)
+    }
+
+    @Test
+    fun `toggleAdminAuthMode alternates between LOGIN and SETUP mode and resets inputs`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.openAdminAuthSheet(AdminAuthMode.LOGIN)
+        viewModel.onAdminPasswordChanged("secret123")
+        assertEquals(AdminAuthMode.LOGIN, viewModel.uiState.value.adminAuthMode)
+
+        viewModel.toggleAdminAuthMode()
+        assertEquals(AdminAuthMode.SETUP, viewModel.uiState.value.adminAuthMode)
+        assertEquals("", viewModel.uiState.value.adminPasswordInput)
+
+        viewModel.toggleAdminAuthMode()
+        assertEquals(AdminAuthMode.LOGIN, viewModel.uiState.value.adminAuthMode)
+    }
+
+    @Test
+    fun `submitAdminAuth with setup validates password minimum length`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.openAdminAuthSheet(AdminAuthMode.SETUP)
+        viewModel.onAdminPasswordChanged("short")
+        viewModel.onAdminPasswordConfirmChanged("short")
+
+        viewModel.submitAdminAuth()
+        advanceUntilIdle()
+
+        assertNotNull(viewModel.uiState.value.adminAuthError)
+        assertFalse(viewModel.uiState.value.isAdminAuthenticated)
+    }
+
+    @Test
+    fun `submitAdminAuth with setup validates password match`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.openAdminAuthSheet(AdminAuthMode.SETUP)
+        viewModel.onAdminPasswordChanged("password123")
+        viewModel.onAdminPasswordConfirmChanged("password456")
+
+        viewModel.submitAdminAuth()
+        advanceUntilIdle()
+
+        assertNotNull(viewModel.uiState.value.adminAuthError)
+        assertFalse(viewModel.uiState.value.isAdminAuthenticated)
+    }
+
+    @Test
+    fun `submitAdminAuth with setup succeeds and authenticates admin`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.openAdminAuthSheet(AdminAuthMode.SETUP)
+        viewModel.onAdminPasswordChanged("password123")
+        viewModel.onAdminPasswordConfirmChanged("password123")
+
+        viewModel.submitAdminAuth()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.showAdminAuthSheet)
+        assertTrue(state.isAdminAuthenticated)
+        assertEquals("admin", state.adminUsername)
+        assertNull(state.adminAuthError)
+    }
+
+    @Test
+    fun `submitAdminAuth with setup maps AdminAlreadyExistsException`() = runTest {
+        authRepository.setupResult = Result.failure(AdminAlreadyExistsException("Admin already exists"))
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.openAdminAuthSheet(AdminAuthMode.SETUP)
+        viewModel.onAdminPasswordChanged("password123")
+        viewModel.onAdminPasswordConfirmChanged("password123")
+
+        viewModel.submitAdminAuth()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertNotNull(state.adminAuthError)
+        assertFalse(state.isAdminAuthenticated)
+    }
+
+    @Test
+    fun `submitAdminAuth with login succeeds and authenticates admin`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.openAdminAuthSheet(AdminAuthMode.LOGIN)
+        viewModel.onAdminPasswordChanged("validPassword123")
+
+        viewModel.submitAdminAuth()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.showAdminAuthSheet)
+        assertTrue(state.isAdminAuthenticated)
+        assertEquals("admin", state.adminUsername)
+        assertNull(state.adminAuthError)
+    }
+
+    @Test
+    fun `submitAdminAuth with login maps InvalidCredentialsException`() = runTest {
+        authRepository.loginResult = Result.failure(InvalidCredentialsException("Invalid password"))
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.openAdminAuthSheet(AdminAuthMode.LOGIN)
+        viewModel.onAdminPasswordChanged("wrongPassword")
+
+        viewModel.submitAdminAuth()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertNotNull(state.adminAuthError)
+        assertFalse(state.isAdminAuthenticated)
+    }
+
+    @Test
+    fun `submitAdminAuth with login maps RateLimitedException`() = runTest {
+        authRepository.loginResult = Result.failure(RateLimitedException("Rate limit exceeded"))
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.openAdminAuthSheet(AdminAuthMode.LOGIN)
+        viewModel.onAdminPasswordChanged("wrongPassword")
+
+        viewModel.submitAdminAuth()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertNotNull(state.adminAuthError)
+        assertFalse(state.isAdminAuthenticated)
+    }
+
+    @Test
+    fun `logoutAdmin clears admin authentication and updates state`() = runTest {
+        authRepository.statusFlow.value = LocalAdminSessionStatus.Authenticated(LocalAdminUser(1, "admin"))
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isAdminAuthenticated)
+
+        viewModel.logoutAdmin()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isAdminAuthenticated)
+        assertNull(viewModel.uiState.value.adminUsername)
     }
 }

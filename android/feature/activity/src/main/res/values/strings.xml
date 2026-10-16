@@ -1,0 +1,24 @@
+<resources>
+    <string name="activity_title">DNS Activity</string>
+    <string name="activity_hero_total">Total Queries</string>
+    <string name="activity_hero_blocked">Blocked</string>
+    <string name="activity_hero_allowed">Allowed</string>
+    <string name="activity_hero_block_rate">%1$d%% Blocked</string>
+    <string name="activity_top_category">Top Blocked: %1$s</string>
+    <string name="activity_search_placeholder">Search domains or devices...</string>
+    <string name="activity_search_clear">Clear search</string>
+    <string name="activity_filter_all">All</string>
+    <string name="activity_filter_blocked">Blocked Only</string>
+    <string name="activity_filter_allowed">Allowed Only</string>
+    <string name="activity_empty_title">No DNS Activity Yet</string>
+    <string name="activity_empty_desc">Query logs and network telemetry from your connected devices will appear here in real-time.</string>
+    <string name="activity_empty_search_title">No Matching Queries</string>
+    <string name="activity_empty_search_desc">No activity events matched \"%1$s\".</string>
+    <string name="activity_unconnected_title">NetNest Box Not Connected</string>
+    <string name="activity_unconnected_desc">Connect to your NetNest Box to view live DNS traffic and telemetry.</string>
+    <string name="activity_connect_button">Connect NetNest Box</string>
+    <string name="activity_retry">Retry</string>
+    <string name="activity_error_loading">Failed to load activity logs</string>
+    <string name="activity_status_blocked">BLOCKED</string>
+    <string name="activity_status_allowed">ALLOWED</string>
+</resources>

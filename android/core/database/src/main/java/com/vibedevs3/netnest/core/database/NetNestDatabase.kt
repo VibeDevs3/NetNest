@@ -3,8 +3,27 @@ package com.vibedevs3.netnest.core.database
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.vibedevs3.netnest.core.database.entity.DeviceEntity
+import com.vibedevs3.netnest.core.database.entity.PolicyEntity
+import com.vibedevs3.netnest.core.database.entity.PolicyRuleEntity
+import com.vibedevs3.netnest.core.database.entity.ProfileEntity
+import com.vibedevs3.netnest.core.database.entity.ScheduleEntity
 
-@Database(entities = [DeviceEntity::class], version = 1, exportSchema = false)
+@Database(
+    entities = [
+        DeviceEntity::class,
+        ProfileEntity::class,
+        PolicyEntity::class,
+        PolicyRuleEntity::class,
+        ScheduleEntity::class
+    ],
+    version = 4,
+    exportSchema = true
+)
 abstract class NetNestDatabase : RoomDatabase() {
     abstract fun deviceDao(): DeviceDao
+    abstract fun profileDao(): ProfileDao
+    abstract fun policyDao(): PolicyDao
+    abstract fun policyRuleDao(): PolicyRuleDao
+    abstract fun scheduleDao(): ScheduleDao
 }
+

@@ -46,6 +46,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     implementation(project(":domain:auth"))
     implementation(project(":core:common"))
+    implementation(project(":core:database"))
     implementation(project(":core:network"))
     implementation(project(":core:security"))
     implementation(libs.androidx.core.ktx)

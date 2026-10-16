@@ -1,0 +1,9 @@
+package com.vibedevs3.netnest.feature.settings
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data object DiagnosticsRoute
+
+@Serializable
+data object RouterDnsGuideRoute

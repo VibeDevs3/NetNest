@@ -25,6 +25,14 @@ enum class BoxDiscoveryStatus {
 }
 
 /**
+ * Local Box Admin authentication modal mode.
+ */
+enum class AdminAuthMode {
+    LOGIN,
+    SETUP
+}
+
+/**
  * Immutable UI model representing the tested health of a Box.
  */
 data class ConnectionProbeUiModel(
@@ -64,7 +72,17 @@ data class ConnectBoxUiState(
     val isSaving: Boolean = false,
     val probeResult: ConnectionProbeUiModel? = null,
     val errorMessage: UiText? = null,
-    val successMessage: UiText? = null
+    val successMessage: UiText? = null,
+
+    // Box Admin Authentication State
+    val isAdminAuthenticated: Boolean = false,
+    val adminUsername: String? = null,
+    val isAdminAuthenticating: Boolean = false,
+    val showAdminAuthSheet: Boolean = false,
+    val adminAuthMode: AdminAuthMode = AdminAuthMode.LOGIN,
+    val adminPasswordInput: String = "",
+    val adminPasswordConfirmInput: String = "",
+    val adminAuthError: UiText? = null
 )
 
 /**

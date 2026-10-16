@@ -15,5 +15,8 @@ data class BoxHealth(
         get() = status.equals("ok", ignoreCase = true) || status.equals("healthy", ignoreCase = true)
 
     val isDnsEngineActive: Boolean
-        get() = dnsEngine.equals("healthy", ignoreCase = true) || dnsEngine.equals("ok", ignoreCase = true)
+        get() = dnsEngine.equals("healthy", ignoreCase = true) ||
+                dnsEngine.equals("ok", ignoreCase = true) ||
+                dnsEngine.equals("running", ignoreCase = true) ||
+                dnsEngine.equals("active", ignoreCase = true)
 }

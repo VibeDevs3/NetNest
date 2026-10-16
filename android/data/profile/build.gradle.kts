@@ -35,7 +35,12 @@ dependencies {
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
     testRuntimeOnly(libs.junit.vintage.engine)
+    testImplementation(libs.turbine)
+    testImplementation("io.mockk:mockk:1.13.11")
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.room.runtime)
+    testImplementation(libs.room.testing)
     androidTestImplementation(libs.androidx.test.runner)
 }
 

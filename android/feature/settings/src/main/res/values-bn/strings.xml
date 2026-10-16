@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- System Diagnostics -->
+    <string name="diagnostics_title">সিস্টেম ডায়াগনস্টিকস</string>
+    <string name="diagnostics_desc">নেটনেস্ট বক্সের উপাদানসমূহের রিয়েল-টাইম স্বাস্থ্য বিশ্লেষণ</string>
+    <string name="diagnostics_system_status">সিস্টেম স্ট্যাটাস</string>
+    <string name="diagnostics_healthy">সমস্ত সার্ভিস সচল ও নিরাপদ</string>
+    <string name="diagnostics_degraded">কার্যক্ষমতায় বিঘ্ন ঘটছে</string>
+    <string name="diagnostics_offline">অফলাইন / সংযোগ বিচ্ছিন্ন</string>
+    <string name="diagnostics_api_service">ফাস্টএপিআই কন্ট্রোল ইঞ্জিন</string>
+    <string name="diagnostics_api_healthy">সাড়া দিচ্ছে</string>
+    <string name="diagnostics_database">এসকিউলাইট লোকাল স্টোরেজ</string>
+    <string name="diagnostics_database_healthy">অনলাইন এবং যাচাইকৃত</string>
+    <string name="diagnostics_dns_engine">অ্যাডগার্ড হোম ডিএনএস</string>
+    <string name="diagnostics_dns_healthy">পোর্ট ৫৩-তে সক্রিয়</string>
+    <string name="diagnostics_activity_sync">টেলিমেট্রি অ্যাক্টিভিটি সিঙ্ক</string>
+    <string name="diagnostics_activity_healthy">সিঙ্ক্রোনাইজড</string>
+    <string name="diagnostics_status_healthy">সুস্থ</string>
+    <string name="diagnostics_status_degraded">আংশিক ত্রুটি</string>
+    <string name="diagnostics_status_unreachable">অফলাইন</string>
+    <string name="diagnostics_host_address">বক্সের আইপি ঠিকানা</string>
+    <string name="diagnostics_latency">নেটওয়ার্ক লেটেন্সি</string>
+    <string name="diagnostics_last_checked">সর্বশেষ যাচাই</string>
+    <string name="diagnostics_run_now">এখনই ডায়াগনস্টিকস চালান</string>
+    <string name="diagnostics_router_guide_button">রাউটার ডিএনএস গাইড দেখুন</string>
+    <string name="diagnostics_unconnected_title">বক্স সংযুক্ত নয়</string>
+    <string name="diagnostics_unconnected_desc">হার্ডওয়্যার ডায়াগনস্টিকস চালানোর জন্য লোকাল ওয়াই-ফাই নেটওয়ার্কে নেটনেস্ট বক্স সংযুক্ত করুন।</string>
+    <string name="diagnostics_connect_button">নেটনেস্ট বক্স সংযুক্ত করুন</string>
+    <string name="diagnostics_retry_button">পুনরায় চেষ্টা করুন</string>
+
+    <!-- Router DNS Guide -->
+    <string name="router_guide_title">রাউটার ডিএনএস সেটআপ</string>
+    <string name="router_guide_subtitle">পুরো পরিবারের সুরক্ষার জন্য রাউটারের ডিএনএস নেটনেস্টে রিডাইরেক্ট করুন</string>
+    <string name="router_guide_ip_header">নেটনেস্ট ডিএনএস সার্ভার আইপি</string>
+    <string name="router_guide_ip_copied">আইপি ঠিকানা ক্লিপবোর্ডে কপি করা হয়েছে</string>
+    <string name="router_guide_copy_ip">আইপি কপি করুন</string>
+    <string name="router_guide_step1_title">১. রাউটার অ্যাডমিন প্যানেলে প্রবেশ করুন</string>
+    <string name="router_guide_step1_desc">আপনার ব্রাউজার খুলে রাউটারের গেটওয়েতে যান (সাধারণত 192.168.0.1 বা 192.168.1.1)। এরপর অ্যাডমিন ক্রেডেনশিয়াল দিয়ে লগইন করুন।</string>
+    <string name="router_guide_step1_tip">টিপস: রাউটারের লগইন তথ্য সাধারণত আপনার রাউটারের নিচে স্টিকারে মুদ্রিত থাকে।</string>
+    <string name="router_guide_step2_title">২. ডিএইচসিপি বা ডিএনএস সেটিংস খুঁজুন</string>
+    <string name="router_guide_step2_desc">রাউটারের অ্যাডমিন ইন্টারফেসে নেটওয়ার্ক, ল্যান (LAN) বা ডিএইচসিপি সার্ভার সেকশনটি খুঁজুন।</string>
+    <string name="router_guide_step2_tip">\'Primary DNS\', \'DNS Server 1\' অথবা \'Nameserver\' ফিল্ডটি খুঁজুন।</string>
+    <string name="router_guide_step3_title">৩. প্রাইমারি ডিএনএস হিসেবে নেটনেস্ট আইপি দিন</string>
+    <string name="router_guide_step3_desc">প্রাইমারি ডিএনএস হিসেবে নেটনেস্ট বক্সের আইপি প্রবেশ করান। সব ট্র্যাফিক যাতে ফিল্টার হয় তা নিশ্চিত করতে সেকেন্ডারি ডিএনএস খালি রাখুন।</string>
+    <string name="router_guide_step3_tip">সেকেন্ডারি ডিএনএস 8.8.8.8 দিলে নেটনেস্ট ড্রপ করলে ডিভাইসগুলো প্যারেন্টাল কন্ট্রোল বাইপাস করতে পারে।</string>
+    <string name="router_guide_step4_title">৪. সেভ করুন এবং ডিভাইস পুনরায় যুক্ত করুন</string>
+    <string name="router_guide_step4_desc">সেটিংস সেভ করে রাউটার রিবুট করুন। নতুন ডিএনএস কনফিগারেশন কার্যকর করতে আপনার ফোন, কম্পিউটার ও ট্যাবলেট পুনরায় ওয়াই-ফাইতে যুক্ত করুন।</string>
+    <string name="router_guide_step_mark_complete">সম্পন্ন হিসেবে চিহ্নিত করুন</string>
+    <string name="router_guide_step_completed">ধাপটি সম্পন্ন হয়েছে</string>
+    <string name="router_guide_test_dns">ডিএনএস নিরাপত্তা যাচাই করুন</string>
+    <string name="router_guide_test_verifying">ডিএনএস সংযোগ পরীক্ষা করা হচ্ছে…</string>
+    <string name="router_guide_test_success">ডিএনএস নিরাপত্তা সক্রিয়! আপনার নেটনেস্ট বক্স সফলভাবে ট্র্যাফিক ফিল্টার করছে।</string>
+    <string name="router_guide_test_failure">ডিএনএস সক্রিয় পাওয়া যায়নি। রাউটারের প্রাইমারি ডিএনএস সঠিকভাবে সেভ করে ডিভাইস রিকানেক্ট করুন।</string>
+</resources>

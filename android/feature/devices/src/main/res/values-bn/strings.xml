@@ -18,4 +18,20 @@
     <string name="devices_assigned_to">প্রোফাইল: %1$s</string>
     <string name="devices_unassigned">অনির্ধারিত</string>
     <string name="devices_error_sync_failed">নেটনেস্ট বক্স থেকে ডিভাইস হালনাগাদ করা সম্ভব হয়নি।</string>
+    <string name="devices_action_more">%1$s এর জন্য অন্যান্য অপশন</string>
+    <string name="devices_action_rename">নাম পরিবর্তন করুন</string>
+    <string name="devices_action_delete">ডিভাইস মুছে ফেলুন</string>
+    <string name="devices_rename_dialog_title">ডিভাইসের নাম পরিবর্তন</string>
+    <string name="devices_rename_dialog_label">ডিভাইসের নাম</string>
+    <string name="devices_rename_dialog_cancel">বাতিল</string>
+    <string name="devices_rename_dialog_save">সংরক্ষণ করুন</string>
+    <string name="devices_delete_dialog_title">ডিভাইস মুছে ফেলবেন?</string>
+    <string name="devices_delete_dialog_desc">আপনি কি সত্যিই \"%1$s\" নেটনেস্ট থেকে মুছে ফেলতে চান? ডিভাইসটি আবার সংযুক্ত হলে স্বয়ংক্রিয়ভাবে তালিকায় যুক্ত হবে।</string>
+    <string name="devices_delete_dialog_cancel">বাতিল</string>
+    <string name="devices_delete_dialog_confirm">মুছে ফেলুন</string>
+    <string name="devices_toggle_protection_desc">%1$s এর সুরক্ষা চালু বা বন্ধ করুন</string>
+    <string name="devices_error_update_failed">ডিভাইস হালনাগাদ করা সম্ভব হয়নি। আবার চেষ্টা করুন।</string>
+    <string name="devices_error_delete_failed">ডিভাইস মুছে ফেলা সম্ভব হয়নি। আবার চেষ্টা করুন।</string>
+    <string name="devices_success_renamed">ডিভাইসের নাম সফলভাবে পরিবর্তন করা হয়েছে।</string>
+    <string name="devices_success_deleted">ডিভাইস সফলভাবে তালিকা থেকে মুছে ফেলা হয়েছে।</string>
 </resources>

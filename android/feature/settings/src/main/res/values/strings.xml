@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- System Diagnostics -->
+    <string name="diagnostics_title">System Diagnostics</string>
+    <string name="diagnostics_desc">Real-time health breakdown of NetNest Box components</string>
+    <string name="diagnostics_system_status">System Status</string>
+    <string name="diagnostics_healthy">All Systems Operational</string>
+    <string name="diagnostics_degraded">Degraded Performance</string>
+    <string name="diagnostics_offline">Offline / Unreachable</string>
+    <string name="diagnostics_api_service">FastAPI Control Engine</string>
+    <string name="diagnostics_api_healthy">Responding</string>
+    <string name="diagnostics_database">SQLite Local Storage</string>
+    <string name="diagnostics_database_healthy">Online &amp; Validated</string>
+    <string name="diagnostics_dns_engine">AdGuard Home DNS</string>
+    <string name="diagnostics_dns_healthy">Active on Port 53</string>
+    <string name="diagnostics_activity_sync">Telemetry Activity Sync</string>
+    <string name="diagnostics_activity_healthy">Synchronized</string>
+    <string name="diagnostics_status_healthy">Healthy</string>
+    <string name="diagnostics_status_degraded">Degraded</string>
+    <string name="diagnostics_status_unreachable">Offline</string>
+    <string name="diagnostics_host_address">Box IP Address</string>
+    <string name="diagnostics_latency">Network Latency</string>
+    <string name="diagnostics_last_checked">Last Verified</string>
+    <string name="diagnostics_run_now">Run Diagnostics Now</string>
+    <string name="diagnostics_router_guide_button">Open Router DNS Setup Guide</string>
+    <string name="diagnostics_unconnected_title">Box Not Connected</string>
+    <string name="diagnostics_unconnected_desc">Connect your NetNest Box over local Wi-Fi to run hardware diagnostics.</string>
+    <string name="diagnostics_connect_button">Connect NetNest Box</string>
+    <string name="diagnostics_retry_button">Retry Connection</string>
+
+    <!-- Router DNS Guide -->
+    <string name="router_guide_title">Router DNS Setup</string>
+    <string name="router_guide_subtitle">Route all home internet traffic through NetNest for network-wide safety</string>
+    <string name="router_guide_ip_header">NetNest DNS Server IP</string>
+    <string name="router_guide_ip_copied">IP address copied to clipboard</string>
+    <string name="router_guide_copy_ip">Copy IP</string>
+    <string name="router_guide_step1_title">1. Access Router Admin Panel</string>
+    <string name="router_guide_step1_desc">Open your web browser and navigate to your router\'s gateway (usually 192.168.0.1 or 192.168.1.1). Enter your router administrator credentials.</string>
+    <string name="router_guide_step1_tip">Tip: Router credentials are typically printed on a sticker underneath your physical router.</string>
+    <string name="router_guide_step2_title">2. Locate DHCP or DNS Settings</string>
+    <string name="router_guide_step2_desc">Find the Network, LAN, or DHCP server configuration section in your router\'s administration interface.</string>
+    <string name="router_guide_step2_tip">Look for fields labeled \'Primary DNS\', \'DNS Server 1\', or \'Nameserver\'.</string>
+    <string name="router_guide_step3_title">3. Set Primary DNS to NetNest Box</string>
+    <string name="router_guide_step3_desc">Enter the NetNest Box IP address as the Primary DNS. Clear or leave Secondary DNS empty to ensure all requests route through NetNest.</string>
+    <string name="router_guide_step3_tip">Setting Secondary DNS to 8.8.8.8 allows devices to bypass parental controls if NetNest is unreachable.</string>
+    <string name="router_guide_step4_title">4. Save &amp; Reconnect Devices</string>
+    <string name="router_guide_step4_desc">Save settings and reboot your router. Reconnect your smartphones, computers, and tablets to Wi-Fi to obtain the new DNS settings.</string>
+    <string name="router_guide_step_mark_complete">Mark as Completed</string>
+    <string name="router_guide_step_completed">Step Completed</string>
+    <string name="router_guide_test_dns">Verify DNS Enforcement</string>
+    <string name="router_guide_test_verifying">Testing DNS Connectivity…</string>
+    <string name="router_guide_test_success">DNS Enforcement Active! Your NetNest Box is actively filtering network traffic.</string>
+    <string name="router_guide_test_failure">DNS Enforcement Not Detected. Ensure your router\'s Primary DNS is saved and devices are reconnected.</string>
+</resources>

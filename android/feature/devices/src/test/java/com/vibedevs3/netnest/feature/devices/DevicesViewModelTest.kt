@@ -5,6 +5,10 @@ import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
+import com.vibedevs3.netnest.domain.device.usecase.DeleteDeviceUseCase
+import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
+import com.vibedevs3.netnest.domain.device.usecase.SyncDevicesUseCase
+import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -58,7 +62,13 @@ class DevicesViewModelTest {
     private class FakeDeviceRepository : DeviceRepository {
         val devicesFlow = MutableStateFlow<List<Device>>(emptyList())
         var syncResultToReturn: Result<Unit> = Result.success(Unit)
+        var updateResultToReturn: Result<Device>? = null
+        var deleteResultToReturn: Result<Unit> = Result.success(Unit)
         var syncCallCount = 0
+        var lastUpdatedId: Int? = null
+        var lastUpdatedName: String? = null
+        var lastUpdatedEnabled: Boolean? = null
+        var lastDeletedId: Int? = null
 
         override fun observeDevices(): Flow<List<Device>> = devicesFlow
 
@@ -68,6 +78,37 @@ class DevicesViewModelTest {
         }
 
         override suspend fun addDevice(device: Device): Result<Unit> = Result.success(Unit)
+
+        override suspend fun updateDevice(
+            id: Int,
+            name: String?,
+            profileId: Int?,
+            overridePolicyId: Int?,
+            enabled: Boolean?
+        ): Result<Device> {
+            lastUpdatedId = id
+            lastUpdatedName = name
+            lastUpdatedEnabled = enabled
+            return updateResultToReturn ?: Result.success(
+                Device(
+                    id = id,
+                    name = name ?: "Updated Device",
+                    ipAddress = "192.168.0.100",
+                    networkIdentifier = "AA:BB:CC:DD:EE:FF",
+                    profileId = profileId,
+                    overridePolicyId = overridePolicyId,
+                    enabled = enabled ?: true,
+                    lastSeen = "2026-10-16T12:00:00Z",
+                    createdAt = "2026-10-16T00:00:00Z",
+                    updatedAt = "2026-10-16T12:00:00Z"
+                )
+            )
+        }
+
+        override suspend fun deleteDevice(id: Int): Result<Unit> {
+            lastDeletedId = id
+            return deleteResultToReturn
+        }
     }
 
     private lateinit var appSettingsRepository: FakeAppSettingsRepository
@@ -87,7 +128,10 @@ class DevicesViewModelTest {
 
     private fun createViewModel(): DevicesViewModel {
         return DevicesViewModel(
-            deviceRepository = deviceRepository,
+            observeDevicesUseCase = ObserveDevicesUseCase(deviceRepository),
+            syncDevicesUseCase = SyncDevicesUseCase(deviceRepository),
+            updateDeviceUseCase = UpdateDeviceUseCase(deviceRepository),
+            deleteDeviceUseCase = DeleteDeviceUseCase(deviceRepository),
             appSettingsRepository = appSettingsRepository
         )
     }
@@ -132,6 +176,7 @@ class DevicesViewModelTest {
         assertEquals("192.168.0.105", deviceUi.ipAddress)
         assertEquals("AA:BB:CC:DD:EE:FF", deviceUi.macAddress)
         assertTrue(deviceUi.isOnline)
+        assertTrue(deviceUi.isProtected)
         assertFalse(deviceUi.isBlocked)
         assertEquals("Profile #10", deviceUi.assignedProfileName)
     }
@@ -180,6 +225,155 @@ class DevicesViewModelTest {
 
             val event = awaitItem()
             assertTrue(event is DevicesEvent.NavigateToConnectBox)
+        }
+    }
+
+    @Test
+    fun `onRenameClicked and onRenameInputChanged manage rename state properly`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val deviceUi = DeviceUiModel(
+            id = 42,
+            name = "Old Router Name",
+            ipAddress = "192.168.0.1",
+            macAddress = "00:11:22:33:44:55",
+            isOnline = true,
+            isProtected = true,
+            isBlocked = false
+        )
+
+        viewModel.onRenameClicked(deviceUi)
+        assertEquals(deviceUi, viewModel.uiState.value.selectedDeviceForRename)
+        assertEquals("Old Router Name", viewModel.uiState.value.renameInput)
+
+        viewModel.onRenameInputChanged("New Router Name")
+        assertEquals("New Router Name", viewModel.uiState.value.renameInput)
+
+        viewModel.onDismissRename()
+        assertNull(viewModel.uiState.value.selectedDeviceForRename)
+        assertEquals("", viewModel.uiState.value.renameInput)
+    }
+
+    @Test
+    fun `onConfirmRename successfully calls updateDevice and emits success event`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val deviceUi = DeviceUiModel(
+            id = 42,
+            name = "Old Router Name",
+            ipAddress = "192.168.0.1",
+            macAddress = "00:11:22:33:44:55",
+            isOnline = true,
+            isProtected = true,
+            isBlocked = false
+        )
+
+        viewModel.onRenameClicked(deviceUi)
+        viewModel.onRenameInputChanged("New Router Name")
+
+        viewModel.events.test {
+            viewModel.onConfirmRename()
+            advanceUntilIdle()
+
+            assertEquals(42, deviceRepository.lastUpdatedId)
+            assertEquals("New Router Name", deviceRepository.lastUpdatedName)
+            assertNull(viewModel.uiState.value.selectedDeviceForRename)
+
+            val event = awaitItem()
+            assertTrue(event is DevicesEvent.ShowMessage)
+            val msg = (event as DevicesEvent.ShowMessage).message as UiText.StringResource
+            assertEquals(R.string.devices_success_renamed, msg.resId)
+        }
+    }
+
+    @Test
+    fun `onConfirmRename when repository fails emits error event`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        deviceRepository.updateResultToReturn = Result.failure(IOException("Network error"))
+
+        val deviceUi = DeviceUiModel(
+            id = 42,
+            name = "Old Name",
+            ipAddress = "192.168.0.1",
+            macAddress = "00:11:22:33:44:55",
+            isOnline = true,
+            isProtected = true,
+            isBlocked = false
+        )
+
+        viewModel.onRenameClicked(deviceUi)
+        viewModel.onRenameInputChanged("New Name")
+
+        viewModel.events.test {
+            viewModel.onConfirmRename()
+            advanceUntilIdle()
+
+            val event = awaitItem()
+            assertTrue(event is DevicesEvent.ShowMessage)
+            val msg = (event as DevicesEvent.ShowMessage).message as UiText.StringResource
+            assertEquals(R.string.devices_error_update_failed, msg.resId)
+        }
+    }
+
+    @Test
+    fun `onToggleProtection calls updateDevice with updated enabled value`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val deviceUi = DeviceUiModel(
+            id = 55,
+            name = "Work Laptop",
+            ipAddress = "192.168.0.40",
+            macAddress = "11:22:33:44:55:66",
+            isOnline = true,
+            isProtected = true,
+            isBlocked = false
+        )
+
+        viewModel.onToggleProtection(deviceUi, isProtected = false)
+        advanceUntilIdle()
+
+        assertEquals(55, deviceRepository.lastUpdatedId)
+        assertEquals(false, deviceRepository.lastUpdatedEnabled)
+    }
+
+    @Test
+    fun `onDeleteClicked, dismiss, and onConfirmDelete manage delete flow properly`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val deviceUi = DeviceUiModel(
+            id = 99,
+            name = "Guest Device",
+            ipAddress = "192.168.0.99",
+            macAddress = "FF:EE:DD:CC:BB:AA",
+            isOnline = false,
+            isProtected = false,
+            isBlocked = false
+        )
+
+        viewModel.onDeleteClicked(deviceUi)
+        assertEquals(deviceUi, viewModel.uiState.value.selectedDeviceForDelete)
+
+        viewModel.onDismissDelete()
+        assertNull(viewModel.uiState.value.selectedDeviceForDelete)
+
+        viewModel.onDeleteClicked(deviceUi)
+        viewModel.events.test {
+            viewModel.onConfirmDelete()
+            advanceUntilIdle()
+
+            assertEquals(99, deviceRepository.lastDeletedId)
+            assertNull(viewModel.uiState.value.selectedDeviceForDelete)
+
+            val event = awaitItem()
+            assertTrue(event is DevicesEvent.ShowMessage)
+            val msg = (event as DevicesEvent.ShowMessage).message as UiText.StringResource
+            assertEquals(R.string.devices_success_deleted, msg.resId)
         }
     }
 }

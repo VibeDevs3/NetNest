@@ -28,12 +28,28 @@ data class CreateDeviceRequest(
     @SerialName("profile_id") val profileId: Int? = null
 )
 
+@Serializable
+data class DeviceUpdateRequest(
+    val name: String? = null,
+    @SerialName("ip_address") val ipAddress: String? = null,
+    @SerialName("network_identifier") val networkIdentifier: String? = null,
+    @SerialName("profile_id") val profileId: Int? = null,
+    @SerialName("override_policy_id") val overridePolicyId: Int? = null,
+    val enabled: Boolean? = null
+)
+
 interface DeviceApi {
     @GET("devices")
     suspend fun getDevices(): List<DeviceDto>
 
     @POST("devices")
     suspend fun createDevice(@Body request: CreateDeviceRequest): Response<Unit>
+
+    @retrofit2.http.PUT("devices/{device_id}")
+    suspend fun updateDevice(
+        @retrofit2.http.Path("device_id") deviceId: Int,
+        @Body request: DeviceUpdateRequest
+    ): DeviceDto
 
     @retrofit2.http.DELETE("devices/{device_id}")
     suspend fun deleteDevice(@retrofit2.http.Path("device_id") deviceId: Int): Response<Unit>
