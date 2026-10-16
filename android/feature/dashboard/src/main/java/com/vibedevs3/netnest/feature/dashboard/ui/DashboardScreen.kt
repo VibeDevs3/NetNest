@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
@@ -38,6 +39,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -310,8 +312,9 @@ private fun HomeTabContent(
                 )
             }
         } else if (uiState.isBoxReachable) {
-            // Refined Compact Device-Centric Connected Hardware Presentation
+            // Refined Device-Centric Connected Hardware Presentation
             Card(
+                onClick = onConnectBox,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
@@ -319,73 +322,51 @@ private fun HomeTabContent(
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
-                Column(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Header Row: Visual Anchor + Device Identity + Online Badge
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    // Left: 3D Hardware Appliance Render
+                    Image(
+                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected),
+                        contentDescription = stringResource(R.string.dashboard_home_box_title),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(width = 68.dp, height = 48.dp)
+                    )
+
+                    Spacer(modifier = Modifier.width(14.dp))
+
+                    // Middle: Device Identity + Connected Status with Wifi Icon (No Dot)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                                    .padding(2.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Image(
-                                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_home),
-                                    contentDescription = stringResource(R.string.dashboard_home_box_title),
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.size(44.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.dashboard_home_box_title),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = stringResource(R.string.dashboard_home_box_subtitle),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        // Verified Status Badge (Accurate "Online" backed by /health probe)
+                        Text(
+                            text = stringResource(R.string.dashboard_home_box_title),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
                             color = Color(0xFF10B981).copy(alpha = 0.12f)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(7.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFF10B981))
+                                Icon(
+                                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi),
+                                    contentDescription = null,
+                                    tint = Color(0xFF047857),
+                                    modifier = Modifier.size(13.dp)
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
-                                    text = stringResource(R.string.dashboard_home_status_online),
+                                    text = stringResource(R.string.dashboard_home_status_connected),
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                     color = Color(0xFF047857)
                                 )
@@ -393,41 +374,19 @@ private fun HomeTabContent(
                         }
                     }
 
-                    // Footer Row: Secondary Gateway Diagnostics (Left) & Compact Manage Box Action (Right)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    // Right Center: Right Arrow Button
+                    IconButton(
+                        onClick = onConnectBox,
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        uiState.configuredBoxUrl?.let { rawUrl ->
-                            val displayHost = rawUrl.removePrefix("http://").removePrefix("https://").trimEnd('/')
-                            Text(
-                                text = stringResource(R.string.dashboard_home_connected_ip, displayHost),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                        } ?: Spacer(modifier = Modifier.weight(1f))
-
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        OutlinedButton(
-                            onClick = onConnectBox,
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            modifier = Modifier.height(36.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.dashboard_home_manage_box),
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = stringResource(R.string.dashboard_home_manage_box),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
             }

@@ -39,9 +39,11 @@ class DashboardConnectedStateStringsTest {
         val englishMap = parseStringResources(englishStringsFile)
         val bengaliMap = parseStringResources(bengaliStringsFile)
 
-        // Verify status online is neutral and not inferring unverified protection
+        // Verify status online and connected are neutral and not inferring unverified protection
         assertEquals("Online", englishMap["dashboard_home_status_online"])
         assertEquals("সক্রিয়", bengaliMap["dashboard_home_status_online"])
+        assertEquals("Connected", englishMap["dashboard_home_status_connected"])
+        assertEquals("সংযুক্ত", bengaliMap["dashboard_home_status_connected"])
 
         // Ensure "Protection active" or "Protected" is not part of the online status chip
         assertFalse(englishMap["dashboard_home_status_online"]!!.contains("Protected", ignoreCase = true))

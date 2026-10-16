@@ -431,6 +431,20 @@
     - **Affected Tests:** `DashboardConnectedStateStringsTest`, `DashboardViewModelTest`, `testDebugUnitTest`, `assembleDebug`.
     - **Migration/Compatibility:** Fully backwards-compatible.
 
+  - **Sprint 2 Dashboard Connected/Paired Card Refinement**:
+    - **Date:** 2026-10-16
+    - **Decision/Reference:** Dashboard Design Specification (`docs/04-DESIGN/UX-UI/DASHBOARD_DESIGN_SPECIFICATION.md`), Material 3 Expressive Design Guidelines, User Direct Request.
+    - **What Changed:**
+      1. New 3D Appliance Hardware Asset (`img_netnest_box_connected.png` in `:core:ui`): Embedded the official 3D NetNest Box appliance render (isometric view with purple shield logo, front status LED, and side ventilation holes; 836×583) into `drawable-nodpi/` and integrated it at 68×48dp into the connected card.
+      2. Connected Status with Wifi Icon (No Dot): Replaced the status chip with an emerald "Connected" / "সংযুক্ত" badge (`dashboard_home_status_connected`) featuring a dedicated vector wifi icon (`ic_wifi.xml`) and completely removed the colored dot indicator.
+      3. Removal of Gateway Diagnostics & Separate Manage Button: Eliminated the technical gateway IP line and the separate 36dp "Manage Box" button.
+      4. Right Arrow Action at Right Center: Added a centered right arrow `IconButton` (`Icons.AutoMirrored.Filled.ArrowForward`, $\ge 48\,\text{dp}$ touch target) and made the entire card surface clickable (`onClick = onConnectBox`) to trigger Box management.
+      5. Automated Verification: 100% unit tests passing in `:feature:dashboard` (`DashboardViewModelTest` and `DashboardConnectedStateStringsTest`), 100% full project test suite passing (`testDebugUnitTest` 597 tasks), and production debug build `assembleDebug` succeeded with Exit Code 0 (874 actionable tasks).
+    - **Why It Changed:** User direct request to feature the uploaded 3D appliance image in the connected/paired card, remove the separate manage button in favor of a right-center arrow button, remove gateway diagnostics, and display a clean "Connected" badge with a wifi icon (no dot).
+    - **Affected Documents:** `docs/04-DESIGN/UX-UI/DASHBOARD_DESIGN_SPECIFICATION.md`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+    - **Affected Tests:** `DashboardConnectedStateStringsTest`, `DashboardViewModelTest`, `testDebugUnitTest`, `assembleDebug`.
+    - **Migration/Compatibility:** Fully backwards-compatible.
+
 ## Change Log Rule
 
 Every architecture-affecting change must include:
