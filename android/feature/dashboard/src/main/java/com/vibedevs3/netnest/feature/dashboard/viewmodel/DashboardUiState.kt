@@ -12,6 +12,8 @@ data class DashboardUiState(
     val isBoxReachable: Boolean = false,
     val configuredBoxUrl: String? = null,
     val isCheckingReachability: Boolean = false,
+    val isRefreshing: Boolean = false,
+    val lastCheckedTimestamp: Long? = null,
     val isBoxConnected: Boolean = false,
     val protectionStatus: BoxProtectionStatus = BoxProtectionStatus.UNAVAILABLE,
     val errorMessage: String? = null,

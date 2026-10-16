@@ -447,6 +447,22 @@
     - **Affected Tests:** `DashboardConnectedStateStringsTest`, `DashboardViewModelTest`, `testDebugUnitTest`, `assembleDebug`.
     - **Migration/Compatibility:** Fully backwards-compatible.
 
+  - **Sprint 2 Increment 3 Physical-Device Feedback, State Reconciliation & Live-State Fixes**:
+    - **Date:** 2026-10-16
+    - **Decision/Reference:** ADR-017 Room Offline-First Architecture (`docs/00-START-HERE/ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`), Sprint 02 Plan (`docs/07-AGILE/SPRINT-02-PLAN.md`), Dashboard Design Specification (`docs/04-DESIGN/UX-UI/DASHBOARD_DESIGN_SPECIFICATION.md`), Material 3 Expressive Guidelines, Physical Device Verification Feedback.
+    - **What Changed:**
+      1. State Decoupling & Honest Connection Status (`ConnectBoxUiState.kt` & `ConnectBoxScreen.kt`): Separated configured Box connection state (`BoxConnectionState`: `NOT_CONFIGURED`, `CHECKING`, `REACHABLE`, `UNREACHABLE`) from mDNS discovery state (`BoxDiscoveryStatus`: `IDLE`, `SCANNING`, `COMPLETED_WITH_RESULTS`, `COMPLETED_NO_RESULTS`, `CANCELLED`, `ERROR`). When an existing configured Box is unreachable, the screen renders an honest `UnreachableConnectionCard` with a retry connection button, live spinner, host details, and option to search for another Box, completely removing the misleading "Connected to NetNest Box" banner.
+      2. Discovery Lifecycle Control & Timeout Fix (`ConnectBoxViewModel.kt` & `NsdBoxDiscoveryRepositoryImpl.kt`): Fixed auto-discovery so it only initiates on launch if no Box is configured (`configuredUrl == null`). When a Box is configured, candidate discovery is hidden until the user explicitly taps "Search for another Box". In `NsdBoxDiscoveryRepositoryImpl`, the 12s timeout handler now unconditionally emits `DiscoveryState.Results(discoveredMap.values.toList())`, terminating infinite scanning spinners. Active discovery is cancelled immediately on candidate selection, manual connection, or disconnect.
+      3. Material 3 Pull-to-Refresh on Dashboard Home (`DashboardScreen.kt`, `DashboardViewModel.kt`, `DashboardUiState.kt`): Wrapped `HomeTabContent` in Material 3 `PullToRefreshBox(isRefreshing = uiState.isRefreshing, onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) })`. Added `isRefreshing` and `lastCheckedTimestamp` to `DashboardUiState`.
+      4. Lifecycle ON_RESUME Revalidation (`DashboardScreen.kt` & `DashboardViewModel.kt`): Implemented a `DisposableEffect` observing `Lifecycle.Event.ON_RESUME` (via `androidx.lifecycle.compose.LocalLifecycleOwner`) to trigger `viewModel.onResumeRevalidate()`. Debounced to > 5s or if currently unreachable, automatically updating Box reachability when parents return to the app without requiring an app restart.
+      5. Truthful Protection Copy & Bilingual Parity: Verified that `/api/v1/health` probes only verify process liveness and not DNS filtering rules; enforced truthful protection label `dashboard_home_status_protection_unavailable` ("Protection unavailable" in English, "সুরক্ষার অবস্থা জানা নেই" in Bengali). Added all corresponding strings in `values/strings.xml` and `values-bn/strings.xml`.
+      6. Secondary Top App Bar Rule Preserved: Retained centered title, back arrow on left, and zero subtitle across all screens.
+      7. Automated Verification: Added 6 unit tests in `ConnectBoxViewModelTest` and 3 unit tests in `DashboardViewModelTest`. 100% unit tests passing project-wide (`testDebugUnitTest` 597 tasks), and production debug build `assembleDebug` succeeded with Exit Code 0 (874 actionable tasks).
+    - **Why It Changed:** Resolves user physical-device feedback regarding: conflicting states between Dashboard Home ("NetNest Box Unreachable") and Connect Box (falsely displaying "Connected to NetNest Box" while scanning indefinitely); lack of pull-to-refresh on Dashboard; necessity to restart the app to see live Box status updates; and candidate discovery running unexpectedly when a Box is already configured.
+    - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+    - **Affected Tests:** `ConnectBoxViewModelTest`, `DashboardViewModelTest`, `DashboardConnectedStateStringsTest`, `testDebugUnitTest`, `assembleDebug`.
+    - **Migration/Compatibility:** Fully backwards-compatible.
+
 ## Change Log Rule
 
 Every architecture-affecting change must include:

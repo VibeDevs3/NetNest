@@ -59,6 +59,7 @@ This file tracks verified outstanding work.
   - [x] Dashboard Unpaired State Refinement: Official hardware appliance asset (`img_netnest_box.png`), direct action-oriented copy, plus icon on pair button, and 100% test coverage (pending owner physical device acceptance).
   - [x] Dashboard Unpaired State Card Container & Pill Button: Flat zero-elevation Card wrapper, updated 3D hero appliance artwork, pill-shaped pair button, and 100% test coverage (pending owner physical device acceptance).
   - [x] Dashboard Connected Card Refinement: 3D hardware appliance image, dual status chips side by side on single row (Connected with wifi icon + Protected with shield-check icon / truthful Unavailable state in Increment 3), right arrow button at right center, and 100% test coverage (pending owner physical device acceptance).
+  - [x] Increment 3 Physical-Device Feedback & Live-State Fixes: State decoupling, reconciled reachability cards, M3 pull-to-refresh on Dashboard, lifecycle ON_RESUME revalidation, discovery auto-start fix & timeout cancellation, and 100% test coverage (pending owner physical device acceptance).
   - [x] ADR-017: Lock Room Local Source of Truth and Offline-First Architecture across all remaining increments.
   - [ ] Increment 4: Local Box Admin Authentication (POST /auth/setup vs POST /auth/login, GET /auth/me session check, 401 disambiguation).
   - [ ] Increment 5: Connected Dashboard State (Real Box health observation, connected home hero card, placeholder dismissal).

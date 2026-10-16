@@ -56,5 +56,9 @@
     <string name="connect_box_chip_api">এপিআই: %1$s</string>
     <string name="connect_box_chip_dns">ডিএনএস: %1$s</string>
     <string name="connect_box_chip_status">অবস্থা: %1$s</string>
+    <string name="connect_box_unreachable_title">নেটনেস্ট বক্স পাওয়া যাচ্ছে না</string>
+    <string name="connect_box_unreachable_desc">%1$s ঠিকানায় নেটনেস্ট বক্সের সাথে সংযোগ স্থাপন করা যাচ্ছে না। পাওয়ার ও হোম নেটওয়ার্ক পরীক্ষা করুন।</string>
+    <string name="connect_box_retry_button">পুনরায় চেষ্টা করুন</string>
+    <string name="connect_box_checking">সংযোগ পরীক্ষা করা হচ্ছে…</string>
     <string name="connect_box_cd_back">পিছনে যান</string>
 </resources>

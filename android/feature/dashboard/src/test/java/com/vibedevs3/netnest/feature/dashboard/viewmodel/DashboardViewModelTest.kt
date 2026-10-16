@@ -542,6 +542,83 @@ class DashboardViewModelTest {
         assertEquals(BoxProtectionStatus.UNAVAILABLE, state.protectionStatus)
     }
 
+    @Test
+    fun `refreshDashboard with isPullToRefresh sets isRefreshing and updates reachability on success`() = runTest(testDispatcher) {
+        val testUrl = "http://192.168.0.171:8000"
+        fakeHealthRepo.probeResult = Result.success(
+            BoxHealth(status = "ok", api = "ok", database = "ok", dnsEngine = "ok", activitySync = "idle")
+        )
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(testUrl)
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isBoxReachable)
+        assertFalse(viewModel.uiState.value.isRefreshing)
+        assertNotNull(viewModel.uiState.value.lastCheckedTimestamp)
+
+        // Trigger pull-to-refresh
+        viewModel.refreshDashboard(isPullToRefresh = true)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isRefreshing)
+        assertTrue(state.isBoxReachable)
+        assertNotNull(state.lastCheckedTimestamp)
+    }
+
+    @Test
+    fun `refreshDashboard with probe failure sets isBoxReachable to false and resets isRefreshing`() = runTest(testDispatcher) {
+        val testUrl = "http://192.168.0.171:8000"
+        fakeHealthRepo.probeResult = Result.success(
+            BoxHealth(status = "ok", api = "ok", database = "ok", dnsEngine = "ok", activitySync = "idle")
+        )
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(testUrl)
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isBoxReachable)
+
+        // Now probe fails
+        fakeHealthRepo.probeResult = Result.failure(Exception("Box went offline"))
+        viewModel.refreshDashboard(isPullToRefresh = true)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isRefreshing)
+        assertFalse(state.isBoxReachable)
+        assertEquals(BoxProtectionStatus.UNAVAILABLE, state.protectionStatus)
+    }
+
+    @Test
+    fun `onResumeRevalidate immediately probes when box is currently unreachable`() = runTest(testDispatcher) {
+        val testUrl = "http://192.168.0.171:8000"
+        fakeHealthRepo.probeResult = Result.failure(Exception("Unreachable"))
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(testUrl)
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isBoxReachable)
+
+        // Box comes back online
+        fakeHealthRepo.probeResult = Result.success(
+            BoxHealth(status = "ok", api = "ok", database = "ok", dnsEngine = "ok", activitySync = "idle")
+        )
+
+        viewModel.onResumeRevalidate()
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isBoxReachable)
+    }
+
     private class FakeUserProfileRepository : UserProfileRepository {
         val profiles = mutableMapOf<String, UserProfile>()
         var getProfileFailure: Throwable? = null

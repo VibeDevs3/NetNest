@@ -54,8 +54,8 @@ class DashboardConnectedStateStringsTest {
         assertEquals("সুরক্ষিত", bengaliMap["dashboard_home_status_protected"])
         assertEquals("Not protected", englishMap["dashboard_home_status_not_protected"])
         assertEquals("সুরক্ষিত নয়", bengaliMap["dashboard_home_status_not_protected"])
-        assertEquals("Unavailable", englishMap["dashboard_home_status_protection_unavailable"])
-        assertEquals("অনুপলব্ধ", bengaliMap["dashboard_home_status_protection_unavailable"])
+        assertEquals("Protection unavailable", englishMap["dashboard_home_status_protection_unavailable"])
+        assertEquals("সুরক্ষার অবস্থা জানা নেই", bengaliMap["dashboard_home_status_protection_unavailable"])
 
         // Ensure "Protection active" or "Protected" is not part of the online status chip
         assertFalse(englishMap["dashboard_home_status_online"]!!.contains("Protected", ignoreCase = true))

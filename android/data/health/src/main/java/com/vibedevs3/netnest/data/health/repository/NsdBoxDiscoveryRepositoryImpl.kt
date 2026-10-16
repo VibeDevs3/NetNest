@@ -150,12 +150,10 @@ class NsdBoxDiscoveryRepositoryImpl @Inject constructor(
             return@callbackFlow
         }
 
-        // Launch timeout to finalize scan if no items or to complete scanning window
+        // Launch timeout to finalize scan and deliver completed results
         val timeoutJob = launch(Dispatchers.IO) {
             delay(DISCOVERY_TIMEOUT_MS)
-            if (discoveredMap.isEmpty()) {
-                trySend(DiscoveryState.Results(emptyList()))
-            }
+            trySend(DiscoveryState.Results(discoveredMap.values.toList()))
         }
 
         awaitClose {

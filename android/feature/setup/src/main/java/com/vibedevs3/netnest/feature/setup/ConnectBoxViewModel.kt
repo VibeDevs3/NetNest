@@ -35,25 +35,34 @@ class ConnectBoxViewModel @Inject constructor(
     val events = _events.receiveAsFlow()
 
     private var discoveryJob: Job? = null
+    private var probeJob: Job? = null
+    private var hasInitiatedInitialDiscovery = false
 
     init {
         observeConfiguredBox()
-        startDiscovery()
     }
 
     private fun observeConfiguredBox() {
         viewModelScope.launch {
             appSettingsRepository.boxBaseUrl.collect { result ->
                 val configuredUrl = result.getOrNull()
+                val isConfigured = !configuredUrl.isNullOrBlank()
                 _uiState.update { state ->
                     val filteredDiscovered = if (configuredUrl.isNullOrBlank()) {
                         state.discoveredBoxes
                     } else {
                         state.discoveredBoxes.filterNot { isSameEndpoint(it.baseUrl, configuredUrl) }
                     }
+                    val newConnectionState = if (!isConfigured) {
+                        BoxConnectionState.NOT_CONFIGURED
+                    } else {
+                        state.connectionState
+                    }
                     val newState = state.copy(
                         configuredBoxUrl = configuredUrl,
-                        discoveredBoxes = filteredDiscovered
+                        connectionState = newConnectionState,
+                        discoveredBoxes = filteredDiscovered,
+                        probeResult = if (!isConfigured) null else state.probeResult
                     )
                     if (state.hostInput.isBlank() && !configuredUrl.isNullOrBlank()) {
                         val parsed = extractHostAndPort(configuredUrl)
@@ -71,20 +80,52 @@ class ConnectBoxViewModel @Inject constructor(
                 }
                 if (!configuredUrl.isNullOrBlank()) {
                     probeConfiguredBox(configuredUrl)
+                } else if (!hasInitiatedInitialDiscovery) {
+                    hasInitiatedInitialDiscovery = true
+                    startDiscovery()
                 }
             }
         }
     }
 
-    private fun probeConfiguredBox(url: String) {
-        viewModelScope.launch {
-            val result = probeBoxHealthUseCase(url)
+    fun probeConfiguredBox(url: String? = null) {
+        val targetUrl = url ?: _uiState.value.configuredBoxUrl ?: return
+        probeJob?.cancel()
+        probeJob = viewModelScope.launch {
+            _uiState.update { it.copy(connectionState = BoxConnectionState.CHECKING) }
+            val result = probeBoxHealthUseCase(targetUrl)
             result.onSuccess { health ->
-                _uiState.update { it.copy(probeResult = health.toUiModel()) }
+                if (health.isHealthy) {
+                    _uiState.update {
+                        it.copy(
+                            connectionState = BoxConnectionState.REACHABLE,
+                            probeResult = health.toUiModel(),
+                            errorMessage = null
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            connectionState = BoxConnectionState.UNREACHABLE,
+                            probeResult = health.toUiModel(),
+                            errorMessage = null
+                        )
+                    }
+                }
             }.onFailure {
-                _uiState.update { it.copy(probeResult = null) }
+                _uiState.update {
+                    it.copy(
+                        connectionState = BoxConnectionState.UNREACHABLE,
+                        probeResult = null
+                    )
+                }
             }
         }
+    }
+
+    fun retryConfiguredBoxConnection() {
+        val url = _uiState.value.configuredBoxUrl ?: return
+        probeConfiguredBox(url)
     }
 
     fun startDiscovery() {
@@ -94,6 +135,7 @@ class ConnectBoxViewModel @Inject constructor(
                 it.copy(
                     isScanning = true,
                     hasScanned = false,
+                    discoveryStatus = BoxDiscoveryStatus.SCANNING,
                     discoveryErrorMessage = null,
                     errorMessage = null
                 )
@@ -101,10 +143,21 @@ class ConnectBoxViewModel @Inject constructor(
             discoverBoxesUseCase().collect { state ->
                 when (state) {
                     is DiscoveryState.Idle -> {
-                        _uiState.update { it.copy(isScanning = false) }
+                        _uiState.update {
+                            it.copy(
+                                isScanning = false,
+                                discoveryStatus = if (it.hasScanned) it.discoveryStatus else BoxDiscoveryStatus.IDLE
+                            )
+                        }
                     }
                     is DiscoveryState.Scanning -> {
-                        _uiState.update { it.copy(isScanning = true, discoveryErrorMessage = null) }
+                        _uiState.update {
+                            it.copy(
+                                isScanning = true,
+                                discoveryStatus = BoxDiscoveryStatus.SCANNING,
+                                discoveryErrorMessage = null
+                            )
+                        }
                     }
                     is DiscoveryState.Results -> {
                         val configuredUrl = _uiState.value.configuredBoxUrl
@@ -119,10 +172,16 @@ class ConnectBoxViewModel @Inject constructor(
                                     isVerified = box.isVerified
                                 )
                             }
+                        val status = if (boxUiModels.isNotEmpty()) {
+                            BoxDiscoveryStatus.COMPLETED_WITH_RESULTS
+                        } else {
+                            BoxDiscoveryStatus.COMPLETED_NO_RESULTS
+                        }
                         _uiState.update {
                             it.copy(
                                 isScanning = false,
                                 hasScanned = true,
+                                discoveryStatus = status,
                                 discoveredBoxes = boxUiModels
                             )
                         }
@@ -132,6 +191,7 @@ class ConnectBoxViewModel @Inject constructor(
                             it.copy(
                                 isScanning = false,
                                 hasScanned = true,
+                                discoveryStatus = BoxDiscoveryStatus.ERROR,
                                 discoveryErrorMessage = UiText.DynamicString(state.message)
                             )
                         }
@@ -141,10 +201,26 @@ class ConnectBoxViewModel @Inject constructor(
         }
     }
 
+    fun startDiscoveryForAnotherBox() {
+        _uiState.update {
+            it.copy(
+                discoveredBoxes = emptyList(),
+                discoveryErrorMessage = null
+            )
+        }
+        startDiscovery()
+    }
+
     fun stopDiscovery() {
         discoveryJob?.cancel()
         discoveryJob = null
-        _uiState.update { it.copy(isScanning = false, hasScanned = true) }
+        _uiState.update {
+            it.copy(
+                isScanning = false,
+                hasScanned = true,
+                discoveryStatus = BoxDiscoveryStatus.CANCELLED
+            )
+        }
     }
 
     fun onHostInputChanged(newHost: String) {
@@ -172,6 +248,7 @@ class ConnectBoxViewModel @Inject constructor(
     fun onPortChanged(newPort: String) = onPortInputChanged(newPort)
 
     fun connectToDiscoveredBox(box: DiscoveredBoxUiModel) {
+        stopDiscovery()
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -202,6 +279,7 @@ class ConnectBoxViewModel @Inject constructor(
                         isSaving = false,
                         selectedBox = null,
                         configuredBoxUrl = box.baseUrl,
+                        connectionState = BoxConnectionState.REACHABLE,
                         probeResult = health.toUiModel(),
                         discoveredBoxes = current.discoveredBoxes.filterNot { isSameEndpoint(it.baseUrl, box.baseUrl) },
                         successMessage = UiText.StringResource(R.string.connect_box_status_healthy)
@@ -268,6 +346,7 @@ class ConnectBoxViewModel @Inject constructor(
     fun saveAndConnect() = saveConnection()
 
     fun saveConnection() {
+        stopDiscovery()
         val currentState = _uiState.value
         val candidateUrl = buildCandidateUrl(currentState.hostInput, currentState.portInput)
         if (candidateUrl == null) {
@@ -298,6 +377,7 @@ class ConnectBoxViewModel @Inject constructor(
                     current.copy(
                         isSaving = false,
                         configuredBoxUrl = candidateUrl,
+                        connectionState = BoxConnectionState.REACHABLE,
                         probeResult = health.toUiModel(),
                         discoveredBoxes = current.discoveredBoxes.filterNot { isSameEndpoint(it.baseUrl, candidateUrl) },
                         successMessage = UiText.StringResource(R.string.connect_box_status_healthy)
@@ -318,6 +398,7 @@ class ConnectBoxViewModel @Inject constructor(
     }
 
     fun disconnectBox() {
+        stopDiscovery()
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, errorMessage = null, successMessage = null) }
             val clearResult = appSettingsRepository.clearBoxBaseUrl()
@@ -326,6 +407,7 @@ class ConnectBoxViewModel @Inject constructor(
                     it.copy(
                         isSaving = false,
                         configuredBoxUrl = null,
+                        connectionState = BoxConnectionState.NOT_CONFIGURED,
                         probeResult = null,
                         successMessage = null
                     )

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -67,7 +68,9 @@ fun ConnectBoxScreen(
         onNavigateBack = onNavigateBack,
         onNavigateToManualConnect = onNavigateToManualConnect,
         onStartDiscovery = viewModel::startDiscovery,
+        onStartDiscoveryForAnotherBox = viewModel::startDiscoveryForAnotherBox,
         onStopDiscovery = viewModel::stopDiscovery,
+        onRetryConfiguredBox = viewModel::retryConfiguredBoxConnection,
         onConnectToDiscoveredBox = viewModel::connectToDiscoveredBox,
         onDisconnect = viewModel::disconnectBox,
         modifier = modifier
@@ -80,7 +83,9 @@ fun ConnectBoxContent(
     onNavigateBack: () -> Unit,
     onNavigateToManualConnect: () -> Unit,
     onStartDiscovery: () -> Unit,
+    onStartDiscoveryForAnotherBox: () -> Unit,
     onStopDiscovery: () -> Unit,
+    onRetryConfiguredBox: () -> Unit,
     onConnectToDiscoveredBox: (DiscoveredBoxUiModel) -> Unit,
     onDisconnect: () -> Unit,
     modifier: Modifier = Modifier
@@ -105,14 +110,37 @@ fun ConnectBoxContent(
         ) {
             Spacer(modifier = Modifier.height(8.dp))
 
-            // 1. Active Connection Card (if currently connected)
+            // 1. Configured Box Section (if configured)
             if (uiState.configuredBoxUrl != null) {
-                ActiveConnectionCard(
-                    configuredUrl = uiState.configuredBoxUrl,
-                    probeResult = uiState.probeResult,
-                    onDisconnect = onDisconnect,
-                    onSwitchBox = onStartDiscovery
-                )
+                when (uiState.connectionState) {
+                    BoxConnectionState.REACHABLE -> {
+                        ActiveConnectionCard(
+                            configuredUrl = uiState.configuredBoxUrl,
+                            probeResult = uiState.probeResult,
+                            onDisconnect = onDisconnect,
+                            onSwitchBox = onStartDiscoveryForAnotherBox
+                        )
+                    }
+                    BoxConnectionState.UNREACHABLE -> {
+                        UnreachableConnectionCard(
+                            configuredUrl = uiState.configuredBoxUrl,
+                            isChecking = false,
+                            onRetry = onRetryConfiguredBox,
+                            onDisconnect = onDisconnect,
+                            onSwitchBox = onStartDiscoveryForAnotherBox
+                        )
+                    }
+                    BoxConnectionState.CHECKING -> {
+                        UnreachableConnectionCard(
+                            configuredUrl = uiState.configuredBoxUrl,
+                            isChecking = true,
+                            onRetry = onRetryConfiguredBox,
+                            onDisconnect = onDisconnect,
+                            onSwitchBox = onStartDiscoveryForAnotherBox
+                        )
+                    }
+                    BoxConnectionState.NOT_CONFIGURED -> { /* Handled below */ }
+                }
             }
 
             // 2. Feedback Banners (Error or Success)
@@ -168,42 +196,49 @@ fun ConnectBoxContent(
                 }
             }
 
-            // 3. Dynamic Discovery Flow
-            when {
-                uiState.isScanning -> {
-                    // Scanning State
-                    DiscoveryScanningSection(
-                        onStopDiscovery = onStopDiscovery,
-                        onNavigateToManualConnect = onNavigateToManualConnect
-                    )
-                }
+            // 3. Dynamic Discovery Flow (Only show if not configured, or if discovery actively initiated)
+            val shouldShowDiscovery = uiState.configuredBoxUrl == null ||
+                uiState.isScanning ||
+                uiState.discoveredBoxes.isNotEmpty() ||
+                (uiState.hasScanned && uiState.discoveryStatus != BoxDiscoveryStatus.CANCELLED)
 
-                uiState.discoveredBoxes.isNotEmpty() -> {
-                    // Candidates Found State
-                    DiscoveredCandidatesSection(
-                        boxes = uiState.discoveredBoxes,
-                        selectedBox = uiState.selectedBox,
-                        isSaving = uiState.isSaving,
-                        onConnectBox = onConnectToDiscoveredBox,
-                        onScanAgain = onStartDiscovery,
-                        onNavigateToManualConnect = onNavigateToManualConnect
-                    )
-                }
+            if (shouldShowDiscovery) {
+                when {
+                    uiState.isScanning -> {
+                        // Scanning State
+                        DiscoveryScanningSection(
+                            onStopDiscovery = onStopDiscovery,
+                            onNavigateToManualConnect = onNavigateToManualConnect
+                        )
+                    }
 
-                uiState.hasScanned && uiState.discoveredBoxes.isEmpty() -> {
-                    // Empty Discovery State (No box found)
-                    DiscoveryEmptySection(
-                        onScanAgain = onStartDiscovery,
-                        onNavigateToManualConnect = onNavigateToManualConnect
-                    )
-                }
+                    uiState.discoveredBoxes.isNotEmpty() -> {
+                        // Candidates Found State
+                        DiscoveredCandidatesSection(
+                            boxes = uiState.discoveredBoxes,
+                            selectedBox = uiState.selectedBox,
+                            isSaving = uiState.isSaving,
+                            onConnectBox = onConnectToDiscoveredBox,
+                            onScanAgain = onStartDiscoveryForAnotherBox,
+                            onNavigateToManualConnect = onNavigateToManualConnect
+                        )
+                    }
 
-                else -> {
-                    // Initial First-Run State
-                    DiscoveryHeroSection(
-                        onStartDiscovery = onStartDiscovery,
-                        onNavigateToManualConnect = onNavigateToManualConnect
-                    )
+                    uiState.hasScanned && uiState.discoveredBoxes.isEmpty() -> {
+                        // Empty Discovery State (No box found)
+                        DiscoveryEmptySection(
+                            onScanAgain = onStartDiscoveryForAnotherBox,
+                            onNavigateToManualConnect = onNavigateToManualConnect
+                        )
+                    }
+
+                    uiState.configuredBoxUrl == null -> {
+                        // Initial First-Run State when no box is configured
+                        DiscoveryHeroSection(
+                            onStartDiscovery = onStartDiscovery,
+                            onNavigateToManualConnect = onNavigateToManualConnect
+                        )
+                    }
                 }
             }
 
@@ -465,6 +500,7 @@ private fun ActiveConnectionCard(
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
         ),
+        shape = RoundedCornerShape(20.dp),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -485,8 +521,10 @@ private fun ActiveConnectionCard(
                 )
             }
 
+            val displayHost = configuredUrl
+                .removePrefix("http://").removePrefix("https://").trimEnd('/')
             Text(
-                text = stringResource(R.string.connect_box_connected_desc, configuredUrl),
+                text = stringResource(R.string.connect_box_connected_desc, displayHost),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer
             )
@@ -523,6 +561,90 @@ private fun ActiveConnectionCard(
                 OutlinedButton(onClick = onDisconnect) {
                     Text(stringResource(R.string.connect_box_disconnect_button))
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UnreachableConnectionCard(
+    configuredUrl: String,
+    isChecking: Boolean,
+    onRetry: () -> Unit,
+    onDisconnect: () -> Unit,
+    onSwitchBox: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+            contentColor = MaterialTheme.colorScheme.onErrorContainer
+        ),
+        shape = RoundedCornerShape(20.dp),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = stringResource(R.string.connect_box_unreachable_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+
+            val displayHost = configuredUrl
+                .removePrefix("http://").removePrefix("https://").trimEnd('/')
+            Text(
+                text = stringResource(R.string.connect_box_unreachable_desc, displayHost),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = onRetry,
+                    enabled = !isChecking,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    if (isChecking) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.connect_box_checking))
+                    } else {
+                        Text(stringResource(R.string.connect_box_retry_button))
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = onDisconnect,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.connect_box_disconnect_button))
+                }
+            }
+
+            TextButton(
+                onClick = onSwitchBox,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) {
+                Text(stringResource(R.string.connect_box_switch_button))
             }
         }
     }

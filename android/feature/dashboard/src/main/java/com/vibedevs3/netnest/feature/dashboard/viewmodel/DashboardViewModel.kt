@@ -13,6 +13,7 @@ import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.UserUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,6 +39,7 @@ class DashboardViewModel @Inject constructor(
     val navigationEvents = _navigationEvents.receiveAsFlow()
 
     private var currentUser: CloudUser? = null
+    private var reachabilityJob: Job? = null
 
     init {
         observeCurrentUser()
@@ -213,23 +215,56 @@ class DashboardViewModel @Inject constructor(
 
     fun retryBoxConnection() {
         val url = _uiState.value.configuredBoxUrl ?: return
-        checkBoxReachability(url)
+        checkBoxReachability(url, isPullToRefresh = false)
+    }
+
+    fun refreshDashboard(isPullToRefresh: Boolean = true) {
+        val url = _uiState.value.configuredBoxUrl
+        if (!url.isNullOrBlank()) {
+            checkBoxReachability(url, isPullToRefresh = isPullToRefresh)
+        } else {
+            if (isPullToRefresh) {
+                _uiState.update { it.copy(isRefreshing = false) }
+            }
+        }
+        val user = currentUser
+        if (user != null && _uiState.value.profileSyncState is ProfileSyncState.Failed) {
+            retryProfileSync()
+        }
+    }
+
+    fun onResumeRevalidate() {
+        val url = _uiState.value.configuredBoxUrl ?: return
+        val lastChecked = _uiState.value.lastCheckedTimestamp
+        val now = System.currentTimeMillis()
+        if (lastChecked == null || (now - lastChecked) > 5_000L || !_uiState.value.isBoxReachable) {
+            checkBoxReachability(url, isPullToRefresh = false)
+        }
     }
 
     fun updateProtectionStatus(status: BoxProtectionStatus) {
         _uiState.update { it.copy(protectionStatus = status) }
     }
 
-    private fun checkBoxReachability(url: String) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isCheckingReachability = true) }
+    private fun checkBoxReachability(url: String, isPullToRefresh: Boolean = false) {
+        reachabilityJob?.cancel()
+        reachabilityJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isCheckingReachability = true,
+                    isRefreshing = if (isPullToRefresh) true else it.isRefreshing
+                )
+            }
             val probeResult = probeBoxHealthUseCase(url)
             val isReachable = probeResult.isSuccess && (probeResult.getOrNull()?.isHealthy == true)
+            val now = System.currentTimeMillis()
             _uiState.update {
                 it.copy(
                     isBoxReachable = isReachable,
                     isBoxConnected = isReachable,
                     isCheckingReachability = false,
+                    isRefreshing = false,
+                    lastCheckedTimestamp = now,
                     protectionStatus = if (isReachable) it.protectionStatus else BoxProtectionStatus.UNAVAILABLE
                 )
             }

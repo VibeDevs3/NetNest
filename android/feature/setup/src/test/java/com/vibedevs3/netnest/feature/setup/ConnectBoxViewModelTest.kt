@@ -328,6 +328,9 @@ class ConnectBoxViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
+        viewModel.startDiscoveryForAnotherBox()
+        advanceUntilIdle()
+
         val sampleBoxes = listOf(
             DiscoveredBox(
                 serviceName = "Configured Box",
@@ -430,5 +433,102 @@ class ConnectBoxViewModelTest {
             R.string.connect_box_error_unreachable,
             (state.errorMessage as UiText.StringResource).resId
         )
+    }
+
+    @Test
+    fun `configured box connectionState transitions to REACHABLE when probe succeeds`() = runTest {
+        appSettingsRepository.storedUrl.value = "http://192.168.0.171:8000/api/v1/"
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(BoxConnectionState.REACHABLE, state.connectionState)
+        assertEquals(BoxDiscoveryStatus.IDLE, state.discoveryStatus)
+    }
+
+    @Test
+    fun `configured box connectionState transitions to UNREACHABLE when probe fails`() = runTest {
+        healthRepository.resultToReturn = Result.failure(IOException("Host unreachable"))
+        appSettingsRepository.storedUrl.value = "http://192.168.0.171:8000/api/v1/"
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(BoxConnectionState.UNREACHABLE, state.connectionState)
+    }
+
+    @Test
+    fun `retryConfiguredBoxConnection transitions state to CHECKING and then to REACHABLE`() = runTest {
+        healthRepository.resultToReturn = Result.failure(IOException("Host unreachable"))
+        appSettingsRepository.storedUrl.value = "http://192.168.0.171:8000/api/v1/"
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertEquals(BoxConnectionState.UNREACHABLE, viewModel.uiState.value.connectionState)
+
+        healthRepository.resultToReturn = Result.success(
+            BoxHealth(status = "healthy", api = "up", database = "up", dnsEngine = "up", activitySync = "up")
+        )
+
+        viewModel.retryConfiguredBoxConnection()
+        advanceUntilIdle()
+
+        assertEquals(BoxConnectionState.REACHABLE, viewModel.uiState.value.connectionState)
+    }
+
+    @Test
+    fun `startDiscoveryForAnotherBox sets discoveryStatus SCANNING and triggers discovery`() = runTest {
+        appSettingsRepository.storedUrl.value = "http://192.168.0.171:8000/api/v1/"
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertEquals(BoxDiscoveryStatus.IDLE, viewModel.uiState.value.discoveryStatus)
+
+        viewModel.startDiscoveryForAnotherBox()
+        boxDiscoveryRepository.stateFlow.value = DiscoveryState.Scanning
+        advanceUntilIdle()
+
+        assertEquals(BoxDiscoveryStatus.SCANNING, viewModel.uiState.value.discoveryStatus)
+        assertTrue(viewModel.uiState.value.isScanning)
+    }
+
+    @Test
+    fun `connectToDiscoveredBox stops active discovery and sets CANCELLED`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val box = DiscoveredBoxUiModel(
+            serviceName = "NetNest Box Living Room",
+            hostAddress = "192.168.0.171",
+            port = 8000,
+            baseUrl = "http://192.168.0.171:8000/api/v1/",
+            isVerified = true
+        )
+
+        viewModel.connectToDiscoveredBox(box)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isScanning)
+        assertEquals(BoxDiscoveryStatus.CANCELLED, viewModel.uiState.value.discoveryStatus)
+    }
+
+    @Test
+    fun `disconnectBox resets connectionState to NOT_CONFIGURED and discoveryStatus to IDLE`() = runTest {
+        appSettingsRepository.storedUrl.value = "http://192.168.0.171:8000/api/v1/"
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertEquals(BoxConnectionState.REACHABLE, viewModel.uiState.value.connectionState)
+
+        viewModel.disconnectBox()
+        advanceUntilIdle()
+
+        assertEquals(BoxConnectionState.NOT_CONFIGURED, viewModel.uiState.value.connectionState)
+        assertEquals(BoxDiscoveryStatus.IDLE, viewModel.uiState.value.discoveryStatus)
     }
 }

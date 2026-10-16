@@ -28,7 +28,7 @@
     <string name="dashboard_home_status_connected">Connected</string>
     <string name="dashboard_home_status_protected">Protected</string>
     <string name="dashboard_home_status_not_protected">Not protected</string>
-    <string name="dashboard_home_status_protection_unavailable">Unavailable</string>
+    <string name="dashboard_home_status_protection_unavailable">Protection unavailable</string>
     <string name="dashboard_home_connected_details">Connected to home network • Protection active</string>
     <string name="dashboard_home_connected_title">Home Network Protected</string>
     <string name="dashboard_home_connected_subtitle">NetNest Box is online and actively filtering traffic</string>

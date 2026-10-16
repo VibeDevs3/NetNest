@@ -3,6 +3,28 @@ package com.vibedevs3.netnest.feature.setup
 import com.vibedevs3.netnest.core.ui.text.UiText
 
 /**
+ * Connection state of the configured NetNest Box.
+ */
+enum class BoxConnectionState {
+    NOT_CONFIGURED,
+    CHECKING,
+    REACHABLE,
+    UNREACHABLE
+}
+
+/**
+ * mDNS discovery lifecycle status.
+ */
+enum class BoxDiscoveryStatus {
+    IDLE,
+    SCANNING,
+    COMPLETED_WITH_RESULTS,
+    COMPLETED_NO_RESULTS,
+    CANCELLED,
+    ERROR
+}
+
+/**
  * Immutable UI model representing the tested health of a Box.
  */
 data class ConnectionProbeUiModel(
@@ -29,6 +51,8 @@ data class DiscoveredBoxUiModel(
  */
 data class ConnectBoxUiState(
     val configuredBoxUrl: String? = null,
+    val connectionState: BoxConnectionState = BoxConnectionState.NOT_CONFIGURED,
+    val discoveryStatus: BoxDiscoveryStatus = BoxDiscoveryStatus.IDLE,
     val hostInput: String = "",
     val portInput: String = "8000",
     val isScanning: Boolean = false,
