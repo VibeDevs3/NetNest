@@ -49,7 +49,7 @@ This file tracks verified outstanding work.
   - [x] Sprint 1 Step 4: App Shell & Session Management (5-tab Material 3 Navigation Shell: Home, Children, Devices, Activity, More; Unconnected state placeholders; Legal & App Info links; 100% automated test coverage & assembleDebug verified).
 - [-] Phase 8 Product Engineering Roadmap (Master Plan v4.5):
   - [x] Workstream 1: Shared Design System & Navigation Foundations (M3 Expressive flat surfaces 0dp, eliminate drop shadows in Onboarding/Auth/Profile/Devices, remove hardcoded colors, replace hardcoded Google client ID with BuildConfig/localized fallback, enforce NetNestSecondaryTopAppBar with centered title and NO subtitle).
-  - [ ] Workstream 2: Core Journey Consistency & Structural UI/UX Corrections (Reconcile Children/Activity tabs when Box connected, 6 standard UI states per screen).
+  - [x] Workstream 2: Core Journey Consistency & Structural UI/UX Corrections (Reconcile Children/Activity tabs when Box connected, 6 standard UI states per screen).
   - [ ] Workstream 3: Local Box Admin Authentication & Session Security (POST /auth/setup, POST /auth/login, GET /auth/me, Keystore EncryptedTokenDataStore, 401 disambiguation).
   - [ ] Workstream 4: Complete Devices Vertical Slice (Room SSOT exportSchema=true, authenticated syncDevices, Device Rename dialog, Protection toggle, Profile assign sheet, flat cards).
   - [ ] Workstream 5: Child Profiles Management & Persistence (Room ProfileEntity/Dao, Profile CRUD, Children tab list, Add/Edit profile sheet, device linking).

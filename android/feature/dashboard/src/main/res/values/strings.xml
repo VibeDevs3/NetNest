@@ -48,6 +48,11 @@
     <!-- Children Unconnected State -->
     <string name="dashboard_children_title">Children Profiles</string>
     <string name="dashboard_children_unconnected_desc">Connect your NetNest Box on your local network to create child profiles, assign protected devices, and set bedtime rules.</string>
+    <string name="dashboard_children_connected_empty_title">No Profiles Yet</string>
+    <string name="dashboard_children_connected_empty_desc">Your NetNest Box is active. Create child profiles to configure content filters, safe search, and bedtime rules for family devices.</string>
+    <string name="dashboard_children_create_profile_button">Create Child Profile</string>
+    <string name="dashboard_children_unreachable_title">NetNest Box Unreachable</string>
+    <string name="dashboard_children_unreachable_desc">Cannot connect to your NetNest Box at %1$s. Child profiles and bedtime rules are unavailable offline.</string>
 
     <!-- Devices Unconnected State -->
     <string name="dashboard_devices_title">Network Devices</string>
@@ -56,6 +61,12 @@
     <!-- Activity Unconnected State -->
     <string name="dashboard_activity_title">DNS Activity</string>
     <string name="dashboard_activity_unconnected_desc">Real-time DNS query events, blocked domain history, and protection analytics will appear here once your NetNest Box is active.</string>
+    <string name="dashboard_activity_connected_empty_title">Live DNS Feed Ready</string>
+    <string name="dashboard_activity_connected_empty_desc">NetNest Box is actively filtering network traffic. Real-time DNS query logs and security events will appear here as family devices browse.</string>
+    <string name="dashboard_activity_monitoring_active">Monitoring Active</string>
+    <string name="dashboard_activity_refresh_button">Refresh Activity</string>
+    <string name="dashboard_activity_unreachable_title">NetNest Box Unreachable</string>
+    <string name="dashboard_activity_unreachable_desc">Cannot connect to your NetNest Box at %1$s. Live DNS query logs are unavailable offline.</string>
 
     <!-- Screen-Specific Top Bar Titles and Subtitles -->
     <string name="dashboard_topbar_children_title">Children Profiles</string>

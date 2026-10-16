@@ -477,6 +477,25 @@
     - **Affected Tests:** `:core:ui:assembleDebug`, `:feature:auth:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:app:assembleDebug`, `testDebugUnitTest`.
     - **Migration/Compatibility:** Fully backwards-compatible.
 
+  - **Phase 8 Workstream 2: Core Journey Consistency & Structural UI/UX Corrections**:
+    - **Date:** 2026-10-16
+    - **Decision/Reference:** Phase 8 Android Implementation Master Plan v4.5 (`docs/07-AGILE/PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`), ADR-017 Room Offline-First Architecture (`docs/00-START-HERE/ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`), Material 3 Expressive Specification.
+    - **What Changed:**
+      1. Contradictory Tab State Elimination (`DashboardScreen.kt`): Replaced hardcoded unconnected empty states in `DashboardTab.CHILDREN` and `DashboardTab.ACTIVITY` with dedicated, responsive `ChildrenTabContent` and `ActivityTabContent` composables observing active Box reachability (`!uiState.isBoxConfigured`, `uiState.isBoxConfigured && !uiState.isBoxReachable`, and `uiState.isBoxConnected`).
+      2. Standardized 6 UI States Flow:
+         - Unconfigured / First-Run (`!isBoxConfigured`): Displays clean `NetNestEmptyState` with `ic_empty_children`/`ic_empty_activity` and primary "Connect Box" action.
+         - Unreachable / Offline (`isBoxConfigured && !isBoxReachable`): Displays "NetNest Box Unreachable" state with host diagnostics, retry connection button, and inline spinner during live probe.
+         - Connected & Empty / Ready (`isBoxConnected`): Children tab displays "No Profiles Yet" with "Create Child Profile" CTA button; Activity tab displays "Live DNS Feed Ready" with live "Monitoring Active" emerald pulse chip and "Refresh Activity" action.
+         - Loading State: Smooth progress spinners on retry and initial reachability checks.
+         - Pull-to-Refresh: Integrated Material 3 `PullToRefreshBox` across both Children and Activity tabs.
+      3. Flat Surface Elevation (0dp): Flattened the connected hardware appliance presentation card in `DashboardScreen.kt` from `defaultElevation = 1.dp` to `0.dp`.
+      4. Bilingual Localization (English & Bengali): Added string keys in `values/strings.xml` and `values-bn/strings.xml` across all new and updated strings (`dashboard_children_connected_empty_title`, `dashboard_children_connected_empty_desc`, `dashboard_children_create_profile_button`, `dashboard_children_unreachable_title`, `dashboard_children_unreachable_desc`, `dashboard_activity_connected_empty_title`, `dashboard_activity_connected_empty_desc`, `dashboard_activity_monitoring_active`, `dashboard_activity_refresh_button`, `dashboard_activity_unreachable_title`, `dashboard_activity_unreachable_desc`).
+      5. Automated Verification: Updated `DashboardConnectedStateStringsTest` verifying all new resource IDs and bilingual string values (100% passing); full project `testDebugUnitTest` (723 tasks) passed with 100% success and zero regressions across all 29 modules; full project `:app:assembleDebug` succeeded in 35s.
+    - **Why It Changed:** User direct instruction to execute Workstream 2 of Master Plan v4.5, resolving contradictory empty states where Children and Activity tabs instructed parents to "Connect your NetNest Box" even when the Box was already paired and actively running, and standardizing 6-state UX handling across tabs.
+    - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+    - **Affected Tests:** `DashboardConnectedStateStringsTest`, `DashboardTabTopBarTest`, `DashboardViewModelTest`, `testDebugUnitTest`, `:app:assembleDebug`.
+    - **Migration/Compatibility:** Fully backwards-compatible.
+
 ## Change Log Rule
 
 Every architecture-affecting change must include:

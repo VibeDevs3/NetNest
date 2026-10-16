@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -167,18 +169,12 @@ fun DashboardScreen(
                     onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
                     modifier = Modifier.padding(innerPadding)
                 )
-                DashboardTab.CHILDREN -> NetNestEmptyState(
-                    illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_children,
-                    title = stringResource(R.string.dashboard_children_title),
-                    subtitle = stringResource(R.string.dashboard_children_unconnected_desc),
-                    action = {
-                        Button(onClick = onConnectBox) {
-                            Text(stringResource(R.string.dashboard_connect_box_button))
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
+                DashboardTab.CHILDREN -> ChildrenTabContent(
+                    uiState = uiState,
+                    onConnectBox = onConnectBox,
+                    onRetryBoxConnection = { viewModel.retryBoxConnection() },
+                    onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
+                    modifier = Modifier.padding(innerPadding)
                 )
                 DashboardTab.DEVICES -> if (devicesTabContent != null) {
                     Box(modifier = Modifier.padding(innerPadding)) {
@@ -199,18 +195,12 @@ fun DashboardScreen(
                             .padding(innerPadding)
                     )
                 }
-                DashboardTab.ACTIVITY -> NetNestEmptyState(
-                    illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_activity,
-                    title = stringResource(R.string.dashboard_activity_title),
-                    subtitle = stringResource(R.string.dashboard_activity_unconnected_desc),
-                    action = {
-                        Button(onClick = onConnectBox) {
-                            Text(stringResource(R.string.dashboard_connect_box_button))
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
+                DashboardTab.ACTIVITY -> ActivityTabContent(
+                    uiState = uiState,
+                    onConnectBox = onConnectBox,
+                    onRetryBoxConnection = { viewModel.retryBoxConnection() },
+                    onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
+                    modifier = Modifier.padding(innerPadding)
                 )
                 DashboardTab.MORE -> MoreTabContent(
                     isLoading = uiState.isLoading,
@@ -342,7 +332,7 @@ private fun HomeTabContent(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -804,3 +794,269 @@ private fun FeaturePlaceholderRow(
         }
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChildrenTabContent(
+    uiState: DashboardUiState,
+    onConnectBox: () -> Unit,
+    onRetryBoxConnection: () -> Unit,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    PullToRefreshBox(
+        isRefreshing = uiState.isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier.fillMaxSize()
+    ) {
+        val displayHost = remember(uiState.configuredBoxUrl) {
+            uiState.configuredBoxUrl
+                ?.removePrefix("http://")
+                ?.removePrefix("https://")
+                ?.trimEnd('/') ?: ""
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.Center
+        ) {
+            when {
+                !uiState.isBoxConfigured -> {
+                    NetNestEmptyState(
+                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_children,
+                        title = stringResource(R.string.dashboard_children_title),
+                        subtitle = stringResource(R.string.dashboard_children_unconnected_desc),
+                        action = {
+                            Button(
+                                onClick = onConnectBox,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .padding(horizontal = 16.dp),
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary
+                                )
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.dashboard_connect_box_button),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                !uiState.isBoxReachable -> {
+                    NetNestEmptyState(
+                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_children,
+                        title = stringResource(R.string.dashboard_children_unreachable_title),
+                        subtitle = stringResource(R.string.dashboard_children_unreachable_desc, displayHost),
+                        action = {
+                            Button(
+                                onClick = onRetryBoxConnection,
+                                enabled = !uiState.isCheckingReachability,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .padding(horizontal = 16.dp),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                if (uiState.isCheckingReachability) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                }
+                                Text(
+                                    text = stringResource(R.string.dashboard_home_retry_connection),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                else -> {
+                    // Box Connected & Reachable: Ready to configure profiles
+                    NetNestEmptyState(
+                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_children,
+                        title = stringResource(R.string.dashboard_children_connected_empty_title),
+                        subtitle = stringResource(R.string.dashboard_children_connected_empty_desc),
+                        action = {
+                            Button(
+                                onClick = { /* Workstream 5: opens child profile creation sheet */ },
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .padding(horizontal = 16.dp),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.dashboard_children_create_profile_button),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ActivityTabContent(
+    uiState: DashboardUiState,
+    onConnectBox: () -> Unit,
+    onRetryBoxConnection: () -> Unit,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    PullToRefreshBox(
+        isRefreshing = uiState.isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier.fillMaxSize()
+    ) {
+        val displayHost = remember(uiState.configuredBoxUrl) {
+            uiState.configuredBoxUrl
+                ?.removePrefix("http://")
+                ?.removePrefix("https://")
+                ?.trimEnd('/') ?: ""
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.Center
+        ) {
+            when {
+                !uiState.isBoxConfigured -> {
+                    NetNestEmptyState(
+                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_activity,
+                        title = stringResource(R.string.dashboard_activity_title),
+                        subtitle = stringResource(R.string.dashboard_activity_unconnected_desc),
+                        action = {
+                            Button(
+                                onClick = onConnectBox,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .padding(horizontal = 16.dp),
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary
+                                )
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.dashboard_connect_box_button),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                !uiState.isBoxReachable -> {
+                    NetNestEmptyState(
+                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_activity,
+                        title = stringResource(R.string.dashboard_activity_unreachable_title),
+                        subtitle = stringResource(R.string.dashboard_activity_unreachable_desc, displayHost),
+                        action = {
+                            Button(
+                                onClick = onRetryBoxConnection,
+                                enabled = !uiState.isCheckingReachability,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .padding(horizontal = 16.dp),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                if (uiState.isCheckingReachability) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                }
+                                Text(
+                                    text = stringResource(R.string.dashboard_home_retry_connection),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                else -> {
+                    // Box Connected & Filtering: Live telemetry ready
+                    val isDark = isSystemInDarkTheme()
+                    val onlineColor = if (isDark) Color(0xFF34D399) else Color(0xFF047857)
+
+                    NetNestEmptyState(
+                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_activity,
+                        title = stringResource(R.string.dashboard_activity_connected_empty_title),
+                        subtitle = stringResource(R.string.dashboard_activity_connected_empty_desc),
+                        action = {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = Color(0xFF10B981).copy(alpha = 0.12f)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(8.dp)
+                                                .clip(CircleShape)
+                                                .background(onlineColor)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = stringResource(R.string.dashboard_activity_monitoring_active),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                            color = onlineColor
+                                        )
+                                    }
+                                }
+
+                                OutlinedButton(
+                                    onClick = onRefresh,
+                                    modifier = Modifier.height(44.dp),
+                                    shape = RoundedCornerShape(16.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Refresh,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = stringResource(R.string.dashboard_activity_refresh_button),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                                    )
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+        }
+    }
+}
+

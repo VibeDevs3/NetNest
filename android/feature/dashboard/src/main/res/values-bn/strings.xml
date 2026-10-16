@@ -48,6 +48,11 @@
     <!-- Children Unconnected State -->
     <string name="dashboard_children_title">সন্তানদের প্রোফাইল</string>
     <string name="dashboard_children_unconnected_desc">সন্তানের প্রোফাইল তৈরি করতে, ডিভাইস নির্ধারণ করতে এবং ঘুমানোর নিয়ম সেট করতে আপনার লোকাল নেটওয়ার্কে নেটনেস্ট বক্স সংযুক্ত করুন।</string>
+    <string name="dashboard_children_connected_empty_title">এখনও কোনো প্রোফাইল নেই</string>
+    <string name="dashboard_children_connected_empty_desc">আপনার নেটনেস্ট বক্স সক্রিয় আছে। পরিবারের ডিভাইসের জন্য কনটেন্ট ফিল্টার ও নিয়ম তৈরি করতে সন্তানের প্রোফাইল যুক্ত করুন।</string>
+    <string name="dashboard_children_create_profile_button">প্রোফাইল তৈরি করুন</string>
+    <string name="dashboard_children_unreachable_title">নেটনেস্ট বক্স পাওয়া যাচ্ছে না</string>
+    <string name="dashboard_children_unreachable_desc">%1$s ঠিকানায় নেটনেস্ট বক্সের সাথে সংযোগ নেই। প্রোফাইল ও নিয়মাবলী অফলাইনে পাওয়া যাচ্ছে না।</string>
 
     <!-- Devices Unconnected State -->
     <string name="dashboard_devices_title">নেটওয়ার্ক ডিভাইস</string>
@@ -56,6 +61,12 @@
     <!-- Activity Unconnected State -->
     <string name="dashboard_activity_title">ডিএনএস অ্যাক্টিভিটি</string>
     <string name="dashboard_activity_unconnected_desc">নেটনেস্ট বক্স সক্রিয় হলে রিয়েল-টাইম ডিএনএস অনুরোধ, ব্লক করা ওয়েবসাইটের তালিকা এবং নিরাপত্তা বিশ্লেষণ এখানে দেখা যাবে।</string>
+    <string name="dashboard_activity_connected_empty_title">ডিএনএস অ্যাক্টিভিটি প্রস্তুত</string>
+    <string name="dashboard_activity_connected_empty_desc">নেটনেস্ট বক্স সক্রিয়ভাবে ট্র্যাফিক ফিল্টার করছে। ডিভাইসে ইন্টারনেট ব্যবহৃত হলে এখানে রিয়েল-টাইম ডিএনএস লগ দেখা যাবে।</string>
+    <string name="dashboard_activity_monitoring_active">মনিটরিং সক্রিয়</string>
+    <string name="dashboard_activity_refresh_button">অ্যাক্টিভিটি রিফ্রেশ করুন</string>
+    <string name="dashboard_activity_unreachable_title">নেটনেস্ট বক্স পাওয়া যাচ্ছে না</string>
+    <string name="dashboard_activity_unreachable_desc">%1$s ঠিকানায় নেটনেস্ট বক্সের সাথে সংযোগ নেই। ডিএনএস লগ অফলাইনে পাওয়া যাচ্ছে না।</string>
 
     <!-- Screen-Specific Top Bar Titles and Subtitles -->
     <string name="dashboard_topbar_children_title">সন্তানদের প্রোফাইল</string>

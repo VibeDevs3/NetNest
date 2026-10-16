@@ -289,9 +289,23 @@ This documentation structure adds:
            - `:feature:devices:testDebugUnitTest`: 100% passed.
            - `:app:assembleDebug`: BUILD SUCCESSFUL.
            - Full project `testDebugUnitTest`: 597 tasks, 100% passed with zero regressions.
+        - **Workstream 2: Core Journey Consistency & Structural UI/UX Corrections (Complete & Verified):**
+          - **Contradictory Tab State Elimination (`DashboardScreen.kt`):** Replaced hardcoded unconnected empty states in `DashboardTab.CHILDREN` and `DashboardTab.ACTIVITY` with dedicated, responsive `ChildrenTabContent` and `ActivityTabContent` composables observing active Box reachability (`!uiState.isBoxConfigured`, `uiState.isBoxConfigured && !uiState.isBoxReachable`, and `uiState.isBoxConnected`).
+          - **Standardized 6 UI States Flow:**
+            1. **Unconfigured / First-Run (`!isBoxConfigured`):** Renders clean `NetNestEmptyState` with `ic_empty_children`/`ic_empty_activity` and primary "Connect Box" action.
+            2. **Unreachable / Offline (`isBoxConfigured && !isBoxReachable`):** Renders "NetNest Box Unreachable" state with host diagnostics, retry connection button, and inline spinner during live probe.
+            3. **Connected & Empty / Ready (`isBoxConnected`):** Children tab renders "No Profiles Yet" with "Create Child Profile" CTA button; Activity tab renders "Live DNS Feed Ready" with live "Monitoring Active" emerald pulse chip and "Refresh Activity" action.
+            4. **Loading State:** Smooth progress spinners on retry and initial reachability checks.
+            5. **Pull-to-Refresh:** Integrated Material 3 `PullToRefreshBox` across both Children and Activity tabs.
+          - **Flat Surface Elevation (0dp):** Flattened the connected hardware appliance presentation card in `DashboardScreen.kt` to `defaultElevation = 0.dp`.
+          - **Bilingual Localization (English & Bengali):** Added string keys in `values/strings.xml` and `values-bn/strings.xml` across all new and updated strings (`dashboard_children_connected_empty_title`, `dashboard_children_connected_empty_desc`, `dashboard_children_create_profile_button`, `dashboard_children_unreachable_title`, `dashboard_children_unreachable_desc`, `dashboard_activity_connected_empty_title`, `dashboard_activity_connected_empty_desc`, `dashboard_activity_monitoring_active`, `dashboard_activity_refresh_button`, `dashboard_activity_unreachable_title`, `dashboard_activity_unreachable_desc`).
+          - **Automated Verification:**
+            - `:feature:dashboard:testDebugUnitTest`: Updated `DashboardConnectedStateStringsTest` verifying all new resource IDs and bilingual string values; 100% passing.
+            - Full project `testDebugUnitTest` (723 tasks): 100% passed with zero regressions across all 29 modules.
+            - Full project `:app:assembleDebug`: BUILD SUCCESSFUL in 35s.
 - **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md` (v4.5 Full Product Production Roadmap & Engineering Master Plan), `DECISIONS.md`, `ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`, `SPRINT-02-PLAN.md`, `SPRINT-02-AUDIT-REPORT.md`, `CONNECT_BOX_UX_RESEARCH.md`, `ILLUSTRATION_SPEC.md`, `DESIGN_SPECIFICATION_V2.md`, `DASHBOARD_DESIGN_SPECIFICATION.md`, `DASHBOARD_CONNECTED_STATE_REFINEMENT.md`.
-- **Build/Test Evidence:** All unit tests passing project-wide (`testDebugUnitTest` passing with Exit Code 0, 597 tasks up-to-date). Production debug build `assembleDebug` passing with Exit Code 0 (604 actionable tasks). Backend pytest passing with Exit Code 0 (38 passed, 2 warnings).
-- **Sprint 2 Status:** WORKSTREAM 1 COMPLETE & VERIFIED. Shared Design System & Navigation Foundations delivered with zero drop shadows, M3 Expressive extended semantic tokens, clean Google Client ID handling, and 100% automated test pass rate across all modules. Ready for Workstream 2.
+- **Build/Test Evidence:** All unit tests passing project-wide (`testDebugUnitTest` passing with Exit Code 0, 723 actionable tasks). Production debug build `assembleDebug` passing with Exit Code 0. Backend pytest passing with Exit Code 0 (38 passed, 2 warnings).
+- **Sprint 2 Status:** WORKSTREAM 2 COMPLETE & VERIFIED. Core Journey Consistency & Structural UI/UX Corrections delivered with contextual Box-connected states, pull-to-refresh on Children/Activity tabs, 0dp flat elevations, and 100% automated test pass rate. Ready for owner physical-device verification.
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.
