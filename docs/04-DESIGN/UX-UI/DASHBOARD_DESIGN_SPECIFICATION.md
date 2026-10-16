@@ -37,11 +37,22 @@ Based on physical device feedback and comparative analysis of leading smart home
 | State ID | State Name | Trigger / Condition | Visual Representation | Primary Action |
 |---|---|---|---|---|
 | **ST-01** | **Unpaired / First-Run** | `isBoxConfigured == false` | Flat Card (`surface` color, `RoundedCornerShape(20.dp)`, `0.dp` elevation & zero drop shadow) containing `img_netnest_box.png` (889×584 appliance render with brand logo, floating + orb, beacon waves), headline, and "Connect your NetNest Box to start protecting your home network" | "Pair a Box" with `+` icon (M3 Pill `Button` with `CircleShape`, height 48dp, centered) |
-| **ST-02** | **Paired & Online** | `isBoxConfigured == true && isBoxReachable == true` | Single-row Card: 3D NetNest Box appliance graphic (`img_netnest_box_connected.png`), "NetNest Box" title, "Connected" badge with `ic_wifi` icon (no dot), right-center right arrow button (no gateway IP, no separate manage box button) | Right arrow button / card tap triggers Box management (`onConnectBox`) |
+| **ST-02** | **Paired & Online** | `isBoxConfigured == true && isBoxReachable == true` | Refined Compact Device Card: 3D NetNest Box appliance graphic (`img_netnest_box_connected.png` 60×44dp), "NetNest Box" title, and dual status chips side by side on a single row below the title: (1) **Connected** with `ic_wifi` (restrained emerald green), (2) **Protected** with `ic_shield_check` (brand violet `#7C3AED` if verified, error styling if disabled, or neutral surfaceVariant with `ic_shield` if unknown/unavailable). Right-center arrow button (`Icons.AutoMirrored.Filled.ArrowForward`) for navigation. | Full card tap or right arrow button triggers Box management (`onConnectBox`) |
 | **ST-03** | **Unreachable / Warning** | `isBoxConfigured == true && isBoxReachable == false && !isCheckingReachability` | Error Container Card: Warning icon, "NetNest Box Unreachable", explanation with host, retry option | "Retry Connection" (`Button`) + "Manage Box" (`OutlinedButton`) |
 | **ST-04** | **Checking Reachability** | `isCheckingReachability == true` | Subtle spinner in retry button or non-intrusive progress bar; preserves paired card context | Actions disabled during probe |
 | **ST-05** | **Profile Sync Pending** | `profileSyncState is ProfileSyncState.Failed` | Top banner with info icon, "Profile sync pending", and "Retry" button | Retry sync button |
 | **ST-06** | **Transient Message** | `errorMessage != null` | Standard M3 Snackbar at bottom of screen with automatic dismissal | Auto-dismiss / tap |
+
+### 2.1 Status Semantics & Source of Truth Architecture
+
+- **Connected Status Chip:**
+  - **Source of Truth:** Authoritative LAN health probe via `ProbeBoxHealthUseCase(url)` checking `/api/v1/health` (`status: "ok"`, `api: "ok"`, `database: "ok"`, `dns_engine: "healthy"`).
+  - **Visual Indicator:** Emerald Green container (`Color(0xFF10B981).copy(alpha = 0.12f)`) with `ic_wifi` vector (13dp) and "Connected" text in `Color(0xFF047857)` (light) / `Color(0xFF34D399)` (dark).
+- **Protected Status Chip:**
+  - **Source of Truth:** `BoxProtectionStatus` domain model (`PROTECTED`, `NOT_PROTECTED`, `UNAVAILABLE`).
+  - **Increment 3 Architectural Limitation:** In Increment 3, the unauthenticated backend `/api/v1/health` endpoint reports process/subsystem liveness (`dns_engine: "healthy"` when AdGuard is running), but does **NOT** expose whether DNS query filtering/protection is actively enabled or paused. Authoritative policy filtering endpoints (`/policies`, `/devices`) require local Box admin JWT authentication, which is scheduled for Increment 4.
+  - **Truthful Status Representation:** In Increment 3, when a Box is reachable, the UI does not falsely claim protection if filtering status is unverified; it models `BoxProtectionStatus.UNAVAILABLE` as the runtime default (labeled "Unavailable" / "অনুপলব্ধ" with neutral outline shield `ic_shield`). When protection is authoritatively confirmed in tests or future authenticated increments, `PROTECTED` displays "Protected" / "সুরক্ষিত" with `ic_shield_check` in NetNest Violet. If filtering is disabled, `NOT_PROTECTED` displays "Not protected" / "সুরক্ষিত নয়" with error tokens.
+  - **Layout:** Both chips reside side-by-side on the same row directly beneath "NetNest Box" using `FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp))`, allowing responsive wrapping on narrow displays or large font scaling without clipping.
 
 ---
 
@@ -96,6 +107,10 @@ Based on physical device feedback and comparative analysis of leading smart home
 | `dashboard_home_add_box_content_desc` | Pair or switch NetNest Box | নেটনেস্ট বক্স সংযুক্ত বা পরিবর্তন করুন |
 | `dashboard_home_box_title` | NetNest Box | নেটনেস্ট বক্স |
 | `dashboard_home_status_online` | Online | সক্রিয় |
+| `dashboard_home_status_connected` | Connected | সংযুক্ত |
+| `dashboard_home_status_protected` | Protected | সুরক্ষিত |
+| `dashboard_home_status_not_protected` | Not protected | সুরক্ষিত নয় |
+| `dashboard_home_status_protection_unavailable` | Unavailable | অনুপলব্ধ |
 | `dashboard_home_connected_details` | Connected to home network • Protection active | হোম নেটওয়ার্কে সংযুক্ত • সুরক্ষা ব্যবস্থা সক্রিয় |
 | `dashboard_home_manage_box` | Manage Box | বক্স পরিচালনা করুন |
 | `dashboard_home_box_unreachable_title` | NetNest Box Unreachable | নেটনেস্ট বক্স পাওয়া যাচ্ছে না |

@@ -9,6 +9,7 @@ import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
+import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.UserUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -198,7 +199,9 @@ class DashboardViewModel @Inject constructor(
                     current.copy(
                         isBoxConfigured = isConfigured,
                         configuredBoxUrl = configuredUrl,
-                        isBoxReachable = if (!isConfigured) false else current.isBoxReachable
+                        isBoxReachable = if (!isConfigured) false else current.isBoxReachable,
+                        isBoxConnected = if (!isConfigured) false else current.isBoxConnected,
+                        protectionStatus = if (!isConfigured) BoxProtectionStatus.UNAVAILABLE else current.protectionStatus
                     )
                 }
                 if (!configuredUrl.isNullOrBlank()) {
@@ -213,6 +216,10 @@ class DashboardViewModel @Inject constructor(
         checkBoxReachability(url)
     }
 
+    fun updateProtectionStatus(status: BoxProtectionStatus) {
+        _uiState.update { it.copy(protectionStatus = status) }
+    }
+
     private fun checkBoxReachability(url: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isCheckingReachability = true) }
@@ -221,7 +228,9 @@ class DashboardViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     isBoxReachable = isReachable,
-                    isCheckingReachability = false
+                    isBoxConnected = isReachable,
+                    isCheckingReachability = false,
+                    protectionStatus = if (isReachable) it.protectionStatus else BoxProtectionStatus.UNAVAILABLE
                 )
             }
         }

@@ -7,9 +7,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.PaddingValues
@@ -68,6 +70,7 @@ import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.feature.dashboard.R
+import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeTopAppBar
 import com.vibedevs3.netnest.feature.dashboard.ui.components.NetNestBottomNavigationBar
@@ -312,7 +315,7 @@ private fun HomeTabContent(
                 )
             }
         } else if (uiState.isBoxReachable) {
-            // Refined Device-Centric Connected Hardware Presentation
+            // Refined Device-Centric Connected Hardware Presentation with Dual Status Chips
             Card(
                 onClick = onConnectBox,
                 modifier = Modifier.fillMaxWidth(),
@@ -334,12 +337,12 @@ private fun HomeTabContent(
                         painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected),
                         contentDescription = stringResource(R.string.dashboard_home_box_title),
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(width = 68.dp, height = 48.dp)
+                        modifier = Modifier.size(width = 60.dp, height = 44.dp)
                     )
 
-                    Spacer(modifier = Modifier.width(14.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
 
-                    // Middle: Device Identity + Connected Status with Wifi Icon (No Dot)
+                    // Middle: Device Identity + Dual Status Chips (Connected + Protected/Unavailable)
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.Center
@@ -349,27 +352,76 @@ private fun HomeTabContent(
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Color(0xFF10B981).copy(alpha = 0.12f)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            // Chip 1: Connectivity Status (Restrained Green)
+                            val isDark = isSystemInDarkTheme()
+                            val connectedColor = if (isDark) Color(0xFF34D399) else Color(0xFF047857)
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = Color(0xFF10B981).copy(alpha = 0.12f)
                             ) {
-                                Icon(
-                                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi),
-                                    contentDescription = null,
-                                    tint = Color(0xFF047857),
-                                    modifier = Modifier.size(13.dp)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
+                                    Icon(
+                                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi),
+                                        contentDescription = null,
+                                        tint = connectedColor,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.dashboard_home_status_connected),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = connectedColor
+                                    )
+                                }
+                            }
+
+                            // Chip 2: Protection Status (Purple if PROTECTED, Error if NOT_PROTECTED, SurfaceVariant if UNAVAILABLE)
+                            val protectionStatus = uiState.protectionStatus
+                            val (chipBg, chipContentColor) = when (protectionStatus) {
+                                BoxProtectionStatus.PROTECTED -> Pair(
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                    MaterialTheme.colorScheme.primary
                                 )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = stringResource(R.string.dashboard_home_status_connected),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = Color(0xFF047857)
+                                BoxProtectionStatus.NOT_PROTECTED -> Pair(
+                                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+                                    MaterialTheme.colorScheme.error
                                 )
+                                BoxProtectionStatus.UNAVAILABLE -> Pair(
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = chipBg
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
+                                    Icon(
+                                        painter = painterResource(protectionStatus.iconResId),
+                                        contentDescription = null,
+                                        tint = chipContentColor,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = stringResource(protectionStatus.labelResId),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = chipContentColor
+                                    )
+                                }
                             }
                         }
                     }

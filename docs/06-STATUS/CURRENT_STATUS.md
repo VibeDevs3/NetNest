@@ -260,13 +260,18 @@ This documentation structure adds:
         - **M3 Pill-Shaped Pair Button (`DashboardScreen.kt`):** Updated the "Pair a Box" button to `shape = CircleShape` (48dp height capsule/pill) with `Icons.Default.Add`, matching modern Material 3 Expressive pill button guidelines.
       - **Dashboard Connected/Paired Card Refinement (Complete & Verified):**
         - **New 3D Appliance Hardware Asset (`img_netnest_box_connected.png` in `:core:ui`):** Embedded the realistic 3D NetNest Box appliance render (isometric view with purple shield emblem, front status LED, and side ventilation holes; 836×583) into `drawable-nodpi/` for the connected card.
-        - **Connected Status with Wifi Icon (No Dot):** Replaced the status chip with an emerald "Connected" / "সংযুক্ত" badge featuring a dedicated vector wifi icon (`ic_wifi.xml`) and completely removed the colored dot indicator.
-        - **Removal of Gateway Diagnostics & Manage Button:** Eliminated the technical gateway IP line and the separate "Manage Box" button.
-        - **Right Arrow Action at Right Center:** Added a centered right arrow `IconButton` (`Icons.AutoMirrored.Filled.ArrowForward`) and made the entire card surface clickable to trigger Box management (`onConnectBox`).
-      - **Automated Verification:** 100% unit tests passing in `:feature:dashboard` (`DashboardViewModelTest` and `DashboardConnectedStateStringsTest`), full project test suite passing (`testDebugUnitTest` 597 tasks), and production debug build `assembleDebug` succeeded with Exit Code 0 (874 actionable tasks).
+        - **Dual Status Chips (Connected + Protected):** Implemented two compact status chips side by side on a single horizontal row directly below "NetNest Box" using `FlowRow`:
+          1. **Connected Chip:** Restrained emerald green container with `ic_wifi` vector icon (13dp) and "Connected" / "সংযুক্ত" label, backed by real `/health` reachability probes.
+          2. **Protected Chip:** Dedicated `BoxProtectionStatus` model (`PROTECTED`, `NOT_PROTECTED`, `UNAVAILABLE`) with `ic_shield_check` and `ic_shield` icons. In Increment 3, truthfully defaults to `UNAVAILABLE` ("Unavailable" / "অনুপলব্ধ" with neutral surfaceVariant styling) because backend `/api/v1/health` reports process liveness without exposing DNS filtering enforcement (which requires Increment 4 Box Admin JWT auth). When verified active, displays "Protected" / "সুরক্ষিত" in brand violet (`#7C3AED`); when disabled, displays "Not protected" / "সুরক্ষিত নয়" in error styling.
+        - **Centered Right Arrow Navigation:** Added centered right arrow `IconButton` (`Icons.AutoMirrored.Filled.ArrowForward`) and full card clickability (`onConnectBox`).
+        - **Bilingual Localization:** Added and verified English and Bengali string keys for `dashboard_home_status_protected`, `dashboard_home_status_not_protected`, and `dashboard_home_status_protection_unavailable`.
+      - **Automated Verification:**
+        - `:feature:dashboard:testDebugUnitTest`: 31 tests passed (0 failures, 0 errors, 0 skipped) across `DashboardViewModelTest`, `DashboardConnectedStateStringsTest`, and `DashboardTabTopBarTest`.
+        - Full project test suite `testDebugUnitTest`: 597 tasks, 100% passed with zero regressions.
+        - Production debug build `assembleDebug`: Succeeded with Exit Code 0 (874 actionable tasks).
 - **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`, `DECISIONS.md`, `ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`, `SPRINT-02-PLAN.md`, `SPRINT-02-AUDIT-REPORT.md`, `CONNECT_BOX_UX_RESEARCH.md`, `ILLUSTRATION_SPEC.md`, `DESIGN_SPECIFICATION_V2.md`, `DASHBOARD_DESIGN_SPECIFICATION.md`, `DASHBOARD_CONNECTED_STATE_REFINEMENT.md`.
 - **Build/Test Evidence:** All unit tests passing project-wide (`testDebugUnitTest` passing with Exit Code 0). Production debug build `assembleDebug` passing with Exit Code 0.
-- **Sprint 2 Status:** Increment 3 UI/UX & Dashboard Redesigned, Hardened, Unpaired & Connected States Refined, Vectorized & Photographed, Deployed, and awaiting physical-device owner testing. Do NOT start Increment 4 (Local Box Admin Authentication) until Increment 3 is accepted.
+- **Sprint 2 Status:** Increment 3 UI/UX & Dashboard Redesigned, Hardened, Unpaired & Connected States Refined with Dual Status Chips, Vectorized & Photographed, Deployed, and awaiting physical-device owner testing. Do NOT start Increment 4 (Local Box Admin Authentication) until Increment 3 is accepted.
 
 
 

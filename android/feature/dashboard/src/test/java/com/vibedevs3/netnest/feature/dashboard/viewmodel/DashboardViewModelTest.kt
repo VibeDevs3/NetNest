@@ -12,6 +12,7 @@ import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
 import com.vibedevs3.netnest.domain.health.repository.HealthRepository
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
+import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -439,10 +440,106 @@ class DashboardViewModelTest {
         val state = viewModel.uiState.value
         assertTrue(state.isBoxConfigured)
         assertTrue(state.isBoxReachable)
+        assertTrue(state.isBoxConnected)
+        assertEquals(BoxProtectionStatus.UNAVAILABLE, state.protectionStatus)
         assertEquals(testUrl, state.configuredBoxUrl)
         // Verify no arbitrary state mutation occurred
         assertNull(state.errorMessage)
         assertFalse(state.isCheckingReachability)
+    }
+
+    @Test
+    fun `connected state with protected status displays PROTECTED`() = runTest(testDispatcher) {
+        val testUrl = "http://192.168.0.171:8000"
+        fakeHealthRepo.probeResult = Result.success(
+            BoxHealth(status = "ok", api = "ok", database = "ok", dnsEngine = "ok", activitySync = "idle")
+        )
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(testUrl)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.updateProtectionStatus(BoxProtectionStatus.PROTECTED)
+        val state = viewModel.uiState.value
+        assertTrue(state.isBoxReachable)
+        assertTrue(state.isBoxConnected)
+        assertEquals(BoxProtectionStatus.PROTECTED, state.protectionStatus)
+    }
+
+    @Test
+    fun `connected state with disabled protection displays NOT_PROTECTED`() = runTest(testDispatcher) {
+        val testUrl = "http://192.168.0.171:8000"
+        fakeHealthRepo.probeResult = Result.success(
+            BoxHealth(status = "ok", api = "ok", database = "ok", dnsEngine = "ok", activitySync = "idle")
+        )
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(testUrl)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.updateProtectionStatus(BoxProtectionStatus.NOT_PROTECTED)
+        val state = viewModel.uiState.value
+        assertTrue(state.isBoxReachable)
+        assertTrue(state.isBoxConnected)
+        assertEquals(BoxProtectionStatus.NOT_PROTECTED, state.protectionStatus)
+    }
+
+    @Test
+    fun `box unreachable resets protectionStatus to UNAVAILABLE`() = runTest(testDispatcher) {
+        val testUrl = "http://192.168.0.171:8000"
+        fakeHealthRepo.probeResult = Result.success(
+            BoxHealth(status = "ok", api = "ok", database = "ok", dnsEngine = "ok", activitySync = "idle")
+        )
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(testUrl)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.updateProtectionStatus(BoxProtectionStatus.PROTECTED)
+        assertEquals(BoxProtectionStatus.PROTECTED, viewModel.uiState.value.protectionStatus)
+
+        // Health probe fails on next check
+        fakeHealthRepo.probeResult = Result.failure(Exception("Connection lost"))
+        viewModel.retryBoxConnection()
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isBoxReachable)
+        assertFalse(state.isBoxConnected)
+        assertEquals(BoxProtectionStatus.UNAVAILABLE, state.protectionStatus)
+    }
+
+    @Test
+    fun `box unconfigured resets protectionStatus to UNAVAILABLE`() = runTest(testDispatcher) {
+        val testUrl = "http://192.168.0.171:8000"
+        fakeHealthRepo.probeResult = Result.success(
+            BoxHealth(status = "ok", api = "ok", database = "ok", dnsEngine = "ok", activitySync = "idle")
+        )
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(testUrl)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.updateProtectionStatus(BoxProtectionStatus.PROTECTED)
+        assertEquals(BoxProtectionStatus.PROTECTED, viewModel.uiState.value.protectionStatus)
+
+        // Unpair box
+        fakeAppSettingsRepo.emitBoxBaseUrl(null)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isBoxConfigured)
+        assertFalse(state.isBoxReachable)
+        assertFalse(state.isBoxConnected)
+        assertEquals(BoxProtectionStatus.UNAVAILABLE, state.protectionStatus)
     }
 
     private class FakeUserProfileRepository : UserProfileRepository {

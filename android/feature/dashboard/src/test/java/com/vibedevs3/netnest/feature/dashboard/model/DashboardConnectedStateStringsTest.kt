@@ -25,6 +25,10 @@ class DashboardConnectedStateStringsTest {
         assertNotNull(R.string.dashboard_home_box_unreachable_title)
         assertNotNull(R.string.dashboard_home_box_unreachable_desc)
         assertNotNull(R.string.dashboard_home_retry_connection)
+        assertNotNull(R.string.dashboard_home_status_connected)
+        assertNotNull(R.string.dashboard_home_status_protected)
+        assertNotNull(R.string.dashboard_home_status_not_protected)
+        assertNotNull(R.string.dashboard_home_status_protection_unavailable)
     }
 
     @Test
@@ -44,6 +48,14 @@ class DashboardConnectedStateStringsTest {
         assertEquals("সক্রিয়", bengaliMap["dashboard_home_status_online"])
         assertEquals("Connected", englishMap["dashboard_home_status_connected"])
         assertEquals("সংযুক্ত", bengaliMap["dashboard_home_status_connected"])
+
+        // Verify protection status strings in English and Bengali
+        assertEquals("Protected", englishMap["dashboard_home_status_protected"])
+        assertEquals("সুরক্ষিত", bengaliMap["dashboard_home_status_protected"])
+        assertEquals("Not protected", englishMap["dashboard_home_status_not_protected"])
+        assertEquals("সুরক্ষিত নয়", bengaliMap["dashboard_home_status_not_protected"])
+        assertEquals("Unavailable", englishMap["dashboard_home_status_protection_unavailable"])
+        assertEquals("অনুপলব্ধ", bengaliMap["dashboard_home_status_protection_unavailable"])
 
         // Ensure "Protection active" or "Protected" is not part of the online status chip
         assertFalse(englishMap["dashboard_home_status_online"]!!.contains("Protected", ignoreCase = true))
@@ -68,6 +80,17 @@ class DashboardConnectedStateStringsTest {
         assertEquals("আপনার হোম নেটওয়ার্ক সুরক্ষিত রাখতে নেটনেস্ট বক্স সংযুক্ত করুন", bengaliMap["dashboard_home_unpaired_description"])
         assertEquals("Pair a Box", englishMap["dashboard_home_pair_box_button"])
         assertEquals("বক্স সংযুক্ত করুন", bengaliMap["dashboard_home_pair_box_button"])
+    }
+
+    @Test
+    fun `verify BoxProtectionStatus enum maps to existing string and drawable resources`() {
+        for (status in BoxProtectionStatus.entries) {
+            assertTrue(status.labelResId != 0, "Status $status must have a valid labelResId")
+            assertTrue(status.iconResId != 0, "Status $status must have a valid iconResId")
+        }
+        assertEquals(R.string.dashboard_home_status_protected, BoxProtectionStatus.PROTECTED.labelResId)
+        assertEquals(R.string.dashboard_home_status_not_protected, BoxProtectionStatus.NOT_PROTECTED.labelResId)
+        assertEquals(R.string.dashboard_home_status_protection_unavailable, BoxProtectionStatus.UNAVAILABLE.labelResId)
     }
 
     private fun parseStringResources(file: File): Map<String, String> {
