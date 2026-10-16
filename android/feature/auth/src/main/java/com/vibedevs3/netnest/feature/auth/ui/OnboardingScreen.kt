@@ -279,9 +279,8 @@ fun OnboardingScreen(
         ) {
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
-                tonalElevation = 0.dp,
-                shadowElevation = 0.dp
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
+                tonalElevation = 3.dp
             ) {
                 TextButton(
                     onClick = { viewModel.completeOnboarding() },
