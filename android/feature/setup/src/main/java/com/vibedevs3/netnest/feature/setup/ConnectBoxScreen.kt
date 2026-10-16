@@ -96,7 +96,6 @@ import com.vibedevs3.netnest.core.ui.text.UiText
 @Composable
 fun ConnectBoxScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToManualConnect: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ConnectBoxViewModel = hiltViewModel()
 ) {
@@ -143,7 +142,6 @@ fun ConnectBoxScreen(
     ConnectBoxContent(
         uiState = uiState,
         onNavigateBack = onNavigateBack,
-        onNavigateToManualConnect = onNavigateToManualConnect,
         onStartDiscovery = onSearchClick,
         onGrantPermission = onGrantPermissionClick,
         onDismissPermissionRationale = viewModel::dismissPermissionRationale,
@@ -180,7 +178,6 @@ fun ConnectBoxScreen(
 fun ConnectBoxContent(
     uiState: ConnectBoxUiState,
     onNavigateBack: () -> Unit,
-    onNavigateToManualConnect: () -> Unit,
     onStartDiscovery: () -> Unit,
     onGrantPermission: () -> Unit,
     onDismissPermissionRationale: () -> Unit,
@@ -294,8 +291,7 @@ fun ConnectBoxContent(
                         showPermissionRationale = uiState.showPermissionRationale,
                         onStartDiscovery = onStartDiscovery,
                         onGrantPermission = onGrantPermission,
-                        onDismissPermissionRationale = onDismissPermissionRationale,
-                        onNavigateToManualConnect = onNavigateToManualConnect
+                        onDismissPermissionRationale = onDismissPermissionRationale
                     )
                 }
 
@@ -304,8 +300,7 @@ fun ConnectBoxContent(
                         onStopDiscovery = {
                             onStopDiscovery()
                             onBackToHardwareGuide()
-                        },
-                        onNavigateToManualConnect = onNavigateToManualConnect
+                        }
                     )
                 }
 
@@ -315,15 +310,13 @@ fun ConnectBoxContent(
                         selectedBox = uiState.selectedBox,
                         isSaving = uiState.isSaving,
                         onConnectBox = onConnectToDiscoveredBox,
-                        onScanAgain = onStartDiscovery,
-                        onNavigateToManualConnect = onNavigateToManualConnect
+                        onScanAgain = onStartDiscovery
                     )
                 }
 
                 SetupWizardStep.NO_BOX_FOUND -> {
                     NoBoxFoundSection(
                         onScanAgain = onStartDiscovery,
-                        onNavigateToManualConnect = onNavigateToManualConnect,
                         onBackToHardwareGuide = onBackToHardwareGuide
                     )
                 }
@@ -382,8 +375,7 @@ fun ConnectBoxContent(
                                     showPermissionRationale = uiState.showPermissionRationale,
                                     onStartDiscovery = onStartDiscovery,
                                     onGrantPermission = onGrantPermission,
-                                    onDismissPermissionRationale = onDismissPermissionRationale,
-                                    onNavigateToManualConnect = onNavigateToManualConnect
+                                    onDismissPermissionRationale = onDismissPermissionRationale
                                 )
                             }
                         }
@@ -392,8 +384,7 @@ fun ConnectBoxContent(
                             showPermissionRationale = uiState.showPermissionRationale,
                             onStartDiscovery = onStartDiscovery,
                             onGrantPermission = onGrantPermission,
-                            onDismissPermissionRationale = onDismissPermissionRationale,
-                            onNavigateToManualConnect = onNavigateToManualConnect
+                            onDismissPermissionRationale = onDismissPermissionRationale
                         )
                     }
                 }
@@ -429,7 +420,6 @@ private fun HardwareSetupGuideSection(
     onStartDiscovery: () -> Unit,
     onGrantPermission: () -> Unit,
     onDismissPermissionRationale: () -> Unit,
-    onNavigateToManualConnect: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -567,20 +557,6 @@ private fun HardwareSetupGuideSection(
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
             )
         }
-
-        // Secondary Action: Connect Manually with IP
-        OutlinedButton(
-            onClick = onNavigateToManualConnect,
-            shape = RoundedCornerShape(26.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.connect_box_action_manual),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-            )
-        }
     }
 }
 
@@ -650,7 +626,6 @@ private fun SetupStepItem(
 @Composable
 private fun RadarScanningSection(
     onStopDiscovery: () -> Unit,
-    onNavigateToManualConnect: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "RadarWaveTransition")
@@ -783,7 +758,7 @@ private fun RadarScanningSection(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Action Buttons: Cancel or Manual
+        // Action Buttons: Cancel Scan
         OutlinedButton(
             onClick = onStopDiscovery,
             shape = RoundedCornerShape(26.dp),
@@ -795,10 +770,6 @@ private fun RadarScanningSection(
                 text = stringResource(R.string.connect_box_cancel_scan),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
             )
-        }
-
-        TextButton(onClick = onNavigateToManualConnect) {
-            Text(stringResource(R.string.connect_box_action_manual))
         }
     }
 }
@@ -814,7 +785,6 @@ private fun DiscoveredCandidatesSection(
     isSaving: Boolean,
     onConnectBox: (DiscoveredBoxUiModel) -> Unit,
     onScanAgain: () -> Unit,
-    onNavigateToManualConnect: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -874,7 +844,7 @@ private fun DiscoveredCandidatesSection(
                             )
 
                             Text(
-                                text = "${box.hostAddress}:${box.port}",
+                                text = stringResource(R.string.connect_box_candidate_subtitle),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -948,13 +918,6 @@ private fun DiscoveredCandidatesSection(
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
             )
         }
-
-        TextButton(
-            onClick = onNavigateToManualConnect,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-        ) {
-            Text(stringResource(R.string.connect_box_action_manual))
-        }
     }
 }
 
@@ -965,7 +928,6 @@ private fun DiscoveredCandidatesSection(
 @Composable
 private fun NoBoxFoundSection(
     onScanAgain: () -> Unit,
-    onNavigateToManualConnect: () -> Unit,
     onBackToHardwareGuide: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1048,19 +1010,6 @@ private fun NoBoxFoundSection(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.connect_box_scan_again),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-            )
-        }
-
-        OutlinedButton(
-            onClick = onNavigateToManualConnect,
-            shape = RoundedCornerShape(26.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.connect_box_action_manual),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
             )
         }
@@ -1169,9 +1118,8 @@ private fun ActiveConnectionSection(
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                val displayHost = cleanHostDisplay(configuredUrl)
                 Text(
-                    text = stringResource(R.string.connect_box_connected_desc, displayHost),
+                    text = stringResource(R.string.connect_box_connected_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1207,17 +1155,9 @@ private fun ActiveConnectionSection(
                     )
                 }
 
-                val parsed = extractHostAndPort(configuredUrl)
-                val hostIp = parsed?.first ?: cleanHostDisplay(configuredUrl)
-                val portStr = parsed?.second ?: "8000"
-
                 NetworkSpecRow(
-                    label = stringResource(R.string.connect_box_info_ip),
-                    value = hostIp
-                )
-                NetworkSpecRow(
-                    label = stringResource(R.string.connect_box_info_port),
-                    value = portStr
+                    label = stringResource(R.string.connect_box_info_connection),
+                    value = stringResource(R.string.connect_box_info_connection_value)
                 )
                 NetworkSpecRow(
                     label = stringResource(R.string.connect_box_info_dns),
@@ -1227,6 +1167,11 @@ private fun ActiveConnectionSection(
                         stringResource(R.string.connect_box_info_dns_offline)
                     },
                     valueColor = if (probeResult?.isDnsActive != false) Color(0xFF10B981) else MaterialTheme.colorScheme.error
+                )
+                NetworkSpecRow(
+                    label = stringResource(R.string.connect_box_info_status),
+                    value = stringResource(R.string.connect_box_info_status_ready),
+                    valueColor = Color(0xFF10B981)
                 )
             }
         }
@@ -1463,9 +1408,8 @@ private fun UnreachableConnectionCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                val displayHost = cleanHostDisplay(configuredUrl)
                 Text(
-                    text = stringResource(R.string.connect_box_unreachable_desc, displayHost),
+                    text = stringResource(R.string.connect_box_unreachable_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -1585,30 +1529,6 @@ private fun NetworkSpecRow(
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             color = valueColor
         )
-    }
-}
-
-private fun cleanHostDisplay(url: String): String {
-    return url.removePrefix("http://")
-        .removePrefix("https://")
-        .removeSuffix("/api/v1/")
-        .removeSuffix("/api/v1")
-        .trimEnd('/')
-}
-
-private fun extractHostAndPort(url: String): Pair<String, String>? {
-    return try {
-        val clean = cleanHostDisplay(url)
-        val hostPart = clean.substringBefore('/')
-        if (hostPart.contains(':')) {
-            val host = hostPart.substringBefore(':')
-            val port = hostPart.substringAfter(':')
-            Pair(host, port)
-        } else {
-            Pair(hostPart, "8000")
-        }
-    } catch (_: Exception) {
-        null
     }
 }
 

@@ -14,7 +14,7 @@
     <string name="devices_status_paused">স্থগিত</string>
     <string name="devices_status_online">অনলাইন</string>
     <string name="devices_status_offline">অফলাইন</string>
-    <string name="devices_ip_mac">%1$s • %2$s</string>
+    <string name="devices_ip_mac">ওয়াই-ফাই • %2$s</string>
     <string name="devices_assigned_to">প্রোফাইল: %1$s</string>
     <string name="devices_unassigned">অনির্ধারিত</string>
     <string name="devices_error_sync_failed">নেটনেস্ট বক্স থেকে ডিভাইস হালনাগাদ করা সম্ভব হয়নি।</string>

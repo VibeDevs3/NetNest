@@ -236,7 +236,7 @@ private fun DiagnosticsContent(
             ) {
                 TelemetryRow(
                     label = stringResource(R.string.diagnostics_host_address),
-                    value = health.hostAddress
+                    value = stringResource(R.string.diagnostics_connection_local)
                 )
                 if (health.latencyMs != null) {
                     TelemetryRow(

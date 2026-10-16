@@ -18,7 +18,8 @@
     <string name="diagnostics_status_healthy">সুস্থ</string>
     <string name="diagnostics_status_degraded">আংশিক ত্রুটি</string>
     <string name="diagnostics_status_unreachable">অফলাইন</string>
-    <string name="diagnostics_host_address">বক্সের আইপি ঠিকানা</string>
+    <string name="diagnostics_host_address">নেটওয়ার্ক সংযোগ</string>
+    <string name="diagnostics_connection_local">হোম ওয়াই-ফাই • লোকাল নেটওয়ার্ক</string>
     <string name="diagnostics_latency">নেটওয়ার্ক লেটেন্সি</string>
     <string name="diagnostics_last_checked">সর্বশেষ যাচাই</string>
     <string name="diagnostics_run_now">এখনই ডায়াগনস্টিকস চালান</string>

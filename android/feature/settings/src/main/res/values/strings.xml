@@ -18,7 +18,8 @@
     <string name="diagnostics_status_healthy">Healthy</string>
     <string name="diagnostics_status_degraded">Degraded</string>
     <string name="diagnostics_status_unreachable">Offline</string>
-    <string name="diagnostics_host_address">Box IP Address</string>
+    <string name="diagnostics_host_address">Network Connection</string>
+    <string name="diagnostics_connection_local">Home Wi-Fi • Local Network</string>
     <string name="diagnostics_latency">Network Latency</string>
     <string name="diagnostics_last_checked">Last Verified</string>
     <string name="diagnostics_run_now">Run Diagnostics Now</string>

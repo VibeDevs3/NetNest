@@ -50,8 +50,9 @@
 
     <!-- Candidates Found -->
     <string name="connect_box_auto_found_title">NetNest Box Found</string>
+    <string name="connect_box_candidate_subtitle">Ready to pair on your home network</string>
     <string name="connect_box_discovered_item_title">%1$s</string>
-    <string name="connect_box_discovered_item_subtitle">%1$s:%2$d • Ready to connect</string>
+    <string name="connect_box_discovered_item_subtitle">Ready to connect</string>
     <string name="connect_box_connect_this_box">Connect</string>
     <string name="connect_box_verifying">Verifying…</string>
 
@@ -63,7 +64,7 @@
     <!-- Active Connected State -->
     <string name="connect_box_device_name">NetNest Box</string>
     <string name="connect_box_connected_title">NetNest Box</string>
-    <string name="connect_box_connected_desc">Connected to %1$s</string>
+    <string name="connect_box_connected_desc">Connected and protecting your home network</string>
     <string name="connect_box_status_online">Online • Protection Active</string>
     <string name="connect_box_status_offline">Offline • Appliance Unreachable</string>
     <string name="connect_box_status_checking">Checking connection…</string>
@@ -73,12 +74,14 @@
     <string name="connect_box_connected_badge">Online • Protected</string>
 
     <!-- Appliance & Network Details -->
-    <string name="connect_box_info_header">Device &amp; Network Details</string>
-    <string name="connect_box_info_ip">Local IP Address</string>
-    <string name="connect_box_info_port">Port</string>
-    <string name="connect_box_info_dns">DNS Protection</string>
+    <string name="connect_box_info_header">Connection &amp; Protection</string>
+    <string name="connect_box_info_connection">Network Connection</string>
+    <string name="connect_box_info_connection_value">Home Wi-Fi • Local Network</string>
+    <string name="connect_box_info_dns">Content Filtering</string>
     <string name="connect_box_info_dns_active">Active • Filtering</string>
     <string name="connect_box_info_dns_offline">Offline</string>
+    <string name="connect_box_info_status">Appliance Status</string>
+    <string name="connect_box_info_status_ready">Operational</string>
     <string name="connect_box_test_connection_button">Test Connection</string>
 
     <!-- Box Admin Security Section -->
@@ -94,7 +97,7 @@
     <string name="connect_box_unreachable_guide_title">Appliance Troubleshooting</string>
     <string name="connect_box_unreachable_step_1">Check that your NetNest Box is powered on with a steady indicator light.</string>
     <string name="connect_box_unreachable_step_2">Ensure this phone is connected to the same home Wi-Fi network.</string>
-    <string name="connect_box_unreachable_step_3">If the Box received a new IP address, pair again or connect manually.</string>
+    <string name="connect_box_unreachable_step_3">If your NetNest Box was moved or restarted, tap \'Pair Another Box\' to re-discover it.</string>
 
     <!-- Manual Connection Screen -->
     <string name="connect_box_manual_hero_title">Direct LAN Connection</string>
@@ -125,7 +128,7 @@
     <string name="connect_box_chip_dns">DNS: %1$s</string>
     <string name="connect_box_chip_status">Status: %1$s</string>
     <string name="connect_box_unreachable_title">NetNest Box Unreachable</string>
-    <string name="connect_box_unreachable_desc">Cannot connect to your NetNest Box at %1$s. Check power and home network.</string>
+    <string name="connect_box_unreachable_desc">Cannot connect to your NetNest Box. Please ensure the appliance is powered on and connected to your home Wi-Fi.</string>
     <string name="connect_box_retry_button">Retry Connection</string>
     <string name="connect_box_checking">Checking connection…</string>
     <string name="connect_box_cd_back">Go back</string>

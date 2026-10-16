@@ -503,13 +503,8 @@ private fun HomeTabContent(
                         )
                     }
 
-                    val displayHost = uiState.configuredBoxUrl
-                        ?.removePrefix("http://")?.removePrefix("https://")?.trimEnd('/') ?: ""
                     Text(
-                        text = stringResource(
-                            R.string.dashboard_home_box_unreachable_desc,
-                            displayHost
-                        ),
+                        text = stringResource(R.string.dashboard_home_box_unreachable_desc),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onErrorContainer
                     )

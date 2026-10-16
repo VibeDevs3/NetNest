@@ -14,7 +14,7 @@
     <string name="devices_status_paused">Paused</string>
     <string name="devices_status_online">Online</string>
     <string name="devices_status_offline">Offline</string>
-    <string name="devices_ip_mac">%1$s • %2$s</string>
+    <string name="devices_ip_mac">Wi-Fi • %2$s</string>
     <string name="devices_assigned_to">Profile: %1$s</string>
     <string name="devices_unassigned">Unassigned</string>
     <string name="devices_error_sync_failed">Unable to refresh devices from NetNest Box.</string>

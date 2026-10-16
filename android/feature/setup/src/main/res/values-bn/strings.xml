@@ -50,8 +50,9 @@
 
     <!-- Candidates Found -->
     <string name="connect_box_auto_found_title">নেটনেস্ট বক্স পাওয়া গেছে</string>
+    <string name="connect_box_candidate_subtitle">আপনার হোম নেটওয়ার্কে যুক্ত করার জন্য প্রস্তুত</string>
     <string name="connect_box_discovered_item_title">%1$s</string>
-    <string name="connect_box_discovered_item_subtitle">%1$s:%2$d • সংযোগের জন্য প্রস্তুত</string>
+    <string name="connect_box_discovered_item_subtitle">সংযোগের জন্য প্রস্তুত</string>
     <string name="connect_box_connect_this_box">সংযোগ করুন</string>
     <string name="connect_box_verifying">যাচাই করা হচ্ছে…</string>
 
@@ -63,7 +64,7 @@
     <!-- Active Connected State -->
     <string name="connect_box_device_name">নেটনেস্ট বক্স</string>
     <string name="connect_box_connected_title">নেটনেস্ট বক্স</string>
-    <string name="connect_box_connected_desc">%1$s এর সাথে সংযুক্ত</string>
+    <string name="connect_box_connected_desc">সংযুক্ত এবং আপনার হোম নেটওয়ার্ক সুরক্ষিত করছে</string>
     <string name="connect_box_status_online">অনলাইন • সুরক্ষা সক্রিয়</string>
     <string name="connect_box_status_offline">অফলাইন • বক্সে পৌঁছানো যাচ্ছে না</string>
     <string name="connect_box_status_checking">সংযোগ পরীক্ষা করা হচ্ছে…</string>
@@ -73,12 +74,14 @@
     <string name="connect_box_connected_badge">অনলাইন • সুরক্ষিত</string>
 
     <!-- Appliance & Network Details -->
-    <string name="connect_box_info_header">ডিভাইস ও নেটওয়ার্কের বিবরণ</string>
-    <string name="connect_box_info_ip">লোকাল আইপি ঠিকানা</string>
-    <string name="connect_box_info_port">পোর্ট</string>
-    <string name="connect_box_info_dns">ডিএনএস সুরক্ষা</string>
+    <string name="connect_box_info_header">সংযোগ ও সুরক্ষা ব্যবস্থা</string>
+    <string name="connect_box_info_connection">নেটওয়ার্ক সংযোগ</string>
+    <string name="connect_box_info_connection_value">হোম ওয়াই-ফাই • লোকাল নেটওয়ার্ক</string>
+    <string name="connect_box_info_dns">কন্টেন্ট ফিল্টারিং</string>
     <string name="connect_box_info_dns_active">সক্রিয় • ফিল্টারিং চালু</string>
     <string name="connect_box_info_dns_offline">অফলাইন</string>
+    <string name="connect_box_info_status">ডিভাইসের অবস্থা</string>
+    <string name="connect_box_info_status_ready">কার্যক্ষম</string>
     <string name="connect_box_test_connection_button">সংযোগ পরীক্ষা করুন</string>
 
     <!-- Box Admin Security Section -->
@@ -94,7 +97,7 @@
     <string name="connect_box_unreachable_guide_title">সংযোগ ত্রুটি সমাধান নির্দেশিকা</string>
     <string name="connect_box_unreachable_step_1">নিশ্চিত করুন আপনার নেটনেস্ট বক্সের পাওয়ার লাইট স্থিরভাবে জ্বলছে।</string>
     <string name="connect_box_unreachable_step_2">নিশ্চিত করুন এই ফোনটি একই হোম ওয়াই-ফাই নেটওয়ার্কে সংযুক্ত।</string>
-    <string name="connect_box_unreachable_step_3">রাউটার নতুন আইপি দিয়ে থাকলে, পুনরায় স্ক্যান করুন বা ম্যানুয়ালি লিখুন।</string>
+    <string name="connect_box_unreachable_step_3">নেটনেস্ট বক্সের অবস্থান পরিবর্তন বা রিস্টার্ট করা হয়ে থাকলে, পুনরায় খুঁজতে \'অন্য বক্স যুক্ত করুন\' এ ট্যাপ করুন।</string>
 
     <!-- Manual Connection Screen -->
     <string name="connect_box_manual_hero_title">সরাসরি ল্যান সংযোগ</string>
@@ -125,7 +128,7 @@
     <string name="connect_box_chip_dns">ডিএনএস: %1$s</string>
     <string name="connect_box_chip_status">অবস্থা: %1$s</string>
     <string name="connect_box_unreachable_title">নেটনেস্ট বক্স পাওয়া যাচ্ছে না</string>
-    <string name="connect_box_unreachable_desc">%1$s ঠিকানায় নেটনেস্ট বক্সের সাথে সংযোগ স্থাপন করা যাচ্ছে না। পাওয়ার ও হোম নেটওয়ার্ক পরীক্ষা করুন।</string>
+    <string name="connect_box_unreachable_desc">নেটনেস্ট বক্সের সাথে সংযোগ স্থাপন করা যাচ্ছে না। পাওয়ার ও হোম নেটওয়ার্ক পরীক্ষা করুন।</string>
     <string name="connect_box_retry_button">পুনরায় চেষ্টা করুন</string>
     <string name="connect_box_checking">সংযোগ পরীক্ষা করা হচ্ছে…</string>
     <string name="connect_box_cd_back">পিছনে যান</string>
