@@ -154,7 +154,8 @@ fun NetNestTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = Typography, // Assume Typography is properly defined according to Expressive type scales
+            typography = Typography,
+            shapes = NetNestShapes,
             content = content
         )
     }

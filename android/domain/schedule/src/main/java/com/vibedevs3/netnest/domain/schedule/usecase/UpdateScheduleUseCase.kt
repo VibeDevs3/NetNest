@@ -15,7 +15,9 @@ class UpdateScheduleUseCase @Inject constructor(
         startTime: String? = null,
         endTime: String? = null,
         timezone: String? = null,
-        enabled: Boolean? = null
+        enabled: Boolean? = null,
+        targetProfileId: Int? = null,
+        targetDeviceId: Int? = null
     ): Result<Schedule> {
         if (name != null && name.trim().isBlank()) {
             return Result.failure(IllegalArgumentException("Schedule name cannot be empty"))
@@ -31,7 +33,9 @@ class UpdateScheduleUseCase @Inject constructor(
             startTime = startTime?.trim(),
             endTime = endTime?.trim(),
             timezone = timezone?.trim(),
-            enabled = enabled
+            enabled = enabled,
+            targetProfileId = targetProfileId,
+            targetDeviceId = targetDeviceId
         )
     }
 }

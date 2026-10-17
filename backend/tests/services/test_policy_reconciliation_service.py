@@ -46,6 +46,9 @@ def test_compile_rules_device_policy(db):
     assert "@@||goodsite.com^$client=192.168.0.55" in compiled
     # Block rule must be present and prefixed with ||
     assert "||badsite.com^$client=192.168.0.55" in compiled
+    # Child assigned policy MUST NEVER leak as a global rule to the entire network
+    assert "||badsite.com^" not in compiled
+    assert "@@||goodsite.com^" not in compiled
 
 def test_compile_rules_category_expansion(db):
     policy = Policy(name="Adult & Gambling Block", enabled=True)
@@ -132,3 +135,159 @@ def test_compile_rules_respects_active_schedule(db):
     outside_dt = datetime(2026, 10, 19, 20, 0, tzinfo=timezone.utc)
     rules_inactive = compile_adguard_rules(db, current_time_utc=outside_dt)
     assert "||restricted-time.com^" not in rules_inactive
+
+def test_policy_isolation_between_children_and_unassigned_devices(db):
+    # Child A: Alice with Policy A (block roblox.com)
+    policy_a = Policy(name="Alice Policy", enabled=True)
+    db.add(policy_a)
+    db.commit()
+    rule_a = Rule(policy_id=policy_a.id, type="DOMAIN", target="roblox.com", action="BLOCK", enabled=True)
+    db.add(rule_a)
+    profile_a = Profile(name="Alice", policy_id=policy_a.id, enabled=True)
+    db.add(profile_a)
+    db.commit()
+    device_a = Device(
+        name="Alice iPad",
+        network_identifier="AA:00:00:00:00:01",
+        ip_address="192.168.0.101",
+        profile_id=profile_a.id,
+        enabled=True
+    )
+    db.add(device_a)
+
+    # Child B: Bob with Policy B (block minecraft.net)
+    policy_b = Policy(name="Bob Policy", enabled=True)
+    db.add(policy_b)
+    db.commit()
+    rule_b = Rule(policy_id=policy_b.id, type="DOMAIN", target="minecraft.net", action="BLOCK", enabled=True)
+    db.add(rule_b)
+    profile_b = Profile(name="Bob", policy_id=policy_b.id, enabled=True)
+    db.add(profile_b)
+    db.commit()
+    device_b = Device(
+        name="Bob PC",
+        network_identifier="BB:00:00:00:00:02",
+        ip_address="192.168.0.102",
+        profile_id=profile_b.id,
+        enabled=True
+    )
+    db.add(device_b)
+
+    # Device C: Unassigned device (e.g. Smart TV or parent phone)
+    device_c = Device(
+        name="Parent Laptop",
+        network_identifier="CC:00:00:00:00:03",
+        ip_address="192.168.0.103",
+        enabled=True
+    )
+    db.add(device_c)
+    db.commit()
+
+    compiled = compile_adguard_rules(db)
+
+    # Alice's rule applies ONLY to Alice's IP
+    assert "||roblox.com^$client=192.168.0.101" in compiled
+    assert "||roblox.com^$client=192.168.0.102" not in compiled
+    assert "||roblox.com^$client=192.168.0.103" not in compiled
+    assert "||roblox.com^" not in compiled
+
+    # Bob's rule applies ONLY to Bob's IP
+    assert "||minecraft.net^$client=192.168.0.102" in compiled
+    assert "||minecraft.net^$client=192.168.0.101" not in compiled
+    assert "||minecraft.net^$client=192.168.0.103" not in compiled
+    assert "||minecraft.net^" not in compiled
+
+def test_device_override_precedence_over_child_policy(db):
+    child_policy = Policy(name="Child Base Policy", enabled=True)
+    override_policy = Policy(name="Device Override Policy", enabled=True)
+    db.add_all([child_policy, override_policy])
+    db.commit()
+
+    rule_child = Rule(policy_id=child_policy.id, type="DOMAIN", target="tiktok.com", action="BLOCK", enabled=True)
+    rule_override = Rule(policy_id=override_policy.id, type="DOMAIN", target="youtube.com", action="BLOCK", enabled=True)
+    db.add_all([rule_child, rule_override])
+
+    profile = Profile(name="Charlie", policy_id=child_policy.id, enabled=True)
+    db.add(profile)
+    db.commit()
+
+    # Device 1: Inherits child policy
+    device_normal = Device(
+        name="Charlie Tablet",
+        network_identifier="DD:00:00:00:00:01",
+        ip_address="192.168.0.51",
+        profile_id=profile.id,
+        enabled=True
+    )
+    # Device 2: Same child, but has override policy
+    device_override = Device(
+        name="Charlie Phone",
+        network_identifier="DD:00:00:00:00:02",
+        ip_address="192.168.0.52",
+        profile_id=profile.id,
+        override_policy_id=override_policy.id,
+        enabled=True
+    )
+    db.add_all([device_normal, device_override])
+    db.commit()
+
+    compiled = compile_adguard_rules(db)
+
+    # Device 1 gets child policy rule
+    assert "||tiktok.com^$client=192.168.0.51" in compiled
+    # Device 2 has override, so it does NOT inherit child policy rule
+    assert "||tiktok.com^$client=192.168.0.52" not in compiled
+    # Device 2 gets its specific override rule
+    assert "||youtube.com^$client=192.168.0.52" in compiled
+    # Neither rule leaks globally
+    assert "||tiktok.com^" not in compiled
+    assert "||youtube.com^" not in compiled
+
+def test_child_schedule_cross_midnight_activation(db):
+    from datetime import datetime, time, timezone
+    from app.models.schedule import Schedule
+
+    bedtime_policy = Policy(name="Child Bedtime Policy", enabled=True)
+    db.add(bedtime_policy)
+    db.commit()
+
+    rule = Rule(policy_id=bedtime_policy.id, type="DOMAIN", target="nightgames.com", action="BLOCK", enabled=True)
+    db.add(rule)
+
+    # Cross-midnight schedule: 21:00 to 06:00 UTC every day
+    schedule = Schedule(
+        name="Bedtime",
+        policy_id=bedtime_policy.id,
+        days="0,1,2,3,4,5,6",
+        start_time=time(21, 0),
+        end_time=time(6, 0),
+        timezone="UTC",
+        enabled=True
+    )
+    db.add(schedule)
+
+    profile = Profile(name="David", policy_id=bedtime_policy.id, enabled=True)
+    db.add(profile)
+    db.commit()
+
+    device = Device(
+        name="David Console",
+        network_identifier="EE:00:00:00:00:01",
+        ip_address="192.168.0.70",
+        profile_id=profile.id,
+        enabled=True
+    )
+    db.add(device)
+    db.commit()
+
+    # Time during bedtime (23:00 UTC) -> rule is ACTIVE for David's IP
+    bedtime_dt = datetime(2026, 10, 20, 23, 0, tzinfo=timezone.utc)
+    rules_during_bedtime = compile_adguard_rules(db, current_time_utc=bedtime_dt)
+    assert "||nightgames.com^$client=192.168.0.70" in rules_during_bedtime
+    assert "||nightgames.com^" not in rules_during_bedtime
+
+    # Time outside bedtime (14:00 UTC) -> rule is INACTIVE
+    daytime_dt = datetime(2026, 10, 20, 14, 0, tzinfo=timezone.utc)
+    rules_daytime = compile_adguard_rules(db, current_time_utc=daytime_dt)
+    assert "||nightgames.com^$client=192.168.0.70" not in rules_daytime
+

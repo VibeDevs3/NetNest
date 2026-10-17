@@ -53,7 +53,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -68,7 +70,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
+import com.vibedevs3.netnest.core.ui.components.NetNestHeroCard
+import com.vibedevs3.netnest.core.ui.components.NetNestInfoDialog
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.feature.dashboard.R
@@ -246,6 +251,7 @@ fun DashboardScreen(
                 DashboardTab.MORE -> MoreTabContent(
                     isLoading = uiState.isLoading,
                     onSignOut = { viewModel.signOut() },
+                    onManageBoxProfile = onManageBoxProfile,
                     onNavigateToPolicies = onNavigateToPolicies,
                     onNavigateToSchedules = onNavigateToSchedules,
                     onNavigateToDiagnostics = onNavigateToDiagnostics,
@@ -644,6 +650,7 @@ private fun HomeTabContent(
 private fun MoreTabContent(
     isLoading: Boolean,
     onSignOut: () -> Unit,
+    onManageBoxProfile: () -> Unit,
     onNavigateToPolicies: () -> Unit,
     onNavigateToSchedules: () -> Unit,
     onNavigateToDiagnostics: () -> Unit,
@@ -651,6 +658,15 @@ private fun MoreTabContent(
     modifier: Modifier = Modifier
 ) {
     val uriHandler = LocalUriHandler.current
+    var showUserGuideDialog by remember { mutableStateOf(false) }
+
+    if (showUserGuideDialog) {
+        NetNestInfoDialog(
+            title = stringResource(R.string.dashboard_user_guide_dialog_title),
+            message = stringResource(R.string.dashboard_user_guide_dialog_body),
+            onDismissRequest = { showUserGuideDialog = false }
+        )
+    }
 
     Column(
         modifier = modifier
@@ -659,42 +675,115 @@ private fun MoreTabContent(
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // Section: Upcoming Box Features
+        // Section 1: Protection & Rules
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = stringResource(R.string.dashboard_more_features_section),
+                text = stringResource(R.string.dashboard_more_protection_section),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 4.dp)
             )
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                )
+            NetNestCard(
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    FeaturePlaceholderRow(
-                        title = stringResource(R.string.dashboard_more_schedules_title),
-                        description = stringResource(R.string.dashboard_more_schedules_desc),
-                        onClick = onNavigateToSchedules
-                    )
-                    FeaturePlaceholderRow(
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    NetNestSettingsRow(
+                        iconResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_shield,
                         title = stringResource(R.string.dashboard_more_rules_title),
                         description = stringResource(R.string.dashboard_more_rules_desc),
                         onClick = onNavigateToPolicies
                     )
-                    FeaturePlaceholderRow(
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                        thickness = 0.5.dp,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
+                    NetNestSettingsRow(
+                        iconResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule,
+                        title = stringResource(R.string.dashboard_more_schedules_title),
+                        description = stringResource(R.string.dashboard_more_schedules_desc),
+                        onClick = onNavigateToSchedules
+                    )
+                }
+            }
+        }
+
+        // Section 2: NetNest Hardware & Network
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = stringResource(R.string.dashboard_more_hardware_section),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp)
+            )
+
+            NetNestCard(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    NetNestSettingsRow(
+                        iconResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_router,
+                        title = stringResource(R.string.dashboard_more_box_profile_title),
+                        description = stringResource(R.string.dashboard_more_box_profile_desc),
+                        onClick = onManageBoxProfile
+                    )
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                        thickness = 0.5.dp,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
+                    NetNestSettingsRow(
+                        iconResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_dns,
+                        title = stringResource(R.string.dashboard_more_router_setup_title),
+                        description = stringResource(R.string.dashboard_more_router_setup_desc),
+                        onClick = onNavigateToRouterGuide
+                    )
+                }
+            }
+        }
+
+        // Section 3: Diagnostics & Maintenance
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = stringResource(R.string.dashboard_more_diagnostics_section),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp)
+            )
+
+            NetNestCard(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    NetNestSettingsRow(
+                        iconResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_health,
                         title = stringResource(R.string.dashboard_more_system_status_title),
                         description = stringResource(R.string.dashboard_more_system_status_desc),
                         onClick = onNavigateToDiagnostics
                     )
-                    FeaturePlaceholderRow(
-                        title = stringResource(R.string.dashboard_more_router_setup_title),
-                        description = stringResource(R.string.dashboard_more_router_setup_desc),
-                        onClick = onNavigateToRouterGuide
+                }
+            }
+        }
+
+        // Section 4: Support & Guides
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = stringResource(R.string.dashboard_more_support_section),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp)
+            )
+
+            NetNestCard(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    NetNestSettingsRow(
+                        iconResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_menu_book,
+                        title = stringResource(R.string.dashboard_more_user_guide_title),
+                        description = stringResource(R.string.dashboard_more_user_guide_desc),
+                        onClick = { showUserGuideDialog = true }
                     )
                 }
             }
@@ -709,12 +798,8 @@ private fun MoreTabContent(
                 modifier = Modifier.padding(start = 4.dp)
             )
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                )
+            NetNestCard(
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Row(
@@ -722,7 +807,7 @@ private fun MoreTabContent(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .clickable { uriHandler.openUri(TERMS_OF_SERVICE_URL) }
-                            .padding(vertical = 12.dp),
+                            .padding(vertical = 12.dp, horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -732,19 +817,25 @@ private fun MoreTabContent(
                             modifier = Modifier.weight(1f)
                         )
                         Icon(
-                            imageVector = Icons.Default.Info,
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
+
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                        thickness = 0.5.dp,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .clickable { uriHandler.openUri(PRIVACY_POLICY_URL) }
-                            .padding(vertical = 12.dp),
+                            .padding(vertical = 12.dp, horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -754,10 +845,10 @@ private fun MoreTabContent(
                             modifier = Modifier.weight(1f)
                         )
                         Icon(
-                            imageVector = Icons.Default.Info,
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -773,12 +864,8 @@ private fun MoreTabContent(
                 modifier = Modifier.padding(start = 4.dp)
             )
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                )
+            NetNestCard(
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -866,7 +953,8 @@ private fun MoreTabContent(
 }
 
 @Composable
-private fun FeaturePlaceholderRow(
+private fun NetNestSettingsRow(
+    iconResId: Int,
     title: String,
     description: String,
     badgeText: String? = null,
@@ -877,19 +965,41 @@ private fun FeaturePlaceholderRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 4.dp)
+            .padding(vertical = 8.dp, horizontal = 4.dp)
     } else {
-        Modifier.fillMaxWidth()
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp, horizontal = 4.dp)
     }
 
     Row(
         modifier = rowModifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+            modifier = Modifier.size(40.dp)
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = iconResId),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.width(14.dp))
+
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -900,7 +1010,7 @@ private fun FeaturePlaceholderRow(
             )
         }
         if (badgeText != null) {
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Surface(
                 shape = RoundedCornerShape(8.dp),
                 color = MaterialTheme.colorScheme.secondaryContainer

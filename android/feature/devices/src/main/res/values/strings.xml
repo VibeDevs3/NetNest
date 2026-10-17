@@ -45,4 +45,11 @@
     <string name="devices_assign_no_profile">No Profile (Unassigned)</string>
     <string name="devices_assign_no_profiles_available">No child profiles found. Create a profile in the Children tab first.</string>
     <string name="devices_assign_done">Done</string>
+    <string name="devices_action_policy_override">Policy Override</string>
+    <string name="devices_override_dialog_title">Device Policy Override</string>
+    <string name="devices_override_dialog_desc">Select a specific filtering policy for this device, or let it inherit the child profile\'s policy.</string>
+    <string name="devices_override_inherit">Inherit Child Policy (No Override)</string>
+    <string name="devices_override_no_policies">No filtering policies found.</string>
+    <string name="devices_override_badge">Override: %1$s</string>
+    <string name="devices_success_policy_override_assigned">Device policy override updated successfully.</string>
 </resources>

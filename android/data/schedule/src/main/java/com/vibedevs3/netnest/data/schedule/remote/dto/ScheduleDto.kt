@@ -87,7 +87,11 @@ data class ScheduleCreateDto(
     @SerialName("timezone")
     val timezone: String = "UTC",
     @SerialName("enabled")
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    @SerialName("target_profile_id")
+    val targetProfileId: Int? = null,
+    @SerialName("target_device_id")
+    val targetDeviceId: Int? = null
 )
 
 @Serializable
@@ -105,7 +109,11 @@ data class ScheduleUpdateDto(
     @SerialName("timezone")
     val timezone: String? = null,
     @SerialName("enabled")
-    val enabled: Boolean? = null
+    val enabled: Boolean? = null,
+    @SerialName("target_profile_id")
+    val targetProfileId: Int? = null,
+    @SerialName("target_device_id")
+    val targetDeviceId: Int? = null
 )
 
 fun ScheduleEntity.toDomain() = Schedule(

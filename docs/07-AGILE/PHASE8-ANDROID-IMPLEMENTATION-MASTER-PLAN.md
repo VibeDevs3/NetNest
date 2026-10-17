@@ -1,10 +1,10 @@
 # NetNest Phase 8 — Comprehensive Production Roadmap & Engineering Master Plan
 
 **Document ID:** AGILE-PLAN-008  
-**Version:** 5.0 (Reconciled Scenario-Based Production Master Plan)  
+**Version:** 5.1 (Reconciled & Validated Scenario-Based Production Master Plan)  
 **Date:** 2026-10-17  
-**Status:** ACTIVE IMPLEMENTATION BASELINE  
-**Authority:** Governed by `docs/00-START-HERE/DECISIONS.md`, ADR-001 through ADR-017, `docs/01-REQUIREMENTS/SRS.md` (v2.0), `SPEC.md`, `openapi.yaml`, `SECURITY.md`, `TESTING.md`, `DNS.md`, and Material 3 Expressive Guidelines.
+**Status:** ACTIVE IMPLEMENTATION BASELINE (WORKSTREAM 6: AWAITING USER APPROVAL)  
+**Authority:** Governed by `docs/00-START-HERE/DECISIONS.md`, ADR-001 through ADR-017, `docs/01-REQUIREMENTS/SRS.md` (v2.0), `docs/02-ARCHITECTURE/ANDROID_SCREEN_INVENTORY_AND_UX_PLAN.md` (v2.1), `SPEC.md`, `openapi.yaml`, `SECURITY.md`, `TESTING.md`, `DNS.md`, and Material 3 Expressive Guidelines.
 
 ---
 
@@ -32,6 +32,7 @@ To achieve full scenario-based functional completion according to the upgraded S
 3. **Mandatory Three-Layer Integration & Production UI/UX Polish:**
    - Full verification across Layer 1 (DNS), Layer 2 (Policy), and Layer 3 (Schedule).
    - Parent-friendly non-technical UI/UX, 100% bilingual parity (English and Bengali `values-bn`), Material 3 Expressive flat surfaces ($0\text{dp}$ elevation), responsive layout.
+   - Governed by the comprehensive **`docs/02-ARCHITECTURE/ANDROID_SCREEN_INVENTORY_AND_UX_PLAN.md`** (*Status: AWAITING_USER_APPROVAL*).
 
 ---
 
@@ -105,11 +106,15 @@ graph TD
   - Implement "Disconnect Connection" flow resetting active connection session.
   - Implement "Remove / Unpair Box" flow with destructive confirmation dialog, clearing Keystore token, clearing DataStore URL, and executing `NetNestDatabase.clearAllTables()`.
 
-### Workstream 6: Three-Layer End-to-End Verification & UI/UX Polish
-- **Scope:**
-  - Verify Layer 1 (DNS blocking), Layer 2 (Policy rules), Layer 3 (Schedules).
-  - Audit all screens for parent usability, accessibility, Material 3 Expressive compliance, and Bengali localization.
-  - Execute automated Pytest and Android test suites.
+### Workstream 6: Three-Layer End-to-End Verification & UI/UX Polish (*Status: AWAITING_USER_APPROVAL*)
+- **Authority:** `docs/02-ARCHITECTURE/ANDROID_SCREEN_INVENTORY_AND_UX_PLAN.md` (v2.1 — Validated Baseline)
+- **Scope & Three-Layer Priority:**
+  - **Layer 1: DNS-Based Filtering (WHAT):** Authoritative Global DNS Filtering Switch (`FR-FLT-01`) + Status badge ("Filtering Active" / "Filtering Paused") on Home tab Box hero card, with secondary control on Box Profile screen. Distinctly separated from per-device protection and box connectivity.
+  - **Layer 2: Policy-Based Filtering (WHO & WHAT):** Assigned Policy display and policy selection dropdown on Children tab (`ProfilesScreen`), per-device Protection Switch (`Device.enabled` - FR-DEV-03) and child profile assignment on Devices tab (`DevicesScreen`), and deep category/custom domain rule management on Content Policies screen (`PoliciesRoute` via More tab).
+  - **Layer 3: Schedule-Based Filtering (WHEN):** Live schedule status banner on Home tab (validated against `schedule_evaluator.py`: active window vs upcoming countdown vs continuous 24/7 protection), and dedicated Bedtime & Schedules screen (`SchedulesRoute` via More tab) managing recurring windows, day chips, M3 TimePickers, and cross-midnight tags.
+  - **Supporting Subsystems (Demoted behind Core Layers):** NetNest Box hardware profile, Router DNS setup guide, Subsystem health diagnostics, and In-App Parent User Guide accessible via structured sections in the More tab.
+  - **Quality Gates:** Material 3 Expressive flat surfaces ($0\text{dp}$ elevation), generous shape tokens ($24\text{dp}$–$28\text{dp}$), centered secondary app bar with NO subtitle, 100% bilingual parity (`values` and `values-bn`), and WCAG 2.1 AA touch targets ($\ge 48\text{dp}$).
+- **Hold Condition:** Implementation will commence only after explicit user review and approval of the UI/UX architecture and screen execution plan.
 
 ---
 

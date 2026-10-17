@@ -84,16 +84,28 @@
 
     <!-- More Tab Content -->
     <string name="dashboard_more_title">More</string>
-    <string name="dashboard_more_features_section">Upcoming Box Features</string>
-    <string name="dashboard_more_schedules_title">Schedules &amp; Bedtime</string>
-    <string name="dashboard_more_schedules_desc">Layer 3 time-based DNS enforcement (Sprint 3)</string>
-    <string name="dashboard_more_system_status_title">System Status &amp; Box Health</string>
-    <string name="dashboard_more_system_status_desc">Hardware diagnostics and DNS engine health</string>
+    <string name="dashboard_more_protection_section">Protection &amp; Rules</string>
+    <string name="dashboard_more_rules_title">Content Policies &amp; Rules</string>
+    <string name="dashboard_more_rules_desc">Manage category block rules and custom domain filters</string>
+    <string name="dashboard_more_schedules_title">Bedtime &amp; Schedules</string>
+    <string name="dashboard_more_schedules_desc">Set recurring bedtime and study downtime windows</string>
+    
+    <string name="dashboard_more_hardware_section">NetNest Hardware &amp; Network</string>
+    <string name="dashboard_more_box_profile_title">NetNest Box Hardware Settings</string>
+    <string name="dashboard_more_box_profile_desc">Appliance identity, health status, passcode, and connection</string>
     <string name="dashboard_more_router_setup_title">Router DNS Setup Guide</string>
     <string name="dashboard_more_router_setup_desc">Step-by-step guide to route home network DNS through NetNest</string>
-    <string name="dashboard_more_rules_title">Domain &amp; Category Rules</string>
-    <string name="dashboard_more_rules_desc">Layer 2 web filters and custom domain blocking (Sprint 2)</string>
-    <string name="dashboard_more_requires_box_badge">Requires Box</string>
+
+    <string name="dashboard_more_diagnostics_section">Diagnostics &amp; Maintenance</string>
+    <string name="dashboard_more_system_status_title">System Health &amp; Diagnostics</string>
+    <string name="dashboard_more_system_status_desc">Hardware diagnostics and DNS engine health</string>
+    <string name="dashboard_more_requires_box_badge">Box Required</string>
+
+    <string name="dashboard_more_support_section">Support &amp; Guides</string>
+    <string name="dashboard_more_user_guide_title">Parent User Guide</string>
+    <string name="dashboard_more_user_guide_desc">Learn how 3-layer protection works and how to prevent bypass</string>
+    <string name="dashboard_user_guide_dialog_title">How NetNest Protects Your Family</string>
+    <string name="dashboard_user_guide_dialog_body">NetNest protects your home network using 3 active layers:\n\n1. DNS Filtering (WHAT): Global category blocks and threat protection at the network gateway.\n\n2. Device Policies (WHO): Individual family devices and children profiles receive tailored safety rules.\n\n3. Bedtime Schedules (WHEN): Recurring study and bedtime hours pause non-essential access automatically.\n\nPreventing DNS Bypass:\nTo prevent kids from bypassing filtering, ensure their devices do not have \'Private DNS\' (DoH) or third-party VPNs enabled, and confirm your home router\'s Primary DNS points exclusively to your NetNest Box IP.</string>
 
     <string name="dashboard_more_legal_section">Legal &amp; Privacy</string>
     <string name="dashboard_more_terms">Terms of Service</string>

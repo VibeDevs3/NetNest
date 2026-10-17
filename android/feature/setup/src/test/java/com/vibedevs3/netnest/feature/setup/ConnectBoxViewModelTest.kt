@@ -95,6 +95,10 @@ class ConnectBoxViewModelTest {
             lastProbedUrl = candidateBaseUrl
             return resultToReturn
         }
+
+        override suspend fun getFilteringStatus(): Result<Boolean> = Result.success(true)
+
+        override suspend fun setFilteringStatus(enabled: Boolean): Result<Boolean> = Result.success(enabled)
     }
 
     private class FakeBoxDiscoveryRepository : BoxDiscoveryRepository {

@@ -125,3 +125,55 @@ def test_schedule_crud_lifecycle(client, test_admin, db):
     # 6. Verify 404 after deletion
     get_after_del = client.get(f"/api/v1/schedules/{schedule_id}", headers=headers)
     assert get_after_del.status_code == 404
+
+def test_create_schedule_isolates_shared_policy_for_child(client, test_admin, db):
+    from app.models.profile import Profile
+    from app.models.policy import Rule
+
+    # Shared policy used by both Child 1 and Child 2
+    shared_policy = Policy(name="Family Shared Policy", enabled=True)
+    db.add(shared_policy)
+    db.commit()
+
+    rule = Rule(policy_id=shared_policy.id, type="DOMAIN", target="distraction.com", action="BLOCK", enabled=True)
+    db.add(rule)
+
+    child1 = Profile(name="Child One", policy_id=shared_policy.id, enabled=True)
+    child2 = Profile(name="Child Two", policy_id=shared_policy.id, enabled=True)
+    db.add_all([child1, child2])
+    db.commit()
+
+    login_data = {"username": "testadmin", "password": "testpassword"}
+    r = client.post("/api/v1/auth/login", data=login_data)
+    token = r.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Add schedule specifically targeting Child 1
+    schedule_data = {
+        "name": "Child One Bedtime",
+        "policy_id": shared_policy.id,
+        "target_profile_id": child1.id,
+        "days": "0,1,2,3,4",
+        "start_time": "21:00:00",
+        "end_time": "07:00:00",
+        "timezone": "UTC",
+        "enabled": True
+    }
+
+    response = client.post("/api/v1/schedules/", json=schedule_data, headers=headers)
+    assert response.status_code == 200
+    res_data = response.json()
+
+    # Refresh profiles from db
+    db.refresh(child1)
+    db.refresh(child2)
+
+    # Child 1 must now have a cloned policy to ensure schedule isolation
+    assert child1.policy_id != shared_policy.id
+    # Schedule must be attached to Child 1's isolated policy
+    assert res_data["policy_id"] == child1.policy_id
+
+    # Child 2 must STILL have the original shared policy without the schedule
+    assert child2.policy_id == shared_policy.id
+    assert len(shared_policy.schedules) == 0
+

@@ -1,0 +1,17 @@
+<resources>
+    <string name="top_bar_back">ফিরে যান</string>
+    <string name="dialog_got_it">বুঝেছি</string>
+    <string name="dialog_cancel">বাতিল করুন</string>
+    <string name="dialog_confirm">নিশ্চিত করুন</string>
+
+    <!-- Family Roles & Relationship -->
+    <string name="profile_role_label">পরিবারের সাথে সম্পর্ক</string>
+    <string name="profile_role_placeholder">আপনার ভূমিকা নির্বাচন করুন</string>
+    <string name="profile_role_father">বাবা</string>
+    <string name="profile_role_mother">মা</string>
+    <string name="profile_role_guardian">অভিভাবক</string>
+    <string name="profile_role_brother">ভাই</string>
+    <string name="profile_role_sister">বোন</string>
+    <string name="profile_role_other">অন্যান্য</string>
+    <string name="profile_setup_error_role_required">পরিবারের সাথে আপনার ভূমিকা নির্বাচন করুন।</string>
+</resources>

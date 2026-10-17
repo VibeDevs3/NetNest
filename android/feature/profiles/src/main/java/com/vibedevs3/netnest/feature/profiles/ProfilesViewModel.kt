@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.vibedevs3.netnest.domain.policy.model.Policy
+import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import kotlin.math.abs
 
 @HiltViewModel
@@ -32,6 +34,7 @@ class ProfilesViewModel @Inject constructor(
     private val updateProfileUseCase: UpdateProfileUseCase,
     private val deleteProfileUseCase: DeleteProfileUseCase,
     private val observeDevicesUseCase: ObserveDevicesUseCase,
+    private val observePoliciesUseCase: ObservePoliciesUseCase,
     private val appSettingsRepository: AppSettingsRepository
 ) : ViewModel() {
 
@@ -64,13 +67,18 @@ class ProfilesViewModel @Inject constructor(
         viewModelScope.launch {
             combine(
                 observeProfilesUseCase(),
-                observeDevicesUseCase()
-            ) { profiles, devices ->
-                mapToUiModels(profiles, devices)
-            }.collect { uiModels ->
+                observeDevicesUseCase(),
+                observePoliciesUseCase()
+            ) { profiles, devices, policies ->
+                val policyMap = policies.associateBy { it.id }
+                val uiModels = mapToUiModels(profiles, devices, policyMap)
+                val policyOptions = policies.map { PolicyUiOption(it.id, it.name) }
+                uiModels to policyOptions
+            }.collect { (uiModels, policyOptions) ->
                 _uiState.update {
                     it.copy(
                         profiles = uiModels,
+                        availablePolicies = policyOptions,
                         isLoading = false
                     )
                 }
@@ -117,6 +125,7 @@ class ProfilesViewModel @Inject constructor(
                 showCreateDialog = true,
                 createNameInput = "",
                 createDescInput = "",
+                createPolicyIdInput = it.availablePolicies.firstOrNull()?.id,
                 isCreating = false
             )
         }
@@ -130,12 +139,17 @@ class ProfilesViewModel @Inject constructor(
         _uiState.update { it.copy(createDescInput = desc) }
     }
 
+    fun onCreatePolicySelected(policyId: Int?) {
+        _uiState.update { it.copy(createPolicyIdInput = policyId) }
+    }
+
     fun onDismissCreate() {
         _uiState.update {
             it.copy(
                 showCreateDialog = false,
                 createNameInput = "",
                 createDescInput = "",
+                createPolicyIdInput = null,
                 isCreating = false
             )
         }
@@ -145,16 +159,18 @@ class ProfilesViewModel @Inject constructor(
         val name = _uiState.value.createNameInput.trim()
         if (name.isBlank()) return
         val desc = _uiState.value.createDescInput.trim().ifBlank { null }
+        val policyId = _uiState.value.createPolicyIdInput
 
         viewModelScope.launch {
             _uiState.update { it.copy(isCreating = true) }
-            val result = createProfileUseCase(name = name, description = desc)
+            val result = createProfileUseCase(name = name, description = desc, policyId = policyId)
             _uiState.update {
                 it.copy(
                     isCreating = false,
                     showCreateDialog = false,
                     createNameInput = "",
-                    createDescInput = ""
+                    createDescInput = "",
+                    createPolicyIdInput = null
                 )
             }
             if (result.isSuccess) {
@@ -171,6 +187,7 @@ class ProfilesViewModel @Inject constructor(
                 selectedProfileForEdit = profile,
                 editNameInput = profile.name,
                 editDescInput = profile.description.orEmpty(),
+                editPolicyIdInput = profile.policyId,
                 isEditing = false
             )
         }
@@ -184,12 +201,17 @@ class ProfilesViewModel @Inject constructor(
         _uiState.update { it.copy(editDescInput = desc) }
     }
 
+    fun onEditPolicySelected(policyId: Int?) {
+        _uiState.update { it.copy(editPolicyIdInput = policyId) }
+    }
+
     fun onDismissEdit() {
         _uiState.update {
             it.copy(
                 selectedProfileForEdit = null,
                 editNameInput = "",
                 editDescInput = "",
+                editPolicyIdInput = null,
                 isEditing = false
             )
         }
@@ -200,16 +222,18 @@ class ProfilesViewModel @Inject constructor(
         val newName = _uiState.value.editNameInput.trim()
         if (newName.isBlank()) return
         val newDesc = _uiState.value.editDescInput.trim().ifBlank { null }
+        val policyId = _uiState.value.editPolicyIdInput
 
         viewModelScope.launch {
             _uiState.update { it.copy(isEditing = true) }
-            val result = updateProfileUseCase(id = profile.id, name = newName, description = newDesc)
+            val result = updateProfileUseCase(id = profile.id, name = newName, description = newDesc, policyId = policyId)
             _uiState.update {
                 it.copy(
                     isEditing = false,
                     selectedProfileForEdit = null,
                     editNameInput = "",
-                    editDescInput = ""
+                    editDescInput = "",
+                    editPolicyIdInput = null
                 )
             }
             if (result.isSuccess) {
@@ -269,7 +293,11 @@ class ProfilesViewModel @Inject constructor(
         }
     }
 
-    private fun mapToUiModels(profiles: List<Profile>, devices: List<Device>): List<ProfileUiModel> {
+    private fun mapToUiModels(
+        profiles: List<Profile>,
+        devices: List<Device>,
+        policyMap: Map<Int, Policy>
+    ): List<ProfileUiModel> {
         val devicesCountByProfile = devices.groupBy { it.profileId }
         return profiles.map { profile ->
             val assignedDevices = devicesCountByProfile[profile.id] ?: emptyList()
@@ -277,12 +305,14 @@ class ProfilesViewModel @Inject constructor(
             val deviceNames = assignedDevices.map { it.name.ifBlank { it.networkIdentifier } }
             val initial = profile.name.trim().take(1).uppercase().ifBlank { "?" }
             val colorIndex = abs(profile.id) % 4
+            val policyName = profile.policyId?.let { policyMap[it]?.name }
             ProfileUiModel(
                 id = profile.id,
                 name = profile.name.ifBlank { "Child Profile" },
                 description = profile.description,
                 isProtected = profile.enabled,
                 policyId = profile.policyId,
+                policyName = policyName,
                 linkedDeviceCount = deviceCount,
                 linkedDeviceNames = deviceNames,
                 avatarInitial = initial,

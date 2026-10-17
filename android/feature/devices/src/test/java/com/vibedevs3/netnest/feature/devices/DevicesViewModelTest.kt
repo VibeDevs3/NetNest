@@ -9,6 +9,10 @@ import com.vibedevs3.netnest.domain.device.usecase.DeleteDeviceUseCase
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.SyncDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
+import com.vibedevs3.netnest.domain.policy.model.Policy
+import com.vibedevs3.netnest.domain.policy.model.PolicyRule
+import com.vibedevs3.netnest.domain.policy.repository.PolicyRepository
+import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
@@ -71,6 +75,7 @@ class DevicesViewModelTest {
         var lastUpdatedId: Int? = null
         var lastUpdatedName: String? = null
         var lastUpdatedProfileId: Int? = null
+        var lastUpdatedOverridePolicyId: Int? = null
         var lastUpdatedEnabled: Boolean? = null
         var lastDeletedId: Int? = null
 
@@ -96,6 +101,7 @@ class DevicesViewModelTest {
             lastUpdatedName = name
             lastUpdatedCustomName = customName
             lastUpdatedProfileId = profileId
+            lastUpdatedOverridePolicyId = overridePolicyId
             lastUpdatedEnabled = enabled
             return updateResultToReturn ?: Result.success(
                 Device(
@@ -137,9 +143,44 @@ class DevicesViewModelTest {
         override suspend fun deleteProfile(id: Int): Result<Unit> = Result.success(Unit)
     }
 
+    private class FakePolicyRepository : PolicyRepository {
+        val policiesFlow = MutableStateFlow<List<Policy>>(emptyList())
+
+        override fun observePolicies(): Flow<List<Policy>> = policiesFlow
+
+        override fun observePolicy(id: Int): Flow<Policy?> = policiesFlow.map { it.find { p -> p.id == id } }
+
+        override suspend fun syncPolicies(): Result<Unit> = Result.success(Unit)
+
+        override suspend fun createPolicy(
+            name: String,
+            safeSearch: Boolean,
+            safeBrowsing: Boolean,
+            parentalControl: Boolean,
+            rules: List<PolicyRule>
+        ): Result<Policy> = Result.success(Policy(1, name, safeSearch, safeBrowsing, parentalControl, true, emptyList(), "", ""))
+
+        override suspend fun updatePolicy(
+            id: Int,
+            name: String?,
+            safeSearch: Boolean?,
+            safeBrowsing: Boolean?,
+            parentalControl: Boolean?,
+            enabled: Boolean?
+        ): Result<Policy> = Result.success(Policy(id, name ?: "", false, false, false, true, emptyList(), "", ""))
+
+        override suspend fun deletePolicy(id: Int): Result<Unit> = Result.success(Unit)
+
+        override suspend fun addRule(policyId: Int, type: String, target: String, action: String): Result<PolicyRule> =
+            Result.success(PolicyRule(1, policyId, type, target, action))
+
+        override suspend fun deleteRule(ruleId: Int): Result<Unit> = Result.success(Unit)
+    }
+
     private lateinit var appSettingsRepository: FakeAppSettingsRepository
     private lateinit var deviceRepository: FakeDeviceRepository
     private lateinit var profileRepository: FakeProfileRepository
+    private lateinit var policyRepository: FakePolicyRepository
 
     @BeforeEach
     fun setUp() {
@@ -147,6 +188,7 @@ class DevicesViewModelTest {
         appSettingsRepository = FakeAppSettingsRepository()
         deviceRepository = FakeDeviceRepository()
         profileRepository = FakeProfileRepository()
+        policyRepository = FakePolicyRepository()
     }
 
     @AfterEach
@@ -158,6 +200,7 @@ class DevicesViewModelTest {
         return DevicesViewModel(
             observeDevicesUseCase = ObserveDevicesUseCase(deviceRepository),
             observeProfilesUseCase = ObserveProfilesUseCase(profileRepository),
+            observePoliciesUseCase = ObservePoliciesUseCase(policyRepository),
             syncDevicesUseCase = SyncDevicesUseCase(deviceRepository),
             updateDeviceUseCase = UpdateDeviceUseCase(deviceRepository),
             deleteDeviceUseCase = DeleteDeviceUseCase(deviceRepository),
@@ -562,5 +605,135 @@ class DevicesViewModelTest {
         assertEquals(10, deviceRepository.lastUpdatedId)
         assertEquals("Family OLED", deviceRepository.lastUpdatedName)
         assertEquals("Family OLED", deviceRepository.lastUpdatedCustomName)
+    }
+
+    @Test
+    fun `when policies exist in repository, uiState maps policies and device overridePolicyName correctly`() = runTest {
+        appSettingsRepository.storedUrl.value = "http://192.168.0.171:8000/api/v1/"
+        policyRepository.policiesFlow.value = listOf(
+            Policy(
+                id = 5,
+                name = "Strict Kids Policy",
+                safeSearchEnabled = true,
+                safeBrowsingEnabled = true,
+                parentalControlEnabled = true,
+                enabled = true,
+                createdAt = "2026-10-15T00:00:00Z",
+                updatedAt = "2026-10-15T00:00:00Z"
+            )
+        )
+        deviceRepository.devicesFlow.value = listOf(
+            Device(
+                id = 1,
+                name = "Kid Tablet",
+                ipAddress = "192.168.0.105",
+                networkIdentifier = "AA:BB:CC:DD:EE:FF",
+                profileId = null,
+                overridePolicyId = 5,
+                enabled = true,
+                lastSeen = "2026-10-15T12:00:00Z",
+                createdAt = "2026-10-15T00:00:00Z",
+                updatedAt = "2026-10-15T12:00:00Z"
+            )
+        )
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(1, state.policies.size)
+        assertEquals(5, state.policies.first().id)
+        assertEquals("Strict Kids Policy", state.policies.first().name)
+
+        val deviceUi = state.devices.first()
+        assertEquals(5, deviceUi.overridePolicyId)
+        assertEquals("Strict Kids Policy", deviceUi.overridePolicyName)
+    }
+
+    @Test
+    fun `onAssignPolicyOverrideClicked and onDismissAssignPolicyOverride manage policy override state properly`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val deviceUi = DeviceUiModel(
+            id = 42,
+            name = "Kid Tablet",
+            ipAddress = "192.168.0.88",
+            macAddress = "00:11:22:33:44:55",
+            isOnline = true,
+            isProtected = true,
+            isBlocked = false
+        )
+
+        viewModel.onAssignPolicyOverrideClicked(deviceUi)
+        assertEquals(deviceUi, viewModel.uiState.value.selectedDeviceForPolicyOverride)
+
+        viewModel.onDismissAssignPolicyOverride()
+        assertNull(viewModel.uiState.value.selectedDeviceForPolicyOverride)
+        assertFalse(viewModel.uiState.value.isAssigningPolicyOverride)
+    }
+
+    @Test
+    fun `onConfirmAssignPolicyOverride with policyId calls updateDevice with overridePolicyId and emits success event`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val deviceUi = DeviceUiModel(
+            id = 42,
+            name = "Kid Tablet",
+            ipAddress = "192.168.0.88",
+            macAddress = "00:11:22:33:44:55",
+            isOnline = true,
+            isProtected = true,
+            isBlocked = false
+        )
+
+        viewModel.onAssignPolicyOverrideClicked(deviceUi)
+        viewModel.events.test {
+            viewModel.onConfirmAssignPolicyOverride(policyId = 7)
+            advanceUntilIdle()
+
+            assertEquals(42, deviceRepository.lastUpdatedId)
+            assertEquals(7, deviceRepository.lastUpdatedOverridePolicyId)
+            assertNull(viewModel.uiState.value.selectedDeviceForPolicyOverride)
+
+            val event = awaitItem()
+            assertTrue(event is DevicesEvent.ShowMessage)
+            val msg = (event as DevicesEvent.ShowMessage).message as UiText.StringResource
+            assertEquals(R.string.devices_success_policy_override_assigned, msg.resId)
+        }
+    }
+
+    @Test
+    fun `onConfirmAssignPolicyOverride with null calls updateDevice with overridePolicyId 0 to clear override`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val deviceUi = DeviceUiModel(
+            id = 42,
+            name = "Kid Tablet",
+            ipAddress = "192.168.0.88",
+            macAddress = "00:11:22:33:44:55",
+            isOnline = true,
+            isProtected = true,
+            isBlocked = false,
+            overridePolicyId = 7,
+            overridePolicyName = "Teen Policy"
+        )
+
+        viewModel.onAssignPolicyOverrideClicked(deviceUi)
+        viewModel.events.test {
+            viewModel.onConfirmAssignPolicyOverride(policyId = null)
+            advanceUntilIdle()
+
+            assertEquals(42, deviceRepository.lastUpdatedId)
+            assertEquals(0, deviceRepository.lastUpdatedOverridePolicyId)
+            assertNull(viewModel.uiState.value.selectedDeviceForPolicyOverride)
+
+            val event = awaitItem()
+            assertTrue(event is DevicesEvent.ShowMessage)
+            val msg = (event as DevicesEvent.ShowMessage).message as UiText.StringResource
+            assertEquals(R.string.devices_success_policy_override_assigned, msg.resId)
+        }
     }
 }

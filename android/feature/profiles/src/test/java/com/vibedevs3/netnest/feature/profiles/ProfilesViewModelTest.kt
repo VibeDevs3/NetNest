@@ -6,6 +6,10 @@ import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
+import com.vibedevs3.netnest.domain.policy.model.Policy
+import com.vibedevs3.netnest.domain.policy.model.PolicyRule
+import com.vibedevs3.netnest.domain.policy.repository.PolicyRepository
+import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
 import com.vibedevs3.netnest.domain.profile.usecase.CreateProfileUseCase
@@ -72,10 +76,12 @@ class ProfilesViewModelTest {
         var syncCallCount = 0
         var lastCreatedName: String? = null
         var lastCreatedDesc: String? = null
+        var lastCreatedPolicyId: Int? = null
         var lastUpdatedId: Int? = null
         var lastUpdatedName: String? = null
         var lastUpdatedDesc: String? = null
         var lastUpdatedEnabled: Boolean? = null
+        var lastUpdatedPolicyId: Int? = null
         var lastDeletedId: Int? = null
 
         override fun observeProfiles(): Flow<List<Profile>> = profilesFlow
@@ -96,6 +102,7 @@ class ProfilesViewModelTest {
         ): Result<Profile> {
             lastCreatedName = name
             lastCreatedDesc = description
+            lastCreatedPolicyId = policyId
             return createResultToReturn ?: Result.success(
                 Profile(
                     id = 99,
@@ -120,6 +127,7 @@ class ProfilesViewModelTest {
             lastUpdatedName = name
             lastUpdatedDesc = description
             lastUpdatedEnabled = enabled
+            lastUpdatedPolicyId = policyId
             return updateResultToReturn ?: Result.success(
                 Profile(
                     id = id,
@@ -156,9 +164,26 @@ class ProfilesViewModelTest {
         override suspend fun deleteDevice(id: Int): Result<Unit> = Result.success(Unit)
     }
 
+    private class FakePolicyRepository : PolicyRepository {
+        val policiesFlow = MutableStateFlow<List<Policy>>(emptyList())
+
+        override fun observePolicies(): Flow<List<Policy>> = policiesFlow
+        override fun observePolicy(id: Int): Flow<Policy?> = policiesFlow.map { it.find { p -> p.id == id } }
+        override suspend fun syncPolicies(): Result<Unit> = Result.success(Unit)
+        override suspend fun createPolicy(name: String, safeSearch: Boolean, safeBrowsing: Boolean, parentalControl: Boolean, rules: List<PolicyRule>): Result<Policy> =
+            Result.success(Policy(id = 1, name = name, safeSearchEnabled = safeSearch, safeBrowsingEnabled = safeBrowsing, parentalControlEnabled = parentalControl, enabled = true, createdAt = "", updatedAt = ""))
+        override suspend fun updatePolicy(id: Int, name: String?, safeSearch: Boolean?, safeBrowsing: Boolean?, parentalControl: Boolean?, enabled: Boolean?): Result<Policy> =
+            Result.success(Policy(id = id, name = name ?: "", safeSearchEnabled = false, safeBrowsingEnabled = false, parentalControlEnabled = false, enabled = true, createdAt = "", updatedAt = ""))
+        override suspend fun deletePolicy(id: Int): Result<Unit> = Result.success(Unit)
+        override suspend fun addRule(policyId: Int, type: String, target: String, action: String): Result<PolicyRule> =
+            Result.success(PolicyRule(id = 1, policyId = policyId, type = type, target = target, action = action))
+        override suspend fun deleteRule(ruleId: Int): Result<Unit> = Result.success(Unit)
+    }
+
     private lateinit var appSettingsRepository: FakeAppSettingsRepository
     private lateinit var profileRepository: FakeProfileRepository
     private lateinit var deviceRepository: FakeDeviceRepository
+    private lateinit var policyRepository: FakePolicyRepository
     private lateinit var viewModel: ProfilesViewModel
 
     @BeforeEach
@@ -167,6 +192,7 @@ class ProfilesViewModelTest {
         appSettingsRepository = FakeAppSettingsRepository()
         profileRepository = FakeProfileRepository()
         deviceRepository = FakeDeviceRepository()
+        policyRepository = FakePolicyRepository()
     }
 
     @AfterEach
@@ -182,6 +208,7 @@ class ProfilesViewModelTest {
             updateProfileUseCase = UpdateProfileUseCase(profileRepository),
             deleteProfileUseCase = DeleteProfileUseCase(profileRepository),
             observeDevicesUseCase = ObserveDevicesUseCase(deviceRepository),
+            observePoliciesUseCase = ObservePoliciesUseCase(policyRepository),
             appSettingsRepository = appSettingsRepository
         )
     }
@@ -403,6 +430,114 @@ class ProfilesViewModelTest {
             val event = awaitItem()
             assertTrue(event is ProfilesEvent.ShowMessage)
         }
+    }
+
+    @Test
+    fun `persisted data maps policyName when profile has policyId`() = runTest {
+        policyRepository.policiesFlow.value = listOf(
+            Policy(
+                id = 10,
+                name = "Strict Study Policy",
+                safeSearchEnabled = true,
+                safeBrowsingEnabled = true,
+                parentalControlEnabled = true,
+                enabled = true,
+                createdAt = "2026-10-16T12:00:00Z",
+                updatedAt = "2026-10-16T12:00:00Z"
+            )
+        )
+        profileRepository.profilesFlow.value = listOf(
+            Profile(
+                id = 1,
+                name = "Alex",
+                description = "Grade 5",
+                enabled = true,
+                policyId = 10,
+                createdAt = "2026-10-16T12:00:00Z",
+                updatedAt = "2026-10-16T12:00:00Z"
+            )
+        )
+
+        viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val uiProfiles = viewModel.uiState.value.profiles
+        assertEquals(1, uiProfiles.size)
+        assertEquals("Alex", uiProfiles[0].name)
+        assertEquals(10, uiProfiles[0].policyId)
+        assertEquals("Strict Study Policy", uiProfiles[0].policyName)
+    }
+
+    @Test
+    fun `policies in repository are mapped to availablePolicies in UiState`() = runTest {
+        policyRepository.policiesFlow.value = listOf(
+            Policy(
+                id = 5,
+                name = "Bedtime Policy",
+                safeSearchEnabled = true,
+                safeBrowsingEnabled = true,
+                parentalControlEnabled = true,
+                enabled = true,
+                createdAt = "2026-10-16T12:00:00Z",
+                updatedAt = "2026-10-16T12:00:00Z"
+            )
+        )
+
+        viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val available = viewModel.uiState.value.availablePolicies
+        assertEquals(1, available.size)
+        assertEquals(5, available[0].id)
+        assertEquals("Bedtime Policy", available[0].name)
+    }
+
+    @Test
+    fun `onCreatePolicySelected updates createPolicyIdInput and passes to createProfile`() = runTest {
+        viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onShowCreateClicked()
+        viewModel.onCreateNameChanged("Sam")
+        viewModel.onCreatePolicySelected(42)
+
+        assertEquals(42, viewModel.uiState.value.createPolicyIdInput)
+
+        viewModel.onConfirmCreate()
+        advanceUntilIdle()
+
+        assertEquals("Sam", profileRepository.lastCreatedName)
+        assertEquals(42, profileRepository.lastCreatedPolicyId)
+    }
+
+    @Test
+    fun `onEditPolicySelected updates editPolicyIdInput and passes to updateProfile`() = runTest {
+        val profile = Profile(
+            id = 1,
+            name = "Sam",
+            description = null,
+            enabled = true,
+            policyId = 10,
+            createdAt = "2026-10-16T12:00:00Z",
+            updatedAt = "2026-10-16T12:00:00Z"
+        )
+        profileRepository.profilesFlow.value = listOf(profile)
+
+        viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val uiProfile = viewModel.uiState.value.profiles.first()
+        viewModel.onEditClicked(uiProfile)
+        assertEquals(10, viewModel.uiState.value.editPolicyIdInput)
+
+        viewModel.onEditPolicySelected(99)
+        assertEquals(99, viewModel.uiState.value.editPolicyIdInput)
+
+        viewModel.onConfirmEdit()
+        advanceUntilIdle()
+
+        assertEquals(1, profileRepository.lastUpdatedId)
+        assertEquals(99, profileRepository.lastUpdatedPolicyId)
     }
 
     private companion object {

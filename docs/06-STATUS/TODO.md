@@ -58,12 +58,14 @@ This file tracks verified outstanding work.
   - [x] Workstream 8: DNS Activity Feed, Diagnostics, Settings & Release Hardening (In-memory /activity feed & summary, /health breakdown, router DNS guide, admin logout clearAllTables, ProGuard/R8).
   - [x] Workstream 9: Authoritative Global DNS Filtering ON/OFF (FR-FLT-01 - Synchronized control across Dashboard and Box Profile, AdGuard Home protection toggle, offline/error handling, 100% bilingual i18n).
   - [x] Workstream 10: Dedicated NetNest Box Profile Management (FR-BOX-07 - Box hardware specs, latency/status indicators, change passcode dialog, disconnect session, unpair box with destructive confirmation, 100% bilingual i18n).
+  - [x] Workstream 11: Three-Layer Protection Priority & Production UI/UX Overhaul (M3 Expressive Flat 0dp NetNestCard & NetNestHeroCard, NetNestInfoDialog, More Tab 4-section production reorganization, Profile policy shield badge binding, Schedule presets i18n, 100% bilingual parity, all tests passing).
+  - [x] Workstream 12: Feature 1 (Policy-Based Filtering per Child/Device) & Feature 2 (Schedule-Based Filtering per Child/Device) (Client-targeted rule isolation, device override precedence, automatic policy cloning on schedule assignment, 30s DNS rule sync, bilingual UI and 100% unit tests).
   - [ ] Physical-Device Acceptance Testing (Debian Box `192.168.0.171:8000`):
     - [ ] Step 1: Connect Box via IP `192.168.0.171:8000` & Admin Auth (Setup / Login with Keystore persistence).
-    - [ ] Step 2: Devices Tab — Multi-Vector Device Recognition (real brand/model detected), Rename Device, Toggle Protection (Switch), Assign Profile.
-    - [ ] Step 3: Children Tab — Create Profile, Edit, Toggle Protection, verify linked device counts.
+    - [ ] Step 2: Devices Tab — Multi-Vector Device Recognition, Rename Device, Toggle Protection (Switch), Assign Profile, and Assign Policy Override (verify override badge & precedence).
+    - [ ] Step 3: Children Tab — Create Profile with assigned Policy (FilterChip selector), Edit, Toggle Protection, verify linked device counts and assigned policy shield badge.
     - [ ] Step 4: Policies Screen — Category block toggles (Adult, Social, Gaming) and Custom domain rules; verify AdGuard DNS block on port 53.
-    - [ ] Step 5: Schedules Screen — Bedtime preset (21:30–07:00), cross-midnight indicator, custom window with TimePicker.
+    - [ ] Step 5: Schedules Screen — Bedtime preset (21:30–07:00), cross-midnight indicator, custom window with TimePicker; verify schedule isolation and active DNS enforcement.
     - [ ] Step 6: Activity & Diagnostics — Live query log, subsystem status check, router DNS guide.
     - [ ] Step 7: Admin Sign Out — verify room database tables sanitized and token cleared.
 

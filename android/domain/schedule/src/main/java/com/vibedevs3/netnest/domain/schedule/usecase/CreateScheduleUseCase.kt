@@ -14,7 +14,9 @@ class CreateScheduleUseCase @Inject constructor(
         startTime: String,
         endTime: String,
         timezone: String = "UTC",
-        enabled: Boolean = true
+        enabled: Boolean = true,
+        targetProfileId: Int? = null,
+        targetDeviceId: Int? = null
     ): Result<Schedule> {
         val trimmedName = name.trim()
         if (trimmedName.isBlank()) {
@@ -31,7 +33,9 @@ class CreateScheduleUseCase @Inject constructor(
             startTime = startTime.trim(),
             endTime = endTime.trim(),
             timezone = timezone.trim().ifBlank { "UTC" },
-            enabled = enabled
+            enabled = enabled,
+            targetProfileId = targetProfileId,
+            targetDeviceId = targetDeviceId
         )
     }
 }

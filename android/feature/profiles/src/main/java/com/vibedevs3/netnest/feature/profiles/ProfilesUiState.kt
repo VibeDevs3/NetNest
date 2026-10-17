@@ -7,6 +7,7 @@ import com.vibedevs3.netnest.core.ui.text.UiText
 data class ProfilesUiState(
     val isBoxConnected: Boolean = false,
     val profiles: List<ProfileUiModel> = emptyList(),
+    val availablePolicies: List<PolicyUiOption> = emptyList(),
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val errorMessage: UiText? = null,
@@ -14,10 +15,12 @@ data class ProfilesUiState(
     val showCreateDialog: Boolean = false,
     val createNameInput: String = "",
     val createDescInput: String = "",
+    val createPolicyIdInput: Int? = null,
     val isCreating: Boolean = false,
     val selectedProfileForEdit: ProfileUiModel? = null,
     val editNameInput: String = "",
     val editDescInput: String = "",
+    val editPolicyIdInput: Int? = null,
     val isEditing: Boolean = false,
     val selectedProfileForDelete: ProfileUiModel? = null,
     val isDeleting: Boolean = false

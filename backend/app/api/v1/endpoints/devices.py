@@ -77,14 +77,20 @@ def update_device(*, db: SessionDep, device_id: int, device_in: DeviceUpdate, cu
         raise HTTPException(status_code=404, detail="Device not found")
         
     if device_in.profile_id is not None:
-        profile = db.query(Profile).filter(Profile.id == device_in.profile_id).first()
-        if not profile:
-            raise HTTPException(status_code=400, detail="Profile not found")
+        if device_in.profile_id <= 0:
+            device_in.profile_id = None
+        else:
+            profile = db.query(Profile).filter(Profile.id == device_in.profile_id).first()
+            if not profile:
+                raise HTTPException(status_code=400, detail="Profile not found")
             
     if device_in.override_policy_id is not None:
-        policy = db.query(Policy).filter(Policy.id == device_in.override_policy_id).first()
-        if not policy:
-            raise HTTPException(status_code=400, detail="Override Policy not found")
+        if device_in.override_policy_id <= 0:
+            device_in.override_policy_id = None
+        else:
+            policy = db.query(Policy).filter(Policy.id == device_in.override_policy_id).first()
+            if not policy:
+                raise HTTPException(status_code=400, detail="Override Policy not found")
     
     update_data = device_in.model_dump(exclude_unset=True)
     for field, value in update_data.items():

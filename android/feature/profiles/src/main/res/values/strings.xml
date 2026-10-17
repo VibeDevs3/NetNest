@@ -54,4 +54,8 @@
     <string name="profiles_name_error_required">Child\'s name is required</string>
     <string name="profiles_linked_devices_label">Linked devices:</string>
     <string name="profiles_edit_button">Edit</string>
+    <string name="profiles_default_policy">Default Policy</string>
+    <string name="profiles_policy_label">Policy: %1$s</string>
+    <string name="profiles_select_policy_label">Filtering Policy</string>
+    <string name="profiles_policy_none">None (Default Protection)</string>
 </resources>

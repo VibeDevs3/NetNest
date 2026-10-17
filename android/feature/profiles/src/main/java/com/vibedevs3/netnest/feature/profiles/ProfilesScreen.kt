@@ -147,6 +147,9 @@ fun ProfilesScreen(
             CreateProfileBottomSheet(
                 nameInput = uiState.createNameInput,
                 descInput = uiState.createDescInput,
+                selectedPolicyId = uiState.createPolicyIdInput,
+                availablePolicies = uiState.availablePolicies,
+                onPolicyChange = viewModel::onCreatePolicySelected,
                 isCreating = uiState.isCreating,
                 onNameChange = viewModel::onCreateNameChanged,
                 onDescChange = viewModel::onCreateDescChanged,
@@ -160,6 +163,9 @@ fun ProfilesScreen(
             EditProfileBottomSheet(
                 nameInput = uiState.editNameInput,
                 descInput = uiState.editDescInput,
+                selectedPolicyId = uiState.editPolicyIdInput,
+                availablePolicies = uiState.availablePolicies,
+                onPolicyChange = viewModel::onEditPolicySelected,
                 isEditing = uiState.isEditing,
                 onNameChange = viewModel::onEditNameChanged,
                 onDescChange = viewModel::onEditDescChanged,
@@ -389,6 +395,32 @@ private fun ProfileCard(
                                 } else {
                                     MaterialTheme.colorScheme.outline
                                 }
+                            )
+                        }
+                    }
+
+                    // Policy pill
+                    val policyText = profile.policyName ?: stringResource(R.string.profiles_default_policy)
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_shield),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = policyText,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         }
                     }

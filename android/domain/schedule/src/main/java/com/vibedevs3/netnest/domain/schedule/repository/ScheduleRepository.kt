@@ -32,7 +32,9 @@ interface ScheduleRepository {
         startTime: String,
         endTime: String,
         timezone: String = "UTC",
-        enabled: Boolean = true
+        enabled: Boolean = true,
+        targetProfileId: Int? = null,
+        targetDeviceId: Int? = null
     ): Result<Schedule>
 
     /**
@@ -46,7 +48,9 @@ interface ScheduleRepository {
         startTime: String? = null,
         endTime: String? = null,
         timezone: String? = null,
-        enabled: Boolean? = null
+        enabled: Boolean? = null,
+        targetProfileId: Int? = null,
+        targetDeviceId: Int? = null
     ): Result<Schedule>
 
     /**

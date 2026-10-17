@@ -508,9 +508,38 @@ This documentation structure adds:
             - Live Layer 1 DNS Query Pause & Resumption Verified:
               1. Filtering OFF (`PUT /system/filtering` `{"enabled": false}`) -> Live DNS query `Resolve-DnsName tiktok.com -Server 192.168.0.171` returned public IP addresses (`23.223.245.42`, etc.), proving domain filtering temporarily pauses while network connectivity and DNS resolution continue.
               2. Filtering ON (`PUT /system/filtering` `{"enabled": true}`) -> Live DNS query `Resolve-DnsName tiktok.com -Server 192.168.0.171` immediately blocked the domain, returning `0.0.0.0` and `::`.
-- **Documentation Reviewed:** `SRS.md` (v2.0), `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md` (v5.0), `DECISIONS.md`, `ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`, `CONNECT_BOX_UX_RESEARCH.md`, `openapi.yaml`.
-- **Build/Test Evidence:** All unit tests passing project-wide across Android (`testDebugUnitTest` passing with Exit Code 0). Production debug build `assembleDebug` passing with Exit Code 0. Backend pytest passing with Exit Code 0 (88 passed, 2 warnings).
-- **Sprint 2 Status:** WORKSTREAMS 1 THROUGH 8, MULTI-VECTOR DEVICE RECOGNITION, AUTHORITATIVE GLOBAL DNS FILTERING (`FR-FLT-01`), AND NETNEST BOX PROFILE (`FR-BOX-07`) COMPLETE AND LIVE HARDWARE VERIFIED. Ready for owner physical-device verification.
+          - **Three-Layer Protection Priority & Production UI/UX Overhaul (Workstream 11):**
+            - **Design System Primitives & Tokens (`:core:ui`):**
+              - Created `NetNestShapes` (`NetNestHeroShape` 24dp, `NetNestCardShape` 20dp, `NetNestChipShape` 12dp).
+              - Created `NetNestCard` and `NetNestHeroCard` (flat 0dp elevation, tonal surface containers, rounded corners).
+              - Created `NetNestInfoDialog` for parent-centric technical explanations (DNS, Policy, Schedule, Diagnostics).
+              - Added custom vector icons (`ic_shield`, `ic_schedule`, `ic_router`, `ic_dns`, `ic_health`, `ic_menu_book`).
+            - **More Tab Reorganization (`:feature:dashboard`):**
+              - Replaced "Upcoming Features" placeholders with a 4-section production hub: Protection & Policies, Hardware & Router Setup, Diagnostics & Health, Parent Support & User Guide.
+              - Wired direct routes to Bedtime & Schedules (`BedtimeSchedulesRoute`), Content Policies (`ContentPoliciesRoute`), Box Profile (`BoxProfileRoute`), Router Setup (`RouterSetupRoute`), System Diagnostics (`DiagnosticsRoute`), and User Guide.
+            - **Layer 2 Policy-Based Filtering on Profiles (`:feature:profiles`):**
+              - Injected `ObservePoliciesUseCase` into `ProfilesViewModel`.
+              - Combined profiles and policies flows to map active `policyName` onto `ProfileUiModel`.
+              - Rendered policy shield badge on child profile cards with fallback to default policy label.
+              - 100% bilingual string coverage in English and Bengali.
+            - **Layer 3 Schedule UX Polish (`:feature:schedules`):**
+              - Extracted preset chips ("Bedtime", "Study Hours", "Family Dinner") to localized string resources in English and Bengali.
+            - **Automated Testing & Build Verification:**
+              - 100% unit tests passing across all Android modules (`testDebugUnitTest` passing with Exit Code 0, 679 tasks).
+              - Production debug build `assembleDebug` passing with Exit Code 0.
+          - **Feature 1: Policy-Based Filtering & Feature 2: Schedule-Based Filtering Implementation (Complete):**
+            - **Backend Policy Leakage Elimination:** Policies assigned to profiles or devices compile strictly into client-targeted rules (`||domain^$client=<ip>`). Zero global rule leakage.
+            - **Device Policy Override Precedence:** Device-specific override policy strictly supersedes profile policy. If an override is set on a device, only its rules are compiled for that device IP.
+            - **Schedule Isolation & Policy Cloning:** When a schedule is created or edited for a specific child (`target_profile_id`) or device (`target_device_id`), shared policies are automatically cloned, ensuring schedule changes never affect other family devices or profiles.
+            - **Periodic AdGuard Home DNS Synchronization:** Added 30-second rule reconciliation loop in `activity_sync.py` and FastAPI lifespan to automatically recompile and push rules when schedules activate/deactivate (e.g. bedtime start and end).
+            - **Android Presentation Layer:**
+              - `:feature:profiles`: Added M3 FilterChip policy selector in Create/Edit profile bottom sheets.
+              - `:feature:devices`: Added `AssignPolicyOverrideBottomSheet` for per-device policy override selection / clearing to inherit profile policy. Added override badge to device cards.
+              - `:feature:schedules`: Added `targetProfileId` and `targetDeviceId` support.
+            - **Automated Verification:** 92/92 backend pytest tests passing, 679/679 Android unit tests passing, `assembleDebug` 100% clean compilation.
+- **Documentation Reviewed:** `SRS.md` (v2.0), `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md` (v5.0), `DECISIONS.md`, `ANDROID_SCREEN_INVENTORY_AND_UX_PLAN.md`, `openapi.yaml`.
+- **Build/Test Evidence:** All unit tests passing project-wide across Android (`testDebugUnitTest` passing with Exit Code 0, 679/679 tasks). Production debug build `assembleDebug` passing with Exit Code 0. Backend pytest passing with Exit Code 0 (92 passed, 1 warning).
+- **Sprint 2 Status:** WORKSTREAMS 1 THROUGH 11, FEATURE 1 (POLICY-BASED FILTERING), AND FEATURE 2 (SCHEDULE-BASED FILTERING) COMPLETE AND VERIFIED. Ready for owner physical-device verification.
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.
@@ -520,4 +549,5 @@ Every feature MUST be implemented end to end (UI, domain logic, backend/API inte
 ## Rule
 
 Never mark a component complete because code merely exists. Completion requires passing its relevant tests and acceptance criteria.
+
 

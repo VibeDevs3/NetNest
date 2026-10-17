@@ -54,4 +54,8 @@
     <string name="profiles_name_error_required">শিশুর নাম আবশ্যক</string>
     <string name="profiles_linked_devices_label">যুক্ত ডিভাইসসমূহ:</string>
     <string name="profiles_edit_button">সম্পাদনা</string>
+    <string name="profiles_default_policy">ডিফল্ট পলিসি</string>
+    <string name="profiles_policy_label">পলিসি: %1$s</string>
+    <string name="profiles_select_policy_label">ফিল্টারিং নীতিমালা</string>
+    <string name="profiles_policy_none">কোনোটি নয় (ডিফল্ট সুরক্ষা)</string>
 </resources>

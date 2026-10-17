@@ -9,8 +9,16 @@ data class ProfileUiModel(
     val description: String?,
     val isProtected: Boolean,
     val policyId: Int?,
+    val policyName: String? = null,
     val linkedDeviceCount: Int,
     val linkedDeviceNames: List<String> = emptyList(),
     val avatarInitial: String,
     val avatarColorIndex: Int
 )
+
+@Immutable
+data class PolicyUiOption(
+    val id: Int,
+    val name: String
+)
+

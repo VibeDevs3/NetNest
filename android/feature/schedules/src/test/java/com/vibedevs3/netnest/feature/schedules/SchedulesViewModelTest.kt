@@ -101,7 +101,9 @@ class SchedulesViewModelTest {
             startTime: String,
             endTime: String,
             timezone: String,
-            enabled: Boolean
+            enabled: Boolean,
+            targetProfileId: Int?,
+            targetDeviceId: Int?
         ): Result<Schedule> {
             lastCreatedName = name
             lastCreatedPolicyId = policyId
@@ -135,7 +137,9 @@ class SchedulesViewModelTest {
             startTime: String?,
             endTime: String?,
             timezone: String?,
-            enabled: Boolean?
+            enabled: Boolean?,
+            targetProfileId: Int?,
+            targetDeviceId: Int?
         ): Result<Schedule> {
             lastUpdatedId = id
             lastUpdatedName = name

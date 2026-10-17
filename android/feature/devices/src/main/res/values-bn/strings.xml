@@ -45,4 +45,11 @@
     <string name="devices_assign_no_profile">কোনো প্রোফাইল নেই (অনির্ধারিত)</string>
     <string name="devices_assign_no_profiles_available">কোনো সন্তানের প্রোফাইল নেই। প্রথমে সন্তানরা ট্যাবে প্রোফাইল তৈরি করুন।</string>
     <string name="devices_assign_done">সম্পন্ন</string>
+    <string name="devices_action_policy_override">পলিসি ওভাররাইড</string>
+    <string name="devices_override_dialog_title">ডিভাইস পলিসি ওভাররাইড</string>
+    <string name="devices_override_dialog_desc">এই ডিভাইসের জন্য একটি নির্দিষ্ট ফিল্টারিং পলিসি নির্ধারণ করুন, অথবা প্রোফাইলের পলিসি অনুসরণ করতে দিন।</string>
+    <string name="devices_override_inherit">প্রোফাইলের পলিসি প্রযোজ্য (ওভাররাইড নেই)</string>
+    <string name="devices_override_no_policies">কোনো ফিল্টারিং পলিসি পাওয়া যায়নি।</string>
+    <string name="devices_override_badge">ওভাররাইড: %1$s</string>
+    <string name="devices_success_policy_override_assigned">ডিভাইসের পলিসি ওভাররাইড সফলভাবে হালনাগাদ করা হয়েছে।</string>
 </resources>

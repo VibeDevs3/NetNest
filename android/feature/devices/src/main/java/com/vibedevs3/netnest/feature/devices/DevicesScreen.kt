@@ -124,6 +124,7 @@ fun DevicesScreen(
                 onConnectBox = viewModel::onConnectBoxClicked,
                 onRenameClicked = viewModel::onRenameClicked,
                 onAssignProfileClicked = viewModel::onAssignProfileClicked,
+                onAssignPolicyOverrideClicked = viewModel::onAssignPolicyOverrideClicked,
                 onToggleProtection = viewModel::onToggleProtection,
                 onDeleteClicked = viewModel::onDeleteClicked,
                 modifier = Modifier.fillMaxSize()
@@ -152,6 +153,17 @@ fun DevicesScreen(
             )
         }
 
+        // Policy Override Bottom Sheet
+        uiState.selectedDeviceForPolicyOverride?.let { device ->
+            AssignPolicyOverrideBottomSheet(
+                device = device,
+                policies = uiState.policies,
+                isAssigning = uiState.isAssigningPolicyOverride,
+                onPolicySelected = viewModel::onConfirmAssignPolicyOverride,
+                onDismiss = viewModel::onDismissAssignPolicyOverride
+            )
+        }
+
         // Delete Device Dialog
         uiState.selectedDeviceForDelete?.let { device ->
             DeviceDeleteDialog(
@@ -171,6 +183,7 @@ fun DevicesContent(
     onConnectBox: () -> Unit,
     onRenameClicked: (DeviceUiModel) -> Unit,
     onAssignProfileClicked: (DeviceUiModel) -> Unit,
+    onAssignPolicyOverrideClicked: (DeviceUiModel) -> Unit,
     onToggleProtection: (DeviceUiModel, Boolean) -> Unit,
     onDeleteClicked: (DeviceUiModel) -> Unit,
     modifier: Modifier = Modifier
@@ -288,6 +301,7 @@ fun DevicesContent(
                             isUpdating = uiState.updatingDeviceId == device.id,
                             onRenameClicked = { onRenameClicked(device) },
                             onAssignProfileClicked = { onAssignProfileClicked(device) },
+                            onAssignPolicyOverrideClicked = { onAssignPolicyOverrideClicked(device) },
                             onToggleProtection = { enabled -> onToggleProtection(device, enabled) },
                             onDeleteClicked = { onDeleteClicked(device) }
                         )
@@ -313,6 +327,7 @@ private fun DeviceCard(
     isUpdating: Boolean,
     onRenameClicked: () -> Unit,
     onAssignProfileClicked: () -> Unit,
+    onAssignPolicyOverrideClicked: () -> Unit,
     onToggleProtection: (Boolean) -> Unit,
     onDeleteClicked: () -> Unit,
     modifier: Modifier = Modifier
@@ -412,50 +427,84 @@ private fun DeviceCard(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    val assignedName = device.assignedProfileName
-                    if (assignedName != null) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable(onClick = onAssignProfileClicked)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val assignedName = device.assignedProfileName
+                        if (assignedName != null) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable(onClick = onAssignProfileClicked)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Person,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = stringResource(R.string.devices_assigned_to, assignedName),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Person,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.devices_assigned_to, assignedName),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                        } else {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable(onClick = onAssignProfileClicked)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.devices_unassigned),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
-                    } else {
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable(onClick = onAssignProfileClicked)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+
+                        val overrideName = device.overridePolicyName
+                        if (!overrideName.isNullOrBlank()) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.tertiaryContainer,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable(onClick = onAssignPolicyOverrideClicked)
                             ) {
-                                Text(
-                                    text = stringResource(R.string.devices_unassigned),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                ) {
+                                    Icon(
+                                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.devices_override_badge, overrideName),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    )
+                                }
                             }
                         }
                     }
@@ -511,6 +560,19 @@ private fun DeviceCard(
                             onClick = {
                                 menuExpanded = false
                                 onAssignProfileClicked()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.devices_action_policy_override)) },
+                            leadingIcon = {
+                                Icon(
+                                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield),
+                                    contentDescription = null
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onAssignPolicyOverrideClicked()
                             }
                         )
                         DropdownMenuItem(

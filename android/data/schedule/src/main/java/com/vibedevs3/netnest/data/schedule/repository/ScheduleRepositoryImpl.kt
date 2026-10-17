@@ -48,7 +48,9 @@ class ScheduleRepositoryImpl @Inject constructor(
         startTime: String,
         endTime: String,
         timezone: String,
-        enabled: Boolean
+        enabled: Boolean,
+        targetProfileId: Int?,
+        targetDeviceId: Int?
     ): Result<Schedule> = withContext(Dispatchers.IO) {
         return@withContext try {
             val request = ScheduleCreateDto(
@@ -58,7 +60,9 @@ class ScheduleRepositoryImpl @Inject constructor(
                 startTime = startTime,
                 endTime = endTime,
                 timezone = timezone,
-                enabled = enabled
+                enabled = enabled,
+                targetProfileId = targetProfileId,
+                targetDeviceId = targetDeviceId
             )
             val dto = scheduleApi.createSchedule(request)
             scheduleDao.upsertSchedule(dto.toEntity())
@@ -76,7 +80,9 @@ class ScheduleRepositoryImpl @Inject constructor(
         startTime: String?,
         endTime: String?,
         timezone: String?,
-        enabled: Boolean?
+        enabled: Boolean?,
+        targetProfileId: Int?,
+        targetDeviceId: Int?
     ): Result<Schedule> = withContext(Dispatchers.IO) {
         return@withContext try {
             val request = ScheduleUpdateDto(
@@ -86,7 +92,9 @@ class ScheduleRepositoryImpl @Inject constructor(
                 startTime = startTime,
                 endTime = endTime,
                 timezone = timezone,
-                enabled = enabled
+                enabled = enabled,
+                targetProfileId = targetProfileId,
+                targetDeviceId = targetDeviceId
             )
             val dto = scheduleApi.updateSchedule(id, request)
             scheduleDao.upsertSchedule(dto.toEntity())

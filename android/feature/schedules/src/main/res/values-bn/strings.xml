@@ -59,6 +59,9 @@
     <string name="schedules_days_weekends">ছুটির দিন</string>
     <string name="schedules_select_time_title">সময় নির্বাচন করুন</string>
     <string name="schedules_quick_presets_label">দ্রুত প্রিসেট</string>
+    <string name="schedules_preset_bedtime_chip">ঘুমানোর সময় (২১:৩০ – ০৭:০০)</string>
+    <string name="schedules_preset_study_chip">পড়ার সময় (০৮:৩০ – ১৫:৩০)</string>
+    <string name="schedules_preset_dinner_chip">রাতের খাবারের সময় (১৮:৩০ – ২০:৩০)</string>
     <string name="schedules_time_window_label">বিরতির সময়সীমা</string>
     <string name="schedules_active_summary_card_desc">সক্রিয় সময়সূচি নির্দিষ্ট সময়ে স্বয়ংক্রিয়ভাবে ইন্টারনেট স্থগিত করে বা কঠোর নীতিমালা প্রয়োগ করে।</string>
 </resources>

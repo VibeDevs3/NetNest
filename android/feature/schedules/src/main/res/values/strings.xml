@@ -59,6 +59,9 @@
     <string name="schedules_days_weekends">Weekends</string>
     <string name="schedules_select_time_title">Select Time</string>
     <string name="schedules_quick_presets_label">Quick Presets</string>
+    <string name="schedules_preset_bedtime_chip">Bedtime (21:30 – 07:00)</string>
+    <string name="schedules_preset_study_chip">Study (08:30 – 15:30)</string>
+    <string name="schedules_preset_dinner_chip">Dinner (18:30 – 20:30)</string>
     <string name="schedules_time_window_label">Downtime Window</string>
     <string name="schedules_active_summary_card_desc">Active schedules automatically pause DNS or enforce stricter parental policies during scheduled hours.</string>
 </resources>

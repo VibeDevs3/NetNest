@@ -47,9 +47,12 @@ import androidx.compose.ui.unit.dp
 fun CreateProfileBottomSheet(
     nameInput: String,
     descInput: String,
+    selectedPolicyId: Int?,
+    availablePolicies: List<PolicyUiOption>,
     isCreating: Boolean,
     onNameChange: (String) -> Unit,
     onDescChange: (String) -> Unit,
+    onPolicyChange: (Int?) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -71,11 +74,14 @@ fun CreateProfileBottomSheet(
             confirmButtonText = stringResource(R.string.profiles_create_dialog_confirm),
             nameInput = nameInput,
             descInput = descInput,
+            selectedPolicyId = selectedPolicyId,
+            availablePolicies = availablePolicies,
             isSubmitting = isCreating,
             showAgeChips = true,
             hasAttemptedSubmit = hasAttemptedSubmit,
             onNameChange = onNameChange,
             onDescChange = onDescChange,
+            onPolicyChange = onPolicyChange,
             onConfirm = {
                 hasAttemptedSubmit = true
                 if (nameInput.isNotBlank()) {
@@ -92,9 +98,12 @@ fun CreateProfileBottomSheet(
 fun EditProfileBottomSheet(
     nameInput: String,
     descInput: String,
+    selectedPolicyId: Int?,
+    availablePolicies: List<PolicyUiOption>,
     isEditing: Boolean,
     onNameChange: (String) -> Unit,
     onDescChange: (String) -> Unit,
+    onPolicyChange: (Int?) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -116,11 +125,14 @@ fun EditProfileBottomSheet(
             confirmButtonText = stringResource(R.string.profiles_edit_dialog_save),
             nameInput = nameInput,
             descInput = descInput,
+            selectedPolicyId = selectedPolicyId,
+            availablePolicies = availablePolicies,
             isSubmitting = isEditing,
             showAgeChips = false,
             hasAttemptedSubmit = hasAttemptedSubmit,
             onNameChange = onNameChange,
             onDescChange = onDescChange,
+            onPolicyChange = onPolicyChange,
             onConfirm = {
                 hasAttemptedSubmit = true
                 if (nameInput.isNotBlank()) {
@@ -139,11 +151,14 @@ private fun ProfileFormContent(
     confirmButtonText: String,
     nameInput: String,
     descInput: String,
+    selectedPolicyId: Int?,
+    availablePolicies: List<PolicyUiOption>,
     isSubmitting: Boolean,
     showAgeChips: Boolean,
     hasAttemptedSubmit: Boolean,
     onNameChange: (String) -> Unit,
     onDescChange: (String) -> Unit,
+    onPolicyChange: (Int?) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -285,6 +300,62 @@ private fun ProfileFormContent(
                 .fillMaxWidth()
                 .testTag("profile_form_desc_input")
         )
+
+        // Policy Selection Section
+        if (availablePolicies.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.profiles_select_policy_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = selectedPolicyId == null,
+                        onClick = { onPolicyChange(null) },
+                        label = {
+                            Text(
+                                text = stringResource(R.string.profiles_policy_none),
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.testTag("policy_chip_none")
+                    )
+
+                    availablePolicies.forEach { policy ->
+                        FilterChip(
+                            selected = selectedPolicyId == policy.id,
+                            onClick = { onPolicyChange(policy.id) },
+                            label = {
+                                Text(
+                                    text = policy.name,
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.testTag("policy_chip_${policy.id}")
+                        )
+                    }
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
 

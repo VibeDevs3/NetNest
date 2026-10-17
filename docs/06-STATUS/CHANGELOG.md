@@ -744,6 +744,63 @@
       - **Affected Documents:** `docs/01-REQUIREMENTS/SRS.md`, `docs/07-AGILE/PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`, `docs/03-IMPLEMENTATION/openapi.yaml`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
       - **Affected Tests:** `test_system.py`, `test_system_service.py`, `test_adguard_client.py`, `FilteringStatusUseCasesTest`, `HealthRepositoryImplTest`, `DashboardViewModelTest`, `BoxProfileViewModelTest`.
 
+  - **Three-Layer Protection Priority & Production UI/UX Overhaul (`Workstream 11`) (2026-10-17)**
+       - **Reference:** ARCH-UX-008, AGILE-PLAN-008, Master Plan v5.0.
+       - **What Changed:**
+         1. **Design System & M3 Expressive Primitives (`:core:ui`):**
+            - Added `NetNestShapes` (`NetNestHeroShape` 24dp, `NetNestCardShape` 20dp, `NetNestChipShape` 12dp) integrated with `MaterialTheme.shapes`.
+            - Implemented `NetNestCard` and `NetNestHeroCard` adhering strictly to M3 Expressive flat guidelines (0dp elevation, tonal surface containers, spring physics).
+            - Built `NetNestInfoDialog` for parent-centric technical explanations (DNS filtering, Policy rules, Schedules, Diagnostics).
+            - Created custom vector assets: `ic_shield`, `ic_schedule`, `ic_router`, `ic_dns`, `ic_health`, `ic_menu_book`.
+         2. **More Tab Reorganization (`:feature:dashboard`):**
+            - Replaced placeholder "Upcoming Features" with a 4-section production architecture:
+              - Section 1: Protection & Policies (Bedtime & Schedules, Content Policies).
+              - Section 2: Hardware & Router Setup (NetNest Box Profile, Router DNS Setup Guide).
+              - Section 3: Diagnostics & Health (System Diagnostics).
+              - Section 4: Parent Support & User Guide (User Guide dialog).
+         3. **Layer 2 Policy Binding on Child Profiles (`:feature:profiles`):**
+            - Injected `ObservePoliciesUseCase` into `ProfilesViewModel`.
+            - Combined profiles, devices, and policies flows to map active `policyName` onto `ProfileUiModel`.
+            - Added policy shield badge to `ProfileCard` with fallback to default policy.
+            - Added unit tests in `ProfilesViewModelTest` verifying reactive policy mapping.
+         4. **Layer 3 Schedules Polish (`:feature:schedules`):**
+            - Extracted schedule form preset chips ("Bedtime", "Study Hours", "Family Dinner") into localized string resources.
+         5. **100% Bilingual Parity & Verification:**
+            - 100% string coverage across English (`values/strings.xml`) and Bengali (`values-bn/strings.xml`).
+            - All Android unit tests passing (`testDebugUnitTest` 679/679 tasks, 100% green).
+            - Full application build `assembleDebug` passing with zero compilation warnings or errors.
+       - **Why It Changed:** Elevates the three core protection layers (DNS, Policies, Schedules) to primary focus across the existing 5 tabs without overcrowding, removes non-production placeholders, and provides parent-friendly explanations.
+       - **Affected Documents:** `docs/02-ARCHITECTURE/ANDROID_SCREEN_INVENTORY_AND_UX_PLAN.md`, `docs/07-AGILE/PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+       - **Affected Tests:** `ProfilesViewModelTest`, `ConnectBoxViewModelTest`, `DashboardViewModelTest`, `ScheduleViewModelTest`.
+
+   - **Feature 1 (Policy-Based Filtering) & Feature 2 (Schedule-Based Filtering) End-to-End Implementation (2026-10-17)**
+        - **Reference:** User Story 1 (Policy Filtering per Child & Device), User Story 2 (Schedule-Based Filtering per Child/Device), SRS v2.0, ADR-017.
+        - **What Changed:**
+          1. **Backend Policy Leakage Elimination & Isolation (`policy_reconciliation_service.py`):**
+             - Fixed critical leakage where policies assigned to profiles or devices previously emitted global DNS rules (`||domain^`) blocking the entire household.
+             - Profile-assigned and device-assigned policies now strictly emit client-targeted rules (`||domain^$client=<ip>`).
+             - Device-specific policy overrides strictly take precedence over inherited profile policies. If a device has an override, only the override's rules are compiled for that device IP.
+          2. **Automatic Policy Cloning & Schedule Isolation (`endpoints/schedules.py`, `schemas/schedule.py`):**
+             - Added optional `target_profile_id` and `target_device_id` to schedule creation and updates.
+             - Implemented `_clone_policy` helper. When a parent attaches or modifies a schedule for a specific child or device whose policy is currently shared, the backend automatically clones the policy, assigns the clone to that child/device, and attaches the schedule to the clone. This prevents schedule changes from leaking to other family members.
+             - 24/7 enforcement preserved for policies without enabled schedules. Cross-midnight time window evaluation validated.
+          3. **AdGuard Home Periodic Rule Reconciliation (`activity_sync.py`, `main.py`):**
+             - Added 30-second reconciliation loop in Box systemd background sync (`activity_sync.py`) and FastAPI lifespan task (`main.py`). Active schedule transitions (start/end of downtime windows) automatically trigger DNS rule recompilation and push to AdGuard Home.
+          4. **Device Override Reset Support (`endpoints/devices.py`):**
+             - Added support for clearing `profile_id` and `override_policy_id` when passing non-positive integers (`<= 0`) or `null`.
+          5. **Android Presentation & Domain Layers (`:feature:profiles`, `:feature:devices`, `:feature:schedules`):**
+             - In `:feature:profiles`: Added M3 Expressive `FilterChip` policy selector to both Create and Edit child profile bottom sheets.
+             - In `:feature:devices`: Added `AssignPolicyOverrideBottomSheet.kt` allowing parents to assign a custom policy override to an individual device or reset to inherit the child's profile policy. Added override badge to `DeviceCard` and dropdown menu action.
+             - In `:feature:schedules`, `:domain:schedule`, `:data:schedule`: Added `targetProfileId` and `targetDeviceId` support.
+          6. **100% Bilingual Parity & Verification:**
+             - Full English (`res/values/strings.xml`) and Bengali (`res/values-bn/strings.xml`) string resources for all new bottom sheets, dialogs, badges, and messages.
+             - Backend tests: 92/92 passed (100% green).
+             - Android tests: full test suite `testDebugUnitTest` passed (679/679 tasks, 100% green).
+             - Build verification: `assembleDebug` completed with 0 errors.
+        - **Why It Changed:** Enables parents to apply distinct content filtering and schedules to individual children and devices with strict isolation, correct precedence, and automatic AdGuard Home DNS rule updates.
+        - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+        - **Affected Tests:** `test_policy_reconciliation_service.py`, `test_schedules.py`, `ProfilesViewModelTest`, `DevicesViewModelTest`, `SchedulesViewModelTest`.
+
 ## Change Log Rule
 
 

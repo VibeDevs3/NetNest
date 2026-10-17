@@ -11,6 +11,14 @@ data class ProfileOptionUiModel(
 )
 
 /**
+ * Immutable UI model representing a policy option in the policy override bottom sheet.
+ */
+data class PolicyOptionUiModel(
+    val id: Int,
+    val name: String
+)
+
+/**
  * Immutable UI model representing a device discovered or managed by NetNest.
  */
 data class DeviceUiModel(
@@ -27,7 +35,9 @@ data class DeviceUiModel(
     val isProtected: Boolean,
     val isBlocked: Boolean,
     val assignedProfileId: Int? = null,
-    val assignedProfileName: String? = null
+    val assignedProfileName: String? = null,
+    val overridePolicyId: Int? = null,
+    val overridePolicyName: String? = null
 ) {
     val headline: String
         get() = if (!customName.isNullOrBlank()) {
@@ -53,6 +63,7 @@ data class DevicesUiState(
     val isRefreshing: Boolean = false,
     val devices: List<DeviceUiModel> = emptyList(),
     val profiles: List<ProfileOptionUiModel> = emptyList(),
+    val policies: List<PolicyOptionUiModel> = emptyList(),
     val errorMessage: UiText? = null,
     val selectedDeviceForRename: DeviceUiModel? = null,
     val renameInput: String = "",
@@ -61,6 +72,8 @@ data class DevicesUiState(
     val isDeleting: Boolean = false,
     val selectedDeviceForProfileAssignment: DeviceUiModel? = null,
     val isAssigningProfile: Boolean = false,
+    val selectedDeviceForPolicyOverride: DeviceUiModel? = null,
+    val isAssigningPolicyOverride: Boolean = false,
     val updatingDeviceId: Int? = null
 )
 

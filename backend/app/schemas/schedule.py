@@ -1,4 +1,4 @@
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator
 from typing import Optional, List
 from datetime import time, datetime
 try:
@@ -36,7 +36,8 @@ class ScheduleBase(BaseModel):
         return v
 
 class ScheduleCreate(ScheduleBase):
-    pass
+    target_profile_id: Optional[int] = None
+    target_device_id: Optional[int] = None
 
 class ScheduleUpdate(BaseModel):
     name: Optional[str] = None
@@ -46,11 +47,12 @@ class ScheduleUpdate(BaseModel):
     end_time: Optional[time] = None
     timezone: Optional[str] = None
     enabled: Optional[bool] = None
+    target_profile_id: Optional[int] = None
+    target_device_id: Optional[int] = None
 
 class ScheduleResponse(ScheduleBase):
     id: int
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

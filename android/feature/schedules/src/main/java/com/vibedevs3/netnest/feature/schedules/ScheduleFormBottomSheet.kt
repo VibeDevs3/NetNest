@@ -182,7 +182,7 @@ fun ScheduleFormBottomSheet(
                             onClick = {
                                 onApplyPreset(bedtimeName, setOf(0, 1, 2, 3, 4, 5, 6), "21:30", "07:00")
                             },
-                            label = { Text("Bedtime (21:30 – 07:00)") },
+                            label = { Text(stringResource(R.string.schedules_preset_bedtime_chip)) },
                             shape = RoundedCornerShape(12.dp)
                         )
                         FilterChip(
@@ -190,7 +190,7 @@ fun ScheduleFormBottomSheet(
                             onClick = {
                                 onApplyPreset(studyName, setOf(0, 1, 2, 3, 4), "08:30", "15:30")
                             },
-                            label = { Text("Study (08:30 – 15:30)") },
+                            label = { Text(stringResource(R.string.schedules_preset_study_chip)) },
                             shape = RoundedCornerShape(12.dp)
                         )
                         FilterChip(
@@ -198,7 +198,7 @@ fun ScheduleFormBottomSheet(
                             onClick = {
                                 onApplyPreset(dinnerName, setOf(0, 1, 2, 3, 4, 5, 6), "18:30", "20:30")
                             },
-                            label = { Text("Dinner (18:30 – 20:30)") },
+                            label = { Text(stringResource(R.string.schedules_preset_dinner_chip)) },
                             shape = RoundedCornerShape(12.dp)
                         )
                     }

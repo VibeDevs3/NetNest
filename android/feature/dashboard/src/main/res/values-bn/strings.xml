@@ -84,16 +84,28 @@
 
     <!-- More Tab Content -->
     <string name="dashboard_more_title">আরও</string>
-    <string name="dashboard_more_features_section">আসন্ন বক্স ফিচারসমূহ</string>
-    <string name="dashboard_more_schedules_title">সময়সূচী ও ঘুমানোর সময়</string>
-    <string name="dashboard_more_schedules_desc">সময়ভিত্তিক ডিএনএস নিয়ন্ত্রণ (স্প্রিন্ট ৩)</string>
-    <string name="dashboard_more_system_status_title">সিস্টেম স্ট্যাটাস ও বক্স স্বাস্থ্য</string>
-    <string name="dashboard_more_system_status_desc">হার্ডওয়্যার ডায়াগনস্টিকস ও ডিএনএস ইঞ্জিন স্বাস্থ্য</string>
-    <string name="dashboard_more_router_setup_title">রাউটার ডিএনএস কনফিগারেশন</string>
-    <string name="dashboard_more_router_setup_desc">নেটনেস্টের মাধ্যমে হোম নেটওয়ার্ক ডিএনএস পরিচালনার নির্দেশিকা</string>
-    <string name="dashboard_more_rules_title">ডোমেন ও ক্যাটাগরি ফিল্টার</string>
-    <string name="dashboard_more_rules_desc">ওয়েব ফিল্টার ও কাস্টম ডোমেন ব্লকিং (স্প্রিন্ট ২)</string>
+    <string name="dashboard_more_protection_section">সুরক্ষা ও নিয়মাবলী</string>
+    <string name="dashboard_more_rules_title">কন্টেন্ট পলিসি ও নিয়ম</string>
+    <string name="dashboard_more_rules_desc">ক্যাটাগরি ব্লকিং ও কাস্টম ডোমেন ফিল্টার পরিচালনা করুন</string>
+    <string name="dashboard_more_schedules_title">ঘুমানোর সময় ও সময়সূচী</string>
+    <string name="dashboard_more_schedules_desc">পড়াশোনা ও ঘুমানোর সময়ের ইন্টারনেট বিধিনিষেধ তৈরি করুন</string>
+
+    <string name="dashboard_more_hardware_section">নেটনেস্ট হার্ডওয়্যার ও নেটওয়ার্ক</string>
+    <string name="dashboard_more_box_profile_title">নেটনেস্ট বক্স হার্ডওয়্যার সেটিংস</string>
+    <string name="dashboard_more_box_profile_desc">বক্স পরিচিতি, স্বাস্থ্য, পাসকোড পরিবর্তন ও সংযোগ ব্যবস্থাপনা</string>
+    <string name="dashboard_more_router_setup_title">রাউটার ডিএনএস সেটআপ গাইড</string>
+    <string name="dashboard_more_router_setup_desc">হোম নেটওয়ার্ক ডিএনএস নেটনেস্ট বক্সে সংযুক্ত করার নির্দেশিকা</string>
+
+    <string name="dashboard_more_diagnostics_section">ডায়াগনস্টিক ও রক্ষণাবেক্ষণ</string>
+    <string name="dashboard_more_system_status_title">সিস্টেম স্বাস্থ্য ও ডায়াগনস্টিক</string>
+    <string name="dashboard_more_system_status_desc">এপিআই, ডাটাবেস ও ডিএনএস ইঞ্জিনের রিয়েল-টাইম স্বাস্থ্য</string>
     <string name="dashboard_more_requires_box_badge">বক্স প্রয়োজন</string>
+
+    <string name="dashboard_more_support_section">সহায়তা ও নির্দেশিকা</string>
+    <string name="dashboard_more_user_guide_title">অভিভাবক নির্দেশিকা</string>
+    <string name="dashboard_more_user_guide_desc">৩-স্তরের সুরক্ষা পদ্ধতি ও বাইপাস প্রতিরোধের উপায় জানুন</string>
+    <string name="dashboard_user_guide_dialog_title">নেটনেস্ট যেভাবে আপনার পরিবারকে সুরক্ষিত রাখে</string>
+    <string name="dashboard_user_guide_dialog_body">নেটনেস্ট ৩টি সক্রিয় স্তরে আপনার হোম নেটওয়ার্ক সুরক্ষিত রাখে:\n\n১. ডিএনএস ফিল্টারিং (WHAT): গেটওয়ে স্তরে ক্ষতিকারক ওয়েবসাইট ও নির্দিষ্ট ক্যাটাগরি স্বয়ংক্রিয়ভাবে ব্লক করে।\n\n২. ডিভাইস পলিসি (WHO): প্রতিটি সন্তানের প্রোফাইল ও ডিভাইসের জন্য আলাদা নিরাপত্তা নিয়ম প্রযোজ্য হয়।\n\n৩. বেডটাইম শিডিউল (WHEN): পড়াশোনা ও ঘুমের নির্দিষ্ট সময়ে স্বয়ংক্রিয়ভাবে অপ্রয়োজনীয় ইন্টারনেট সাময়িক বন্ধ রাখে।\n\nডিএনএস বাইপাস প্রতিরোধ:\nসন্তানরা যাতে সুরক্ষা এড়াতে না পারে, সেজন্য তাদের ডিভাইসে \'Private DNS\' (DoH) বা কোনো VPN বন্ধ রাখুন এবং আপনার হোম রাউটারের প্রাথমিক ডিএনএস হিসেবে শুধুমাত্র নেটনেস্ট বক্সের আইপি ব্যবহার নিশ্চিত করুন।</string>
 
     <string name="dashboard_more_legal_section">আইন ও গোপনীয়তা</string>
     <string name="dashboard_more_terms">ব্যবহারের শর্তাবলী</string>

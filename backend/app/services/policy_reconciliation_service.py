@@ -53,6 +53,9 @@ def compile_adguard_rules(db: Session, current_time_utc: datetime | None = None)
             else:
                 block_rules.append(rule_str)
 
+    # Track policies assigned to child profiles or devices so they are NEVER leaked as global network rules
+    assigned_policy_ids: Set[int] = set()
+
     # 1. Device-specific rules via assigned Profile or Override Policy
     devices = db.query(Device).filter(Device.enabled == True).all()
     for device in devices:
@@ -62,16 +65,19 @@ def compile_adguard_rules(db: Session, current_time_utc: datetime | None = None)
 
         active_policy: Policy | None = None
         if device.override_policy_id:
+            assigned_policy_ids.add(device.override_policy_id)
             active_policy = db.query(Policy).filter(Policy.id == device.override_policy_id, Policy.enabled == True).first()
         elif device.profile_id:
-            profile = db.query(Profile).filter(Profile.id == device.profile_id, Profile.enabled == True).first()
+            profile = db.query(Profile).filter(Profile.id == device.profile_id).first()
             if profile and profile.policy_id:
-                active_policy = db.query(Policy).filter(Policy.id == profile.policy_id, Policy.enabled == True).first()
+                assigned_policy_ids.add(profile.policy_id)
+                if profile.enabled:
+                    active_policy = db.query(Policy).filter(Policy.id == profile.policy_id, Policy.enabled == True).first()
 
         if not active_policy:
             continue
 
-        # Evaluate if policy is active by schedule window
+        # Evaluate if policy is active by schedule window (Layer 3)
         if not is_policy_active(db, active_policy.id, eval_time):
             continue
 
@@ -95,8 +101,23 @@ def compile_adguard_rules(db: Session, current_time_utc: datetime | None = None)
                     rule_str = f"{prefix}{cat_domain}^$client={ip}"
                     add_rule(rule_str, action_is_allow)
 
-    # 2. General/Global policy rules (e.g. policies without specific device assignments or default protection)
-    active_policies = db.query(Policy).filter(Policy.enabled == True).all()
+    # Also record any policy assigned to existing profiles or devices (even if disabled or without IP)
+    # so their rules NEVER leak as global network rules
+    for p in db.query(Profile).filter(Profile.policy_id.isnot(None)).all():
+        assigned_policy_ids.add(p.policy_id)
+    for d in db.query(Device).filter(Device.override_policy_id.isnot(None)).all():
+        assigned_policy_ids.add(d.override_policy_id)
+
+    # 2. General/Global policy rules (e.g. unassigned policies, network-wide default protection)
+    # Child-specific and device-override policies are strictly excluded to maintain client isolation.
+    if assigned_policy_ids:
+        active_policies = db.query(Policy).filter(
+            Policy.enabled == True,
+            ~Policy.id.in_(assigned_policy_ids)
+        ).all()
+    else:
+        active_policies = db.query(Policy).filter(Policy.enabled == True).all()
+
     for policy in active_policies:
         if not is_policy_active(db, policy.id, eval_time):
             continue
@@ -125,11 +146,15 @@ def compile_adguard_rules(db: Session, current_time_utc: datetime | None = None)
     # AdGuard convention: exceptions/allowlist first, then blocklist
     return allow_rules + block_rules
 
-def reconcile_policies(db: Session, client: AdGuardClient | None = None) -> List[str]:
+_last_reconciled_rules: List[str] | None = None
+
+def reconcile_policies(db: Session, client: AdGuardClient | None = None, force: bool = False) -> List[str]:
     """
     Reconciles all database policy definitions with AdGuard Home filter rules.
     If AdGuard client is not provided or unconfigured, compilation still completes gracefully.
+    If rules haven't changed since last reconciliation and force is False, skips remote push.
     """
+    global _last_reconciled_rules
     compiled_rules = compile_adguard_rules(db)
 
     adguard_client = client
@@ -143,8 +168,13 @@ def reconcile_policies(db: Session, client: AdGuardClient | None = None) -> List
             )
 
     if adguard_client:
+        if not force and _last_reconciled_rules is not None and _last_reconciled_rules == compiled_rules:
+            logger.debug("AdGuard rules unchanged (%d rules), skipping remote push.", len(compiled_rules))
+            return compiled_rules
+
         try:
             adguard_client.set_rules(compiled_rules)
+            _last_reconciled_rules = list(compiled_rules)
             logger.info("Successfully reconciled %d policy rules to AdGuard Home", len(compiled_rules))
         except AdGuardError as e:
             logger.warning("AdGuard reconciliation failed (non-blocking): %s", e)
