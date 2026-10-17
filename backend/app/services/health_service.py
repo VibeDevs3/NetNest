@@ -12,10 +12,11 @@ logger = logging.getLogger(__name__)
 # Simple in-memory cache for AdGuard status to prevent hammering on /health calls
 _adguard_status_cache = None
 _adguard_status_time = None
+_adguard_protection_cache = True
 CACHE_TTL = 15
 
 def _get_dns_engine_status() -> str:
-    global _adguard_status_cache, _adguard_status_time
+    global _adguard_status_cache, _adguard_status_time, _adguard_protection_cache
     
     now = datetime.now(timezone.utc)
     if _adguard_status_time and (now - _adguard_status_time).total_seconds() < CACHE_TTL:
@@ -23,6 +24,7 @@ def _get_dns_engine_status() -> str:
         
     if not settings.ADGUARD_USERNAME or not settings.ADGUARD_PASSWORD:
         _adguard_status_cache = "unconfigured"
+        _adguard_protection_cache = True
         _adguard_status_time = now
         return _adguard_status_cache
         
@@ -36,6 +38,7 @@ def _get_dns_engine_status() -> str:
     try:
         status = client.get_status()
         _adguard_status_cache = "healthy" if status.running else "unhealthy"
+        _adguard_protection_cache = status.protection_enabled
     except AdGuardError as e:
         logger.warning(f"Health check failed to connect to AdGuard: {e}")
         _adguard_status_cache = "unhealthy"
@@ -72,5 +75,6 @@ def check_health(db: Session) -> dict:
         "api": "healthy",
         "database": db_status,
         "dns_engine": dns_status,
-        "activity_sync": activity_sync
+        "activity_sync": activity_sync,
+        "filtering_enabled": _adguard_protection_cache,
     }

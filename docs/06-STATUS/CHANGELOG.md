@@ -712,7 +712,40 @@
       - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
       - **Affected Tests:** `test_device_discovery_service.py`, `test_devices.py`, `DeviceRepositoryImplTest`, `DevicesViewModelTest`.
 
+  - **Authoritative Global DNS Filtering ON/OFF & NetNest Box Profile Management (`FR-FLT-01`, `FR-BOX-07`) (2026-10-17)**
+      - **Reference:** SRS v2.0 & Phase 8 Master Plan v5.0.
+      - **What Changed:**
+        1. **Backend & OpenAPI (`backend/app`, `openapi.yaml`):**
+           - Implemented `set_protection` in `AdGuardHomeClient` contacting AdGuard Home `/control/dns_config`.
+           - Added `SystemService` with atomic protection toggle and protection state query.
+           - Added endpoints `GET /api/v1/system/filtering` and `PUT /api/v1/system/filtering`.
+           - Added `filtering_enabled` field to `HealthResponse` schema and health service.
+           - 88/88 backend pytest tests passing.
+        2. **Android Domain & Data (`:domain:health`, `:data:health`):**
+           - Added `filteringEnabled: Boolean` to `BoxHealth`.
+           - Created `GetFilteringStatusUseCase` and `SetFilteringStatusUseCase`.
+           - Added `SystemApi` Retrofit interface and implemented in `HealthRepositoryImpl`.
+        3. **Android Presentation (`:feature:dashboard`, `:feature:settings`, `:app`):**
+           - Integrated authoritative M3 `Switch` and loading indicator on Dashboard Box Card.
+           - Implemented NetNest Box Profile screen (`BoxProfileScreen.kt`, `BoxProfileViewModel.kt`, `BoxProfileUiState.kt`):
+             - Hardware details card (model, IP, DNS port 53, latency, last verified).
+             - Global DNS filtering card with live switch.
+             - Management tools (Diagnostics, Router DNS Guide).
+             - Change Admin Passcode dialog with input validation and secure masking.
+             - Disconnect session and Unpair box with destructive confirmation dialog.
+           - Registered `BoxProfileRoute` in `MainActivity.kt`.
+           - 100% bilingual parity in English and Bengali.
+           - All unit tests across `:app`, `:feature:dashboard`, and `:feature:settings` passing. Full `assembleDebug` passing.
+        4. **Live Target Deployment & Verification (`192.168.0.171`):**
+           - Packaged and deployed backend to Debian VM via `scripts/deploy_backend.py`.
+           - Verified live authenticated `GET` and `PUT` `/api/v1/system/filtering`.
+           - Verified Layer 1 DNS filtering pause: `Resolve-DnsName tiktok.com` returned live public IP addresses when disabled, and blocked `0.0.0.0` / `::` when enabled.
+      - **Why It Changed:** Enables parents to instantly pause DNS filtering network-wide from either the Dashboard or Box Profile screen without unpairing or disrupting device connections, and provides full lifecycle management of the NetNest Box.
+      - **Affected Documents:** `docs/01-REQUIREMENTS/SRS.md`, `docs/07-AGILE/PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`, `docs/03-IMPLEMENTATION/openapi.yaml`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
+      - **Affected Tests:** `test_system.py`, `test_system_service.py`, `test_adguard_client.py`, `FilteringStatusUseCasesTest`, `HealthRepositoryImplTest`, `DashboardViewModelTest`, `BoxProfileViewModelTest`.
+
 ## Change Log Rule
+
 
 Every architecture-affecting change must include:
 

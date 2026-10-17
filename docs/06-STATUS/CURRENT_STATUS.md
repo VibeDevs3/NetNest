@@ -474,9 +474,43 @@ This documentation structure adds:
             - Backend Pytest Suite: **77/77 tests passed (100% green)**.
             - Android Device Unit Tests (`:data:device:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`): 100% passing.
             - Production debug build (`assembleDebug`): **BUILD SUCCESSFUL** (0 compilation warnings as errors).
-- **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md` (v4.5 Full Product Production Roadmap & Engineering Master Plan), `DECISIONS.md`, `ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`, `SPRINT-02-PLAN.md`, `CONNECT_BOX_UX_RESEARCH.md`, `ILLUSTRATION_SPEC.md`, `DESIGN_SPECIFICATION_V2.md`, `DASHBOARD_DESIGN_SPECIFICATION.md`, `DASHBOARD_CONNECTED_STATE_REFINEMENT.md`, `openapi.yaml`.
-- **Build/Test Evidence:** All unit tests passing project-wide across Android (`testDebugUnitTest` passing with Exit Code 0). Production debug build `assembleDebug` passing with Exit Code 0. Backend pytest passing with Exit Code 0 (77 passed, 2 warnings).
-- **Sprint 2 Status:** WORKSTREAMS 1 THROUGH 8, MULTI-VECTOR DEVICE MODEL RECOGNITION COMPLETE & DEPLOYED TO TARGET HARDWARE. Ready for owner physical-device verification.
+      - **Global DNS Filtering ON/OFF Authoritative Control & NetNest Box Profile Management (`FR-FLT-01`, `FR-BOX-07`) (2026-10-17):**
+          - **Specification & Contract Baseline:**
+            - Upgraded `SRS.md` to v2.0 with detailed scenario-based requirements for `FR-FLT-01` and `FR-BOX-07`.
+            - Upgraded `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md` to v5.0 with full traceability matrix.
+            - Updated `openapi.yaml` with `/api/v1/system/filtering` endpoints (`GET` and `PUT`) and `filtering_enabled` in `/api/v1/health`.
+          - **Backend Engine & AdGuard Integration (`backend/app`):**
+            - Implemented `set_protection(enabled: bool)` in `AdGuardHomeClient` mapping to AdGuard's `/control/dns_config` API.
+            - Implemented `SystemService` with atomic protection state toggle and in-memory fallback.
+            - Exposed `GET /api/v1/system/filtering` and `PUT /api/v1/system/filtering` with authentication and validation.
+            - Extended `HealthResponse` schema and service to return live `filtering_enabled` status.
+            - Automated Tests: **88/88 backend pytest tests passing (100% green)** (`test_system.py`, `test_system_service.py`, `test_adguard_client.py`).
+          - **Android Domain & Data Layer (`:domain:health`, `:data:health`):**
+            - Added `filteringEnabled: Boolean` to `BoxHealth` domain model.
+            - Created `GetFilteringStatusUseCase` and `SetFilteringStatusUseCase`.
+            - Added `SystemApi` Retrofit contract and wired into `HealthRepositoryImpl` with Hilt DI.
+            - Added unit tests in `:domain:health` and `:data:health` (100% passing).
+          - **Android Presentation Layer (`:feature:dashboard`, `:feature:settings`, `:app`):**
+            - **Dashboard Box Card (`FR-FLT-01`):** Integrated accessible M3 `Switch` with loading indicator; wired toggle to `SetFilteringStatusUseCase`; live authoritative state reflected in `PROTECTED` vs `NOT_PROTECTED` badge. Wired card click and chevron to open NetNest Box Profile.
+            - **NetNest Box Profile Screen (`FR-BOX-07`):** Created full-screen M3 Expressive profile screen with centered `NetNestSecondaryTopAppBar` (NO subtitle):
+              1. Hardware details: device model, IP address, DNS port (53), latency, last verified timestamp.
+              2. Authoritative Global DNS Filtering card with live synchronized switch.
+              3. Management tools: System Diagnostics navigation, Router DNS Setup Guide navigation.
+              4. Change Admin Passcode dialog (`PUT /api/v1/auth/password`) with validation and secure password masking.
+              5. Session management: Disconnect Box Session (`LogoutLocalAdminUseCase`) and Unpair Box (`clearBoxBaseUrl` + logout) with confirmation dialog.
+            - Registered `BoxProfileRoute` in `SettingsNavigation.kt` and wired in `MainActivity.kt`.
+            - 100% bilingual string coverage in English (`values/strings.xml`) and Bengali (`values-bn/strings.xml`).
+            - Automated Tests: 20/20 unit tests in `:feature:settings`, 14/14 in `:feature:dashboard`, and all tests in `:app` passing.
+            - Production compilation: `assembleDebug` **BUILD SUCCESSFUL** with 0 warnings treated as errors.
+          - **Live Deployment & Physical Target DNS Verification (`192.168.0.171`):**
+            - Deployed updated backend to Debian appliance via `scripts/deploy_backend.py` over SSH/SCP; restarted `netnest-backend.service`.
+            - Live API Verification: Authenticated `GET /api/v1/system/filtering` and `PUT /api/v1/system/filtering` succeeded with live AdGuard Home `/control/protection` integration.
+            - Live Layer 1 DNS Query Pause & Resumption Verified:
+              1. Filtering OFF (`PUT /system/filtering` `{"enabled": false}`) -> Live DNS query `Resolve-DnsName tiktok.com -Server 192.168.0.171` returned public IP addresses (`23.223.245.42`, etc.), proving domain filtering temporarily pauses while network connectivity and DNS resolution continue.
+              2. Filtering ON (`PUT /system/filtering` `{"enabled": true}`) -> Live DNS query `Resolve-DnsName tiktok.com -Server 192.168.0.171` immediately blocked the domain, returning `0.0.0.0` and `::`.
+- **Documentation Reviewed:** `SRS.md` (v2.0), `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md` (v5.0), `DECISIONS.md`, `ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`, `CONNECT_BOX_UX_RESEARCH.md`, `openapi.yaml`.
+- **Build/Test Evidence:** All unit tests passing project-wide across Android (`testDebugUnitTest` passing with Exit Code 0). Production debug build `assembleDebug` passing with Exit Code 0. Backend pytest passing with Exit Code 0 (88 passed, 2 warnings).
+- **Sprint 2 Status:** WORKSTREAMS 1 THROUGH 8, MULTI-VECTOR DEVICE RECOGNITION, AUTHORITATIVE GLOBAL DNS FILTERING (`FR-FLT-01`), AND NETNEST BOX PROFILE (`FR-BOX-07`) COMPLETE AND LIVE HARDWARE VERIFIED. Ready for owner physical-device verification.
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

@@ -148,6 +148,7 @@ class ProfilesViewModelTest {
         override suspend fun updateDevice(
             id: Int,
             name: String?,
+            customName: String?,
             profileId: Int?,
             overridePolicyId: Int?,
             enabled: Boolean?

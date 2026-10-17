@@ -37,6 +37,10 @@
     <string name="dashboard_home_box_unreachable_title">নেটনেস্ট বক্স পাওয়া যাচ্ছে না</string>
     <string name="dashboard_home_box_unreachable_desc">নেটনেস্ট বক্সের সাথে সংযোগ স্থাপন করা যাচ্ছে না। পাওয়ার ও হোম নেটওয়ার্ক পরীক্ষা করুন।</string>
     <string name="dashboard_home_retry_connection">পুনরায় চেষ্টা করুন</string>
+    <string name="dashboard_global_filtering_label">গ্লোবাল ডিএনএস ফিল্টারিং</string>
+    <string name="dashboard_global_filtering_desc_on">হোম নেটওয়ার্কের সকল ডিভাইসে ফিল্টারিং সক্রিয়</string>
+    <string name="dashboard_global_filtering_desc_off">সুরক্ষা স্থগিত · সামগ্রিকভাবে ডিএনএস ফিল্টারিং বন্ধ</string>
+    <string name="dashboard_filtering_toggle_failed">ফিল্টারিং অবস্থা পরিবর্তন করা সম্ভব হয়নি। বক্সের সংযোগ পরীক্ষা করুন।</string>
 
     <!-- Navigation Bar Tab Labels -->
     <string name="dashboard_tab_home">হোম</string>

@@ -10,6 +10,7 @@ import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
+import com.vibedevs3.netnest.domain.health.usecase.SetFilteringStatusUseCase
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.UserUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,7 +32,8 @@ class DashboardViewModel @Inject constructor(
     private val syncUserProfileUseCase: SyncUserProfileUseCase,
     private val appSettingsRepository: AppSettingsRepository,
     private val probeBoxHealthUseCase: ProbeBoxHealthUseCase,
-    private val logoutLocalAdminUseCase: LogoutLocalAdminUseCase
+    private val logoutLocalAdminUseCase: LogoutLocalAdminUseCase,
+    private val setFilteringStatusUseCase: SetFilteringStatusUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState(isLoading = true))
@@ -259,7 +261,9 @@ class DashboardViewModel @Inject constructor(
                 )
             }
             val probeResult = probeBoxHealthUseCase(url)
-            val isReachable = probeResult.isSuccess && (probeResult.getOrNull()?.isHealthy == true)
+            val boxHealth = probeResult.getOrNull()
+            val isReachable = probeResult.isSuccess && (boxHealth?.isHealthy == true)
+            val isFiltering = boxHealth?.filteringEnabled ?: true
             val now = System.currentTimeMillis()
             _uiState.update {
                 it.copy(
@@ -268,8 +272,39 @@ class DashboardViewModel @Inject constructor(
                     isCheckingReachability = false,
                     isRefreshing = false,
                     lastCheckedTimestamp = now,
-                    protectionStatus = if (isReachable) it.protectionStatus else BoxProtectionStatus.UNAVAILABLE
+                    isFilteringEnabled = if (isReachable) isFiltering else it.isFilteringEnabled,
+                    protectionStatus = if (isReachable) {
+                        if (isFiltering) BoxProtectionStatus.PROTECTED else BoxProtectionStatus.NOT_PROTECTED
+                    } else {
+                        BoxProtectionStatus.UNAVAILABLE
+                    }
                 )
+            }
+        }
+    }
+
+    fun toggleGlobalFiltering(enabled: Boolean) {
+        if (_uiState.value.isTogglingFiltering || !_uiState.value.isBoxReachable) return
+        _uiState.update { it.copy(isTogglingFiltering = true) }
+        viewModelScope.launch {
+            val result = setFilteringStatusUseCase(enabled)
+            if (result.isSuccess) {
+                val confirmed = result.getOrThrow()
+                _uiState.update { current ->
+                    current.copy(
+                        isFilteringEnabled = confirmed,
+                        isTogglingFiltering = false,
+                        protectionStatus = if (confirmed) BoxProtectionStatus.PROTECTED else BoxProtectionStatus.NOT_PROTECTED
+                    )
+                }
+            } else {
+                val error = result.exceptionOrNull()?.message ?: "Failed to update filtering status"
+                _uiState.update { current ->
+                    current.copy(
+                        isTogglingFiltering = false,
+                        errorMessage = error
+                    )
+                }
             }
         }
     }

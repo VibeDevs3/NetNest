@@ -8,15 +8,21 @@ import kotlinx.serialization.Serializable
 data class HealthResponseDto(
     @SerialName("status") val status: String,
     @SerialName("timestamp") val timestamp: String? = null,
-    @SerialName("services") val services: ServiceStatusDto? = null
+    @SerialName("services") val services: ServiceStatusDto? = null,
+    @SerialName("api") val directApi: String? = null,
+    @SerialName("database") val directDatabase: String? = null,
+    @SerialName("dns_engine") val directDnsEngine: String? = null,
+    @SerialName("activity_sync") val directActivitySync: String? = null,
+    @SerialName("filtering_enabled") val filteringEnabled: Boolean? = null
 ) {
     fun toDomain(): BoxHealth {
         return BoxHealth(
             status = status,
-            api = services?.api ?: "unknown",
-            database = services?.database ?: "unknown",
-            dnsEngine = services?.dnsEngine ?: "unknown",
-            activitySync = services?.activitySync ?: "unknown"
+            api = directApi ?: services?.api ?: "unknown",
+            database = directDatabase ?: services?.database ?: "unknown",
+            dnsEngine = directDnsEngine ?: services?.dnsEngine ?: "unknown",
+            activitySync = directActivitySync ?: services?.activitySync ?: "unknown",
+            filteringEnabled = filteringEnabled ?: true
         )
     }
 }

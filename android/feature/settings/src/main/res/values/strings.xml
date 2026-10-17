@@ -52,4 +52,55 @@
     <string name="router_guide_test_verifying">Testing DNS Connectivity…</string>
     <string name="router_guide_test_success">DNS Enforcement Active! Your NetNest Box is actively filtering network traffic.</string>
     <string name="router_guide_test_failure">DNS Enforcement Not Detected. Ensure your router\'s Primary DNS is saved and devices are reconnected.</string>
+
+    <!-- NetNest Box Profile -->
+    <string name="box_profile_title">NetNest Box Profile</string>
+    <string name="box_profile_device_header">Hardware Details</string>
+    <string name="box_profile_model_label">Device Model</string>
+    <string name="box_profile_model_value">NetNest Hub Mini</string>
+    <string name="box_profile_firmware_label">Firmware Version</string>
+    <string name="box_profile_ip_label">Local IP Address</string>
+    <string name="box_profile_dns_port_label">DNS Port</string>
+    <string name="box_profile_status_label">Connection Status</string>
+    <string name="box_profile_latency_label">Network Latency</string>
+    <string name="box_profile_last_verified_label">Last Verified</string>
+
+    <string name="box_profile_filtering_card_title">Global DNS Filtering</string>
+    <string name="box_profile_filtering_card_desc_active">NetNest is currently enforcing DNS safety policies across all devices on your home network.</string>
+    <string name="box_profile_filtering_card_desc_paused">Global DNS filtering is paused. DNS queries are resolving without parental restrictions.</string>
+    <string name="box_profile_filtering_switch_label">DNS Filtering</string>
+
+    <string name="box_profile_actions_header">Management &amp; Tools</string>
+    <string name="box_profile_action_diagnostics">System Diagnostics</string>
+    <string name="box_profile_action_diagnostics_desc">Check real-time status of FastAPI, SQLite, and AdGuard DNS.</string>
+    <string name="box_profile_action_router_guide">Router DNS Setup Guide</string>
+    <string name="box_profile_action_router_guide_desc">Instructions to point your home router DNS to NetNest.</string>
+    <string name="box_profile_action_change_passcode">Change Admin Passcode</string>
+    <string name="box_profile_action_change_passcode_desc">Update the local authentication passcode for this NetNest Box.</string>
+
+    <string name="box_profile_session_header">Session &amp; Pairing</string>
+    <string name="box_profile_action_disconnect">Disconnect Box Session</string>
+    <string name="box_profile_action_disconnect_desc">Log out of this NetNest Box management session. Network filtering remains active.</string>
+    <string name="box_profile_action_unpair">Unpair &amp; Remove NetNest Box</string>
+    <string name="box_profile_action_unpair_desc">Disconnect and remove this Box from your app. You will need to set it up again.</string>
+
+    <!-- Change Passcode Dialog -->
+    <string name="box_profile_passcode_dialog_title">Change Admin Passcode</string>
+    <string name="box_profile_passcode_dialog_desc">Enter your current passcode and choose a new secure passcode (at least 8 characters).</string>
+    <string name="box_profile_current_passcode_label">Current Passcode</string>
+    <string name="box_profile_new_passcode_label">New Passcode</string>
+    <string name="box_profile_confirm_passcode_label">Confirm New Passcode</string>
+    <string name="box_profile_passcode_submit_button">Update Passcode</string>
+    <string name="box_profile_passcode_cancel_button">Cancel</string>
+    <string name="box_profile_passcode_error_empty_current">Current passcode is required</string>
+    <string name="box_profile_passcode_error_short_new">New passcode must be at least 8 characters</string>
+    <string name="box_profile_passcode_error_mismatch">New passcodes do not match</string>
+    <string name="box_profile_passcode_success">Passcode updated successfully</string>
+
+    <!-- Unpair Confirmation Dialog -->
+    <string name="box_profile_unpair_dialog_title">Unpair NetNest Box?</string>
+    <string name="box_profile_unpair_dialog_desc">This will remove the NetNest Box from this app. Network DNS filtering on your home router will continue until you reconfigure the router.</string>
+    <string name="box_profile_unpair_confirm_button">Unpair Box</string>
+    <string name="box_profile_unpair_cancel_button">Cancel</string>
+    <string name="box_profile_refresh_button">Refresh Status</string>
 </resources>

@@ -7,3 +7,6 @@ data object DiagnosticsRoute
 
 @Serializable
 data object RouterDnsGuideRoute
+
+@Serializable
+data object BoxProfileRoute

@@ -49,8 +49,10 @@ import com.vibedevs3.netnest.feature.policies.PoliciesScreen
 import com.vibedevs3.netnest.feature.profiles.ProfilesScreen
 import com.vibedevs3.netnest.feature.schedules.SchedulesRoute
 import com.vibedevs3.netnest.feature.schedules.SchedulesScreen
+import com.vibedevs3.netnest.feature.settings.BoxProfileRoute
 import com.vibedevs3.netnest.feature.settings.DiagnosticsRoute
 import com.vibedevs3.netnest.feature.settings.RouterDnsGuideRoute
+import com.vibedevs3.netnest.feature.settings.boxprofile.BoxProfileScreen
 import com.vibedevs3.netnest.feature.settings.diagnostics.DiagnosticsScreen
 import com.vibedevs3.netnest.feature.settings.guide.RouterDnsGuideScreen
 import com.vibedevs3.netnest.feature.setup.ConnectBoxRoute
@@ -279,6 +281,21 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onNavigateToRouterGuide = {
                                             navController.navigate(RouterDnsGuideRoute)
+                                        },
+                                        onManageBoxProfile = {
+                                            navController.navigate(BoxProfileRoute)
+                                        }
+                                    )
+                                }
+                                composable<BoxProfileRoute> {
+                                    BoxProfileScreen(
+                                        onNavigateBack = { navController.popBackStack() },
+                                        onNavigateToDiagnostics = { navController.navigate(DiagnosticsRoute) },
+                                        onNavigateToRouterGuide = { navController.navigate(RouterDnsGuideRoute) },
+                                        onNavigateToConnectBox = {
+                                            navController.navigate(ConnectBoxRoute) {
+                                                popUpTo<DashboardRoute> { inclusive = false }
+                                            }
                                         }
                                     )
                                 }

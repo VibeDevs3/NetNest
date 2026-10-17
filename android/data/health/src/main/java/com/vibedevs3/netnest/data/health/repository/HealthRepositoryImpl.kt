@@ -1,9 +1,12 @@
 package com.vibedevs3.netnest.data.health.repository
 
 import com.vibedevs3.netnest.core.network.BoxUrlValidator
+import com.vibedevs3.netnest.data.health.remote.FilteringUpdateDto
+import com.vibedevs3.netnest.data.health.remote.SystemApi
 import com.vibedevs3.netnest.data.health.remote.dto.HealthResponseDto
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
 import com.vibedevs3.netnest.domain.health.repository.HealthRepository
+import dagger.Lazy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -17,11 +20,20 @@ import javax.inject.Singleton
 @Singleton
 class HealthRepositoryImpl internal constructor(
     private val json: Json,
-    client: OkHttpClient?
+    client: OkHttpClient?,
+    private val systemApiLazy: Lazy<SystemApi>?
 ) : HealthRepository {
 
     @Inject
-    constructor(json: Json) : this(json, null)
+    constructor(
+        json: Json,
+        systemApiLazy: Lazy<SystemApi>
+    ) : this(json, null, systemApiLazy)
+
+    internal constructor(
+        json: Json,
+        client: OkHttpClient?
+    ) : this(json, client, null)
 
     private val httpClient: OkHttpClient = client ?: OkHttpClient.Builder()
         .connectTimeout(5, TimeUnit.SECONDS)
@@ -52,6 +64,28 @@ class HealthRepositoryImpl internal constructor(
                 val dto = json.decodeFromString<HealthResponseDto>(body)
                 Result.success(dto.toDomain())
             }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun getFilteringStatus(): Result<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val api = systemApiLazy?.get()
+                ?: return@withContext Result.failure(IllegalStateException("SystemApi not available"))
+            val response = api.getFilteringStatus()
+            Result.success(response.filteringEnabled)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun setFilteringStatus(enabled: Boolean): Result<Boolean> = withContext(Dispatchers.IO) {
+        try {
+            val api = systemApiLazy?.get()
+                ?: return@withContext Result.failure(IllegalStateException("SystemApi not available"))
+            val response = api.setFilteringStatus(FilteringUpdateDto(enabled = enabled))
+            Result.success(response.filteringEnabled)
         } catch (e: Exception) {
             Result.failure(e)
         }

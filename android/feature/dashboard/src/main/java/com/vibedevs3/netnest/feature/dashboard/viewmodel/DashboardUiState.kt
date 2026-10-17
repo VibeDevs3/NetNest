@@ -16,6 +16,8 @@ data class DashboardUiState(
     val lastCheckedTimestamp: Long? = null,
     val isBoxConnected: Boolean = false,
     val protectionStatus: BoxProtectionStatus = BoxProtectionStatus.UNAVAILABLE,
+    val isFilteringEnabled: Boolean = true,
+    val isTogglingFiltering: Boolean = false,
     val errorMessage: String? = null,
     val profileSyncState: ProfileSyncState = ProfileSyncState.NotStarted,
     val selectedTab: DashboardTab = DashboardTab.HOME

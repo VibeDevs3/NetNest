@@ -1,0 +1,799 @@
+package com.vibedevs3.netnest.feature.settings.boxprofile
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
+import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
+import com.vibedevs3.netnest.feature.settings.R
+
+private val EmeraldGreen = Color(0xFF10B981)
+private val EmeraldGreenContainer = Color(0xFFD1FAE5)
+private val AmberWarning = Color(0xFFF59E0B)
+private val AmberWarningContainer = Color(0xFFFEF3C7)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BoxProfileScreen(
+    modifier: Modifier = Modifier,
+    viewModel: BoxProfileViewModel = hiltViewModel(),
+    onNavigateBack: () -> Unit,
+    onNavigateToDiagnostics: () -> Unit,
+    onNavigateToRouterGuide: () -> Unit,
+    onNavigateToConnectBox: () -> Unit
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // Handle session termination navigation
+    LaunchedEffect(uiState.sessionTerminated) {
+        if (uiState.sessionTerminated) {
+            onNavigateToConnectBox()
+        }
+    }
+
+    // Handle user/error feedback messages
+    val userMessage = uiState.userMessage
+    LaunchedEffect(userMessage) {
+        if (userMessage != null) {
+            snackbarHostState.showSnackbar(userMessage)
+            viewModel.clearUserMessage()
+        }
+    }
+
+    val errorMessage = uiState.errorMessage
+    LaunchedEffect(errorMessage) {
+        if (errorMessage != null && !uiState.isChangePasscodeDialogOpen) {
+            snackbarHostState.showSnackbar(errorMessage)
+            viewModel.clearErrorMessage()
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            NetNestSecondaryTopAppBar(
+                title = stringResource(R.string.box_profile_title),
+                onNavigateBack = onNavigateBack,
+                actions = {
+                    if (uiState.isBoxConnected) {
+                        IconButton(onClick = { viewModel.loadBoxProfile(isPullToRefresh = false) }) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = stringResource(R.string.box_profile_refresh_button)
+                            )
+                        }
+                    }
+                }
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        modifier = modifier.fillMaxSize()
+    ) { innerPadding ->
+        PullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = { viewModel.loadBoxProfile(isPullToRefresh = true) },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when {
+                !uiState.isBoxConnected && !uiState.isLoading -> {
+                    NetNestEmptyState(
+                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_devices,
+                        title = stringResource(R.string.diagnostics_unconnected_title),
+                        subtitle = stringResource(R.string.diagnostics_unconnected_desc),
+                        action = {
+                            Button(
+                                onClick = onNavigateToConnectBox,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .padding(horizontal = 16.dp),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                Text(stringResource(R.string.diagnostics_connect_button))
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                uiState.isLoading && uiState.health == null -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.primary,
+                            strokeWidth = 3.dp
+                        )
+                    }
+                }
+
+                else -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        // 1. Hardware & Network Identity Card
+                        HardwareIdentityCard(uiState = uiState)
+
+                        // 2. Authoritative Global DNS Filtering Switch Card
+                        GlobalFilteringCard(
+                            isFilteringEnabled = uiState.isFilteringEnabled,
+                            isToggling = uiState.isTogglingFiltering,
+                            onToggle = { viewModel.toggleGlobalFiltering(it) }
+                        )
+
+                        // 3. Management & Diagnostic Tools Card
+                        ManagementToolsCard(
+                            onNavigateToDiagnostics = onNavigateToDiagnostics,
+                            onNavigateToRouterGuide = onNavigateToRouterGuide,
+                            onChangePasscode = { viewModel.openChangePasscodeDialog() }
+                        )
+
+                        // 4. Session & Pairing Card
+                        SessionManagementCard(
+                            isDisconnecting = uiState.isDisconnecting,
+                            isUnpairing = uiState.isUnpairing,
+                            onDisconnect = { viewModel.disconnectSession() },
+                            onUnpair = { viewModel.openUnpairDialog() }
+                        )
+
+                        Spacer(modifier = Modifier.height(24.dp))
+                    }
+                }
+            }
+        }
+
+        // Change Passcode Dialog
+        if (uiState.isChangePasscodeDialogOpen) {
+            ChangePasscodeDialog(
+                isChanging = uiState.isChangingPasscode,
+                errorMessage = uiState.errorMessage,
+                onDismiss = { viewModel.dismissChangePasscodeDialog() },
+                onSubmit = { current, new, confirm ->
+                    viewModel.changePasscode(
+                        current = current,
+                        new = new,
+                        confirm = confirm,
+                        successMessage = "Passcode updated successfully"
+                    )
+                }
+            )
+        }
+
+        // Unpair Confirmation Dialog
+        if (uiState.isUnpairDialogOpen) {
+            UnpairConfirmationDialog(
+                isUnpairing = uiState.isUnpairing,
+                onDismiss = { viewModel.dismissUnpairDialog() },
+                onConfirm = { viewModel.unpairBox() }
+            )
+        }
+    }
+}
+
+@Composable
+private fun HardwareIdentityCard(
+    uiState: BoxProfileUiState,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.box_profile_device_header),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                // Health status badge
+                val isHealthy = uiState.health?.isHealthy == true
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (isHealthy) EmeraldGreenContainer else AmberWarningContainer
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .background(
+                                    color = if (isHealthy) EmeraldGreen else AmberWarning,
+                                    shape = CircleShape
+                                )
+                        )
+                        Text(
+                            text = if (isHealthy) stringResource(R.string.diagnostics_status_healthy) else stringResource(R.string.diagnostics_status_degraded),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                            color = if (isHealthy) EmeraldGreen else AmberWarning
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+            DetailRow(
+                label = stringResource(R.string.box_profile_model_label),
+                value = stringResource(R.string.box_profile_model_value)
+            )
+
+            DetailRow(
+                label = stringResource(R.string.box_profile_ip_label),
+                value = uiState.health?.hostAddress ?: uiState.boxBaseUrl ?: "—"
+            )
+
+            DetailRow(
+                label = stringResource(R.string.box_profile_dns_port_label),
+                value = "Port 53 (UDP/TCP)"
+            )
+
+            uiState.health?.latencyMs?.let { latency ->
+                DetailRow(
+                    label = stringResource(R.string.box_profile_latency_label),
+                    value = "${latency} ms"
+                )
+            }
+
+            uiState.health?.lastCheckedFormatted?.let { lastChecked ->
+                DetailRow(
+                    label = stringResource(R.string.box_profile_last_verified_label),
+                    value = lastChecked
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailRow(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun GlobalFilteringCard(
+    isFilteringEnabled: Boolean,
+    isToggling: Boolean,
+    onToggle: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(
+                        text = stringResource(R.string.box_profile_filtering_card_title),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(
+                            if (isFilteringEnabled) R.string.box_profile_filtering_card_desc_active
+                            else R.string.box_profile_filtering_card_desc_paused
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                if (isToggling) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                } else {
+                    Switch(
+                        checked = isFilteringEnabled,
+                        onCheckedChange = onToggle,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = MaterialTheme.colorScheme.primary,
+                            checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ManagementToolsCard(
+    onNavigateToDiagnostics: () -> Unit,
+    onNavigateToRouterGuide: () -> Unit,
+    onChangePasscode: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.box_profile_actions_header),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+
+            ActionRowItem(
+                icon = Icons.Default.Settings,
+                title = stringResource(R.string.box_profile_action_diagnostics),
+                subtitle = stringResource(R.string.box_profile_action_diagnostics_desc),
+                onClick = onNavigateToDiagnostics
+            )
+
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+            )
+
+            ActionRowItem(
+                icon = Icons.Default.Info,
+                title = stringResource(R.string.box_profile_action_router_guide),
+                subtitle = stringResource(R.string.box_profile_action_router_guide_desc),
+                onClick = onNavigateToRouterGuide
+            )
+
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+            )
+
+            ActionRowItem(
+                icon = Icons.Default.Lock,
+                title = stringResource(R.string.box_profile_action_change_passcode),
+                subtitle = stringResource(R.string.box_profile_action_change_passcode_desc),
+                onClick = onChangePasscode
+            )
+        }
+    }
+}
+
+@Composable
+private fun ActionRowItem(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+@Composable
+private fun SessionManagementCard(
+    isDisconnecting: Boolean,
+    isUnpairing: Boolean,
+    onDisconnect: () -> Unit,
+    onUnpair: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.box_profile_session_header),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            // Disconnect Session Button
+            OutlinedButton(
+                onClick = onDisconnect,
+                enabled = !isDisconnecting && !isUnpairing,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                if (isDisconnecting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.box_profile_action_disconnect))
+                }
+            }
+
+            // Unpair Box Button (Destructive)
+            Button(
+                onClick = onUnpair,
+                enabled = !isDisconnecting && !isUnpairing,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                if (isUnpairing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onError
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.box_profile_action_unpair))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChangePasscodeDialog(
+    isChanging: Boolean,
+    errorMessage: String?,
+    onDismiss: () -> Unit,
+    onSubmit: (current: String, new: String, confirm: String) -> Unit
+) {
+    var currentPassword by remember { mutableStateOf("") }
+    var newPassword by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var isCurrentPasswordVisible by remember { mutableStateOf(false) }
+    var isNewPasswordVisible by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = { if (!isChanging) onDismiss() },
+        title = {
+            Text(
+                text = stringResource(R.string.box_profile_passcode_dialog_title),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.box_profile_passcode_dialog_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                if (errorMessage != null) {
+                    Text(
+                        text = errorMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
+                OutlinedTextField(
+                    value = currentPassword,
+                    onValueChange = { currentPassword = it },
+                    label = { Text(stringResource(R.string.box_profile_current_passcode_label)) },
+                    singleLine = true,
+                    enabled = !isChanging,
+                    visualTransformation = if (isCurrentPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { isCurrentPasswordVisible = !isCurrentPasswordVisible }) {
+                            Icon(
+                                painter = painterResource(
+                                    id = if (isCurrentPasswordVisible)
+                                        com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility_off
+                                    else
+                                        com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility
+                                ),
+                                contentDescription = null
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = newPassword,
+                    onValueChange = { newPassword = it },
+                    label = { Text(stringResource(R.string.box_profile_new_passcode_label)) },
+                    singleLine = true,
+                    enabled = !isChanging,
+                    visualTransformation = if (isNewPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { isNewPasswordVisible = !isNewPasswordVisible }) {
+                            Icon(
+                                painter = painterResource(
+                                    id = if (isNewPasswordVisible)
+                                        com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility_off
+                                    else
+                                        com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility
+                                ),
+                                contentDescription = null
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = confirmPassword,
+                    onValueChange = { confirmPassword = it },
+                    label = { Text(stringResource(R.string.box_profile_confirm_passcode_label)) },
+                    singleLine = true,
+                    enabled = !isChanging,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSubmit(currentPassword, newPassword, confirmPassword) },
+                enabled = !isChanging && currentPassword.isNotBlank() && newPassword.isNotBlank() && confirmPassword.isNotBlank(),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                if (isChanging) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(stringResource(R.string.box_profile_passcode_submit_button))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isChanging
+            ) {
+                Text(stringResource(R.string.box_profile_passcode_cancel_button))
+            }
+        }
+    )
+}
+
+@Composable
+private fun UnpairConfirmationDialog(
+    isUnpairing: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = { if (!isUnpairing) onDismiss() },
+        icon = {
+            Icon(
+                imageVector = Icons.Default.Warning,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error
+            )
+        },
+        title = {
+            Text(
+                text = stringResource(R.string.box_profile_unpair_dialog_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(R.string.box_profile_unpair_dialog_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                enabled = !isUnpairing,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                ),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                if (isUnpairing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onError
+                    )
+                } else {
+                    Text(stringResource(R.string.box_profile_unpair_confirm_button))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isUnpairing
+            ) {
+                Text(stringResource(R.string.box_profile_unpair_cancel_button))
+            }
+        }
+    )
+}

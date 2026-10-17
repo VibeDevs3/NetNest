@@ -36,6 +36,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,8 +44,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -86,6 +88,7 @@ private const val PRIVACY_POLICY_URL = "https://vibedevs3.github.io/NetNest-Lega
 fun DashboardScreen(
     onSignOut: () -> Unit,
     onConnectBox: () -> Unit = {},
+    onManageBoxProfile: () -> Unit = onConnectBox,
     devicesTabContent: (@Composable () -> Unit)? = null,
     childrenTabContent: (@Composable () -> Unit)? = null,
     activityTabContent: (@Composable () -> Unit)? = null,
@@ -177,6 +180,8 @@ fun DashboardScreen(
                     uiState = uiState,
                     onRetrySync = { viewModel.retryProfileSync() },
                     onConnectBox = onConnectBox,
+                    onManageBoxProfile = onManageBoxProfile,
+                    onToggleFiltering = { enabled -> viewModel.toggleGlobalFiltering(enabled) },
                     onRetryBoxConnection = { viewModel.retryBoxConnection() },
                     onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
                     modifier = Modifier.padding(innerPadding)
@@ -258,6 +263,8 @@ private fun HomeTabContent(
     uiState: DashboardUiState,
     onRetrySync: () -> Unit,
     onConnectBox: () -> Unit,
+    onManageBoxProfile: () -> Unit,
+    onToggleFiltering: (Boolean) -> Unit,
     onRetryBoxConnection: () -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier
@@ -364,9 +371,9 @@ private fun HomeTabContent(
                 )
             }
         } else if (uiState.isBoxReachable) {
-            // Refined Device-Centric Connected Hardware Presentation with Dual Status Chips
+            // Refined Device-Centric Connected Hardware Presentation with Dual Status Chips & Global Filtering
             Card(
-                onClick = onConnectBox,
+                onClick = onManageBoxProfile,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
@@ -374,120 +381,177 @@ private fun HomeTabContent(
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 16.dp, vertical = 14.dp)
                 ) {
-                    // Left: 3D Hardware Appliance Render
-                    Image(
-                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected),
-                        contentDescription = stringResource(R.string.dashboard_home_box_title),
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(width = 60.dp, height = 44.dp)
-                    )
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    // Middle: Device Identity + Dual Status Chips (Connected + Protected/Unavailable)
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.Center
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_home_box_title),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
+                        // Left: 3D Hardware Appliance Render
+                        Image(
+                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected),
+                            contentDescription = stringResource(R.string.dashboard_home_box_title),
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(width = 60.dp, height = 44.dp)
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier.fillMaxWidth()
+
+                        Spacer(modifier = Modifier.width(12.dp))
+
+                        // Middle: Device Identity + Dual Status Chips (Connected + Protected/Unavailable)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.Center
                         ) {
-                            // Chip 1: Connectivity Status (Restrained Green)
-                            val isDark = isSystemInDarkTheme()
-                            val connectedColor = if (isDark) Color(0xFF34D399) else Color(0xFF047857)
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = Color(0xFF10B981).copy(alpha = 0.12f)
+                            Text(
+                                text = stringResource(R.string.dashboard_home_box_title),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                // Chip 1: Connectivity Status (Restrained Green)
+                                val isDark = isSystemInDarkTheme()
+                                val connectedColor = if (isDark) Color(0xFF34D399) else Color(0xFF047857)
+                                Surface(
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = Color(0xFF10B981).copy(alpha = 0.12f)
                                 ) {
-                                    Icon(
-                                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi),
-                                        contentDescription = null,
-                                        tint = connectedColor,
-                                        modifier = Modifier.size(13.dp)
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi),
+                                            contentDescription = null,
+                                            tint = connectedColor,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = stringResource(R.string.dashboard_home_status_connected),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                            color = connectedColor
+                                        )
+                                    }
+                                }
+
+                                // Chip 2: Protection Status (Purple if PROTECTED, Error if NOT_PROTECTED, SurfaceVariant if UNAVAILABLE)
+                                val protectionStatus = uiState.protectionStatus
+                                val (chipBg, chipContentColor) = when (protectionStatus) {
+                                    BoxProtectionStatus.PROTECTED -> Pair(
+                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                        MaterialTheme.colorScheme.primary
                                     )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = stringResource(R.string.dashboard_home_status_connected),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = connectedColor
+                                    BoxProtectionStatus.NOT_PROTECTED -> Pair(
+                                        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+                                        MaterialTheme.colorScheme.error
+                                    )
+                                    BoxProtectionStatus.UNAVAILABLE -> Pair(
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                                        MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                            }
 
-                            // Chip 2: Protection Status (Purple if PROTECTED, Error if NOT_PROTECTED, SurfaceVariant if UNAVAILABLE)
-                            val protectionStatus = uiState.protectionStatus
-                            val (chipBg, chipContentColor) = when (protectionStatus) {
-                                BoxProtectionStatus.PROTECTED -> Pair(
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                                    MaterialTheme.colorScheme.primary
-                                )
-                                BoxProtectionStatus.NOT_PROTECTED -> Pair(
-                                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
-                                    MaterialTheme.colorScheme.error
-                                )
-                                BoxProtectionStatus.UNAVAILABLE -> Pair(
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = chipBg
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                Surface(
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = chipBg
                                 ) {
-                                    Icon(
-                                        painter = painterResource(protectionStatus.iconResId),
-                                        contentDescription = null,
-                                        tint = chipContentColor,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = stringResource(protectionStatus.labelResId),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = chipContentColor
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(protectionStatus.iconResId),
+                                            contentDescription = null,
+                                            tint = chipContentColor,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = stringResource(protectionStatus.labelResId),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                            color = chipContentColor
+                                        )
+                                    }
                                 }
                             }
                         }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        // Right Center: Right Arrow Button
+                        IconButton(
+                            onClick = onManageBoxProfile,
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                contentDescription = stringResource(R.string.dashboard_home_manage_box),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                    // Right Center: Right Arrow Button
-                    IconButton(
-                        onClick = onConnectBox,
-                        modifier = Modifier.size(48.dp)
+                    // Global Filtering Control Row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = stringResource(R.string.dashboard_home_manage_box),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.dashboard_global_filtering_label),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(
+                                    if (uiState.isFilteringEnabled) {
+                                        R.string.dashboard_global_filtering_desc_on
+                                    } else {
+                                        R.string.dashboard_global_filtering_desc_off
+                                    }
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (uiState.isFilteringEnabled) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    MaterialTheme.colorScheme.error
+                                }
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(12.dp))
+
+                        if (uiState.isTogglingFiltering) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            Switch(
+                                checked = uiState.isFilteringEnabled,
+                                onCheckedChange = onToggleFiltering,
+                                modifier = Modifier.size(width = 52.dp, height = 48.dp)
+                            )
+                        }
                     }
                 }
             }

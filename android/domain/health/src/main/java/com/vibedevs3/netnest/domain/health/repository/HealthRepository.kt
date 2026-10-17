@@ -11,4 +11,14 @@ interface HealthRepository {
      * @param candidateBaseUrl normalized URL string (e.g. "http://192.168.0.171:8000/api/v1/")
      */
     suspend fun probeHealth(candidateBaseUrl: String): Result<BoxHealth>
+
+    /**
+     * Retrieves the live global DNS filtering protection status from the Box.
+     */
+    suspend fun getFilteringStatus(): Result<Boolean>
+
+    /**
+     * Updates the global DNS filtering protection status on the Box.
+     */
+    suspend fun setFilteringStatus(enabled: Boolean): Result<Boolean>
 }

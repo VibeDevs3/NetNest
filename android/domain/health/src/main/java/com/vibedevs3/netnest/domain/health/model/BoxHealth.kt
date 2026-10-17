@@ -9,7 +9,8 @@ data class BoxHealth(
     val api: String,
     val database: String,
     val dnsEngine: String,
-    val activitySync: String
+    val activitySync: String,
+    val filteringEnabled: Boolean = true
 ) {
     val isHealthy: Boolean
         get() = status.equals("ok", ignoreCase = true) || status.equals("healthy", ignoreCase = true)

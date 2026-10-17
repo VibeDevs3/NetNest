@@ -37,6 +37,10 @@
     <string name="dashboard_home_box_unreachable_title">NetNest Box Unreachable</string>
     <string name="dashboard_home_box_unreachable_desc">Cannot connect to your NetNest Box. Check power and home network.</string>
     <string name="dashboard_home_retry_connection">Retry Connection</string>
+    <string name="dashboard_global_filtering_label">Global DNS Filtering</string>
+    <string name="dashboard_global_filtering_desc_on">Filtering active across all home devices</string>
+    <string name="dashboard_global_filtering_desc_off">Protection paused · DNS filtering disabled globally</string>
+    <string name="dashboard_filtering_toggle_failed">Failed to update filtering state. Please check Box connection.</string>
 
     <!-- Navigation Bar Tab Labels -->
     <string name="dashboard_tab_home">Home</string>

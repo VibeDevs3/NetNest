@@ -17,6 +17,7 @@ import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
 import com.vibedevs3.netnest.domain.health.repository.HealthRepository
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
+import com.vibedevs3.netnest.domain.health.usecase.SetFilteringStatusUseCase
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +53,7 @@ class DashboardViewModelTest {
     private lateinit var syncUserProfileUseCase: SyncUserProfileUseCase
     private lateinit var probeBoxHealthUseCase: ProbeBoxHealthUseCase
     private lateinit var logoutLocalAdminUseCase: LogoutLocalAdminUseCase
+    private lateinit var setFilteringStatusUseCase: SetFilteringStatusUseCase
     private lateinit var viewModel: DashboardViewModel
 
     @BeforeEach
@@ -66,6 +68,7 @@ class DashboardViewModelTest {
         syncUserProfileUseCase = SyncUserProfileUseCase(fakeProfileRepo)
         probeBoxHealthUseCase = ProbeBoxHealthUseCase(fakeHealthRepo)
         logoutLocalAdminUseCase = LogoutLocalAdminUseCase(fakeLocalAuthRepo)
+        setFilteringStatusUseCase = SetFilteringStatusUseCase(fakeHealthRepo)
     }
 
     @AfterEach
@@ -80,7 +83,8 @@ class DashboardViewModelTest {
             syncUserProfileUseCase = syncUserProfileUseCase,
             appSettingsRepository = fakeAppSettingsRepo,
             probeBoxHealthUseCase = probeBoxHealthUseCase,
-            logoutLocalAdminUseCase = logoutLocalAdminUseCase
+            logoutLocalAdminUseCase = logoutLocalAdminUseCase,
+            setFilteringStatusUseCase = setFilteringStatusUseCase
         )
     }
 
@@ -431,7 +435,7 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun `health-only probe success verifies box reachability without inferring unverified protection`() = runTest(testDispatcher) {
+    fun `health probe success verifies box reachability and updates protection to PROTECTED when filtering is enabled`() = runTest(testDispatcher) {
         val testUrl = "http://192.168.0.171:8000"
         fakeHealthRepo.probeResult = Result.success(
             BoxHealth(
@@ -439,7 +443,8 @@ class DashboardViewModelTest {
                 api = "ok",
                 database = "ok",
                 dnsEngine = "ok",
-                activitySync = "idle"
+                activitySync = "idle",
+                filteringEnabled = true
             )
         )
 
@@ -453,11 +458,102 @@ class DashboardViewModelTest {
         assertTrue(state.isBoxConfigured)
         assertTrue(state.isBoxReachable)
         assertTrue(state.isBoxConnected)
-        assertEquals(BoxProtectionStatus.UNAVAILABLE, state.protectionStatus)
+        assertEquals(BoxProtectionStatus.PROTECTED, state.protectionStatus)
+        assertTrue(state.isFilteringEnabled)
         assertEquals(testUrl, state.configuredBoxUrl)
-        // Verify no arbitrary state mutation occurred
         assertNull(state.errorMessage)
         assertFalse(state.isCheckingReachability)
+    }
+
+    @Test
+    fun `health probe with disabled filtering sets NOT_PROTECTED`() = runTest(testDispatcher) {
+        val testUrl = "http://192.168.0.171:8000"
+        fakeHealthRepo.probeResult = Result.success(
+            BoxHealth(
+                status = "ok",
+                api = "ok",
+                database = "ok",
+                dnsEngine = "ok",
+                activitySync = "idle",
+                filteringEnabled = false
+            )
+        )
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(testUrl)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isBoxReachable)
+        assertEquals(BoxProtectionStatus.NOT_PROTECTED, state.protectionStatus)
+        assertFalse(state.isFilteringEnabled)
+    }
+
+    @Test
+    fun `toggleGlobalFiltering updates filteringEnabled and protectionStatus on success`() = runTest(testDispatcher) {
+        val testUrl = "http://192.168.0.171:8000"
+        fakeHealthRepo.probeResult = Result.success(
+            BoxHealth(status = "ok", api = "ok", database = "ok", dnsEngine = "ok", activitySync = "idle", filteringEnabled = true)
+        )
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(testUrl)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(BoxProtectionStatus.PROTECTED, viewModel.uiState.value.protectionStatus)
+        assertTrue(viewModel.uiState.value.isFilteringEnabled)
+
+        viewModel.toggleGlobalFiltering(false)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isFilteringEnabled)
+        assertEquals(BoxProtectionStatus.NOT_PROTECTED, state.protectionStatus)
+        assertFalse(state.isTogglingFiltering)
+        assertNull(state.errorMessage)
+    }
+
+    @Test
+    fun `toggleGlobalFiltering failure sets errorMessage and retains previous state`() = runTest(testDispatcher) {
+        val testUrl = "http://192.168.0.171:8000"
+        fakeHealthRepo.probeResult = Result.success(
+            BoxHealth(status = "ok", api = "ok", database = "ok", dnsEngine = "ok", activitySync = "idle", filteringEnabled = true)
+        )
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(testUrl)
+        testScheduler.advanceUntilIdle()
+
+        fakeHealthRepo.setFilteringResult = Result.failure(Exception("Box network timeout"))
+
+        viewModel.toggleGlobalFiltering(false)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isFilteringEnabled)
+        assertEquals(BoxProtectionStatus.PROTECTED, state.protectionStatus)
+        assertFalse(state.isTogglingFiltering)
+        assertEquals("Box network timeout", state.errorMessage)
+    }
+
+    @Test
+    fun `toggleGlobalFiltering does nothing when box is unreachable`() = runTest(testDispatcher) {
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isBoxReachable)
+
+        viewModel.toggleGlobalFiltering(false)
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isTogglingFiltering)
+        assertNull(viewModel.uiState.value.errorMessage)
     }
 
     @Test
@@ -684,14 +780,25 @@ class DashboardViewModelTest {
                 api = "ok",
                 database = "ok",
                 dnsEngine = "ok",
-                activitySync = "ok"
+                activitySync = "ok",
+                filteringEnabled = true
             )
         )
         var lastProbedUrl: String? = null
+        var filteringEnabled: Boolean = true
+        var setFilteringResult: Result<Boolean>? = null
 
         override suspend fun probeHealth(candidateBaseUrl: String): Result<BoxHealth> {
             lastProbedUrl = candidateBaseUrl
             return probeResult
+        }
+
+        override suspend fun getFilteringStatus(): Result<Boolean> = Result.success(filteringEnabled)
+
+        override suspend fun setFilteringStatus(enabled: Boolean): Result<Boolean> {
+            setFilteringResult?.let { return it }
+            filteringEnabled = enabled
+            return Result.success(enabled)
         }
     }
 

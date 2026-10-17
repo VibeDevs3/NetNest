@@ -1,13 +1,16 @@
 package com.vibedevs3.netnest.data.health.di
 
+import com.vibedevs3.netnest.data.health.remote.SystemApi
 import com.vibedevs3.netnest.data.health.repository.HealthRepositoryImpl
 import com.vibedevs3.netnest.data.health.repository.NsdBoxDiscoveryRepositoryImpl
 import com.vibedevs3.netnest.domain.health.repository.BoxDiscoveryRepository
 import com.vibedevs3.netnest.domain.health.repository.HealthRepository
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import retrofit2.Retrofit
 import javax.inject.Singleton
 
 @Module
@@ -25,5 +28,10 @@ abstract class HealthDataModule {
     abstract fun bindBoxDiscoveryRepository(
         impl: NsdBoxDiscoveryRepositoryImpl
     ): BoxDiscoveryRepository
-}
 
+    companion object {
+        @Provides
+        @Singleton
+        fun provideSystemApi(retrofit: Retrofit): SystemApi = retrofit.create(SystemApi::class.java)
+    }
+}

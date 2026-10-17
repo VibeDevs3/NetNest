@@ -107,3 +107,24 @@ class AdGuardClient:
             return AdGuardClientsResponse.model_validate(resp.json())
         except (ValueError, ValidationError) as e:
             raise AdGuardResponseError("Invalid clients response from AdGuard") from e
+
+    def set_protection(self, enabled: bool) -> bool:
+        if not self.auth:
+            raise AdGuardAuthError("AdGuard credentials not configured")
+
+        try:
+            with self._get_client() as client:
+                resp = client.post(
+                    f"{self.base_url}/control/protection",
+                    json={"enabled": enabled}
+                )
+        except httpx.RequestError as e:
+            raise AdGuardUnavailableError("Failed to connect to AdGuard") from e
+
+        if resp.status_code == 401 or resp.status_code == 403:
+            raise AdGuardAuthError("AdGuard authentication failed")
+        if resp.status_code != 200:
+            raise AdGuardResponseError(f"AdGuard returned status {resp.status_code}")
+
+        return True
+

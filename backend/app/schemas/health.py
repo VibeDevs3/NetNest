@@ -6,3 +6,5 @@ class HealthResponse(BaseModel):
     database: str
     dns_engine: str
     activity_sync: str
+    filtering_enabled: bool = True
+

@@ -112,4 +112,36 @@ class HealthRepositoryImplTest {
         assertTrue(result.isFailure)
         assertEquals(0, mockWebServer.requestCount)
     }
+
+    @Test
+    fun `getFilteringStatus returns success when SystemApi responds`() = runTest {
+        val fakeSystemApi = object : com.vibedevs3.netnest.data.health.remote.SystemApi {
+            override suspend fun getFilteringStatus(): com.vibedevs3.netnest.data.health.remote.FilteringStatusDto =
+                com.vibedevs3.netnest.data.health.remote.FilteringStatusDto(filteringEnabled = true)
+
+            override suspend fun setFilteringStatus(request: com.vibedevs3.netnest.data.health.remote.FilteringUpdateDto): com.vibedevs3.netnest.data.health.remote.FilteringStatusDto =
+                com.vibedevs3.netnest.data.health.remote.FilteringStatusDto(filteringEnabled = request.enabled)
+        }
+        val repoWithApi = HealthRepositoryImpl(json, null) { fakeSystemApi }
+
+        val result = repoWithApi.getFilteringStatus()
+        assertTrue(result.isSuccess)
+        assertEquals(true, result.getOrNull())
+    }
+
+    @Test
+    fun `setFilteringStatus returns updated status when SystemApi responds`() = runTest {
+        val fakeSystemApi = object : com.vibedevs3.netnest.data.health.remote.SystemApi {
+            override suspend fun getFilteringStatus(): com.vibedevs3.netnest.data.health.remote.FilteringStatusDto =
+                com.vibedevs3.netnest.data.health.remote.FilteringStatusDto(filteringEnabled = true)
+
+            override suspend fun setFilteringStatus(request: com.vibedevs3.netnest.data.health.remote.FilteringUpdateDto): com.vibedevs3.netnest.data.health.remote.FilteringStatusDto =
+                com.vibedevs3.netnest.data.health.remote.FilteringStatusDto(filteringEnabled = request.enabled)
+        }
+        val repoWithApi = HealthRepositoryImpl(json, null) { fakeSystemApi }
+
+        val result = repoWithApi.setFilteringStatus(false)
+        assertTrue(result.isSuccess)
+        assertEquals(false, result.getOrNull())
+    }
 }

@@ -47,7 +47,7 @@ This file tracks verified outstanding work.
   - [x] Sign-up Full Name, Profile Picture Upload & Client-Side Image Compression (Tasks 1–7 Complete; 100% test coverage & clean assembleDebug build).
   - [x] Dedicated Profile Setup Screen & Streamlined Bottom Sheet UX (Clean Account Creation sheet, full-screen Material 3 setup screen, photo upload retry/skip fallback, startup routing & 100% automated test coverage).
   - [x] Sprint 1 Step 4: App Shell & Session Management (5-tab Material 3 Navigation Shell: Home, Children, Devices, Activity, More; Unconnected state placeholders; Legal & App Info links; 100% automated test coverage & assembleDebug verified).
-- [x] Phase 8 Product Engineering Roadmap (Master Plan v4.5):
+- [x] Phase 8 Product Engineering Roadmap (Master Plan v5.0):
   - [x] Workstream 1: Shared Design System & Navigation Foundations (M3 Expressive flat surfaces 0dp, eliminate drop shadows in Onboarding/Auth/Profile/Devices, remove hardcoded colors, replace hardcoded Google client ID with BuildConfig/localized fallback, enforce NetNestSecondaryTopAppBar with centered title and NO subtitle).
   - [x] Workstream 2: Core Journey Consistency & Structural UI/UX Corrections (Reconcile Children/Activity tabs when Box connected, 6 standard UI states per screen).
   - [x] Workstream 3: Local Box Admin Authentication & Session Security (POST /auth/setup, POST /auth/login, GET /auth/me, Keystore EncryptedTokenDataStore, 401 disambiguation).
@@ -56,6 +56,8 @@ This file tracks verified outstanding work.
   - [x] Workstream 6: Content Policies & Real AdGuard DNS Enforcement (Backend PolicyReconciliationService + AdGuardClient.set_rules, Room PolicyEntity/Rules, Category block toggles, Custom domain rules, DNS port 53 verification).
   - [x] Workstream 7: Bedtime Schedules & Time Window Enforcement (Room ScheduleEntity/Dao, Bedtime/Study windows, M3 TimePickers, cross-midnight evaluation, backend schedule sync).
   - [x] Workstream 8: DNS Activity Feed, Diagnostics, Settings & Release Hardening (In-memory /activity feed & summary, /health breakdown, router DNS guide, admin logout clearAllTables, ProGuard/R8).
+  - [x] Workstream 9: Authoritative Global DNS Filtering ON/OFF (FR-FLT-01 - Synchronized control across Dashboard and Box Profile, AdGuard Home protection toggle, offline/error handling, 100% bilingual i18n).
+  - [x] Workstream 10: Dedicated NetNest Box Profile Management (FR-BOX-07 - Box hardware specs, latency/status indicators, change passcode dialog, disconnect session, unpair box with destructive confirmation, 100% bilingual i18n).
   - [ ] Physical-Device Acceptance Testing (Debian Box `192.168.0.171:8000`):
     - [ ] Step 1: Connect Box via IP `192.168.0.171:8000` & Admin Auth (Setup / Login with Keystore persistence).
     - [ ] Step 2: Devices Tab — Multi-Vector Device Recognition (real brand/model detected), Rename Device, Toggle Protection (Switch), Assign Profile.
