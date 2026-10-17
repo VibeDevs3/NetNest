@@ -1,6 +1,7 @@
 package com.vibedevs3.netnest.feature.devices
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -92,6 +94,7 @@ fun DevicesScreen(
             onRefresh = { viewModel.refreshDevices(isInitial = false) },
             onConnectBox = viewModel::onConnectBoxClicked,
             onRenameClicked = viewModel::onRenameClicked,
+            onAssignProfileClicked = viewModel::onAssignProfileClicked,
             onToggleProtection = viewModel::onToggleProtection,
             onDeleteClicked = viewModel::onDeleteClicked,
             modifier = Modifier.padding(innerPadding)
@@ -108,10 +111,21 @@ fun DevicesScreen(
             )
         }
 
+        // Profile Assignment Bottom Sheet
+        uiState.selectedDeviceForProfileAssignment?.let { device ->
+            AssignProfileBottomSheet(
+                device = device,
+                profiles = uiState.profiles,
+                isAssigning = uiState.isAssigningProfile,
+                onProfileSelected = viewModel::onConfirmAssignProfile,
+                onDismiss = viewModel::onDismissAssignProfile
+            )
+        }
+
         // Delete Device Dialog
         uiState.selectedDeviceForDelete?.let { device ->
             DeviceDeleteDialog(
-                deviceName = device.name,
+                deviceName = device.name.ifBlank { stringResource(R.string.devices_fallback_name) },
                 isDeleting = uiState.isDeleting,
                 onConfirm = viewModel::onConfirmDelete,
                 onDismiss = viewModel::onDismissDelete
@@ -126,6 +140,7 @@ fun DevicesContent(
     onRefresh: () -> Unit,
     onConnectBox: () -> Unit,
     onRenameClicked: (DeviceUiModel) -> Unit,
+    onAssignProfileClicked: (DeviceUiModel) -> Unit,
     onToggleProtection: (DeviceUiModel, Boolean) -> Unit,
     onDeleteClicked: (DeviceUiModel) -> Unit,
     modifier: Modifier = Modifier
@@ -258,6 +273,7 @@ fun DevicesContent(
                             device = device,
                             isUpdating = uiState.updatingDeviceId == device.id,
                             onRenameClicked = { onRenameClicked(device) },
+                            onAssignProfileClicked = { onAssignProfileClicked(device) },
                             onToggleProtection = { enabled -> onToggleProtection(device, enabled) },
                             onDeleteClicked = { onDeleteClicked(device) }
                         )
@@ -273,6 +289,7 @@ private fun DeviceCard(
     device: DeviceUiModel,
     isUpdating: Boolean,
     onRenameClicked: () -> Unit,
+    onAssignProfileClicked: () -> Unit,
     onToggleProtection: (Boolean) -> Unit,
     onDeleteClicked: () -> Unit,
     modifier: Modifier = Modifier
@@ -316,35 +333,71 @@ private fun DeviceCard(
 
                 Column {
                     Text(
-                        text = device.name,
+                        text = device.name.ifBlank { stringResource(R.string.devices_fallback_name) },
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Spacer(modifier = Modifier.height(2.dp))
 
+                    val ipDisplay = device.ipAddress ?: stringResource(R.string.devices_ip_pending)
                     Text(
                         text = stringResource(
                             R.string.devices_ip_mac,
-                            device.ipAddress,
+                            ipDisplay,
                             device.macAddress
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    device.assignedProfileName?.let { profile ->
-                        Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    val assignedName = device.assignedProfileName
+                    if (assignedName != null) {
                         Surface(
                             color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = RoundedCornerShape(6.dp)
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(onClick = onAssignProfileClicked)
                         ) {
-                            Text(
-                                text = stringResource(R.string.devices_assigned_to, profile),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Person,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = stringResource(R.string.devices_assigned_to, assignedName),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+                    } else {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(onClick = onAssignProfileClicked)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.devices_unassigned),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
@@ -356,7 +409,10 @@ private fun DeviceCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 // Protection switch
-                val toggleDesc = stringResource(R.string.devices_toggle_protection_desc, device.name)
+                val toggleDesc = stringResource(
+                    R.string.devices_toggle_protection_desc,
+                    device.name.ifBlank { stringResource(R.string.devices_fallback_name) }
+                )
                 Switch(
                     checked = device.isProtected,
                     onCheckedChange = onToggleProtection,
@@ -366,7 +422,10 @@ private fun DeviceCard(
 
                 // More Options Menu
                 Box {
-                    val moreOptionsDesc = stringResource(R.string.devices_action_more, device.name)
+                    val moreOptionsDesc = stringResource(
+                        R.string.devices_action_more,
+                        device.name.ifBlank { stringResource(R.string.devices_fallback_name) }
+                    )
                     IconButton(
                         onClick = { menuExpanded = true },
                         modifier = Modifier.semantics { contentDescription = moreOptionsDesc }
@@ -382,6 +441,20 @@ private fun DeviceCard(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false }
                     ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.devices_action_assign_profile)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Person,
+                                    contentDescription = null
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onAssignProfileClicked()
+                            }
+                        )
+
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.devices_action_rename)) },
                             leadingIcon = {

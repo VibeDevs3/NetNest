@@ -2,12 +2,17 @@ package com.vibedevs3.netnest.feature.dashboard.viewmodel
 
 import app.cash.turbine.test
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
+import com.vibedevs3.netnest.domain.auth.model.LocalAdminCredentials
+import com.vibedevs3.netnest.domain.auth.model.LocalAdminSessionStatus
+import com.vibedevs3.netnest.domain.auth.model.LocalAdminUser
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.domain.auth.model.UserProfile
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
+import com.vibedevs3.netnest.domain.auth.repository.AuthRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.repository.UserProfileRepository
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
 import com.vibedevs3.netnest.domain.health.repository.HealthRepository
@@ -39,24 +44,28 @@ class DashboardViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var fakeAuthRepo: FakeCloudAuthRepository
+    private lateinit var fakeLocalAuthRepo: FakeAuthRepository
     private lateinit var fakeProfileRepo: FakeUserProfileRepository
     private lateinit var fakeAppSettingsRepo: FakeAppSettingsRepository
     private lateinit var fakeHealthRepo: FakeHealthRepository
     private lateinit var getUserProfileUseCase: GetUserProfileUseCase
     private lateinit var syncUserProfileUseCase: SyncUserProfileUseCase
     private lateinit var probeBoxHealthUseCase: ProbeBoxHealthUseCase
+    private lateinit var logoutLocalAdminUseCase: LogoutLocalAdminUseCase
     private lateinit var viewModel: DashboardViewModel
 
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         fakeAuthRepo = FakeCloudAuthRepository()
+        fakeLocalAuthRepo = FakeAuthRepository()
         fakeProfileRepo = FakeUserProfileRepository()
         fakeAppSettingsRepo = FakeAppSettingsRepository()
         fakeHealthRepo = FakeHealthRepository()
         getUserProfileUseCase = GetUserProfileUseCase(fakeProfileRepo)
         syncUserProfileUseCase = SyncUserProfileUseCase(fakeProfileRepo)
         probeBoxHealthUseCase = ProbeBoxHealthUseCase(fakeHealthRepo)
+        logoutLocalAdminUseCase = LogoutLocalAdminUseCase(fakeLocalAuthRepo)
     }
 
     @AfterEach
@@ -70,7 +79,8 @@ class DashboardViewModelTest {
             getUserProfileUseCase = getUserProfileUseCase,
             syncUserProfileUseCase = syncUserProfileUseCase,
             appSettingsRepository = fakeAppSettingsRepo,
-            probeBoxHealthUseCase = probeBoxHealthUseCase
+            probeBoxHealthUseCase = probeBoxHealthUseCase,
+            logoutLocalAdminUseCase = logoutLocalAdminUseCase
         )
     }
 
@@ -232,6 +242,8 @@ class DashboardViewModelTest {
             val event = awaitItem()
             assertEquals(DashboardNavigationEvent.NavigateToAuth, event)
         }
+
+        assertTrue(fakeLocalAuthRepo.logoutCalled)
 
         viewModel.uiState.test {
             val state = awaitItem()
@@ -726,5 +738,28 @@ class DashboardViewModelTest {
 
         override suspend fun reloadUser(): Result<CloudUser> =
             Result.success(_userFlow.value ?: CloudUser("1", "user@test.com", "User"))
+    }
+
+    private class FakeAuthRepository : AuthRepository {
+        var logoutCalled = false
+        private val _sessionStatus = MutableStateFlow<LocalAdminSessionStatus>(LocalAdminSessionStatus.Unauthenticated)
+        override val sessionStatus: Flow<LocalAdminSessionStatus> = _sessionStatus.asStateFlow()
+
+        override suspend fun setup(credentials: LocalAdminCredentials): Result<LocalAdminUser> =
+            Result.success(LocalAdminUser(id = 1, username = credentials.username))
+
+        override suspend fun login(credentials: LocalAdminCredentials): Result<Unit> = Result.success(Unit)
+
+        override suspend fun isInitialized(): Result<Boolean> = Result.success(true)
+
+        override suspend fun changePassword(currentPassword: String, newPassword: String): Result<Unit> =
+            Result.success(Unit)
+
+        override suspend fun getCurrentAdmin(): Result<LocalAdminUser> =
+            Result.success(LocalAdminUser(id = 1, username = "admin"))
+
+        override suspend fun logout() {
+            logoutCalled = true
+        }
     }
 }

@@ -66,3 +66,23 @@ class AdGuardClient:
             return QueryLogPage.model_validate(resp.json())
         except (ValueError, ValidationError) as e:
             raise AdGuardResponseError("Invalid querylog response from AdGuard") from e
+
+    def set_rules(self, rules: list[str]) -> bool:
+        if not self.auth:
+            raise AdGuardAuthError("AdGuard credentials not configured")
+
+        try:
+            with self._get_client() as client:
+                resp = client.post(
+                    f"{self.base_url}/control/filtering/set_rules",
+                    json={"rules": rules}
+                )
+        except httpx.RequestError as e:
+            raise AdGuardUnavailableError("Failed to connect to AdGuard") from e
+
+        if resp.status_code == 401 or resp.status_code == 403:
+            raise AdGuardAuthError("AdGuard authentication failed")
+        if resp.status_code != 200:
+            raise AdGuardResponseError(f"AdGuard returned status {resp.status_code}")
+
+        return True

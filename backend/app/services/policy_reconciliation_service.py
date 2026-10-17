@@ -1,0 +1,156 @@
+import logging
+from typing import List, Dict, Set
+from sqlalchemy.orm import Session
+from app.models.device import Device
+from app.models.profile import Profile
+from app.models.policy import Policy, Rule
+from app.core.config import settings
+from app.integrations.adguard.client import AdGuardClient, AdGuardError
+
+logger = logging.getLogger(__name__)
+
+# Standard domains for category blocklists when converted to DNS rules
+CATEGORY_DOMAINS: Dict[str, List[str]] = {
+    "adult": [
+        "pornhub.com", "xvideos.com", "xnxx.com", "redtube.com", "youporn.com",
+        "chaturbate.com", "stripchat.com", "onlyfans.com", "cam4.com", "livejasmin.com"
+    ],
+    "gambling": [
+        "bet365.com", "pokerstars.com", "bovada.lv", "draftkings.com", "fanduel.com",
+        "1xbet.com", "betway.com", "stake.com", "888casino.com", "roobet.com"
+    ],
+    "social": [
+        "tiktok.com", "instagram.com", "facebook.com", "snapchat.com",
+        "twitter.com", "x.com", "reddit.com"
+    ],
+    "gaming": [
+        "roblox.com", "steampowered.com", "epicgames.com", "twitch.tv", "discord.com"
+    ]
+}
+
+from datetime import datetime, timezone
+from app.services.schedule_evaluator import is_policy_active
+
+def compile_adguard_rules(db: Session, current_time_utc: datetime | None = None) -> List[str]:
+    """
+    Compiles all active policies, device assignments, and rules from SQLite
+    into AdGuard Home client-scoped and global filter rules.
+    Takes into account active schedule windows (Layer 3 enforcement).
+    Syntax:
+      - Block: ||domain.com^$client=192.168.0.x
+      - Allow: @@||domain.com^$client=192.168.0.x (exception rule)
+    """
+    eval_time = current_time_utc or datetime.now(timezone.utc)
+    allow_rules: List[str] = []
+    block_rules: List[str] = []
+    seen_rules: Set[str] = set()
+
+    def add_rule(rule_str: str, is_allow: bool):
+        if rule_str not in seen_rules:
+            seen_rules.add(rule_str)
+            if is_allow:
+                allow_rules.append(rule_str)
+            else:
+                block_rules.append(rule_str)
+
+    # 1. Device-specific rules via assigned Profile or Override Policy
+    devices = db.query(Device).filter(Device.enabled == True).all()
+    for device in devices:
+        ip = (device.ip_address or "").strip()
+        if not ip:
+            continue
+
+        active_policy: Policy | None = None
+        if device.override_policy_id:
+            active_policy = db.query(Policy).filter(Policy.id == device.override_policy_id, Policy.enabled == True).first()
+        elif device.profile_id:
+            profile = db.query(Profile).filter(Profile.id == device.profile_id, Profile.enabled == True).first()
+            if profile and profile.policy_id:
+                active_policy = db.query(Policy).filter(Policy.id == profile.policy_id, Policy.enabled == True).first()
+
+        if not active_policy:
+            continue
+
+        # Evaluate if policy is active by schedule window
+        if not is_policy_active(db, active_policy.id, eval_time):
+            continue
+
+        for rule in active_policy.rules:
+            if not rule.enabled:
+                continue
+
+            action_is_allow = rule.action.strip().upper() == "ALLOW"
+            prefix = "@@||" if action_is_allow else "||"
+
+            rule_type = rule.type.strip().upper()
+            if rule_type == "DOMAIN":
+                clean_target = rule.target.strip().lstrip("*.").strip()
+                if clean_target:
+                    rule_str = f"{prefix}{clean_target}^$client={ip}"
+                    add_rule(rule_str, action_is_allow)
+
+            elif rule_type == "CATEGORY":
+                category_key = rule.target.strip().lower()
+                for cat_domain in CATEGORY_DOMAINS.get(category_key, []):
+                    rule_str = f"{prefix}{cat_domain}^$client={ip}"
+                    add_rule(rule_str, action_is_allow)
+
+    # 2. General/Global policy rules (e.g. policies without specific device assignments or default protection)
+    active_policies = db.query(Policy).filter(Policy.enabled == True).all()
+    for policy in active_policies:
+        if not is_policy_active(db, policy.id, eval_time):
+            continue
+
+        for rule in policy.rules:
+            if not rule.enabled:
+                continue
+
+            action_is_allow = rule.action.strip().upper() == "ALLOW"
+            prefix = "@@||" if action_is_allow else "||"
+
+            rule_type = rule.type.strip().upper()
+            if rule_type == "DOMAIN":
+                clean_target = rule.target.strip().lstrip("*.").strip()
+                if clean_target:
+                    # Global rule (no client modifier)
+                    rule_str = f"{prefix}{clean_target}^"
+                    add_rule(rule_str, action_is_allow)
+
+            elif rule_type == "CATEGORY":
+                category_key = rule.target.strip().lower()
+                for cat_domain in CATEGORY_DOMAINS.get(category_key, []):
+                    rule_str = f"{prefix}{cat_domain}^"
+                    add_rule(rule_str, action_is_allow)
+
+    # AdGuard convention: exceptions/allowlist first, then blocklist
+    return allow_rules + block_rules
+
+def reconcile_policies(db: Session, client: AdGuardClient | None = None) -> List[str]:
+    """
+    Reconciles all database policy definitions with AdGuard Home filter rules.
+    If AdGuard client is not provided or unconfigured, compilation still completes gracefully.
+    """
+    compiled_rules = compile_adguard_rules(db)
+
+    adguard_client = client
+    if adguard_client is None:
+        if settings.ADGUARD_USERNAME and settings.ADGUARD_PASSWORD:
+            adguard_client = AdGuardClient(
+                base_url=settings.ADGUARD_BASE_URL,
+                username=settings.ADGUARD_USERNAME,
+                password=settings.ADGUARD_PASSWORD.get_secret_value() if settings.ADGUARD_PASSWORD else None,
+                timeout_seconds=settings.ADGUARD_TIMEOUT_SECONDS
+            )
+
+    if adguard_client:
+        try:
+            adguard_client.set_rules(compiled_rules)
+            logger.info("Successfully reconciled %d policy rules to AdGuard Home", len(compiled_rules))
+        except AdGuardError as e:
+            logger.warning("AdGuard reconciliation failed (non-blocking): %s", e)
+        except Exception as e:
+            logger.warning("Unexpected error during AdGuard reconciliation: %s", e)
+    else:
+        logger.debug("AdGuard not configured, skipping remote rules push. Compiled %d rules.", len(compiled_rules))
+
+    return compiled_rules

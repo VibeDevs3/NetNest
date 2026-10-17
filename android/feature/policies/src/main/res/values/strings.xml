@@ -49,4 +49,17 @@
     <string name="policies_error_delete_rule_failed">Failed to delete rule. Please try again.</string>
     <string name="policies_error_sync_failed">Unable to sync policies from NetNest Box.</string>
     <string name="policies_sync_refresh">Refresh</string>
+    <string name="policies_sheet_add_rule_title">Add Custom Domain Rule</string>
+    <string name="policies_sheet_add_rule_subtitle">Block or allow specific websites across protected devices</string>
+    <string name="policies_sheet_rule_preview_block">Will block: %1$s</string>
+    <string name="policies_sheet_rule_preview_allow">Will allow: %1$s</string>
+    <string name="policies_selector_title">Active Policy</string>
+    <string name="policies_category_adult_desc">Blocks pornography and sexually explicit websites</string>
+    <string name="policies_category_gambling_desc">Blocks online casinos, betting, and lotteries</string>
+    <string name="policies_category_social_desc">Blocks social media platforms like TikTok, Instagram, and X</string>
+    <string name="policies_category_gaming_desc">Blocks online games, Roblox, Discord, and Steam</string>
+    <string name="policies_rules_count_badge">%1$d Rules</string>
+    <string name="policies_rules_filter_count_all">All (%1$d)</string>
+    <string name="policies_rules_filter_count_blocked">Blocked (%1$d)</string>
+    <string name="policies_rules_filter_count_allowed">Allowed (%1$d)</string>
 </resources>

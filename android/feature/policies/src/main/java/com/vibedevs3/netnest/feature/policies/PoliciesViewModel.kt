@@ -206,6 +206,10 @@ class PoliciesViewModel @Inject constructor(
         }
     }
 
+    fun selectPolicy(policy: PolicyUiModel) {
+        _uiState.update { it.copy(selectedPolicy = policy) }
+    }
+
     fun setRulesFilter(filter: RuleFilter) {
         _uiState.update { it.copy(rulesFilter = filter) }
     }

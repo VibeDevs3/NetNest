@@ -67,3 +67,26 @@ def test_get_querylog_invalid_json(client):
     with patch("httpx.Client.get", return_value=mock_resp):
         with pytest.raises(AdGuardResponseError):
             client.get_querylog()
+
+def test_set_rules_success(client):
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    with patch("httpx.Client.post", return_value=mock_resp) as mock_post:
+        result = client.set_rules(["||badsite.com^$client=192.168.0.50", "@@||goodsite.com^"])
+        assert result is True
+        mock_post.assert_called_once_with(
+            "http://127.0.0.1/control/filtering/set_rules",
+            json={"rules": ["||badsite.com^$client=192.168.0.50", "@@||goodsite.com^"]}
+        )
+
+def test_set_rules_auth_error(client):
+    mock_resp = MagicMock()
+    mock_resp.status_code = 401
+    with patch("httpx.Client.post", return_value=mock_resp):
+        with pytest.raises(AdGuardAuthError):
+            client.set_rules(["||badsite.com^"])
+
+def test_set_rules_unavailable(client):
+    with patch("httpx.Client.post", side_effect=httpx.ConnectError("Connection refused")):
+        with pytest.raises(AdGuardUnavailableError):
+            client.set_rules(["||badsite.com^"])

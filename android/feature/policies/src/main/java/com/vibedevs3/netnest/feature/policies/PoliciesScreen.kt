@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +24,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -37,8 +44,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -56,8 +61,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -93,7 +101,10 @@ fun PoliciesScreen(
                 onNavigateBack = onNavigateBack,
                 actions = {
                     if (uiState.isBoxConnected) {
-                        IconButton(onClick = { viewModel.refreshPolicies(isPullToRefresh = false) }) {
+                        IconButton(
+                            onClick = { viewModel.refreshPolicies(isPullToRefresh = false) },
+                            modifier = Modifier.size(48.dp)
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = stringResource(R.string.policies_sync_refresh)
@@ -116,7 +127,9 @@ fun PoliciesScreen(
                         Button(
                             onClick = onNavigateToConnectBox,
                             shape = CircleShape,
-                            modifier = Modifier.height(48.dp)
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("policies_connect_box_button")
                         ) {
                             Text(
                                 text = stringResource(R.string.policies_empty_unconnected_action),
@@ -165,7 +178,8 @@ fun PoliciesScreen(
                                 shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(
                                     containerColor = MaterialTheme.colorScheme.errorContainer
-                                )
+                                ),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -188,6 +202,15 @@ fun PoliciesScreen(
                                     )
                                 }
                             }
+                        }
+
+                        // Policy Selector (when multiple policies exist)
+                        if (uiState.policies.size > 1) {
+                            PolicySelectorBar(
+                                policies = uiState.policies,
+                                selectedPolicy = uiState.selectedPolicy,
+                                onSelectPolicy = { viewModel.selectPolicy(it) }
+                            )
                         }
 
                         // Section 1: Safety Shields
@@ -214,6 +237,9 @@ fun PoliciesScreen(
                         // Section 3: Custom Domain Rules
                         CustomDomainRulesSection(
                             rules = uiState.customRules,
+                            allRulesCount = uiState.selectedPolicy?.rules?.filter { !it.type.equals("category", ignoreCase = true) }?.size ?: 0,
+                            blockedRulesCount = uiState.selectedPolicy?.rules?.count { !it.type.equals("category", ignoreCase = true) && it.isBlock } ?: 0,
+                            allowedRulesCount = uiState.selectedPolicy?.rules?.count { !it.type.equals("category", ignoreCase = true) && it.isAllow } ?: 0,
                             activeFilter = uiState.rulesFilter,
                             onFilterSelected = { viewModel.setRulesFilter(it) },
                             onAddRuleClick = { viewModel.openAddRuleDialog() },
@@ -227,9 +253,9 @@ fun PoliciesScreen(
         }
     }
 
-    // Add Rule Dialog
+    // Modern ModalBottomSheet for Adding Rules
     if (uiState.isAddingRule) {
-        AddRuleDialog(
+        AddRuleBottomSheet(
             targetInput = uiState.addRuleTargetInput,
             selectedAction = uiState.addRuleAction,
             targetError = uiState.addRuleTargetError?.asString(context),
@@ -265,7 +291,10 @@ fun PoliciesScreen(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
                     ),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .height(48.dp)
+                        .testTag("policies_delete_rule_confirm")
                 ) {
                     if (uiState.isDeletingRule) {
                         CircularProgressIndicator(
@@ -274,17 +303,67 @@ fun PoliciesScreen(
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Text(stringResource(R.string.policies_delete_rule_dialog_confirm))
+                        Text(
+                            text = stringResource(R.string.policies_delete_rule_dialog_confirm),
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.dismissDeleteRule() }) {
+                TextButton(
+                    onClick = { viewModel.dismissDeleteRule() },
+                    modifier = Modifier
+                        .height(48.dp)
+                        .testTag("policies_delete_rule_cancel")
+                ) {
                     Text(stringResource(R.string.policies_delete_rule_dialog_cancel))
                 }
             },
-            shape = RoundedCornerShape(24.dp)
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         )
+    }
+}
+
+@Composable
+private fun PolicySelectorBar(
+    policies: List<PolicyUiModel>,
+    selectedPolicy: PolicyUiModel?,
+    onSelectPolicy: (PolicyUiModel) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.policies_selector_title),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            policies.forEach { policy ->
+                val isSelected = selectedPolicy?.id == policy.id
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { onSelectPolicy(policy) },
+                    label = {
+                        Text(
+                            text = policy.name,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                )
+            }
+        }
     }
 }
 
@@ -302,12 +381,13 @@ private fun SafetyShieldsCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-        )
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
                 text = stringResource(R.string.policies_safety_section_title),
@@ -317,6 +397,9 @@ private fun SafetyShieldsCard(
 
             // SafeSearch Toggle
             ShieldToggleRow(
+                icon = Icons.Default.Search,
+                iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                iconTintColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 title = stringResource(R.string.policies_safesearch_title),
                 subtitle = stringResource(R.string.policies_safesearch_desc),
                 checked = safeSearchEnabled,
@@ -326,6 +409,9 @@ private fun SafetyShieldsCard(
 
             // SafeBrowsing Toggle
             ShieldToggleRow(
+                icon = Icons.Default.Lock,
+                iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                iconTintColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 title = stringResource(R.string.policies_safebrowsing_title),
                 subtitle = stringResource(R.string.policies_safebrowsing_desc),
                 checked = safeBrowsingEnabled,
@@ -335,6 +421,9 @@ private fun SafetyShieldsCard(
 
             // Parental Controls Toggle
             ShieldToggleRow(
+                icon = Icons.Default.Face,
+                iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                iconTintColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 title = stringResource(R.string.policies_parental_title),
                 subtitle = stringResource(R.string.policies_parental_desc),
                 checked = parentalControlEnabled,
@@ -347,6 +436,9 @@ private fun SafetyShieldsCard(
 
 @Composable
 private fun ShieldToggleRow(
+    icon: ImageVector,
+    iconContainerColor: Color,
+    iconTintColor: Color,
     title: String,
     subtitle: String,
     checked: Boolean,
@@ -356,11 +448,28 @@ private fun ShieldToggleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(enabled = !isLoading) { onCheckedChange(!checked) }
-            .padding(vertical = 4.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(iconContainerColor),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTintColor,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(14.dp))
+
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -374,7 +483,9 @@ private fun ShieldToggleRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+
         Spacer(modifier = Modifier.width(12.dp))
+
         if (isLoading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(24.dp),
@@ -403,8 +514,9 @@ private fun ContentCategoriesCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-        )
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -417,28 +529,44 @@ private fun ContentCategoriesCard(
             )
 
             CategoryRow(
+                icon = Icons.Default.Warning,
+                iconContainerColor = MaterialTheme.colorScheme.errorContainer,
+                iconTintColor = MaterialTheme.colorScheme.onErrorContainer,
                 title = stringResource(R.string.policies_category_adult),
+                subtitle = stringResource(R.string.policies_category_adult_desc),
                 isBlocked = isAdultBlocked,
                 isLoading = updatingToggle == "adult",
                 onToggle = { onToggleCategory("adult", !isAdultBlocked) }
             )
 
             CategoryRow(
+                icon = Icons.Default.Star,
+                iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                iconTintColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 title = stringResource(R.string.policies_category_gambling),
+                subtitle = stringResource(R.string.policies_category_gambling_desc),
                 isBlocked = isGamblingBlocked,
                 isLoading = updatingToggle == "gambling",
                 onToggle = { onToggleCategory("gambling", !isGamblingBlocked) }
             )
 
             CategoryRow(
+                icon = Icons.Default.Share,
+                iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                iconTintColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 title = stringResource(R.string.policies_category_social),
+                subtitle = stringResource(R.string.policies_category_social_desc),
                 isBlocked = isSocialBlocked,
                 isLoading = updatingToggle == "social",
                 onToggle = { onToggleCategory("social", !isSocialBlocked) }
             )
 
             CategoryRow(
+                icon = Icons.Default.ThumbUp,
+                iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                iconTintColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 title = stringResource(R.string.policies_category_gaming),
+                subtitle = stringResource(R.string.policies_category_gaming_desc),
                 isBlocked = isGamingBlocked,
                 isLoading = updatingToggle == "gaming",
                 onToggle = { onToggleCategory("gaming", !isGamingBlocked) }
@@ -449,7 +577,11 @@ private fun ContentCategoriesCard(
 
 @Composable
 private fun CategoryRow(
+    icon: ImageVector,
+    iconContainerColor: Color,
+    iconTintColor: Color,
     title: String,
+    subtitle: String,
     isBlocked: Boolean,
     isLoading: Boolean,
     onToggle: () -> Unit
@@ -462,34 +594,64 @@ private fun CategoryRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(enabled = !isLoading) { onToggle() }
-            .padding(vertical = 4.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f)
-        )
-
-        // Pill badge
-        Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = if (isBlocked) blockedBadgeBg else allowedBadgeBg,
-            modifier = Modifier.padding(end = 12.dp)
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(iconContainerColor),
+            contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = stringResource(
-                    if (isBlocked) R.string.policies_category_blocked
-                    else R.string.policies_category_allowed
-                ),
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                color = if (isBlocked) blockedBadgeTextColor else allowedBadgeTextColor,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTintColor,
+                modifier = Modifier.size(20.dp)
             )
         }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                // Status pill badge
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (isBlocked) blockedBadgeBg else allowedBadgeBg
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (isBlocked) R.string.policies_category_blocked
+                            else R.string.policies_category_allowed
+                        ),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = if (isBlocked) blockedBadgeTextColor else allowedBadgeTextColor,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Spacer(modifier = Modifier.width(8.dp))
 
         if (isLoading) {
             CircularProgressIndicator(
@@ -509,42 +671,64 @@ private fun CategoryRow(
 @Composable
 private fun CustomDomainRulesSection(
     rules: List<PolicyRuleUiModel>,
+    allRulesCount: Int,
+    blockedRulesCount: Int,
+    allowedRulesCount: Int,
     activeFilter: RuleFilter,
     onFilterSelected: (RuleFilter) -> Unit,
     onAddRuleClick: () -> Unit,
     onDeleteRuleClick: (PolicyRuleUiModel) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = stringResource(R.string.policies_rules_section_title),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onBackground
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.policies_rules_section_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    Text(
+                        text = stringResource(R.string.policies_rules_count_badge, allRulesCount),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
 
             Button(
                 onClick = onAddRuleClick,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.height(40.dp)
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .height(44.dp)
+                    .testTag("policies_add_rule_button")
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = null,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = stringResource(R.string.policies_add_rule_button),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
         }
 
-        // Filter chips
+        // Filter chips with live counts
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
@@ -552,20 +736,20 @@ private fun CustomDomainRulesSection(
             FilterChip(
                 selected = activeFilter == RuleFilter.ALL,
                 onClick = { onFilterSelected(RuleFilter.ALL) },
-                label = { Text(stringResource(R.string.policies_rules_filter_all)) },
+                label = { Text(stringResource(R.string.policies_rules_filter_count_all, allRulesCount)) },
                 shape = RoundedCornerShape(12.dp),
                 colors = FilterChipDefaults.filterChipColors()
             )
             FilterChip(
                 selected = activeFilter == RuleFilter.BLOCKED,
                 onClick = { onFilterSelected(RuleFilter.BLOCKED) },
-                label = { Text(stringResource(R.string.policies_rules_filter_blocked)) },
+                label = { Text(stringResource(R.string.policies_rules_filter_count_blocked, blockedRulesCount)) },
                 shape = RoundedCornerShape(12.dp)
             )
             FilterChip(
                 selected = activeFilter == RuleFilter.ALLOWED,
                 onClick = { onFilterSelected(RuleFilter.ALLOWED) },
-                label = { Text(stringResource(R.string.policies_rules_filter_allowed)) },
+                label = { Text(stringResource(R.string.policies_rules_filter_count_allowed, allowedRulesCount)) },
                 shape = RoundedCornerShape(12.dp)
             )
         }
@@ -575,13 +759,14 @@ private fun CustomDomainRulesSection(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                )
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(24.dp),
+                        .padding(28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -623,8 +808,9 @@ private fun DomainRuleCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-        )
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
@@ -635,7 +821,10 @@ private fun DomainRuleCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = rule.target,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = FontFamily.Monospace
+                    ),
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -658,7 +847,9 @@ private fun DomainRuleCard(
 
             IconButton(
                 onClick = onDelete,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("policies_delete_rule_btn_${rule.id}")
             ) {
                 Icon(
                     imageVector = Icons.Default.Delete,
@@ -669,119 +860,4 @@ private fun DomainRuleCard(
             }
         }
     }
-}
-
-@Composable
-private fun AddRuleDialog(
-    targetInput: String,
-    selectedAction: String,
-    targetError: String?,
-    isSubmitting: Boolean,
-    onTargetChange: (String) -> Unit,
-    onActionChange: (String) -> Unit,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.policies_add_rule_dialog_title),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                OutlinedTextField(
-                    value = targetInput,
-                    onValueChange = onTargetChange,
-                    label = { Text(stringResource(R.string.policies_add_rule_domain_label)) },
-                    placeholder = { Text(stringResource(R.string.policies_add_rule_domain_placeholder)) },
-                    isError = targetError != null,
-                    supportingText = if (targetError != null) {
-                        { Text(targetError, color = MaterialTheme.colorScheme.error) }
-                    } else null,
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.policies_add_rule_action_label),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        val isBlock = selectedAction == "block"
-                        OutlinedButton(
-                            onClick = { onActionChange("block") },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = if (isBlock) {
-                                ButtonDefaults.outlinedButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                                )
-                            } else {
-                                ButtonDefaults.outlinedButtonColors()
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.policies_rule_action_block),
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                            )
-                        }
-
-                        val isAllow = selectedAction == "allow"
-                        OutlinedButton(
-                            onClick = { onActionChange("allow") },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = if (isAllow) {
-                                ButtonDefaults.outlinedButtonColors(
-                                    containerColor = Color(0xFF10B981).copy(alpha = 0.15f),
-                                    contentColor = Color(0xFF047857)
-                                )
-                            } else {
-                                ButtonDefaults.outlinedButtonColors()
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.policies_rule_action_allow),
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                enabled = !isSubmitting,
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                if (isSubmitting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                } else {
-                    Text(stringResource(R.string.policies_add_rule_save))
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.policies_add_rule_cancel))
-            }
-        },
-        shape = RoundedCornerShape(24.dp)
-    )
 }

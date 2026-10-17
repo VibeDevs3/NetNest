@@ -498,4 +498,37 @@ class SchedulesViewModelTest {
 
         assertTrue(vm.uiState.value.isOffline)
     }
+
+    @Test
+    fun `applyPresetToForm sets form fields and opens dialog`() = runTest {
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        vm.openCreateDialog()
+        vm.applyPresetToForm(
+            presetName = "Bedtime",
+            days = setOf(0, 1, 2, 3, 4),
+            startTime = "21:30",
+            endTime = "07:00"
+        )
+
+        val state = vm.uiState.value
+        assertTrue(state.isFormOpen)
+        assertEquals("Bedtime", state.formName)
+        assertEquals(setOf(0, 1, 2, 3, 4), state.formDays)
+        assertEquals("21:30", state.formStartTime)
+        assertEquals("07:00", state.formEndTime)
+        assertTrue(state.isFormCrossMidnight)
+    }
+
+    @Test
+    fun `onFormDaysSelect updates selectedDays directly`() = runTest {
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        vm.openCreateDialog()
+        vm.onFormDaysSelect(setOf(5, 6))
+
+        assertEquals(setOf(5, 6), vm.uiState.value.formDays)
+    }
 }

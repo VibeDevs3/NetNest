@@ -1,6 +1,7 @@
 package com.vibedevs3.netnest.feature.profiles
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -113,9 +114,9 @@ fun ProfilesScreen(
             modifier = Modifier.padding(innerPadding)
         )
 
-        // Create Profile Dialog
+        // Create Profile Bottom Sheet
         if (uiState.showCreateDialog) {
-            ProfileCreateDialog(
+            CreateProfileBottomSheet(
                 nameInput = uiState.createNameInput,
                 descInput = uiState.createDescInput,
                 isCreating = uiState.isCreating,
@@ -126,9 +127,9 @@ fun ProfilesScreen(
             )
         }
 
-        // Edit Profile Dialog
+        // Edit Profile Bottom Sheet
         if (uiState.selectedProfileForEdit != null) {
-            ProfileEditDialog(
+            EditProfileBottomSheet(
                 nameInput = uiState.editNameInput,
                 descInput = uiState.editDescInput,
                 isEditing = uiState.isEditing,
@@ -322,7 +323,10 @@ private fun ProfileCard(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onEditClicked)
     ) {
         Row(
             modifier = Modifier
@@ -440,6 +444,37 @@ private fun ProfileCard(
                         )
                     }
                 }
+
+                // Linked device name chips if any
+                if (profile.linkedDeviceNames.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        profile.linkedDeviceNames.take(2).forEach { deviceName ->
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                            ) {
+                                Text(
+                                    text = deviceName,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                        if (profile.linkedDeviceNames.size > 2) {
+                            Text(
+                                text = "+${profile.linkedDeviceNames.size - 2}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.width(8.dp))
@@ -522,139 +557,7 @@ private fun ProfileCard(
     }
 }
 
-@Composable
-private fun ProfileCreateDialog(
-    nameInput: String,
-    descInput: String,
-    isCreating: Boolean,
-    onNameChange: (String) -> Unit,
-    onDescChange: (String) -> Unit,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = { if (!isCreating) onDismiss() },
-        title = {
-            Text(
-                text = stringResource(R.string.profiles_create_dialog_title),
-                style = MaterialTheme.typography.titleLarge
-            )
-        },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    value = nameInput,
-                    onValueChange = onNameChange,
-                    label = { Text(stringResource(R.string.profiles_create_dialog_name_label)) },
-                    singleLine = true,
-                    enabled = !isCreating,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = descInput,
-                    onValueChange = onDescChange,
-                    label = { Text(stringResource(R.string.profiles_create_dialog_desc_label)) },
-                    singleLine = false,
-                    maxLines = 3,
-                    enabled = !isCreating,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                enabled = !isCreating && nameInput.isNotBlank()
-            ) {
-                if (isCreating) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                } else {
-                    Text(stringResource(R.string.profiles_create_dialog_confirm))
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                enabled = !isCreating
-            ) {
-                Text(stringResource(R.string.profiles_create_dialog_cancel))
-            }
-        }
-    )
-}
 
-@Composable
-private fun ProfileEditDialog(
-    nameInput: String,
-    descInput: String,
-    isEditing: Boolean,
-    onNameChange: (String) -> Unit,
-    onDescChange: (String) -> Unit,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = { if (!isEditing) onDismiss() },
-        title = {
-            Text(
-                text = stringResource(R.string.profiles_edit_dialog_title),
-                style = MaterialTheme.typography.titleLarge
-            )
-        },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    value = nameInput,
-                    onValueChange = onNameChange,
-                    label = { Text(stringResource(R.string.profiles_edit_dialog_name_label)) },
-                    singleLine = true,
-                    enabled = !isEditing,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = descInput,
-                    onValueChange = onDescChange,
-                    label = { Text(stringResource(R.string.profiles_edit_dialog_desc_label)) },
-                    singleLine = false,
-                    maxLines = 3,
-                    enabled = !isEditing,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                enabled = !isEditing && nameInput.isNotBlank()
-            ) {
-                if (isEditing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                } else {
-                    Text(stringResource(R.string.profiles_edit_dialog_save))
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                enabled = !isEditing
-            ) {
-                Text(stringResource(R.string.profiles_edit_dialog_cancel))
-            }
-        }
-    )
-}
 
 @Composable
 private fun ProfileDeleteDialog(

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import SessionDep, AdminDep
 from app.models.policy import Policy, Rule
 from app.schemas.policy import PolicyCreate, PolicyUpdate, PolicyResponse, RuleCreate, RuleResponse
+from app.services.policy_reconciliation_service import reconcile_policies
 
 router = APIRouter()
 
@@ -32,7 +33,8 @@ def create_policy(*, db: SessionDep, policy_in: PolicyCreate, current_admin: Adm
             db.add(rule_obj)
         db.commit()
         db.refresh(db_obj)
-    
+
+    reconcile_policies(db)
     return db_obj
 
 @router.get("/", response_model=List[PolicyResponse])
@@ -59,6 +61,7 @@ def update_policy(*, db: SessionDep, policy_id: int, policy_in: PolicyUpdate, cu
     db.add(policy)
     db.commit()
     db.refresh(policy)
+    reconcile_policies(db)
     return policy
 
 @router.delete("/{policy_id}")
@@ -68,6 +71,7 @@ def delete_policy(*, db: SessionDep, policy_id: int, current_admin: AdminDep):
         raise HTTPException(status_code=404, detail="Policy not found")
     db.delete(policy)
     db.commit()
+    reconcile_policies(db)
     return {"status": "success"}
 
 @router.post("/{policy_id}/rules", response_model=RuleResponse)
@@ -86,6 +90,7 @@ def create_rule(*, db: SessionDep, policy_id: int, rule_in: RuleCreate, current_
     db.add(rule)
     db.commit()
     db.refresh(rule)
+    reconcile_policies(db)
     return rule
 
 @router.delete("/rules/{rule_id}")
@@ -95,4 +100,5 @@ def delete_rule(*, db: SessionDep, rule_id: int, current_admin: AdminDep):
         raise HTTPException(status_code=404, detail="Rule not found")
     db.delete(rule)
     db.commit()
+    reconcile_policies(db)
     return {"status": "success"}

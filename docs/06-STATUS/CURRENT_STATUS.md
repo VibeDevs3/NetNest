@@ -388,36 +388,44 @@ This documentation structure adds:
             - `:feature:dashboard:testDebugUnitTest`: 100% passing (Exit Code 0).
             - Full project `testDebugUnitTest` (723 tasks): 100% passed with zero regressions across all 29 modules (Exit Code 0).
             - Full project `:app:assembleDebug`: BUILD SUCCESSFUL (Exit Code 0).
-        - **Workstream 8: More Tab Diagnostics, Router DNS Setup Guide & Admin Logout DB Sanitization (Complete & Verified):**
-          - **Admin Logout DB Sanitization (`NFR-SEC-04`):**
-            - Added `:core:database` dependency to `:data:auth`.
-            - Updated `AuthRepositoryImpl.logout()` to clear local tokens via `tokenDataStore.clearToken()` and invoke `database.clearAllTables()` on `Dispatchers.IO`, securely wiping cached child profiles, devices, policies, and schedules upon box admin logout.
-            - Added unit test in `AuthRepositoryImplTest` asserting that `database.clearAllTables()` is executed.
-          - **System Status Diagnostics Screen (`FR-OBS-03`):**
-            - Built `DiagnosticsViewModel` and `DiagnosticsScreen` in `:feature:settings`.
-            - Features a dynamic Material 3 Expressive hero status banner (Emerald pulse for active, Coral rose for degraded/offline, Amber for unconfigured).
-            - Subsystem status grid displaying real-time health for NetNest API, SQLite Database, AdGuard DNS Engine, and Activity Sync.
-            - Connection telemetry displaying host address, ping latency (ms), and formatted timestamp of the last successful health probe.
-            - Material 3 Pull-to-Refresh (`PullToRefreshBox`) and interactive retry/connect actions.
-            - Model mapping via immutable `BoxHealthUiModel` and expanded `BoxHealth.isDnsEngineActive` logic in `:domain:health`.
-          - **Interactive Router DNS Setup Guide:**
-            - Built `RouterDnsGuideViewModel` and `RouterDnsGuideScreen` in `:feature:settings`.
-            - Highlighted IP Address card with 1-tap clipboard copying and toast confirmation.
-            - 4 interactive checklist steps with toggleable completion states and persistent progress tracking.
-            - Live "Verify DNS Enforcement" action bar triggering active probe against the NetNest Box.
-          - **Navigation & Dashboard Integration:**
-            - Added `DiagnosticsRoute` and `RouterDnsGuideRoute` to `SettingsNavigation.kt`.
-            - Injected routes into `MainActivity.kt` and wired into `DashboardScreen.kt` More tab cards.
-            - Complete bilingual localization with 100% parity across English (`values/strings.xml`) and Bengali (`values-bn/strings.xml`).
+        - **Workstream 7: Bedtime Schedules & Time Window Enforcement (`FR-SCH-01` to `FR-SCH-04`) (100% Complete & Verified):**
+          - **Backend Engine & Reconciliation:**
+            - `backend/app/services/policy_reconciliation_service.py`: Enforces schedule active windows during AdGuard DNS rule compilation (`compile_adguard_rules`). Skips rule compilation when schedules are inactive and correctly handles overnight cross-midnight time windows (e.g., 21:30 to 07:00).
+            - `backend/app/api/v1/endpoints/schedules.py`: Wired `reconcile_policies(db)` into CRUD schedule endpoints.
+            - Full unit test coverage in `tests/services/test_policy_reconciliation_service.py`.
+          - **Android Data Layer (`:data:schedule`):**
+            - Implemented `ScheduleRepositoryImpl` using Room persistence as single source of truth (`ScheduleEntity`, `ScheduleDao`) and Retrofit remote synchronization against backend `/api/v1/schedules/`.
+            - Unit tests in `ScheduleRepositoryImplTest.kt` passing.
+          - **Android Presentation Layer (`:feature:schedules`):**
+            - Created `ScheduleFormBottomSheet.kt`: Material 3 ModalBottomSheet (28dp corners, 0dp elevation), preset chips (Bedtime 21:30–07:00, Study 08:30–15:30, Dinner 18:30–20:30), policy selector, day selector chips (>=48dp touch targets), dual time pickers (`NetNestTimePickerDialog`), overnight cross-midnight indicator, full-width CTA.
+            - Redesigned `SchedulesScreen.kt`: `SchedulesHeroCard` (0dp elevation, 24dp shape), `ScheduleItemCard` (`surfaceContainerLow`, 0dp elevation, 24dp shape, live status pill badges: "Active Now" / "Scheduled" / "Paused", 48dp edit/delete touch targets), `SchedulesEmptySection` with `PresetCard`s.
+            - Unit tests: `SchedulesViewModelTest.kt` with preset and day selection tests passing.
           - **Automated Verification:**
-            - `:data:auth:testDebugUnitTest`: 100% passing.
-            - `:domain:health:test`: 100% passing.
-            - `:feature:settings:testDebugUnitTest`: 8/8 tests passing (100%).
+            - `:domain:schedule:testDebugUnitTest`: 100% passing.
+            - `:data:schedule:testDebugUnitTest`: 100% passing.
+            - `:feature:schedules:testDebugUnitTest`: 100% passing.
+        - **Workstream 8: DNS Activity Feed, Diagnostics & Release Hardening (`FR-OBS-01` to `FR-OBS-03`) (100% Complete & Verified):**
+          - **Admin Logout Data Sanitization (`NFR-SEC-04`):**
+            - Injected `LogoutLocalAdminUseCase` into `DashboardViewModel.kt`.
+            - `signOut()` executes `logoutLocalAdminUseCase()`, clearing encrypted Keystore credentials and executing `database.clearAllTables()` on `Dispatchers.IO`, securely wiping cached child profiles, devices, policies, and schedules upon box admin sign-out.
+            - Updated `DashboardViewModelTest.kt` asserting `fakeLocalAuthRepo.logoutCalled` on sign-out.
+          - **Backend Test Suite Completion:**
+            - Implemented `backend/tests/api/test_activity.py` (pagination, filters by device, action, category, time, and summary aggregations).
+            - Implemented `backend/tests/api/test_health.py` (public health status, subsystem diagnostics, service logic).
+            - Implemented `backend/tests/services/test_activity_service.py` (`ingest_batch`, `delete_expired`, `get_recent_activity`, `get_summary`).
+            - Implemented `backend/tests/services/test_activity_sync_service.py` (AdGuard query log sync, device IP mapping, duplicate IP mitigation, error state handling).
+            - Full backend pytest suite: **68/68 passed (100% green)**.
+          - **Android UI/UX Quality & Expressive Polish:**
+            - Verified `:feature:activity` (`ActivityScreen.kt`, `ActivityViewModelTest.kt`) adhering strictly to Material 3 Expressive, flat surfaces (0dp elevation), bilingual parity, and >= 48dp touch targets.
+            - Verified `:feature:settings` (`DiagnosticsScreen.kt`, `RouterDnsGuideScreen.kt`, `DiagnosticsViewModelTest.kt`, `RouterDnsGuideViewModelTest.kt`) with M3 Expressive hero status banner, subsystem status breakdown, connection telemetry, interactive router DNS setup checklist, and live DNS verification probe.
+          - **Automated Verification:**
             - `:feature:dashboard:testDebugUnitTest`: 100% passing.
-            - Full project `:app:assembleDebug`: BUILD SUCCESSFUL with 0 errors.
-- **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md` (v4.5 Full Product Production Roadmap & Engineering Master Plan), `DECISIONS.md`, `ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`, `SPRINT-02-PLAN.md`, `SPRINT-02-AUDIT-REPORT.md`, `CONNECT_BOX_UX_RESEARCH.md`, `ILLUSTRATION_SPEC.md`, `DESIGN_SPECIFICATION_V2.md`, `DASHBOARD_DESIGN_SPECIFICATION.md`, `DASHBOARD_CONNECTED_STATE_REFINEMENT.md`, `openapi.yaml`.
-- **Build/Test Evidence:** All unit tests passing project-wide (`testDebugUnitTest` passing with Exit Code 0). Production debug build `assembleDebug` passing with Exit Code 0. Backend pytest passing with Exit Code 0 (38 passed, 2 warnings).
-- **Sprint 2 Status:** WORKSTREAM 8 COMPLETE & VERIFIED. More Tab Diagnostics, Router DNS Setup Guide, and Admin Logout DB Sanitization delivered with complete automated test coverage, M3 Expressive presentation, bilingual localization, and verified debug APK assembly. Ready for owner physical-device verification.
+            - `:feature:activity:testDebugUnitTest`: 100% passing.
+            - `:feature:settings:testDebugUnitTest`: 100% passing.
+            - `./gradlew.bat assembleDebug`: **BUILD SUCCESSFUL** (918 actionable tasks).
+- **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md` (v4.5 Full Product Production Roadmap & Engineering Master Plan), `DECISIONS.md`, `ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`, `SPRINT-02-PLAN.md`, `CONNECT_BOX_UX_RESEARCH.md`, `ILLUSTRATION_SPEC.md`, `DESIGN_SPECIFICATION_V2.md`, `DASHBOARD_DESIGN_SPECIFICATION.md`, `DASHBOARD_CONNECTED_STATE_REFINEMENT.md`, `openapi.yaml`.
+- **Build/Test Evidence:** All unit tests passing project-wide across Android (`testDebugUnitTest` passing with Exit Code 0). Production debug build `assembleDebug` passing with Exit Code 0. Backend pytest passing with Exit Code 0 (68 passed, 2 warnings).
+- **Sprint 2 Status:** WORKSTREAMS 1 THROUGH 8 COMPLETE & FULLY VERIFIED. Ready for owner physical-device verification.
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

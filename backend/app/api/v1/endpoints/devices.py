@@ -6,6 +6,7 @@ from app.models.device import Device
 from app.models.profile import Profile
 from app.models.policy import Policy
 from app.schemas.device import DeviceCreate, DeviceUpdate, DeviceResponse
+from app.services.policy_reconciliation_service import reconcile_policies
 
 router = APIRouter()
 
@@ -30,6 +31,7 @@ def create_device(*, db: SessionDep, device_in: DeviceCreate, current_admin: Adm
     db.add(db_obj)
     db.commit()
     db.refresh(db_obj)
+    reconcile_policies(db)
     return db_obj
 
 @router.get("/", response_model=List[DeviceResponse])
@@ -66,6 +68,7 @@ def update_device(*, db: SessionDep, device_id: int, device_in: DeviceUpdate, cu
     db.add(device)
     db.commit()
     db.refresh(device)
+    reconcile_policies(db)
     return device
 
 @router.delete("/{device_id}")
@@ -75,4 +78,5 @@ def delete_device(*, db: SessionDep, device_id: int, current_admin: AdminDep):
         raise HTTPException(status_code=404, detail="Device not found")
     db.delete(device)
     db.commit()
+    reconcile_policies(db)
     return {"status": "success"}

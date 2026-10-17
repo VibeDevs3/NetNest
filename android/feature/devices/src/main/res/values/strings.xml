@@ -34,4 +34,13 @@
     <string name="devices_error_delete_failed">Failed to delete device. Please try again.</string>
     <string name="devices_success_renamed">Device renamed successfully.</string>
     <string name="devices_success_deleted">Device removed successfully.</string>
+    <string name="devices_success_profile_assigned">Device profile updated successfully.</string>
+    <string name="devices_fallback_name">Unknown Device</string>
+    <string name="devices_ip_pending">IP Pending</string>
+    <string name="devices_action_assign_profile">Assign to Profile</string>
+    <string name="devices_assign_dialog_title">Assign to Profile</string>
+    <string name="devices_assign_dialog_desc">Choose which child profile owns this device to enforce their content rules and bedtime schedules.</string>
+    <string name="devices_assign_no_profile">No Profile (Unassigned)</string>
+    <string name="devices_assign_no_profiles_available">No child profiles found. Create a profile in the Children tab first.</string>
+    <string name="devices_assign_done">Done</string>
 </resources>

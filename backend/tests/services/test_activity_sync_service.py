@@ -1,0 +1,109 @@
+import pytest
+from datetime import datetime, timezone, timedelta
+from unittest.mock import MagicMock
+from app.models.device import Device
+from app.models.integration_sync_state import IntegrationSyncState
+from app.models.activity import ActivityEvent
+from app.integrations.adguard.client import AdGuardClient, AdGuardError
+from app.integrations.adguard.schemas import QueryLogPage, QueryLogItem, Question
+from app.services.activity_sync_service import run_activity_sync
+
+def test_run_activity_sync_success(db):
+    db.query(ActivityEvent).delete()
+    db.query(Device).delete()
+    db.query(IntegrationSyncState).delete()
+    db.commit()
+
+    now = datetime(2026, 10, 17, 12, 0, 0, tzinfo=timezone.utc)
+
+    # 1. Add device
+    dev = Device(
+        name="Kid Tablet",
+        network_identifier="AA:BB:CC:11:22:33",
+        ip_address="192.168.1.50",
+    )
+    db.add(dev)
+    db.commit()
+
+    # 2. Mock AdGuardClient
+    mock_client = MagicMock(spec=AdGuardClient)
+    query_item = QueryLogItem(
+        time="2026-10-17T11:55:00.000000Z",
+        client="192.168.1.50",
+        question=Question(name="tiktok.com", type="A", **{"class": "IN"}),
+        reason="FilteredBlockedService",
+        service_name="tiktok",
+        rules=[{"text": "||tiktok.com^"}],
+    )
+    mock_client.get_querylog.return_value = QueryLogPage(
+        oldest=None,
+        data=[query_item]
+    )
+
+    res = run_activity_sync(db, mock_client, now)
+    assert res.inserted == 1
+    assert res.skipped_malformed == 0
+    assert res.pages == 1
+
+    # Verify event stored with device mapping
+    event = db.query(ActivityEvent).filter(ActivityEvent.domain == "tiktok.com").first()
+    assert event is not None
+    assert event.device_id == dev.id
+    assert event.action == "BLOCK"
+    assert event.category == "tiktok"
+
+    # Verify sync state
+    sync_state = db.query(IntegrationSyncState).filter_by(name="adguard").first()
+    assert sync_state is not None
+    assert sync_state.last_success_at == now.replace(tzinfo=None)
+    assert sync_state.last_error_code is None
+
+def test_run_activity_sync_duplicate_ips_unmapped(db):
+    db.query(ActivityEvent).delete()
+    db.query(Device).delete()
+    db.query(IntegrationSyncState).delete()
+    db.commit()
+
+    now = datetime(2026, 10, 17, 12, 0, 0, tzinfo=timezone.utc)
+
+    # Two devices sharing the same IP
+    d1 = Device(name="Dev 1", network_identifier="AA:11:11:11:11:11", ip_address="192.168.1.88")
+    d2 = Device(name="Dev 2", network_identifier="BB:22:22:22:22:22", ip_address="192.168.1.88")
+    db.add_all([d1, d2])
+    db.commit()
+
+    mock_client = MagicMock(spec=AdGuardClient)
+    query_item = QueryLogItem(
+        time="2026-10-17T11:58:00.000000Z",
+        client="192.168.1.88",
+        question=Question(name="khanacademy.org", type="A", **{"class": "IN"}),
+        reason="NotFilteredNotFound",
+    )
+    mock_client.get_querylog.return_value = QueryLogPage(
+        oldest=None,
+        data=[query_item]
+    )
+
+    res = run_activity_sync(db, mock_client, now)
+    assert res.inserted == 1
+
+    event = db.query(ActivityEvent).filter(ActivityEvent.domain == "khanacademy.org").first()
+    assert event is not None
+    assert event.device_id is None # Unmapped due to duplicate IP
+    assert event.action == "ALLOW"
+
+def test_run_activity_sync_adguard_error_records_state(db):
+    db.query(IntegrationSyncState).delete()
+    db.commit()
+
+    now = datetime(2026, 10, 17, 12, 0, 0, tzinfo=timezone.utc)
+    mock_client = MagicMock(spec=AdGuardClient)
+    mock_client.get_querylog.side_effect = AdGuardError("Connection refused")
+
+    with pytest.raises(AdGuardError):
+        run_activity_sync(db, mock_client, now)
+
+    sync_state = db.query(IntegrationSyncState).filter_by(name="adguard").first()
+    assert sync_state is not None
+    assert sync_state.last_error_code == "AdGuardError"
+    assert sync_state.last_attempt_at == now.replace(tzinfo=None)

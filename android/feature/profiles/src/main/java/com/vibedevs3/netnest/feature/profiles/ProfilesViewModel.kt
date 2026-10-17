@@ -272,7 +272,9 @@ class ProfilesViewModel @Inject constructor(
     private fun mapToUiModels(profiles: List<Profile>, devices: List<Device>): List<ProfileUiModel> {
         val devicesCountByProfile = devices.groupBy { it.profileId }
         return profiles.map { profile ->
-            val deviceCount = devicesCountByProfile[profile.id]?.size ?: 0
+            val assignedDevices = devicesCountByProfile[profile.id] ?: emptyList()
+            val deviceCount = assignedDevices.size
+            val deviceNames = assignedDevices.map { it.name.ifBlank { it.networkIdentifier } }
             val initial = profile.name.trim().take(1).uppercase().ifBlank { "?" }
             val colorIndex = abs(profile.id) % 4
             ProfileUiModel(
@@ -282,6 +284,7 @@ class ProfilesViewModel @Inject constructor(
                 isProtected = profile.enabled,
                 policyId = profile.policyId,
                 linkedDeviceCount = deviceCount,
+                linkedDeviceNames = deviceNames,
                 avatarInitial = initial,
                 avatarColorIndex = colorIndex
             )

@@ -41,4 +41,16 @@
     <string name="profiles_success_created">Child profile created successfully.</string>
     <string name="profiles_success_updated">Profile updated successfully.</string>
     <string name="profiles_success_deleted">Profile removed successfully.</string>
+    <string name="profiles_create_sheet_title">New Child Profile</string>
+    <string name="profiles_create_sheet_subtitle">Set up internet safety rules for your child</string>
+    <string name="profiles_edit_sheet_title">Edit Child Profile</string>
+    <string name="profiles_edit_sheet_subtitle">Update profile details and safety settings</string>
+    <string name="profiles_age_group_label">Age Group (Optional)</string>
+    <string name="profiles_age_group_toddler">Toddler (2–5)</string>
+    <string name="profiles_age_group_kids">Kids (6–11)</string>
+    <string name="profiles_age_group_teens">Teens (12–17)</string>
+    <string name="profiles_notes_placeholder">e.g. School tablet and phone</string>
+    <string name="profiles_name_error_required">Child\'s name is required</string>
+    <string name="profiles_linked_devices_label">Linked devices:</string>
+    <string name="profiles_edit_button">Edit</string>
 </resources>

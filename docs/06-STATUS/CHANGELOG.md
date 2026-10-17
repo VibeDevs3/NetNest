@@ -593,31 +593,49 @@
     - **Affected Tests:** `ProfileUseCasesTest`, `ProfileRepositoryImplTest`, `ProfilesViewModelTest`, `testDebugUnitTest`, `:app:assembleDebug`.
     - **Migration/Compatibility:** Room database migration from schema v1 to v2; fallback to destructive migration configured for safety.
 
-   - **Workstream 8: More Tab Diagnostics, Router DNS Setup Guide & Admin Logout DB Sanitization (FR-OBS-03, NFR-SEC-04):**
-     - **Date:** 2026-10-16
-     - **Decision/Reference:** Master Plan v4.5 Workstream 8, SRS `FR-OBS-03` (Health Probing & Telemetry), `NFR-SEC-04` (Admin Logout Data Sanitization).
-     - **What Changed:**
-       1. Database Sanitization on Logout (`:data:auth`):
-          - Injected `NetNestDatabase` into `AuthRepositoryImpl`.
-          - Updated `logout()` to call `tokenDataStore.clearToken()` and `withContext(Dispatchers.IO) { database.clearAllTables() }`, ensuring zero leaked cached records on Box admin sign-out.
-          - Added unit test in `AuthRepositoryImplTest` asserting `database.clearAllTables()` execution.
-       2. Diagnostics & Health Telemetry (`:feature:settings`):
-          - Built `DiagnosticsViewModel` and `DiagnosticsScreen` with M3 Expressive hero status banner, subsystem cards (API, SQLite DB, AdGuard DNS engine, Activity sync), ping latency telemetry, pull-to-refresh, and error recovery actions.
-          - Added immutable UI model `BoxHealthUiModel` and expanded domain `BoxHealth.isDnsEngineActive` to recognize `"running"` and `"active"`.
-       3. Interactive Router DNS Setup Guide (`:feature:settings`):
-          - Created `RouterDnsGuideViewModel` and `RouterDnsGuideScreen` providing 4 interactive configuration steps with checkbox persistence, 1-tap IP address copying to clipboard, and live DNS enforcement probe banner.
-       4. Navigation & Bilingual Parity:
-          - Registered `DiagnosticsRoute` and `RouterDnsGuideRoute` in `SettingsNavigation.kt` and wired into `MainActivity.kt` and `DashboardScreen.kt` More tab.
-          - Provided 100% complete bilingual localization across English (`values/strings.xml`) and Bengali (`values-bn/strings.xml`).
-       5. Automated Quality Gates:
-          - `:data:auth:testDebugUnitTest`: 100% passed.
-          - `:domain:health:test`: 100% passed.
-          - `:feature:settings:testDebugUnitTest`: 8/8 tests passed.
-          - `:feature:dashboard:testDebugUnitTest`: 100% passed.
-          - `:app:assembleDebug`: BUILD SUCCESSFUL with 0 errors.
-     - **Why It Changed:** Fulfills Workstream 8 of Master Plan v4.5, providing parents with actionable box diagnostics, intuitive router DNS guidance, and defense-grade local data sanitization on logout.
-     - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
-     - **Affected Tests:** `AuthRepositoryImplTest`, `DiagnosticsViewModelTest`, `RouterDnsGuideViewModelTest`, `DashboardViewModelTest`, `:app:assembleDebug`.
+    - **Workstream 7: Bedtime Schedules & Time Window Enforcement (FR-SCH-01 to FR-SCH-04):**
+      - **Date:** 2026-10-17
+      - **Decision/Reference:** Master Plan v4.5 Workstream 7, SRS `FR-SCH-01` to `FR-SCH-04` (Schedules, Cross-Midnight Windows, AdGuard DNS Integration).
+      - **What Changed:**
+        1. Backend Reconciliation & Schedule Inversion:
+           - Updated `backend/app/services/policy_reconciliation_service.py` to compile AdGuard DNS rules only when schedules associated with a policy are active. Handled overnight cross-midnight windows (e.g. 21:30–07:00).
+           - Hooked `reconcile_policies(db)` into CRUD schedule routes (`backend/app/api/v1/endpoints/schedules.py`).
+        2. Android Room Offline-First Persistence (`:data:schedule`):
+           - Implemented `ScheduleRepositoryImpl` using Room `ScheduleDao` as SSOT and Retrofit remote sync.
+           - Added unit tests in `ScheduleRepositoryImplTest`.
+        3. Commercial-Grade M3 Expressive Presentation (`:feature:schedules`):
+           - Built `ScheduleFormBottomSheet.kt`: M3 ModalBottomSheet with 28dp rounded corners, 0dp elevation, quick-presets (Bedtime 21:30–07:00, Study 08:30–15:30, Dinner 18:30–20:30), day-of-week selection chips (>=48dp touch targets), dual time pickers, and cross-midnight overnight badge.
+           - Redesigned `SchedulesScreen.kt`: flat tonal surfaces (`surfaceContainerLow`, 0dp elevation, 24dp shape), live status badges ("Active Now" / "Scheduled" / "Paused"), 48dp edit/delete touch targets, and empty preset cards.
+           - Provided 100% complete bilingual localization across English (`values/strings.xml`) and Bengali (`values-bn/strings.xml`).
+        4. Automated Quality Gates:
+           - `:domain:schedule:testDebugUnitTest`: 100% passed.
+           - `:data:schedule:testDebugUnitTest`: 100% passed.
+           - `:feature:schedules:testDebugUnitTest`: 100% passed.
+      - **Why It Changed:** Delivers the complete commercial-grade Bedtime Schedules vertical slice with local-first Room caching, backend policy reconciliation, and intuitive bedtime/study presets.
+      - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+      - **Affected Tests:** `ScheduleRepositoryImplTest`, `SchedulesViewModelTest`, `test_policy_reconciliation_service.py`.
+
+    - **Workstream 8: DNS Activity Feed, Diagnostics & Release Hardening (FR-OBS-01 to FR-OBS-03, NFR-SEC-04):**
+      - **Date:** 2026-10-17
+      - **Decision/Reference:** Master Plan v4.5 Workstream 8, SRS `FR-OBS-01` to `FR-OBS-03`, `NFR-SEC-04`.
+      - **What Changed:**
+        1. Complete Local Admin Logout DB Sanitization:
+           - Injected `LogoutLocalAdminUseCase` into `DashboardViewModel.kt`.
+           - Wired `signOut()` to invoke `logoutLocalAdminUseCase()`, executing `database.clearAllTables()` and wiping encrypted local tokens on sign out.
+           - Added unit test in `DashboardViewModelTest.kt` verifying `logoutLocalAdminUseCase` invocation.
+        2. Backend Unit Test Suite Implementation:
+           - Implemented `backend/tests/api/test_activity.py` for `/api/v1/activity/` and `/api/v1/activity/summary` query filtering, pagination, and aggregations.
+           - Implemented `backend/tests/api/test_health.py` for public health endpoints and service checks.
+           - Implemented `backend/tests/services/test_activity_service.py` for batch ingestion, retention pruning, query filtering, and summary statistics.
+           - Implemented `backend/tests/services/test_activity_sync_service.py` for AdGuard log sync, device IP mappings, duplicate IP safety, and error handling.
+           - Total backend test suite now 100% green (68/68 tests passed).
+        3. Commercial Polish & Quality Gates:
+           - Verified flat surfaces (0dp elevation), M3 Expressive tokens, bilingual parity, and >=48dp touch targets in `:feature:activity` and `:feature:settings`.
+           - Executed unit tests for `:feature:dashboard`, `:feature:activity`, and `:feature:settings` (100% passing).
+           - Executed full project `./gradlew.bat assembleDebug` (BUILD SUCCESSFUL, 918 actionable tasks).
+      - **Why It Changed:** Completes Workstream 8 with end-to-end data sanitization, full backend test coverage, and production-grade Android diagnostics and activity feed.
+      - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+      - **Affected Tests:** `DashboardViewModelTest`, `test_activity.py`, `test_health.py`, `test_activity_service.py`, `test_activity_sync_service.py`, `ActivityViewModelTest`, `DiagnosticsViewModelTest`, `RouterDnsGuideViewModelTest`, `:app:assembleDebug`.
 
 ## Change Log Rule
 

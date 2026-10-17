@@ -7,6 +7,7 @@ import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
@@ -29,7 +30,8 @@ class DashboardViewModel @Inject constructor(
     private val getUserProfileUseCase: GetUserProfileUseCase,
     private val syncUserProfileUseCase: SyncUserProfileUseCase,
     private val appSettingsRepository: AppSettingsRepository,
-    private val probeBoxHealthUseCase: ProbeBoxHealthUseCase
+    private val probeBoxHealthUseCase: ProbeBoxHealthUseCase,
+    private val logoutLocalAdminUseCase: LogoutLocalAdminUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState(isLoading = true))
@@ -176,6 +178,7 @@ class DashboardViewModel @Inject constructor(
         if (_uiState.value.isLoading) return
         _uiState.update { it.copy(isLoading = true) }
         viewModelScope.launch {
+            logoutLocalAdminUseCase()
             val result = cloudAuthRepository.signOut()
             _uiState.update { it.copy(isLoading = false) }
             if (result.isSuccess) {

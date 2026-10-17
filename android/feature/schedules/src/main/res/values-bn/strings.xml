@@ -49,4 +49,16 @@
     <string name="schedules_unconnected_action">বক্সে সংযোগ করুন</string>
     <string name="schedules_edit_button">সম্পাদনা</string>
     <string name="schedules_delete_button">মুছে ফেলুন</string>
+    <string name="schedules_status_active_now">বর্তমানে সক্রিয়</string>
+    <string name="schedules_status_scheduled">নির্ধারিত</string>
+    <string name="schedules_status_paused">স্থগিত</string>
+    <string name="schedules_preset_dinner">পারিবারিক নৈশভোজের বিরতি</string>
+    <string name="schedules_preset_dinner_desc">১৮:৩০ – ২০:৩০ • প্রতিদিন</string>
+    <string name="schedules_days_all">প্রতিদিন</string>
+    <string name="schedules_days_weekdays">কাজের দিন</string>
+    <string name="schedules_days_weekends">ছুটির দিন</string>
+    <string name="schedules_select_time_title">সময় নির্বাচন করুন</string>
+    <string name="schedules_quick_presets_label">দ্রুত প্রিসেট</string>
+    <string name="schedules_time_window_label">বিরতির সময়সীমা</string>
+    <string name="schedules_active_summary_card_desc">সক্রিয় সময়সূচি নির্দিষ্ট সময়ে স্বয়ংক্রিয়ভাবে ইন্টারনেট স্থগিত করে বা কঠোর নীতিমালা প্রয়োগ করে।</string>
 </resources>

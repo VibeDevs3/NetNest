@@ -5,6 +5,7 @@ from app.api.deps import SessionDep, AdminDep
 from app.models.profile import Profile
 from app.models.policy import Policy
 from app.schemas.profile import ProfileCreate, ProfileUpdate, ProfileResponse
+from app.services.policy_reconciliation_service import reconcile_policies
 
 router = APIRouter()
 
@@ -19,6 +20,8 @@ def create_profile(*, db: SessionDep, profile_in: ProfileCreate, current_admin: 
     db.add(db_obj)
     db.commit()
     db.refresh(db_obj)
+    if db_obj.policy_id:
+        reconcile_policies(db)
     return db_obj
 
 @router.get("/", response_model=List[ProfileResponse])
@@ -50,6 +53,7 @@ def update_profile(*, db: SessionDep, profile_id: int, profile_in: ProfileUpdate
     db.add(profile)
     db.commit()
     db.refresh(profile)
+    reconcile_policies(db)
     return profile
 
 @router.delete("/{profile_id}")
@@ -59,4 +63,5 @@ def delete_profile(*, db: SessionDep, profile_id: int, current_admin: AdminDep):
         raise HTTPException(status_code=404, detail="Profile not found")
     db.delete(profile)
     db.commit()
+    reconcile_policies(db)
     return {"status": "success"}

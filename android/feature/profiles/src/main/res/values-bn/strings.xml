@@ -41,4 +41,16 @@
     <string name="profiles_success_created">চাইল্ড প্রোফাইল সফলভাবে তৈরি হয়েছে।</string>
     <string name="profiles_success_updated">প্রোফাইল সফলভাবে হালনাগাদ হয়েছে।</string>
     <string name="profiles_success_deleted">প্রোফাইল সফলভাবে মুছে ফেলা হয়েছে।</string>
+    <string name="profiles_create_sheet_title">নতুন চাইল্ড প্রোফাইল</string>
+    <string name="profiles_create_sheet_subtitle">আপনার শিশুর জন্য ইন্টারনেট সুরক্ষা নির্ধারণ করুন</string>
+    <string name="profiles_edit_sheet_title">প্রোফাইল সম্পাদনা</string>
+    <string name="profiles_edit_sheet_subtitle">প্রোফাইলের তথ্য এবং সুরক্ষা সেটিংস হালনাগাদ করুন</string>
+    <string name="profiles_age_group_label">বয়সের স্তর (ঐচ্ছিক)</string>
+    <string name="profiles_age_group_toddler">ছোট শিশু (২–৫)</string>
+    <string name="profiles_age_group_kids">শিশু (৬–১১)</string>
+    <string name="profiles_age_group_teens">কিশোর (১২–১৭)</string>
+    <string name="profiles_notes_placeholder">যেমন: স্কুলের ট্যাবলেট ও ফোন</string>
+    <string name="profiles_name_error_required">শিশুর নাম আবশ্যক</string>
+    <string name="profiles_linked_devices_label">যুক্ত ডিভাইসসমূহ:</string>
+    <string name="profiles_edit_button">সম্পাদনা</string>
 </resources>

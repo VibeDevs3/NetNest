@@ -272,9 +272,9 @@ fun SchedulesScreen(
         }
     }
 
-    // Schedule Form Dialog (Create / Edit)
+    // Schedule Form Bottom Sheet (Create / Edit)
     if (uiState.isFormOpen) {
-        ScheduleFormDialog(
+        ScheduleFormBottomSheet(
             isEditing = uiState.isEditing,
             name = uiState.formName,
             nameError = uiState.formNameError?.asString(context),
@@ -288,8 +288,12 @@ fun SchedulesScreen(
             onNameChange = { viewModel.onFormNameChange(it) },
             onPolicyChange = { viewModel.onFormPolicyChange(it) },
             onDayToggle = { viewModel.onFormDayToggle(it) },
+            onDaysSelect = { viewModel.onFormDaysSelect(it) },
             onStartTimeChange = { viewModel.onFormStartTimeChange(it) },
             onEndTimeChange = { viewModel.onFormEndTimeChange(it) },
+            onApplyPreset = { presetName, days, start, end ->
+                viewModel.applyPresetToForm(presetName, days, start, end)
+            },
             onDismiss = { viewModel.closeFormDialog() },
             onSubmit = { viewModel.submitForm() }
         )
@@ -319,17 +323,22 @@ fun SchedulesScreen(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
                     ),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.height(48.dp)
                 ) {
                     Text(stringResource(R.string.schedules_dialog_delete_confirm))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.dismissDeleteSchedule() }) {
+                TextButton(
+                    onClick = { viewModel.dismissDeleteSchedule() },
+                    modifier = Modifier.height(48.dp)
+                ) {
                     Text(stringResource(R.string.schedules_dialog_cancel))
                 }
             },
-            shape = RoundedCornerShape(24.dp)
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         )
     }
 }
@@ -344,7 +353,8 @@ private fun SchedulesHeroCard(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer
-        )
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
@@ -434,33 +444,67 @@ private fun ScheduleItemCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val (statusText, statusBg, statusColor) = when {
+        !schedule.enabled -> Triple(
+            stringResource(R.string.schedules_status_paused),
+            MaterialTheme.colorScheme.surfaceVariant,
+            MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        schedule.isCurrentlyActive -> Triple(
+            stringResource(R.string.schedules_status_active_now),
+            MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer
+        )
+        else -> Triple(
+            stringResource(R.string.schedules_status_scheduled),
+            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+            MaterialTheme.colorScheme.onSecondaryContainer
+        )
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp)
+                .padding(20.dp)
         ) {
-            // Header Row: Name & Switch
+            // Header Row: Name, Status Badge & Switch
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = schedule.name,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = schedule.name,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = statusBg
+                        ) {
+                            Text(
+                                text = statusText,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = statusColor,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
                     if (schedule.policyName != null) {
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = stringResource(R.string.schedules_card_policy_label, schedule.policyName),
                             style = MaterialTheme.typography.bodySmall,
@@ -565,7 +609,7 @@ private fun ScheduleItemCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Actions Row: Edit and Delete
+            // Actions Row: Edit and Delete with >= 48dp touch targets
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
@@ -573,7 +617,8 @@ private fun ScheduleItemCard(
             ) {
                 TextButton(
                     onClick = onEdit,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.height(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Edit,
@@ -591,8 +636,9 @@ private fun ScheduleItemCard(
 
                 TextButton(
                     onClick = onDelete,
-                    shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.height(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
@@ -621,13 +667,14 @@ private fun SchedulesEmptySection(
     ) {
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp),
+                    .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Surface(
@@ -690,10 +737,11 @@ private fun PresetCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() },
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        )
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
@@ -723,199 +771,4 @@ private fun PresetCard(
             }
         }
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ScheduleFormDialog(
-    isEditing: Boolean,
-    name: String,
-    nameError: String?,
-    selectedPolicyId: Int,
-    availablePolicies: List<Policy>,
-    selectedDays: Set<Int>,
-    startTime: String,
-    endTime: String,
-    isCrossMidnight: Boolean,
-    isSubmitting: Boolean,
-    onNameChange: (String) -> Unit,
-    onPolicyChange: (Int) -> Unit,
-    onDayToggle: (Int) -> Unit,
-    onStartTimeChange: (String) -> Unit,
-    onEndTimeChange: (String) -> Unit,
-    onDismiss: () -> Unit,
-    onSubmit: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(if (isEditing) R.string.schedules_dialog_edit_title else R.string.schedules_dialog_create_title),
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                // Name Input
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = onNameChange,
-                    label = { Text(stringResource(R.string.schedules_form_name_label)) },
-                    placeholder = { Text(stringResource(R.string.schedules_form_name_hint)) },
-                    isError = nameError != null,
-                    supportingText = nameError?.let { { Text(it) } },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                // Policy Selector (if policies available)
-                if (availablePolicies.isNotEmpty()) {
-                    Text(
-                        text = stringResource(R.string.schedules_form_policy_label),
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        availablePolicies.forEach { policy ->
-                            val isSelected = policy.id == selectedPolicyId
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = { onPolicyChange(policy.id) },
-                                label = { Text(policy.name) },
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                        }
-                    }
-                }
-
-                // Days Selector
-                Text(
-                    text = stringResource(R.string.schedules_form_days_label),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    val dayLabels = listOf(
-                        stringResource(R.string.schedules_day_mon),
-                        stringResource(R.string.schedules_day_tue),
-                        stringResource(R.string.schedules_day_wed),
-                        stringResource(R.string.schedules_day_thu),
-                        stringResource(R.string.schedules_day_fri),
-                        stringResource(R.string.schedules_day_sat),
-                        stringResource(R.string.schedules_day_sun)
-                    )
-
-                    dayLabels.forEachIndexed { index, label ->
-                        val isSelected = selectedDays.contains(index)
-                        Surface(
-                            shape = CircleShape,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clickable { onDayToggle(index) }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Time Inputs
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    OutlinedTextField(
-                        value = startTime,
-                        onValueChange = onStartTimeChange,
-                        label = { Text(stringResource(R.string.schedules_form_start_time_label)) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    OutlinedTextField(
-                        value = endTime,
-                        onValueChange = onEndTimeChange,
-                        label = { Text(stringResource(R.string.schedules_form_end_time_label)) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                // Overnight Notice
-                if (isCrossMidnight) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.schedules_form_cross_midnight_notice),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = onSubmit,
-                enabled = !isSubmitting,
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                if (isSubmitting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                } else {
-                    Text(stringResource(R.string.schedules_dialog_save))
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                enabled = !isSubmitting
-            ) {
-                Text(stringResource(R.string.schedules_dialog_cancel))
-            }
-        },
-        shape = RoundedCornerShape(24.dp)
-    )
 }

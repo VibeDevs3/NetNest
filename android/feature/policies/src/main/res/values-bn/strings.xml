@@ -49,4 +49,17 @@
     <string name="policies_error_delete_rule_failed">রুল মুছে ফেলা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="policies_error_sync_failed">নেটনেস্ট বক্স থেকে নীতিমালা হালনাগাদ করা যায়নি।</string>
     <string name="policies_sync_refresh">রিফ্রেশ</string>
+    <string name="policies_sheet_add_rule_title">কাস্টম ডোমেন রুল যুক্ত করুন</string>
+    <string name="policies_sheet_add_rule_subtitle">সুরক্ষিত ডিভাইসে নির্দিষ্ট ওয়েবসাইট ব্লক বা অনুমোদন করুন</string>
+    <string name="policies_sheet_rule_preview_block">ব্লক করা হবে: %1$s</string>
+    <string name="policies_sheet_rule_preview_allow">অনুমোদন করা হবে: %1$s</string>
+    <string name="policies_selector_title">সক্রিয় পলিসি</string>
+    <string name="policies_category_adult_desc">প্রাপ্তবয়স্কদের কনটেন্ট ও যৌন উপাদান ব্লক করে</string>
+    <string name="policies_category_gambling_desc">অনলাইন জুয়া, বাজি ও লটারি ব্লক করে</string>
+    <string name="policies_category_social_desc">টিকটক, ইনস্টাগ্রাম ও এক্সসহ সোশ্যাল মিডিয়া ব্লক করে</string>
+    <string name="policies_category_gaming_desc">অনলাইন গেমস, রোবলক্স, ডিসকর্ড ও স্টিম ব্লক করে</string>
+    <string name="policies_rules_count_badge">%1$dটি রুল</string>
+    <string name="policies_rules_filter_count_all">সকল (%1$d)</string>
+    <string name="policies_rules_filter_count_blocked">ব্লকড (%1$d)</string>
+    <string name="policies_rules_filter_count_allowed">অনুমোদিত (%1$d)</string>
 </resources>

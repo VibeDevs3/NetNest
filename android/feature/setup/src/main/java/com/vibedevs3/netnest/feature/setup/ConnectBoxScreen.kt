@@ -393,6 +393,17 @@ fun ConnectBoxContent(
             Spacer(modifier = Modifier.height(24.dp))
         }
 
+        if (uiState.showAdminAuthSheet) {
+            AdminAuthBottomSheet(
+                uiState = uiState,
+                onDismiss = onDismissAdminAuth,
+                onPasswordChanged = onAdminPasswordChanged,
+                onPasswordConfirmChanged = onAdminPasswordConfirmChanged,
+                onToggleAuthMode = onToggleAdminAuthMode,
+                onSubmit = onSubmitAdminAuth
+            )
+        }
+
         if (uiState.showChangePasscodeDialog) {
             ChangePasscodeBottomSheet(
                 currentPassword = uiState.currentPasswordInput,

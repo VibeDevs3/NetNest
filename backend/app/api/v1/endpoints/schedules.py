@@ -5,6 +5,7 @@ from app.api.deps import SessionDep, AdminDep
 from app.models.schedule import Schedule
 from app.models.policy import Policy
 from app.schemas.schedule import ScheduleCreate, ScheduleUpdate, ScheduleResponse
+from app.services.policy_reconciliation_service import reconcile_policies
 
 router = APIRouter()
 
@@ -18,6 +19,7 @@ def create_schedule(*, db: SessionDep, schedule_in: ScheduleCreate, current_admi
     db.add(db_obj)
     db.commit()
     db.refresh(db_obj)
+    reconcile_policies(db)
     return db_obj
 
 @router.get("/", response_model=List[ScheduleResponse])
@@ -49,6 +51,7 @@ def update_schedule(*, db: SessionDep, schedule_id: int, schedule_in: ScheduleUp
     db.add(schedule)
     db.commit()
     db.refresh(schedule)
+    reconcile_policies(db)
     return schedule
 
 @router.delete("/{schedule_id}")
@@ -58,4 +61,5 @@ def delete_schedule(*, db: SessionDep, schedule_id: int, current_admin: AdminDep
         raise HTTPException(status_code=404, detail="Schedule not found")
     db.delete(schedule)
     db.commit()
+    reconcile_policies(db)
     return {"status": "success"}

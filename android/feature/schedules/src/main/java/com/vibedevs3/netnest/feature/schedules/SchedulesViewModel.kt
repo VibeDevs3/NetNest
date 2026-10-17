@@ -175,6 +175,24 @@ class SchedulesViewModel @Inject constructor(
         _uiState.update { it.copy(formEndTime = time) }
     }
 
+    fun onFormDaysSelect(days: Set<Int>) {
+        if (days.isNotEmpty()) {
+            _uiState.update { it.copy(formDays = days) }
+        }
+    }
+
+    fun applyPresetToForm(presetName: String, days: Set<Int>, startTime: String, endTime: String) {
+        _uiState.update {
+            it.copy(
+                formName = presetName,
+                formDays = days,
+                formStartTime = startTime,
+                formEndTime = endTime,
+                formNameError = null
+            )
+        }
+    }
+
     fun submitForm() {
         val state = _uiState.value
         val trimmedName = state.formName.trim()

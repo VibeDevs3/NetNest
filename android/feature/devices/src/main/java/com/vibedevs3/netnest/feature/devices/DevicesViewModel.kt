@@ -9,11 +9,13 @@ import com.vibedevs3.netnest.domain.device.usecase.DeleteDeviceUseCase
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.SyncDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
+import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -22,6 +24,7 @@ import javax.inject.Inject
 @HiltViewModel
 class DevicesViewModel @Inject constructor(
     private val observeDevicesUseCase: ObserveDevicesUseCase,
+    private val observeProfilesUseCase: ObserveProfilesUseCase,
     private val syncDevicesUseCase: SyncDevicesUseCase,
     private val updateDeviceUseCase: UpdateDeviceUseCase,
     private val deleteDeviceUseCase: DeleteDeviceUseCase,
@@ -36,7 +39,7 @@ class DevicesViewModel @Inject constructor(
 
     init {
         observeBoxConnection()
-        observePersistedDevices()
+        observePersistedData()
     }
 
     private fun observeBoxConnection() {
@@ -53,13 +56,25 @@ class DevicesViewModel @Inject constructor(
         }
     }
 
-    private fun observePersistedDevices() {
+    private fun observePersistedData() {
         viewModelScope.launch {
-            observeDevicesUseCase().collect { domainDevices ->
-                val uiModels = domainDevices.map { it.toUiModel() }
+            combine(
+                observeDevicesUseCase(),
+                observeProfilesUseCase()
+            ) { domainDevices, domainProfiles ->
+                val profileMap = domainProfiles.associateBy { it.id }
+                val profileOptions = domainProfiles.map {
+                    ProfileOptionUiModel(id = it.id, name = it.name)
+                }
+                val uiModels = domainDevices.map { device ->
+                    device.toUiModel(profileName = profileMap[device.profileId]?.name)
+                }
+                Pair(uiModels, profileOptions)
+            }.collect { (devices, profiles) ->
                 _uiState.update {
                     it.copy(
-                        devices = uiModels,
+                        devices = devices,
+                        profiles = profiles,
                         isLoading = false
                     )
                 }
@@ -146,6 +161,39 @@ class DevicesViewModel @Inject constructor(
         }
     }
 
+    fun onAssignProfileClicked(device: DeviceUiModel) {
+        _uiState.update { it.copy(selectedDeviceForProfileAssignment = device) }
+    }
+
+    fun onDismissAssignProfile() {
+        _uiState.update {
+            it.copy(
+                selectedDeviceForProfileAssignment = null,
+                isAssigningProfile = false
+            )
+        }
+    }
+
+    fun onConfirmAssignProfile(profileId: Int?) {
+        val device = _uiState.value.selectedDeviceForProfileAssignment ?: return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isAssigningProfile = true) }
+            val result = updateDeviceUseCase(id = device.id, profileId = profileId)
+            _uiState.update {
+                it.copy(
+                    isAssigningProfile = false,
+                    selectedDeviceForProfileAssignment = null
+                )
+            }
+            if (result.isSuccess) {
+                _events.send(DevicesEvent.ShowMessage(UiText.StringResource(R.string.devices_success_profile_assigned)))
+            } else {
+                _events.send(DevicesEvent.ShowMessage(UiText.StringResource(R.string.devices_error_update_failed)))
+            }
+        }
+    }
+
     fun onToggleProtection(device: DeviceUiModel, isProtected: Boolean) {
         viewModelScope.launch {
             _uiState.update { it.copy(updatingDeviceId = device.id) }
@@ -190,16 +238,17 @@ class DevicesViewModel @Inject constructor(
         }
     }
 
-    private fun Device.toUiModel(): DeviceUiModel {
+    private fun Device.toUiModel(profileName: String?): DeviceUiModel {
         return DeviceUiModel(
             id = id,
-            name = name.ifBlank { "Unknown Device" },
-            ipAddress = ipAddress ?: "IP Pending",
+            name = name,
+            ipAddress = ipAddress,
             macAddress = networkIdentifier,
             isOnline = lastSeen != null,
             isProtected = enabled,
             isBlocked = overridePolicyId != null,
-            assignedProfileName = profileId?.let { "Profile #$it" }
+            assignedProfileId = profileId,
+            assignedProfileName = profileName
         )
     }
 }

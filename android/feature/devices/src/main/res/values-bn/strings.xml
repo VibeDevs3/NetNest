@@ -34,4 +34,13 @@
     <string name="devices_error_delete_failed">ডিভাইস মুছে ফেলা সম্ভব হয়নি। আবার চেষ্টা করুন।</string>
     <string name="devices_success_renamed">ডিভাইসের নাম সফলভাবে পরিবর্তন করা হয়েছে।</string>
     <string name="devices_success_deleted">ডিভাইস সফলভাবে তালিকা থেকে মুছে ফেলা হয়েছে।</string>
+    <string name="devices_success_profile_assigned">ডিভাইসটি সফলভাবে প্রোফাইলে যুক্ত করা হয়েছে।</string>
+    <string name="devices_fallback_name">অজানা ডিভাইস</string>
+    <string name="devices_ip_pending">আইপি অপেক্ষমান</string>
+    <string name="devices_action_assign_profile">প্রোফাইলে যুক্ত করুন</string>
+    <string name="devices_assign_dialog_title">প্রোফাইলে যুক্ত করুন</string>
+    <string name="devices_assign_dialog_desc">কনটেন্ট ফিল্টার ও ঘুমানোর নিয়ম কার্যকর করতে এই ডিভাইসটি কোন সন্তানের প্রোফাইলে যুক্ত করবেন তা নির্বাচন করুন।</string>
+    <string name="devices_assign_no_profile">কোনো প্রোফাইল নেই (অনির্ধারিত)</string>
+    <string name="devices_assign_no_profiles_available">কোনো সন্তানের প্রোফাইল নেই। প্রথমে সন্তানরা ট্যাবে প্রোফাইল তৈরি করুন।</string>
+    <string name="devices_assign_done">সম্পন্ন</string>
 </resources>

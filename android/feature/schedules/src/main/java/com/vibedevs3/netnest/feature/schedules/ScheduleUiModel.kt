@@ -25,6 +25,33 @@ data class ScheduleUiModel(
     val formattedTimeWindow: String
         get() = "${formatTime(startTime)} – ${formatTime(endTime)}"
 
+    /**
+     * Determines whether this schedule is currently in effect right now.
+     */
+    val isCurrentlyActive: Boolean
+        get() {
+            if (!enabled) return false
+            val startParts = startTime.split(':').mapNotNull { it.toIntOrNull() }
+            val endParts = endTime.split(':').mapNotNull { it.toIntOrNull() }
+            if (startParts.size < 2 || endParts.size < 2) return false
+
+            return try {
+                val now = java.time.LocalTime.now()
+                val today = (java.time.LocalDate.now().dayOfWeek.value - 1) // 0 = Monday, 6 = Sunday
+                val start = java.time.LocalTime.of(startParts[0], startParts[1])
+                val end = java.time.LocalTime.of(endParts[0], endParts[1])
+
+                if (!isCrossMidnight) {
+                    today in activeDays && now >= start && now < end
+                } else {
+                    val yesterday = (today + 6) % 7
+                    (today in activeDays && now >= start) || (yesterday in activeDays && now < end)
+                }
+            } catch (_: Exception) {
+                false
+            }
+        }
+
     private fun formatTime(raw: String): String {
         val parts = raw.split(':')
         return if (parts.size >= 2) "${parts[0]}:${parts[1]}" else raw

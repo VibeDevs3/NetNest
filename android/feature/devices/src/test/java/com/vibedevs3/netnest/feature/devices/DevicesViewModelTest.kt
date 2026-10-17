@@ -9,6 +9,9 @@ import com.vibedevs3.netnest.domain.device.usecase.DeleteDeviceUseCase
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.SyncDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
+import com.vibedevs3.netnest.domain.profile.model.Profile
+import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
+import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -67,6 +70,7 @@ class DevicesViewModelTest {
         var syncCallCount = 0
         var lastUpdatedId: Int? = null
         var lastUpdatedName: String? = null
+        var lastUpdatedProfileId: Int? = null
         var lastUpdatedEnabled: Boolean? = null
         var lastDeletedId: Int? = null
 
@@ -88,6 +92,7 @@ class DevicesViewModelTest {
         ): Result<Device> {
             lastUpdatedId = id
             lastUpdatedName = name
+            lastUpdatedProfileId = profileId
             lastUpdatedEnabled = enabled
             return updateResultToReturn ?: Result.success(
                 Device(
@@ -111,14 +116,34 @@ class DevicesViewModelTest {
         }
     }
 
+    private class FakeProfileRepository : ProfileRepository {
+        val profilesFlow = MutableStateFlow<List<Profile>>(emptyList())
+
+        override fun observeProfiles(): Flow<List<Profile>> = profilesFlow
+
+        override fun observeProfile(id: Int): Flow<Profile?> = profilesFlow.map { it.find { p -> p.id == id } }
+
+        override suspend fun syncProfiles(): Result<Unit> = Result.success(Unit)
+
+        override suspend fun createProfile(name: String, description: String?, enabled: Boolean, policyId: Int?): Result<Profile> =
+            Result.success(Profile(1, name, description, enabled, policyId, "", ""))
+
+        override suspend fun updateProfile(id: Int, name: String?, description: String?, enabled: Boolean?, policyId: Int?): Result<Profile> =
+            Result.success(Profile(id, name ?: "", description, enabled ?: true, policyId, "", ""))
+
+        override suspend fun deleteProfile(id: Int): Result<Unit> = Result.success(Unit)
+    }
+
     private lateinit var appSettingsRepository: FakeAppSettingsRepository
     private lateinit var deviceRepository: FakeDeviceRepository
+    private lateinit var profileRepository: FakeProfileRepository
 
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         appSettingsRepository = FakeAppSettingsRepository()
         deviceRepository = FakeDeviceRepository()
+        profileRepository = FakeProfileRepository()
     }
 
     @AfterEach
@@ -129,6 +154,7 @@ class DevicesViewModelTest {
     private fun createViewModel(): DevicesViewModel {
         return DevicesViewModel(
             observeDevicesUseCase = ObserveDevicesUseCase(deviceRepository),
+            observeProfilesUseCase = ObserveProfilesUseCase(profileRepository),
             syncDevicesUseCase = SyncDevicesUseCase(deviceRepository),
             updateDeviceUseCase = UpdateDeviceUseCase(deviceRepository),
             deleteDeviceUseCase = DeleteDeviceUseCase(deviceRepository),
@@ -148,8 +174,19 @@ class DevicesViewModelTest {
     }
 
     @Test
-    fun `when box is configured and devices exist in Room, uiState maps devices correctly`() = runTest {
+    fun `when box is configured and devices exist in Room, uiState maps devices and profiles correctly`() = runTest {
         appSettingsRepository.storedUrl.value = "http://192.168.0.171:8000/api/v1/"
+        profileRepository.profilesFlow.value = listOf(
+            Profile(
+                id = 10,
+                name = "Tanvir",
+                description = "Kids Profile",
+                enabled = true,
+                policyId = null,
+                createdAt = "2026-10-15T00:00:00Z",
+                updatedAt = "2026-10-15T00:00:00Z"
+            )
+        )
         deviceRepository.devicesFlow.value = listOf(
             Device(
                 id = 1,
@@ -171,6 +208,9 @@ class DevicesViewModelTest {
         val state = viewModel.uiState.value
         assertTrue(state.isBoxConnected)
         assertEquals(1, state.devices.size)
+        assertEquals(1, state.profiles.size)
+        assertEquals("Tanvir", state.profiles.first().name)
+
         val deviceUi = state.devices.first()
         assertEquals("Tanvir's Phone", deviceUi.name)
         assertEquals("192.168.0.105", deviceUi.ipAddress)
@@ -178,7 +218,8 @@ class DevicesViewModelTest {
         assertTrue(deviceUi.isOnline)
         assertTrue(deviceUi.isProtected)
         assertFalse(deviceUi.isBlocked)
-        assertEquals("Profile #10", deviceUi.assignedProfileName)
+        assertEquals(10, deviceUi.assignedProfileId)
+        assertEquals("Tanvir", deviceUi.assignedProfileName)
     }
 
     @Test
@@ -316,6 +357,76 @@ class DevicesViewModelTest {
             assertTrue(event is DevicesEvent.ShowMessage)
             val msg = (event as DevicesEvent.ShowMessage).message as UiText.StringResource
             assertEquals(R.string.devices_error_update_failed, msg.resId)
+        }
+    }
+
+    @Test
+    fun `onAssignProfileClicked, onDismissAssignProfile and onConfirmAssignProfile manage profile assignment flow`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val deviceUi = DeviceUiModel(
+            id = 42,
+            name = "iPad",
+            ipAddress = "192.168.0.88",
+            macAddress = "00:11:22:33:44:55",
+            isOnline = true,
+            isProtected = true,
+            isBlocked = false
+        )
+
+        viewModel.onAssignProfileClicked(deviceUi)
+        assertEquals(deviceUi, viewModel.uiState.value.selectedDeviceForProfileAssignment)
+
+        viewModel.onDismissAssignProfile()
+        assertNull(viewModel.uiState.value.selectedDeviceForProfileAssignment)
+
+        viewModel.onAssignProfileClicked(deviceUi)
+        viewModel.events.test {
+            viewModel.onConfirmAssignProfile(profileId = 15)
+            advanceUntilIdle()
+
+            assertEquals(42, deviceRepository.lastUpdatedId)
+            assertEquals(15, deviceRepository.lastUpdatedProfileId)
+            assertNull(viewModel.uiState.value.selectedDeviceForProfileAssignment)
+
+            val event = awaitItem()
+            assertTrue(event is DevicesEvent.ShowMessage)
+            val msg = (event as DevicesEvent.ShowMessage).message as UiText.StringResource
+            assertEquals(R.string.devices_success_profile_assigned, msg.resId)
+        }
+    }
+
+    @Test
+    fun `onConfirmAssignProfile with null profileId unassigns device from profile`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val deviceUi = DeviceUiModel(
+            id = 42,
+            name = "iPad",
+            ipAddress = "192.168.0.88",
+            macAddress = "00:11:22:33:44:55",
+            isOnline = true,
+            isProtected = true,
+            isBlocked = false,
+            assignedProfileId = 15,
+            assignedProfileName = "Amina"
+        )
+
+        viewModel.onAssignProfileClicked(deviceUi)
+        viewModel.events.test {
+            viewModel.onConfirmAssignProfile(profileId = null)
+            advanceUntilIdle()
+
+            assertEquals(42, deviceRepository.lastUpdatedId)
+            assertNull(deviceRepository.lastUpdatedProfileId)
+            assertNull(viewModel.uiState.value.selectedDeviceForProfileAssignment)
+
+            val event = awaitItem()
+            assertTrue(event is DevicesEvent.ShowMessage)
+            val msg = (event as DevicesEvent.ShowMessage).message as UiText.StringResource
+            assertEquals(R.string.devices_success_profile_assigned, msg.resId)
         }
     }
 

@@ -10,6 +10,7 @@ data class ProfileUiModel(
     val isProtected: Boolean,
     val policyId: Int?,
     val linkedDeviceCount: Int,
+    val linkedDeviceNames: List<String> = emptyList(),
     val avatarInitial: String,
     val avatarColorIndex: Int
 )
