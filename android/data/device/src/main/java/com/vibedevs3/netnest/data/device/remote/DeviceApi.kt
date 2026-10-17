@@ -11,6 +11,11 @@ import retrofit2.http.POST
 data class DeviceDto(
     val id: Int,
     val name: String,
+    @SerialName("custom_name") val customName: String? = null,
+    val brand: String? = null,
+    val model: String? = null,
+    @SerialName("device_category") val deviceCategory: String = "generic",
+    @SerialName("confidence_score") val confidenceScore: Float = 0.0f,
     @SerialName("ip_address") val ipAddress: String? = null,
     @SerialName("network_identifier") val networkIdentifier: String,
     @SerialName("profile_id") val profileId: Int? = null,
@@ -31,6 +36,7 @@ data class CreateDeviceRequest(
 @Serializable
 data class DeviceUpdateRequest(
     val name: String? = null,
+    @SerialName("custom_name") val customName: String? = null,
     @SerialName("ip_address") val ipAddress: String? = null,
     @SerialName("network_identifier") val networkIdentifier: String? = null,
     @SerialName("profile_id") val profileId: Int? = null,
@@ -42,8 +48,12 @@ interface DeviceApi {
     @GET("devices")
     suspend fun getDevices(): List<DeviceDto>
 
+    @POST("devices/discover")
+    suspend fun discoverDevices(): List<DeviceDto>
+
     @POST("devices")
     suspend fun createDevice(@Body request: CreateDeviceRequest): Response<Unit>
+
 
     @retrofit2.http.PUT("devices/{device_id}")
     suspend fun updateDevice(

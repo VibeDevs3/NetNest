@@ -4,6 +4,11 @@ from datetime import datetime
 
 class DeviceBase(BaseModel):
     name: str
+    custom_name: Optional[str] = None
+    brand: Optional[str] = None
+    model: Optional[str] = None
+    device_category: Optional[str] = "generic"
+    confidence_score: Optional[float] = 0.0
     ip_address: Optional[str] = None
     network_identifier: str
     profile_id: Optional[int] = None
@@ -15,6 +20,11 @@ class DeviceCreate(DeviceBase):
 
 class DeviceUpdate(BaseModel):
     name: Optional[str] = None
+    custom_name: Optional[str] = None
+    brand: Optional[str] = None
+    model: Optional[str] = None
+    device_category: Optional[str] = None
+    confidence_score: Optional[float] = None
     ip_address: Optional[str] = None
     network_identifier: Optional[str] = None
     profile_id: Optional[int] = None

@@ -1,0 +1,202 @@
+import pytest
+from datetime import datetime, timezone
+from unittest.mock import MagicMock
+from app.models.device import Device
+from app.services.device_discovery_service import (
+    parse_arp_table,
+    discover_devices,
+    DiscoveredArpEntry,
+)
+from app.integrations.adguard.schemas import (
+    AdGuardClientsResponse,
+    AdGuardAutoClient,
+    AdGuardClientItem,
+)
+
+SAMPLE_ARP_TABLE = """IP address       HW type     Flags       HW address            Mask     Device
+192.168.0.1      0x1         0x2         50:d4:f7:11:22:33     *        eth0
+192.168.0.105    0x1         0x2         b4:2e:99:aa:bb:cc     *        eth0
+192.168.0.106    0x1         0x0         00:00:00:00:00:00     *        eth0
+192.168.0.107    0x1         0x2         B4:2E:99:DD:EE:FF     *        eth0
+"""
+
+def test_parse_arp_table():
+    entries = parse_arp_table(SAMPLE_ARP_TABLE)
+    assert len(entries) == 3  # 192.168.0.106 is incomplete (0x0 flag) and should be skipped
+    
+    ips = [e.ip_address for e in entries]
+    assert "192.168.0.1" in ips
+    assert "192.168.0.105" in ips
+    assert "192.168.0.107" in ips
+    assert "192.168.0.106" not in ips
+
+    entry_105 = next(e for e in entries if e.ip_address == "192.168.0.105")
+    assert entry_105.mac_address == "b4:2e:99:aa:bb:cc"
+
+    # Normalized lowercase MAC
+    entry_107 = next(e for e in entries if e.ip_address == "192.168.0.107")
+    assert entry_107.mac_address == "b4:2e:99:dd:ee:ff"
+
+def test_discover_devices_from_arp(db):
+    db.query(Device).delete()
+    db.commit()
+    mock_adguard = MagicMock()
+    mock_adguard.get_clients.return_value = AdGuardClientsResponse(clients=[], auto_clients=[])
+    
+    devices = discover_devices(
+        db=db,
+        client=mock_adguard,
+        arp_content=SAMPLE_ARP_TABLE,
+        box_ip="192.168.0.171",
+        box_mac="00:11:22:33:44:55",
+        gateway_ip="192.168.0.1"
+    )
+
+    # Should register 105 and 107 (gateway 192.168.0.1 can either be marked Router or registered)
+    macs = [d.network_identifier for d in devices]
+    assert "b4:2e:99:aa:bb:cc" in macs
+    assert "b4:2e:99:dd:ee:ff" in macs
+    
+    # Check DB persistence
+    dev_105 = db.query(Device).filter(Device.network_identifier == "b4:2e:99:aa:bb:cc").first()
+    assert dev_105 is not None
+    assert dev_105.ip_address == "192.168.0.105"
+    assert dev_105.enabled is True
+    assert dev_105.last_seen is not None
+
+def test_discover_devices_correlates_adguard_hostname(db):
+    db.query(Device).delete()
+    db.commit()
+    mock_adguard = MagicMock()
+    mock_adguard.get_clients.return_value = AdGuardClientsResponse(
+        clients=[],
+        auto_clients=[
+            AdGuardAutoClient(ip="192.168.0.105", name="Samsungs-Galaxy-S21", source="dhcp")
+        ]
+    )
+
+    devices = discover_devices(
+        db=db,
+        client=mock_adguard,
+        arp_content=SAMPLE_ARP_TABLE,
+        box_ip="192.168.0.171"
+    )
+
+    dev_105 = next(d for d in devices if d.ip_address == "192.168.0.105")
+    assert dev_105.name == "Samsungs-Galaxy-S21"
+    assert dev_105.network_identifier == "b4:2e:99:aa:bb:cc"
+
+def test_discover_devices_preserves_custom_user_rename(db):
+    db.query(Device).delete()
+    db.commit()
+    # Pre-populate device with a custom user rename
+    custom_device = Device(
+        name="Little Timmy's Tablet",
+        network_identifier="b4:2e:99:aa:bb:cc",
+        ip_address="192.168.0.105",
+        enabled=True
+    )
+
+    db.add(custom_device)
+    db.commit()
+
+    mock_adguard = MagicMock()
+    mock_adguard.get_clients.return_value = AdGuardClientsResponse(
+        clients=[],
+        auto_clients=[
+            AdGuardAutoClient(ip="192.168.0.105", name="SM-T290", source="dhcp")
+        ]
+    )
+
+    devices = discover_devices(
+        db=db,
+        client=mock_adguard,
+        arp_content=SAMPLE_ARP_TABLE,
+        box_ip="192.168.0.171"
+    )
+
+    dev = next(d for d in devices if d.network_identifier == "b4:2e:99:aa:bb:cc")
+    # Must preserve the user's custom rename
+    assert dev.name == "Little Timmy's Tablet"
+    assert dev.last_seen is not None
+
+def test_classify_device_upnp_smart_tv():
+    from app.services.device_discovery_service import classify_device
+    upnp = {
+        "manufacturer": "LG Electronics",
+        "model_name": "LG webOS TV",
+        "model_number": "43UP7550PTC",
+        "friendly_name": "Living Room TV"
+    }
+    fp = classify_device(
+        ip="192.168.0.196",
+        mac="4c:ba:d7:ca:9f:1e",
+        existing_device=None,
+        upnp_info=upnp,
+        mdns_info=None,
+        http_info=None,
+        dns_info=None,
+        adguard_name=None,
+        gateway_ip="192.168.0.1"
+    )
+    assert fp.brand == "LG Electronics"
+    assert fp.model == "43UP7550PTC"
+    assert fp.device_category == "smart_tv"
+    assert fp.confidence_score >= 0.95
+
+def test_classify_device_gateway_router():
+    from app.services.device_discovery_service import classify_device
+    upnp = {
+        "manufacturer": "Tenda",
+        "model_name": "Wi-Fi Protected Setup Router",
+        "model_number": "RX2LPro",
+        "friendly_name": "WPS Access Point"
+    }
+    fp = classify_device(
+        ip="192.168.0.1",
+        mac="80:9f:e4:3b:13:50",
+        existing_device=None,
+        upnp_info=upnp,
+        mdns_info=None,
+        http_info=None,
+        dns_info=None,
+        adguard_name=None,
+        gateway_ip="192.168.0.1"
+    )
+    assert fp.brand == "Tenda"
+    assert "RX2LPro" in fp.model
+    assert "Gateway" in fp.model
+    assert fp.device_category == "router"
+    assert fp.confidence_score == 1.0
+
+def test_classify_device_custom_name_preserves_headline():
+    from app.services.device_discovery_service import classify_device
+    existing = Device(
+        name="Alex's Phone",
+        custom_name="Alex's Phone",
+        ip_address="192.168.0.129",
+        network_identifier="d2:ab:d9:9d:b9:8a",
+        enabled=True
+    )
+    mdns = {
+        "hostname": "Android_I6OF61RW",
+        "category": "smartphone"
+    }
+    fp = classify_device(
+        ip="192.168.0.129",
+        mac="d2:ab:d9:9d:b9:8a",
+        existing_device=existing,
+        upnp_info=None,
+        mdns_info=mdns,
+        http_info=None,
+        dns_info=None,
+        adguard_name=None,
+        gateway_ip="192.168.0.1"
+    )
+    # Headline is preserved as custom name
+    assert fp.name == "Alex's Phone"
+    assert fp.custom_name == "Alex's Phone"
+    # Hardware model is still accurately detected
+    assert fp.model == "Android Phone (I6OF61RW)"
+    assert fp.device_category == "smartphone"
+

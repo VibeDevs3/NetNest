@@ -423,9 +423,60 @@ This documentation structure adds:
             - `:feature:activity:testDebugUnitTest`: 100% passing.
             - `:feature:settings:testDebugUnitTest`: 100% passing.
             - `./gradlew.bat assembleDebug`: **BUILD SUCCESSFUL** (918 actionable tasks).
+        - **Network Device Discovery Engine & Live Sync (FR-BOX-04, FR-DEV-01) (100% Complete & Verified via TDD):**
+          - **Backend ARP & AdGuard Discovery Engine:**
+            - Created `backend/app/services/device_discovery_service.py` to discover connected devices from Linux `/proc/net/arp` table (with fallback to `arp -a` on Windows/macOS) and correlate hostnames with AdGuard Home `/control/clients` API.
+            - Added `auto_discover: bool = True` to `GET /api/v1/devices/` and added `POST /api/v1/devices/discover` endpoint in `backend/app/api/v1/endpoints/devices.py`.
+            - Integrated discovery into `activity_sync_service.py` so DNS queries map to recognized devices.
+            - Added `backend/app/integrations/adguard/client.py:get_clients()`.
+            - Fixed alembic environment database URL configuration in `backend/alembic/env.py`.
+            - Full unit test coverage in `backend/tests/services/test_device_discovery_service.py` and `backend/tests/api/test_devices.py`.
+          - **Android Room Offline-First Integration (`:data:device`, `:domain:device`, `:feature:devices`):**
+            - Added `discoverDevices()` endpoint to `DeviceApi.kt`, `DeviceRepository.kt`, and `DeviceRepositoryImpl.kt` populating Room cache.
+            - Added unit tests in `DeviceRepositoryImplTest.kt`.
+          - **Live Debian Target Deployment & Hardware Verification (`192.168.0.171`):**
+            - Deployed updated discovery engine, AdGuard client, and schema to `/opt/netnest/backend` via SCP/SSH.
+            - Purged legacy `Test Pixel 9` placeholder from the Box SQLite database.
+            - Tested live device discovery on the Debian appliance: discovered 7 real hardware devices currently on the Wi-Fi/LAN (Router Gateway, User Phone, PCs, Smart TV).
+            - Restarted `netnest-backend.service` via systemd with active Uvicorn listener on port 8000.
+        - **Commercial Multi-Vector Device Model Recognition & Expressive Presentation (`FR-DEV-01`, `FR-DEV-02`) (100% Complete & Verified):**
+          - **Multi-Vector Fingerprinting Engine (`backend/app/services/device_discovery_service.py`):**
+            - Implemented 6-tier hardware recognition engine combining:
+              1. SSDP / UPnP XML Descriptors (manufacturer, modelName, modelNumber).
+              2. mDNS / Bonjour TXT Record Harvesting (AirPlay video/audio model, HomeKit HAP, Google Cast, Spotify Connect).
+              3. HTTP Web Server Header & Title Signature Probing (port 80/8080/443 HTML `<title>` tags for routers, smart switches, embedded web UIs).
+              4. Passive DNS Telemetry Harvesting (domain traffic correlation via AdGuard Home query log).
+              5. DHCP Client Hostname heuristics.
+              6. Hardware IEEE OUI Vendor Table & Randomized MAC detection.
+            - Added hardware recognition fields to Database and Pydantic schemas: `custom_name`, `brand`, `model`, `device_category`, `confidence_score`.
+            - Applied Alembic migration `3f9911e8a912_device_model_recognition_fields.py` to SQLite schema.
+            - Preserved custom user renames across discovery cycles (`dev.custom_name`).
+          - **Android Domain, Data & Room Architecture (`:core:database`, `:domain:device`, `:data:device`, `:feature:devices`):**
+            - Bumped Room database to version 5 with updated `DeviceEntity` and exported schema (`5.json`).
+            - Updated `Device.kt` domain model, `DeviceDto.kt`, `DeviceUpdateRequest.kt`, and `DeviceRepository.kt` with recognition fields.
+            - Updated `SyncDevicesUseCase.kt` with `forceDiscovery = true` to trigger real-time multi-vector discovery when parent refreshes Devices screen.
+            - Created vector drawables in `:core:ui`: `ic_device_phone.xml`, `ic_device_tv.xml`, `ic_device_pc.xml`, `ic_device_router.xml`, `ic_device_generic.xml`.
+            - Redesigned `DevicesScreen.kt` and `DeviceCard`:
+              - Headline prioritizes user's custom name if set (e.g. "Alex's Phone") or detected model if uncustomized.
+              - Secondary badge displays detected model ("Samsung Galaxy S21 • 192.168.0.129") when custom name is present.
+              - 44dp M3 Expressive category icon container with status dot indicating online state.
+              - Fixed i18n string `%1$s • %2$s` format in `values/strings.xml` and `values-bn/strings.xml`.
+          - **Live Deployment & Physical Appliance Verification (`192.168.0.171`):**
+            - Deployed updated multi-vector discovery engine and migrations to live Debian box via SCP/SSH.
+            - Restarted `netnest-backend.service` via systemd; verified active Uvicorn listener.
+            - Live network discovery recognized real hardware:
+              - `Tenda RX2LPro (Gateway)` (192.168.0.1) -> Category: router, Confidence: 1.0.
+              - `LG Smart TV (.196)` (192.168.0.196) -> Category: smart_tv, Brand: LG Electronics.
+              - `Ovi-PC (Desktop PC)` (192.168.0.147) -> Category: computer, Brand: Realtek.
+              - `Xiaomi Mi Wi-Fi Router` (192.168.0.110) -> Category: router, Brand: Xiaomi.
+              - Physical Android Phone (192.168.0.129).
+          - **Automated Verification:**
+            - Backend Pytest Suite: **77/77 tests passed (100% green)**.
+            - Android Device Unit Tests (`:data:device:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`): 100% passing.
+            - Production debug build (`assembleDebug`): **BUILD SUCCESSFUL** (0 compilation warnings as errors).
 - **Documentation Reviewed:** `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md` (v4.5 Full Product Production Roadmap & Engineering Master Plan), `DECISIONS.md`, `ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md`, `SPRINT-02-PLAN.md`, `CONNECT_BOX_UX_RESEARCH.md`, `ILLUSTRATION_SPEC.md`, `DESIGN_SPECIFICATION_V2.md`, `DASHBOARD_DESIGN_SPECIFICATION.md`, `DASHBOARD_CONNECTED_STATE_REFINEMENT.md`, `openapi.yaml`.
-- **Build/Test Evidence:** All unit tests passing project-wide across Android (`testDebugUnitTest` passing with Exit Code 0). Production debug build `assembleDebug` passing with Exit Code 0. Backend pytest passing with Exit Code 0 (68 passed, 2 warnings).
-- **Sprint 2 Status:** WORKSTREAMS 1 THROUGH 8 COMPLETE & FULLY VERIFIED. Ready for owner physical-device verification.
+- **Build/Test Evidence:** All unit tests passing project-wide across Android (`testDebugUnitTest` passing with Exit Code 0). Production debug build `assembleDebug` passing with Exit Code 0. Backend pytest passing with Exit Code 0 (77 passed, 2 warnings).
+- **Sprint 2 Status:** WORKSTREAMS 1 THROUGH 8, MULTI-VECTOR DEVICE MODEL RECOGNITION COMPLETE & DEPLOYED TO TARGET HARDWARE. Ready for owner physical-device verification.
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

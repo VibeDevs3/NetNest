@@ -94,7 +94,7 @@ class DevicesViewModel @Inject constructor(
                 }
             }
 
-            val syncResult = syncDevicesUseCase()
+            val syncResult = syncDevicesUseCase(forceDiscovery = true)
             _uiState.update {
                 it.copy(
                     isLoading = false,
@@ -119,7 +119,7 @@ class DevicesViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 selectedDeviceForRename = device,
-                renameInput = device.name
+                renameInput = device.headline
             )
         }
     }
@@ -145,7 +145,7 @@ class DevicesViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isRenaming = true) }
-            val result = updateDeviceUseCase(id = device.id, name = newName)
+            val result = updateDeviceUseCase(id = device.id, name = newName, customName = newName)
             _uiState.update {
                 it.copy(
                     isRenaming = false,
@@ -242,6 +242,11 @@ class DevicesViewModel @Inject constructor(
         return DeviceUiModel(
             id = id,
             name = name,
+            customName = customName,
+            brand = brand,
+            model = model,
+            deviceCategory = deviceCategory,
+            confidenceScore = confidenceScore,
             ipAddress = ipAddress,
             macAddress = networkIdentifier,
             isOnline = lastSeen != null,

@@ -37,8 +37,16 @@ def run_activity_sync(db: Session, client: AdGuardClient, now: datetime) -> Sync
     if not cursor:
         cursor = now - timedelta(hours=settings.ACTIVITY_SYNC_INITIAL_LOOKBACK_HOURS)
     
+    # Run device discovery so new clients are registered as devices
+    try:
+        from app.services.device_discovery_service import discover_devices
+        discover_devices(db, client=client)
+    except Exception as e:
+        logger.warning(f"Device discovery during activity sync failed: {e}")
+
     # Load device IP map
     devices = db.execute(select(Device)).scalars().all()
+
     # Map IPs to Device ID. If multiple devices share an IP, we ignore it to prevent guessing.
     ip_to_device: dict[str, int] = {}
     duplicate_ips = set()

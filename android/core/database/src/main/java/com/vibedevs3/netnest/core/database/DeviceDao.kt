@@ -32,6 +32,9 @@ interface DeviceDao {
     @Query("DELETE FROM devices WHERE id = :id")
     fun deleteById(id: Int)
 
+    @Query("DELETE FROM devices WHERE id NOT IN (:ids)")
+    fun deleteNotIn(ids: List<Int>)
+
     @Query("DELETE FROM devices")
     fun clearAll()
 }

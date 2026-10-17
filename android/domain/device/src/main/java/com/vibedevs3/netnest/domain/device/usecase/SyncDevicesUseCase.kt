@@ -6,7 +6,11 @@ import javax.inject.Inject
 class SyncDevicesUseCase @Inject constructor(
     private val deviceRepository: DeviceRepository
 ) {
-    suspend operator fun invoke(): Result<Unit> {
-        return deviceRepository.syncDevices()
+    suspend operator fun invoke(forceDiscovery: Boolean = false): Result<Unit> {
+        return if (forceDiscovery) {
+            deviceRepository.discoverDevices()
+        } else {
+            deviceRepository.syncDevices()
+        }
     }
 }

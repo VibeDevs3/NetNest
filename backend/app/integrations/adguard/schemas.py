@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 class AdGuardStatus(BaseModel):
     running: bool
@@ -26,3 +26,22 @@ class QueryLogItem(BaseModel):
 class QueryLogPage(BaseModel):
     oldest: str | None = None
     data: list[QueryLogItem] = Field(default_factory=list)
+
+class AdGuardAutoClient(BaseModel):
+    ip: str
+    name: str = ""
+    source: str = ""
+
+class AdGuardClientItem(BaseModel):
+    name: str
+    ids: list[str] = Field(default_factory=list)
+
+class AdGuardClientsResponse(BaseModel):
+    clients: list[AdGuardClientItem] = Field(default_factory=list)
+    auto_clients: list[AdGuardAutoClient] = Field(default_factory=list)
+
+    @field_validator("clients", "auto_clients", mode="before")
+    @classmethod
+    def set_null_to_empty(cls, v):
+        return v if v is not None else []
+

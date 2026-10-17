@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vibedevs3.netnest.core.database.DeviceDao
 import com.vibedevs3.netnest.core.database.NetNestDatabase
+import com.vibedevs3.netnest.core.database.entity.DeviceEntity
 import com.vibedevs3.netnest.data.device.remote.CreateDeviceRequest
 import com.vibedevs3.netnest.data.device.remote.DeviceApi
 import com.vibedevs3.netnest.data.device.remote.DeviceDto
@@ -66,7 +67,14 @@ class DeviceRepositoryImplTest {
             return nextGetResponse
         }
 
+        var discoverCalled = false
+        override suspend fun discoverDevices(): List<DeviceDto> {
+            discoverCalled = true
+            return nextGetResponse
+        }
+
         override suspend fun deleteDevice(deviceId: Int): Response<Unit> { return Response.success(Unit) }
+
         override suspend fun createDevice(request: CreateDeviceRequest): Response<Unit> {
             createCalled = true
             return nextCreateResponse
@@ -229,7 +237,13 @@ class DeviceRepositoryImplTest {
                     Response.error<Unit>(401, "Unauthorized".toResponseBody(null))
                 )
             }
+            override suspend fun discoverDevices(): List<DeviceDto> {
+                throw retrofit2.HttpException(
+                    Response.error<Unit>(401, "Unauthorized".toResponseBody(null))
+                )
+            }
             override suspend fun createDevice(request: CreateDeviceRequest): Response<Unit> = Response.success(Unit)
+
             override suspend fun deleteDevice(deviceId: Int): Response<Unit> = Response.success(Unit)
             override suspend fun updateDevice(
                 deviceId: Int,
@@ -294,5 +308,53 @@ class DeviceRepositoryImplTest {
         val cached = repository.observeDevices().first()
         assertTrue(cached.isEmpty())
     }
+
+    @Test
+    fun `discoverDevices triggers POST and populates Room with discovered devices`() = runTest {
+        val repository = DeviceRepositoryImpl(fakeApi, dao)
+
+        val result = repository.discoverDevices()
+        assertTrue(result.isSuccess)
+        assertTrue(fakeApi.discoverCalled)
+
+        val cached = repository.observeDevices().first()
+        assertEquals(1, cached.size)
+        assertEquals("Test Router", cached.first().name)
+    }
+
+    @Test
+    fun `syncDevices prunes stale local devices that no longer exist on server`() = runTest {
+        val repository = DeviceRepositoryImpl(fakeApi, dao)
+
+        // Seed stale device in Room
+        dao.insert(
+            DeviceEntity(
+                id = 99,
+                name = "Stale Placeholder",
+                ipAddress = null,
+                networkIdentifier = "00:99:99:99:99:99",
+                profileId = null,
+                overridePolicyId = null,
+                enabled = true,
+                lastSeen = null,
+                createdAt = "2024-01-01T00:00:00Z",
+                updatedAt = "2024-01-01T00:00:00Z"
+            )
+        )
+        val initialCached = repository.observeDevices().first()
+        assertEquals(1, initialCached.size)
+        assertEquals(99, initialCached.first().id)
+
+        // Sync with server (which only returns id=1)
+        val result = repository.syncDevices()
+        assertTrue(result.isSuccess)
+
+        // Stale device 99 must be pruned, leaving only server device 1
+        val updatedCached = repository.observeDevices().first()
+        assertEquals(1, updatedCached.size)
+        assertEquals(1, updatedCached.first().id)
+        assertEquals("Test Router", updatedCached.first().name)
+    }
 }
+
 

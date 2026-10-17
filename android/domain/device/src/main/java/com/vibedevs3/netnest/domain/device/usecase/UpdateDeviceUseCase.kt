@@ -10,6 +10,7 @@ class UpdateDeviceUseCase @Inject constructor(
     suspend operator fun invoke(
         id: Int,
         name: String? = null,
+        customName: String? = null,
         profileId: Int? = null,
         overridePolicyId: Int? = null,
         enabled: Boolean? = null
@@ -17,6 +18,7 @@ class UpdateDeviceUseCase @Inject constructor(
         return deviceRepository.updateDevice(
             id = id,
             name = name,
+            customName = customName,
             profileId = profileId,
             overridePolicyId = overridePolicyId,
             enabled = enabled

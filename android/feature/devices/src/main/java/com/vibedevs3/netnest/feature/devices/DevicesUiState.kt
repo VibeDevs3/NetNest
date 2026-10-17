@@ -16,6 +16,11 @@ data class ProfileOptionUiModel(
 data class DeviceUiModel(
     val id: Int,
     val name: String,
+    val customName: String? = null,
+    val brand: String? = null,
+    val model: String? = null,
+    val deviceCategory: String = "generic",
+    val confidenceScore: Float = 0.0f,
     val ipAddress: String?,
     val macAddress: String,
     val isOnline: Boolean,
@@ -23,7 +28,21 @@ data class DeviceUiModel(
     val isBlocked: Boolean,
     val assignedProfileId: Int? = null,
     val assignedProfileName: String? = null
-)
+) {
+    val headline: String
+        get() = if (!customName.isNullOrBlank()) {
+            customName
+        } else if (!model.isNullOrBlank()) {
+            model
+        } else {
+            name
+        }
+
+    val secondaryModel: String?
+        get() = if (!customName.isNullOrBlank() && !model.isNullOrBlank() && model != customName) {
+            model
+        } else null
+}
 
 /**
  * UI State for the Devices screen.

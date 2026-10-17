@@ -57,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -154,7 +155,7 @@ fun DevicesScreen(
         // Delete Device Dialog
         uiState.selectedDeviceForDelete?.let { device ->
             DeviceDeleteDialog(
-                deviceName = device.name.ifBlank { stringResource(R.string.devices_fallback_name) },
+                deviceName = device.headline.ifBlank { stringResource(R.string.devices_fallback_name) },
                 isDeleting = uiState.isDeleting,
                 onConfirm = viewModel::onConfirmDelete,
                 onDismiss = viewModel::onDismissDelete
@@ -296,6 +297,16 @@ fun DevicesContent(
         }
     }
 
+private fun getCategoryIconRes(category: String): Int {
+    return when (category.lowercase()) {
+        "smart_tv", "tv" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_tv
+        "smartphone", "phone" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone
+        "computer", "pc", "laptop" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_pc
+        "router", "gateway", "access_point" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_router
+        else -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic
+    }
+}
+
 @Composable
 private fun DeviceCard(
     device: DeviceUiModel,
@@ -327,28 +338,64 @@ private fun DeviceCard(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Online status indicator dot with TalkBack semantics
-                val statusDescription = stringResource(
-                    if (device.isOnline) R.string.devices_status_online else R.string.devices_status_offline
-                )
+                // Category Icon with status badge in an M3 Expressive container
                 Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (device.isOnline) MaterialTheme.netnestExtendedColors.statusOnline else MaterialTheme.colorScheme.outline
+                    modifier = Modifier.size(44.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(id = getCategoryIconRes(device.deviceCategory)),
+                            contentDescription = null,
+                            tint = if (device.isOnline) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier.size(22.dp)
                         )
-                        .semantics { contentDescription = statusDescription }
-                )
+                    }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                    // Online status indicator dot with TalkBack semantics
+                    val statusDescription = stringResource(
+                        if (device.isOnline) R.string.devices_status_online else R.string.devices_status_offline
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(12.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                            .padding(2.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (device.isOnline) MaterialTheme.netnestExtendedColors.statusOnline else MaterialTheme.colorScheme.outline
+                            )
+                            .semantics { contentDescription = statusDescription }
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(14.dp))
 
                 Column {
+                    // Headline: Custom name or detected hardware model
                     Text(
-                        text = device.name.ifBlank { stringResource(R.string.devices_fallback_name) },
+                        text = device.headline.ifBlank { stringResource(R.string.devices_fallback_name) },
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
+
+                    // Secondary hardware badge (shown if user set custom name)
+                    device.secondaryModel?.let { modelName ->
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(R.string.devices_model_label, modelName),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(2.dp))
 
@@ -363,7 +410,7 @@ private fun DeviceCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
                     val assignedName = device.assignedProfileName
                     if (assignedName != null) {
@@ -423,7 +470,7 @@ private fun DeviceCard(
                 // Protection switch
                 val toggleDesc = stringResource(
                     R.string.devices_toggle_protection_desc,
-                    device.name.ifBlank { stringResource(R.string.devices_fallback_name) }
+                    device.headline.ifBlank { stringResource(R.string.devices_fallback_name) }
                 )
                 Switch(
                     checked = device.isProtected,
@@ -436,7 +483,7 @@ private fun DeviceCard(
                 Box {
                     val moreOptionsDesc = stringResource(
                         R.string.devices_action_more,
-                        device.name.ifBlank { stringResource(R.string.devices_fallback_name) }
+                        device.headline.ifBlank { stringResource(R.string.devices_fallback_name) }
                     )
                     IconButton(
                         onClick = { menuExpanded = true },
@@ -466,7 +513,6 @@ private fun DeviceCard(
                                 onAssignProfileClicked()
                             }
                         )
-
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.devices_action_rename)) },
                             leadingIcon = {
@@ -480,7 +526,6 @@ private fun DeviceCard(
                                 onRenameClicked()
                             }
                         )
-
                         DropdownMenuItem(
                             text = {
                                 Text(

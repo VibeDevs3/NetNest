@@ -83,15 +83,18 @@ class DevicesViewModelTest {
 
         override suspend fun addDevice(device: Device): Result<Unit> = Result.success(Unit)
 
+        var lastUpdatedCustomName: String? = null
         override suspend fun updateDevice(
             id: Int,
             name: String?,
+            customName: String?,
             profileId: Int?,
             overridePolicyId: Int?,
             enabled: Boolean?
         ): Result<Device> {
             lastUpdatedId = id
             lastUpdatedName = name
+            lastUpdatedCustomName = customName
             lastUpdatedProfileId = profileId
             lastUpdatedEnabled = enabled
             return updateResultToReturn ?: Result.success(
@@ -486,5 +489,78 @@ class DevicesViewModelTest {
             val msg = (event as DevicesEvent.ShowMessage).message as UiText.StringResource
             assertEquals(R.string.devices_success_deleted, msg.resId)
         }
+    }
+
+    @Test
+    fun `device model recognition hierarchy and rename correctly updates both name and customName`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        // Uncustomized device with detected model
+        val uncustomizedDevice = Device(
+            id = 10,
+            name = "LG Smart TV (.196)",
+            customName = null,
+            brand = "LG Electronics",
+            model = "43UP7550PTC",
+            deviceCategory = "smart_tv",
+            confidenceScore = 0.95f,
+            ipAddress = "192.168.0.196",
+            networkIdentifier = "00:11:22:33:44:55",
+            profileId = null,
+            overridePolicyId = null,
+            enabled = true,
+            lastSeen = "2026-10-17T00:00:00Z",
+            createdAt = "2026-10-17T00:00:00Z",
+            updatedAt = "2026-10-17T00:00:00Z"
+        )
+
+        // Customized device: user named it "Living Room TV", underlying model is 43UP7550PTC
+        val customizedDevice = Device(
+            id = 11,
+            name = "Living Room TV",
+            customName = "Living Room TV",
+            brand = "LG Electronics",
+            model = "43UP7550PTC",
+            deviceCategory = "smart_tv",
+            confidenceScore = 0.95f,
+            ipAddress = "192.168.0.196",
+            networkIdentifier = "00:11:22:33:44:55",
+            profileId = null,
+            overridePolicyId = null,
+            enabled = true,
+            lastSeen = "2026-10-17T00:00:00Z",
+            createdAt = "2026-10-17T00:00:00Z",
+            updatedAt = "2026-10-17T00:00:00Z"
+        )
+
+        deviceRepository.devicesFlow.value = listOf(uncustomizedDevice, customizedDevice)
+        advanceUntilIdle()
+
+        val uiDevices = viewModel.uiState.value.devices
+        assertEquals(2, uiDevices.size)
+
+        // Verify uncustomized device: headline is detected model, secondaryModel is null
+        val uncustomizedUi = uiDevices[0]
+        assertEquals("43UP7550PTC", uncustomizedUi.headline)
+        assertNull(uncustomizedUi.secondaryModel)
+        assertEquals("smart_tv", uncustomizedUi.deviceCategory)
+
+        // Verify customized device: headline is custom name, secondaryModel is detected model
+        val customizedUi = uiDevices[1]
+        assertEquals("Living Room TV", customizedUi.headline)
+        assertEquals("43UP7550PTC", customizedUi.secondaryModel)
+
+        // Test rename interaction
+        viewModel.onRenameClicked(uncustomizedUi)
+        assertEquals("43UP7550PTC", viewModel.uiState.value.renameInput)
+
+        viewModel.onRenameInputChanged("Family OLED")
+        viewModel.onConfirmRename()
+        advanceUntilIdle()
+
+        assertEquals(10, deviceRepository.lastUpdatedId)
+        assertEquals("Family OLED", deviceRepository.lastUpdatedName)
+        assertEquals("Family OLED", deviceRepository.lastUpdatedCustomName)
     }
 }

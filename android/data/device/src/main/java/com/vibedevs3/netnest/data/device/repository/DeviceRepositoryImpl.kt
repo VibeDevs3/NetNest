@@ -30,12 +30,35 @@ class DeviceRepositoryImpl @Inject constructor(
     override suspend fun syncDevices(): Result<Unit> = withContext(Dispatchers.IO) {
         return@withContext try {
             val dtos = deviceApi.getDevices()
-            deviceDao.insertAll(dtos.map { it.toEntity() })
+            val entities = dtos.map { it.toEntity() }
+            if (entities.isNotEmpty()) {
+                deviceDao.deleteNotIn(entities.map { it.id })
+                deviceDao.insertAll(entities)
+            } else {
+                deviceDao.clearAll()
+            }
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
+
+    override suspend fun discoverDevices(): Result<Unit> = withContext(Dispatchers.IO) {
+        return@withContext try {
+            val dtos = deviceApi.discoverDevices()
+            val entities = dtos.map { it.toEntity() }
+            if (entities.isNotEmpty()) {
+                deviceDao.deleteNotIn(entities.map { it.id })
+                deviceDao.insertAll(entities)
+            } else {
+                deviceDao.clearAll()
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
 
     override suspend fun addDevice(device: Device): Result<Unit> = withContext(Dispatchers.IO) {
         return@withContext try {
@@ -56,6 +79,7 @@ class DeviceRepositoryImpl @Inject constructor(
     override suspend fun updateDevice(
         id: Int,
         name: String?,
+        customName: String?,
         profileId: Int?,
         overridePolicyId: Int?,
         enabled: Boolean?
@@ -65,6 +89,7 @@ class DeviceRepositoryImpl @Inject constructor(
                 deviceId = id,
                 request = DeviceUpdateRequest(
                     name = name,
+                    customName = customName,
                     profileId = profileId,
                     overridePolicyId = overridePolicyId,
                     enabled = enabled
@@ -98,6 +123,11 @@ fun DeviceEntity.toDomain(): Device {
     return Device(
         id = id,
         name = name,
+        customName = customName,
+        brand = brand,
+        model = model,
+        deviceCategory = deviceCategory,
+        confidenceScore = confidenceScore,
         ipAddress = ipAddress,
         networkIdentifier = networkIdentifier,
         profileId = profileId,
@@ -113,6 +143,11 @@ fun DeviceDto.toEntity(): DeviceEntity {
     return DeviceEntity(
         id = id,
         name = name,
+        customName = customName,
+        brand = brand,
+        model = model,
+        deviceCategory = deviceCategory,
+        confidenceScore = confidenceScore,
         ipAddress = ipAddress,
         networkIdentifier = networkIdentifier,
         profileId = profileId,

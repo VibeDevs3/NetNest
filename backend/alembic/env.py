@@ -29,7 +29,9 @@ from app.models import schedule
 from app.models import activity
 from app.models import integration_sync_state
 
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+existing_url = config.get_main_option("sqlalchemy.url")
+if not existing_url or existing_url == "driver://user:pass@localhost/dbname":
+    config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,

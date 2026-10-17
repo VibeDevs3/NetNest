@@ -97,7 +97,7 @@ fun AssignProfileBottomSheet(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = device.name.ifBlank { stringResource(R.string.devices_fallback_name) },
+                        text = device.headline.ifBlank { stringResource(R.string.devices_fallback_name) },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary
                     )

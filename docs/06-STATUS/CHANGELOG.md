@@ -663,6 +663,55 @@
       - **Affected Documents:** `docs/06-STATUS/CHANGELOG.md`.
       - **Affected Tests:** `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:activity:testDebugUnitTest`, `:app:assembleDebug`.
 
+    - **2026-10-17 — Network Device Discovery Engine & Live Room Synchronization (FR-BOX-04, FR-DEV-01)**
+      - **Decision/Reference:** Master Plan §3.3, ADR-017 (Room SSOT Offline-First Architecture), SRS `FR-BOX-04`, `FR-DEV-01`.
+      - **What Changed:**
+        1. Backend ARP & AdGuard Discovery Engine:
+           - Built `backend/app/services/device_discovery_service.py` to parse Linux `/proc/net/arp` (and cross-platform `arp -a` fallback), filter incomplete entries/special IPs, correlate hostnames with AdGuard Home `/control/clients`, and upsert into SQLite `devices` table.
+           - Handled AdGuard Home `null` clients responses via Pydantic `@field_validator(mode='before')`.
+           - Handled `SecretStr` password unwrapping in `AdGuardClient` to prevent httpx BasicAuth type errors.
+           - Implemented gateway detection (`get_default_gateway_ip`) and commercial-grade device categorization (Wi-Fi Router Gateway, Mobile Device, Desktop/Laptop PC, Smart TV).
+           - Deployed directly to Debian VM (`192.168.0.171`) via SSH, purged legacy `Test Pixel 9` placeholder from `netnest.db`, and restarted `netnest-backend.service`.
+           - Updated `backend/app/api/v1/endpoints/devices.py` with `auto_discover: bool = True` on `GET /api/v1/devices/` and added `POST /api/v1/devices/discover`.
+           - Integrated discovery before activity sync in `backend/app/services/activity_sync_service.py`.
+           - Fixed alembic environment database URL configuration in `backend/alembic/env.py`.
+           - Implemented comprehensive pytest tests in `backend/tests/services/test_device_discovery_service.py` and `backend/tests/api/test_devices.py`.
+        2. Android Device Remote & Repository Integration (`:data:device`, `:domain:device`):
+           - Added `@POST("devices/discover") suspend fun discoverDevices()` to `DeviceApi.kt`.
+           - Added `suspend fun discoverDevices(): Result<Unit>` to `DeviceRepository.kt` and implemented in `DeviceRepositoryImpl.kt` populating Room cache.
+           - Implemented unit tests in `DeviceRepositoryImplTest.kt`.
+        3. Automated Verification & Quality Gates:
+           - Live Hardware Verification: 7 real hardware devices discovered live on LAN via SSH (`192.168.0.171`).
+           - Backend Pytest Suite: **74/74 tests passing (100% green)**.
+           - Android Device Module Tests: `:domain:device:test`, `:data:device:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (100% passing).
+           - Full Android unit test suite (`testDebugUnitTest`): 100% passing across all 29 modules.
+           - Full Android Gradle compilation (`assembleDebug`): **BUILD SUCCESSFUL**.
+      - **Why It Changed:** Resolves defect where connected LAN devices were not detected or displayed on the Android Devices screen.
+      - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
+      - **Affected Tests:** `test_device_discovery_service.py`, `test_devices.py`, `test_migrations.py`, `DeviceRepositoryImplTest`, `:feature:devices:testDebugUnitTest`, `:app:assembleDebug`.
+
+  - **Commercial Multi-Vector Device Model Recognition & Expressive Presentation (`FR-DEV-01`, `FR-DEV-02`) (2026-10-17)**
+      - **Reference:** Phase 8 Companion App Architecture & Commercial Hardware Recognition Specification.
+      - **What Changed:**
+        1. Multi-Vector Fingerprinting Engine (`backend/app/services/device_discovery_service.py`):
+           - Implemented 6-tier discovery: UPnP SSDP XML descriptors, mDNS Bonjour TXT harvesting (AirPlay, HomeKit, Cast, Spotify), HTTP web banner probing (ports 80/8080/443), passive DNS telemetry, DHCP client names, and IEEE OUI hardware vendor tables.
+           - Added `custom_name`, `brand`, `model`, `device_category`, `confidence_score` to Database model and API schemas.
+           - Generated and applied Alembic migration `3f9911e8a912_device_model_recognition_fields.py`.
+           - Preserved custom user renames across discovery cycles.
+        2. Android Architecture (`:core:database`, `:domain:device`, `:data:device`, `:feature:devices`):
+           - Upgraded Room database to version 5 with exported schema (`5.json`).
+           - Redesigned `DeviceCard` with 44dp M3 Expressive category icon container, status dot, custom headline vs secondary model badge hierarchy.
+           - Added vector drawables: phone, tv, pc, router, generic.
+           - Fixed i18n `%1$s • %2$s` format strings in English and Bengali.
+        3. Automated Verification & Deployment:
+           - Live target deployment to Debian appliance (`192.168.0.171`) via SSH/SCP; verified active systemd service.
+           - Backend Pytest Suite: **77/77 tests passing (100% green)**.
+           - Android Device Unit Tests (`:data:device:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`): 100% passing.
+           - Full Android build: `assembleDebug` passed with 0 errors.
+      - **Why It Changed:** Delivers commercial-grade device model recognition, replacing generic identifiers with exact hardware models (e.g. `Tenda RX2LPro`, `LG Smart TV`) and intuitive custom name presentation.
+      - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
+      - **Affected Tests:** `test_device_discovery_service.py`, `test_devices.py`, `DeviceRepositoryImplTest`, `DevicesViewModelTest`.
+
 ## Change Log Rule
 
 Every architecture-affecting change must include:

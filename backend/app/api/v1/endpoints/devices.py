@@ -7,8 +7,12 @@ from app.models.profile import Profile
 from app.models.policy import Policy
 from app.schemas.device import DeviceCreate, DeviceUpdate, DeviceResponse
 from app.services.policy_reconciliation_service import reconcile_policies
+from app.services.device_discovery_service import discover_devices
+from app.integrations.adguard.client import AdGuardClient
+from app.core.config import settings
 
 router = APIRouter()
+
 
 @router.post("/", response_model=DeviceResponse)
 def create_device(*, db: SessionDep, device_in: DeviceCreate, current_admin: AdminDep):
@@ -35,8 +39,29 @@ def create_device(*, db: SessionDep, device_in: DeviceCreate, current_admin: Adm
     return db_obj
 
 @router.get("/", response_model=List[DeviceResponse])
-def read_devices(db: SessionDep, current_admin: AdminDep, skip: int = 0, limit: int = 100):
+def read_devices(db: SessionDep, current_admin: AdminDep, skip: int = 0, limit: int = 100, auto_discover: bool = True):
+    if auto_discover:
+        adguard_client = None
+        if settings.ADGUARD_BASE_URL:
+            adguard_client = AdGuardClient(
+                base_url=settings.ADGUARD_BASE_URL,
+                username=settings.ADGUARD_USERNAME,
+                password=settings.ADGUARD_PASSWORD.get_secret_value() if settings.ADGUARD_PASSWORD else None
+            )
+        discover_devices(db=db, client=adguard_client)
     return db.query(Device).offset(skip).limit(limit).all()
+
+@router.post("/discover", response_model=List[DeviceResponse])
+def trigger_device_discovery(db: SessionDep, current_admin: AdminDep):
+    adguard_client = None
+    if settings.ADGUARD_BASE_URL:
+        adguard_client = AdGuardClient(
+            base_url=settings.ADGUARD_BASE_URL,
+            username=settings.ADGUARD_USERNAME,
+            password=settings.ADGUARD_PASSWORD.get_secret_value() if settings.ADGUARD_PASSWORD else None
+        )
+    return discover_devices(db=db, client=adguard_client)
+
 
 @router.get("/{device_id}", response_model=DeviceResponse)
 def read_device(device_id: int, db: SessionDep, current_admin: AdminDep):
