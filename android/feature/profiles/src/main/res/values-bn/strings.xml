@@ -3,6 +3,7 @@
     <string name="profiles_title">চাইল্ড প্রোফাইল</string>
     <string name="profiles_subtitle">আপনার শিশুদের জন্য ইন্টারনেট সুরক্ষা নির্ধারণ করুন</string>
     <string name="profiles_sync_button">রিফ্রেশ করুন</string>
+    <string name="profiles_refresh">প্রোফাইল রিফ্রেশ করুন</string>
     <string name="profiles_syncing">হালনাগাদ করা হচ্ছে…</string>
     <string name="profiles_add_profile">নতুন প্রোফাইল যোগ করুন</string>
     <string name="profiles_empty_unconnected_title">নেটনেস্ট বক্স সংযুক্ত নেই</string>

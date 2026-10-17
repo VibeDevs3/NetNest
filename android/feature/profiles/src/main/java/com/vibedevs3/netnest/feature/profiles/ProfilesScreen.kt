@@ -35,6 +35,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,7 +68,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
+import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfilesScreen(
     onNavigateToConnectBox: () -> Unit,
@@ -89,6 +93,22 @@ fun ProfilesScreen(
     }
 
     Scaffold(
+        topBar = {
+            NetNestTopAppBar(
+                title = stringResource(R.string.profiles_title),
+                actions = {
+                    IconButton(
+                        onClick = { viewModel.refreshProfiles(isInitial = false) },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = stringResource(R.string.profiles_refresh)
+                        )
+                    }
+                }
+            )
+        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         floatingActionButton = {
             if (uiState.isBoxConnected && uiState.profiles.isNotEmpty()) {
@@ -103,16 +123,24 @@ fun ProfilesScreen(
         },
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
-        ProfilesContent(
-            uiState = uiState,
+        PullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
             onRefresh = { viewModel.refreshProfiles(isInitial = false) },
-            onConnectBox = viewModel::onConnectBoxClicked,
-            onShowCreate = viewModel::onShowCreateClicked,
-            onEditClicked = viewModel::onEditClicked,
-            onToggleProtection = viewModel::onToggleProtection,
-            onDeleteClicked = viewModel::onDeleteClicked,
-            modifier = Modifier.padding(innerPadding)
-        )
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            ProfilesContent(
+                uiState = uiState,
+                onRefresh = { viewModel.refreshProfiles(isInitial = false) },
+                onConnectBox = viewModel::onConnectBoxClicked,
+                onShowCreate = viewModel::onShowCreateClicked,
+                onEditClicked = viewModel::onEditClicked,
+                onToggleProtection = viewModel::onToggleProtection,
+                onDeleteClicked = viewModel::onDeleteClicked,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
 
         // Create Profile Bottom Sheet
         if (uiState.showCreateDialog) {
@@ -221,18 +249,10 @@ private fun ProfilesContent(
         // State 4: Content with child profiles list
         else -> {
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = modifier.fillMaxSize()
             ) {
-                // Header item with subtitle & refresh action
-                item(key = "profiles_header") {
-                    ProfilesHeaderSection(
-                        isRefreshing = uiState.isRefreshing,
-                        onRefresh = onRefresh
-                    )
-                }
-
                 items(
                     items = uiState.profiles,
                     key = { it.id }
@@ -245,55 +265,6 @@ private fun ProfilesContent(
                         onDeleteClicked = { onDeleteClicked(profile) }
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProfilesHeaderSection(
-    isRefreshing: Boolean,
-    onRefresh: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.profiles_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = stringResource(R.string.profiles_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        IconButton(
-            onClick = onRefresh,
-            enabled = !isRefreshing,
-            modifier = Modifier.size(48.dp)
-        ) {
-            if (isRefreshing) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = stringResource(R.string.profiles_sync_button),
-                    tint = MaterialTheme.colorScheme.primary
-                )
             }
         }
     }

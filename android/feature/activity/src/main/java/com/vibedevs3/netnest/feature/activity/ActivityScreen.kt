@@ -84,7 +84,18 @@ fun ActivityScreen(
                 )
             } else {
                 NetNestTopAppBar(
-                    title = stringResource(R.string.activity_title)
+                    title = stringResource(R.string.activity_title),
+                    actions = {
+                        IconButton(
+                            onClick = { viewModel.loadActivityData(isPullToRefresh = true) },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = stringResource(R.string.activity_refresh)
+                            )
+                        }
+                    }
                 )
             }
         },

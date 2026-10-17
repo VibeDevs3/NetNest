@@ -636,6 +636,32 @@
       - **Why It Changed:** Completes Workstream 8 with end-to-end data sanitization, full backend test coverage, and production-grade Android diagnostics and activity feed.
       - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
       - **Affected Tests:** `DashboardViewModelTest`, `test_activity.py`, `test_health.py`, `test_activity_service.py`, `test_activity_sync_service.py`, `ActivityViewModelTest`, `DiagnosticsViewModelTest`, `RouterDnsGuideViewModelTest`, `:app:assembleDebug`.
+    - **2026-10-17 — Android UI/UX: Decouple Dashboard Tab Top Bars & Fix Screen Layouts**
+      - **Decision/Reference:** Master Plan §3.2 (Decoupled Dashboard Tab Top App Bar Architecture).
+      - **What Changed:**
+        1. Decoupled Dashboard Tab Top App Bar:
+           - In `DashboardScreen.kt`, outer topBar is suppressed for `CHILDREN`, `DEVICES`, and `ACTIVITY` tabs when inner tab contents are supplied, eliminating vertical double top bar duplication.
+           - Inner screen tab containers now fill the viewport down to the bottom navigation bar (`padding(bottom = innerPadding.calculateBottomPadding())`).
+        2. Children Profiles Screen (`ProfilesScreen.kt`):
+           - Eliminated redundant `ProfilesHeaderSection` from the `LazyColumn`.
+           - Equipped `ProfilesScreen` with a dedicated `NetNestTopAppBar` with title and refresh action.
+           - Integrated `PullToRefreshBox` wrapping content with cards aligned to top.
+           - Added bilingual string resource `profiles_refresh`.
+        3. Network Devices Screen (`DevicesScreen.kt`):
+           - Removed outer `Box(contentAlignment = Alignment.Center)` causing device list to be pushed into the vertical center of the screen when few devices existed.
+           - Removed awkward wrapped subtitle/button row from `LazyColumn`.
+           - Equipped `DevicesScreen` with dedicated `NetNestTopAppBar` with title and refresh action.
+           - Integrated `PullToRefreshBox` wrapping content with cards aligned to top.
+           - Added bilingual string resources `devices_title` ("Network Devices") and `devices_refresh`.
+        4. DNS Activity Screen (`ActivityScreen.kt`):
+           - Added refresh action `IconButton` to `NetNestTopAppBar`.
+           - Added bilingual string resource `activity_refresh`.
+        5. Build & Test Verification:
+           - Executed unit tests for `:feature:dashboard`, `:feature:profiles`, `:feature:devices`, and `:feature:activity` (100% passing).
+           - Executed `./gradlew.bat assembleDebug` (100% passing, 0 warnings as errors).
+      - **Why It Changed:** Resolves user-reported double top bar defect and vertical list centering bug on physical Android devices.
+      - **Affected Documents:** `docs/06-STATUS/CHANGELOG.md`.
+      - **Affected Tests:** `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:activity:testDebugUnitTest`, `:app:assembleDebug`.
 
 ## Change Log Rule
 

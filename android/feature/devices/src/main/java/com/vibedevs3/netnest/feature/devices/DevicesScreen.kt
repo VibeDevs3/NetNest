@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -32,6 +33,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +46,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,8 +65,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
+import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DevicesScreen(
     onNavigateToConnectBox: () -> Unit,
@@ -86,19 +91,43 @@ fun DevicesScreen(
     }
 
     Scaffold(
+        topBar = {
+            NetNestTopAppBar(
+                title = stringResource(R.string.devices_title),
+                actions = {
+                    IconButton(
+                        onClick = { viewModel.refreshDevices(isInitial = false) },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = stringResource(R.string.devices_refresh)
+                        )
+                    }
+                }
+            )
+        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
-        DevicesContent(
-            uiState = uiState,
+        PullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
             onRefresh = { viewModel.refreshDevices(isInitial = false) },
-            onConnectBox = viewModel::onConnectBoxClicked,
-            onRenameClicked = viewModel::onRenameClicked,
-            onAssignProfileClicked = viewModel::onAssignProfileClicked,
-            onToggleProtection = viewModel::onToggleProtection,
-            onDeleteClicked = viewModel::onDeleteClicked,
-            modifier = Modifier.padding(innerPadding)
-        )
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            DevicesContent(
+                uiState = uiState,
+                onRefresh = { viewModel.refreshDevices(isInitial = false) },
+                onConnectBox = viewModel::onConnectBoxClicked,
+                onRenameClicked = viewModel::onRenameClicked,
+                onAssignProfileClicked = viewModel::onAssignProfileClicked,
+                onToggleProtection = viewModel::onToggleProtection,
+                onDeleteClicked = viewModel::onDeleteClicked,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
 
         // Rename Device Dialog
         if (uiState.selectedDeviceForRename != null) {
@@ -145,12 +174,12 @@ fun DevicesContent(
     onDeleteClicked: (DeviceUiModel) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        when {
-            !uiState.isBoxConnected -> {
+    when {
+        !uiState.isBoxConnected -> {
+            Box(
+                modifier = modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
                 NetNestEmptyState(
                     illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_box,
                     title = stringResource(R.string.devices_empty_unconnected_title),
@@ -162,8 +191,13 @@ fun DevicesContent(
                     }
                 )
             }
+        }
 
-            uiState.isLoading -> {
+        uiState.isLoading -> {
+            Box(
+                modifier = modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -180,8 +214,13 @@ fun DevicesContent(
                     )
                 }
             }
+        }
 
-            uiState.devices.isEmpty() -> {
+        uiState.devices.isEmpty() -> {
+            Box(
+                modifier = modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
                 NetNestEmptyState(
                     illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_devices,
                     title = stringResource(R.string.devices_empty_no_devices_title),
@@ -205,40 +244,14 @@ fun DevicesContent(
                     }
                 )
             }
+        }
 
-            else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(R.string.devices_subtitle),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-
-                            OutlinedButton(
-                                onClick = onRefresh,
-                                enabled = !uiState.isRefreshing
-                            ) {
-                                if (uiState.isRefreshing) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(14.dp),
-                                        strokeWidth = 2.dp
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                }
-                                Text(stringResource(R.string.devices_sync_button))
-                            }
-                        }
-                    }
+        else -> {
+            LazyColumn(
+                modifier = modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
 
                     if (uiState.errorMessage != null) {
                         item {
@@ -282,7 +295,6 @@ fun DevicesContent(
             }
         }
     }
-}
 
 @Composable
 private fun DeviceCard(

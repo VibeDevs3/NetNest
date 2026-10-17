@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="devices_title">Devices</string>
+    <string name="devices_title">Network Devices</string>
     <string name="devices_subtitle">Devices connected to your home network</string>
     <string name="devices_sync_button">Refresh Devices</string>
+    <string name="devices_refresh">Refresh Devices</string>
     <string name="devices_syncing">Syncing…</string>
     <string name="devices_empty_unconnected_title">NetNest Box Not Connected</string>
     <string name="devices_empty_unconnected_desc">Connect your NetNest Box to discover and protect all devices on your home network.</string>

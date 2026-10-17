@@ -133,15 +133,21 @@ fun DashboardScreen(
                     user = uiState.user,
                     onAddBox = onConnectBox
                 )
-                DashboardTab.CHILDREN -> NetNestTopAppBar(
-                    title = stringResource(DashboardTab.CHILDREN.topBarTitleResId)
-                )
-                DashboardTab.DEVICES -> NetNestTopAppBar(
-                    title = stringResource(DashboardTab.DEVICES.topBarTitleResId)
-                )
-                DashboardTab.ACTIVITY -> NetNestTopAppBar(
-                    title = stringResource(DashboardTab.ACTIVITY.topBarTitleResId)
-                )
+                DashboardTab.CHILDREN -> if (childrenTabContent == null) {
+                    NetNestTopAppBar(
+                        title = stringResource(DashboardTab.CHILDREN.topBarTitleResId)
+                    )
+                }
+                DashboardTab.DEVICES -> if (devicesTabContent == null) {
+                    NetNestTopAppBar(
+                        title = stringResource(DashboardTab.DEVICES.topBarTitleResId)
+                    )
+                }
+                DashboardTab.ACTIVITY -> if (activityTabContent == null) {
+                    NetNestTopAppBar(
+                        title = stringResource(DashboardTab.ACTIVITY.topBarTitleResId)
+                    )
+                }
                 DashboardTab.MORE -> NetNestTopAppBar(
                     title = stringResource(DashboardTab.MORE.topBarTitleResId)
                 )
@@ -176,7 +182,11 @@ fun DashboardScreen(
                     modifier = Modifier.padding(innerPadding)
                 )
                 DashboardTab.CHILDREN -> if (childrenTabContent != null) {
-                    Box(modifier = Modifier.padding(innerPadding)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = innerPadding.calculateBottomPadding())
+                    ) {
                         childrenTabContent()
                     }
                 } else {
@@ -189,7 +199,11 @@ fun DashboardScreen(
                     )
                 }
                 DashboardTab.DEVICES -> if (devicesTabContent != null) {
-                    Box(modifier = Modifier.padding(innerPadding)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = innerPadding.calculateBottomPadding())
+                    ) {
                         devicesTabContent()
                     }
                 } else {
@@ -208,7 +222,11 @@ fun DashboardScreen(
                     )
                 }
                 DashboardTab.ACTIVITY -> if (activityTabContent != null) {
-                    Box(modifier = Modifier.padding(innerPadding)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = innerPadding.calculateBottomPadding())
+                    ) {
                         activityTabContent()
                     }
                 } else {

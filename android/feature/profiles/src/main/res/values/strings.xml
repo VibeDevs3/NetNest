@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="profiles_title">Child Profiles</string>
+    <string name="profiles_title">Children Profiles</string>
     <string name="profiles_subtitle">Manage internet protection rules for your children</string>
     <string name="profiles_sync_button">Refresh Profiles</string>
+    <string name="profiles_refresh">Refresh Profiles</string>
     <string name="profiles_syncing">Syncing…</string>
     <string name="profiles_add_profile">Add Child Profile</string>
     <string name="profiles_empty_unconnected_title">NetNest Box Not Connected</string>
