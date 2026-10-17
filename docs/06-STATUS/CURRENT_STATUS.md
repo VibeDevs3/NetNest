@@ -565,10 +565,10 @@ This documentation structure adds:
               - Added unit tests in `DashboardViewModelTest.kt` verifying active schedule calculation, paused schedule formatting, device counts, and query metrics ingestion.
             - **Automated Verification:**
               - Backend pytest: 94/94 passing (100% green).
-              - Android unit tests: 682/682 passing across all modules (100% green).
+              - Android unit tests: 471 unit tests passing across all 24 modules (682 Gradle tasks executed, 100% green).
               - Production debug build `assembleDebug`: BUILD SUCCESSFUL with 0 errors.
 - **Documentation Reviewed:** `SRS.md` (v2.0), `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md` (v5.0), `DECISIONS.md`, `ANDROID_SCREEN_INVENTORY_AND_UX_PLAN.md`, `openapi.yaml`.
-- **Build/Test Evidence:** All unit tests passing project-wide across Android (`testDebugUnitTest` passing with Exit Code 0, 682/682 tasks). Production debug build `assembleDebug` passing with Exit Code 0. Backend pytest passing with Exit Code 0 (94 passed, 1 warning).
+- **Build/Test Evidence:** 471 unit tests passing project-wide across Android (`testDebugUnitTest` passing with Exit Code 0, 682 Gradle tasks). Production debug build `assembleDebug` passing with Exit Code 0. Backend pytest passing with Exit Code 0 (94 passed, 1 warning).
 - **Sprint 2 Status:** WORKSTREAMS 1 THROUGH 13, FEATURE 1 (POLICY-BASED FILTERING), AND FEATURE 2 (SCHEDULE-BASED FILTERING) COMPLETE AND VERIFIED. Ready for owner physical-device verification.
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).

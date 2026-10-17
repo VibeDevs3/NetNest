@@ -831,7 +831,7 @@
              - Added unit tests in `DashboardViewModelTest.kt` verifying active schedule calculation, paused schedule formatting, device counts, and query metrics ingestion.
           6. **Automated Verification:**
              - Backend pytest: 94/94 passing (100% green).
-             - Android unit tests: full test suite `testDebugUnitTest` passed across all modules (682/682 tasks, 100% green).
+             - Android unit tests: full test suite `testDebugUnitTest` passed across all modules (471 unit tests across 24 modules, 682 Gradle tasks executed, 100% green).
              - Production debug build `assembleDebug` completed with 0 compilation warnings or errors.
         - **Why It Changed:** Enables parents to grant temporary bedtime/downtime grace periods (e.g., 30m or 1h) without disabling or modifying schedules, and surfaces live Layer 3 schedule state and network telemetry directly on the dashboard home screen.
         - **Affected Documents:** `docs/01-REQUIREMENTS/SRS.md`, `docs/03-IMPLEMENTATION/openapi.yaml`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
