@@ -801,6 +801,42 @@
         - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
         - **Affected Tests:** `test_policy_reconciliation_service.py`, `test_schedules.py`, `ProfilesViewModelTest`, `DevicesViewModelTest`, `SchedulesViewModelTest`.
 
+    - **Schedule Pause / Temporary Overrides & Dashboard Layer 3 Live Schedule Status & Telemetry Grid (`Workstream 13`) (2026-10-17)**
+        - **Reference:** `FR-SCH-02` (Schedule Pause / Temporary Overrides), `FR-ACT-02` (Real-Time Telemetry & Metric Summaries), SRS v2.0, ADR-017.
+        - **What Changed:**
+          1. **Backend Schedule Pause & Resume Engine (`app/models/schedule.py`, `app/schemas/schedule.py`, `endpoints/schedules.py`, `schedule_evaluator.py`):**
+             - Added `paused_until` (nullable UTC datetime) to the `Schedule` model.
+             - Generated and applied Alembic migration `4a1801c8d7e2_add_schedule_paused_until.py`.
+             - Implemented authenticated endpoints: `POST /api/v1/schedules/{id}/pause` (accepting `duration_minutes` in body) and `POST /api/v1/schedules/{id}/resume`.
+             - Updated `schedule_evaluator.py`: schedules with `paused_until > current_utc` are evaluated as inactive during their pause window, returning immediate internet access to affected devices.
+             - Updated OpenAPI specification in `docs/03-IMPLEMENTATION/openapi.yaml`.
+             - Pytest tests: `tests/api/test_schedules.py` and `tests/services/test_schedule_evaluator.py` (94/94 passing).
+          2. **Android Database & Domain Layers (`:core:database`, `:domain:schedule`):**
+             - Added `pausedUntil` column to `ScheduleEntity` in `:core:database` and exported Room DB v6 schema (`6.json`).
+             - Extended `Schedule.kt` domain model with `pausedUntil: Long?`, `isPaused: Boolean`, `isCrossMidnight: Boolean`, and `isCurrentlyActive(nowMillis: Long): Boolean`.
+             - Created `PauseScheduleUseCase` and `ResumeScheduleUseCase` in `:domain:schedule`.
+             - Added unit tests in `ScheduleTest.kt` verifying normal daytime, cross-midnight, paused, and disabled states.
+          3. **Android Data Layer (`:data:schedule`):**
+             - Updated `ScheduleDto`, `ScheduleApi`, and `ScheduleRepositoryImpl` with network-to-cache pause/resume mapping and unit tests in `ScheduleRepositoryImplTest.kt`.
+          4. **Android Schedules UI (`:feature:schedules`):**
+             - Created `PauseScheduleDialog` with preset duration chips (15m, 30m, 1h, 2h) and >=48dp touch targets.
+             - Added amber/tertiary container "Paused until HH:mm" banner on schedule cards with instant "Resume" action button and "Pause" dropdown option.
+             - 100% bilingual string coverage in English (`values/strings.xml`) and Bengali (`values-bn/strings.xml`).
+             - Updated unit tests in `SchedulesViewModelTest.kt`.
+          5. **Dashboard Layer 3 Live Schedule Status Card & Telemetry Metrics Grid (`:feature:dashboard`):**
+             - Injected `ObserveSchedulesUseCase`, `ObserveDevicesUseCase`, and `GetActivitySummaryUseCase` into `DashboardViewModel`.
+             - On Home tab, rendered **Layer 3 Live Schedule Status Card**: Active alert ("Downtime Active: [Name] • Internet restricted until [Time]") or Paused status ("Downtime Paused • Temporary internet access granted until [Time]") with a quick "Manage" action navigating to Schedules screen.
+             - On Home tab, rendered **Protection & Network Telemetry Metrics Grid**: Queries Today, Blocked Threats Today with calculated block rate percentage, and Protected Devices count (`protected / total`).
+             - 100% bilingual string coverage in English and Bengali.
+             - Added unit tests in `DashboardViewModelTest.kt` verifying active schedule calculation, paused schedule formatting, device counts, and query metrics ingestion.
+          6. **Automated Verification:**
+             - Backend pytest: 94/94 passing (100% green).
+             - Android unit tests: full test suite `testDebugUnitTest` passed across all modules (682/682 tasks, 100% green).
+             - Production debug build `assembleDebug` completed with 0 compilation warnings or errors.
+        - **Why It Changed:** Enables parents to grant temporary bedtime/downtime grace periods (e.g., 30m or 1h) without disabling or modifying schedules, and surfaces live Layer 3 schedule state and network telemetry directly on the dashboard home screen.
+        - **Affected Documents:** `docs/01-REQUIREMENTS/SRS.md`, `docs/03-IMPLEMENTATION/openapi.yaml`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+        - **Affected Tests:** `test_schedules.py`, `test_schedule_evaluator.py`, `ScheduleTest`, `ScheduleRepositoryImplTest`, `SchedulesViewModelTest`, `DashboardViewModelTest`.
+
 ## Change Log Rule
 
 

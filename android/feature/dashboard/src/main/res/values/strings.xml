@@ -119,4 +119,19 @@
 
     <string name="dashboard_more_account_section">Account &amp; Session</string>
     <string name="dashboard_profile_picture_desc">Profile picture</string>
+
+    <!-- Layer 3 Schedule Dashboard Banner -->
+    <string name="dashboard_schedule_active_title">Downtime Active: %1$s</string>
+    <string name="dashboard_schedule_active_desc">Internet restricted until %1$s</string>
+    <string name="dashboard_schedule_paused_title">Downtime Paused</string>
+    <string name="dashboard_schedule_paused_desc">Temporary internet access granted until %1$s</string>
+    <string name="dashboard_schedule_manage_button">Manage</string>
+
+    <!-- Protection & Network Telemetry Metrics -->
+    <string name="dashboard_metrics_queries_title">Queries Today</string>
+    <string name="dashboard_metrics_queries_subtitle">Total DNS requests processed</string>
+    <string name="dashboard_metrics_blocked_title">Blocked Threats</string>
+    <string name="dashboard_metrics_blocked_subtitle">%1$d (%2$d%% block rate)</string>
+    <string name="dashboard_metrics_devices_title">Protected Devices</string>
+    <string name="dashboard_metrics_devices_subtitle">%1$d of %2$d active</string>
 </resources>

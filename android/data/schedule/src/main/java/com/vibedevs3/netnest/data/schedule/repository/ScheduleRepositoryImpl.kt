@@ -128,4 +128,25 @@ class ScheduleRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
+
+    override suspend fun pauseSchedule(id: Int, durationMinutes: Int): Result<Schedule> = withContext(Dispatchers.IO) {
+        return@withContext try {
+            val request = com.vibedevs3.netnest.data.schedule.remote.dto.SchedulePauseDto(durationMinutes = durationMinutes)
+            val dto = scheduleApi.pauseSchedule(id, request)
+            scheduleDao.upsertSchedule(dto.toEntity())
+            Result.success(dto.toDomain())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun resumeSchedule(id: Int): Result<Schedule> = withContext(Dispatchers.IO) {
+        return@withContext try {
+            val dto = scheduleApi.resumeSchedule(id)
+            scheduleDao.upsertSchedule(dto.toEntity())
+            Result.success(dto.toDomain())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }

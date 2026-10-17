@@ -26,6 +26,16 @@ def _is_schedule_active(schedule: Schedule, current_datetime_utc: datetime) -> b
     if not schedule.enabled:
         return False
         
+    if schedule.paused_until:
+        paused_until = schedule.paused_until
+        if paused_until.tzinfo is None:
+            paused_until = paused_until.replace(tzinfo=zoneinfo.ZoneInfo("UTC"))
+        current_utc = current_datetime_utc
+        if current_utc.tzinfo is None:
+            current_utc = current_utc.replace(tzinfo=zoneinfo.ZoneInfo("UTC"))
+        if paused_until > current_utc:
+            return False
+        
     try:
         tz = zoneinfo.ZoneInfo(schedule.timezone)
     except Exception:

@@ -17,8 +17,30 @@ data class ScheduleUiModel(
     val endTime: String,
     val timezone: String,
     val enabled: Boolean,
-    val isCrossMidnight: Boolean
+    val isCrossMidnight: Boolean,
+    val pausedUntil: Long? = null
 ) {
+    /**
+     * Determines whether this schedule is currently paused by parent override.
+     */
+    val isPaused: Boolean
+        get() = pausedUntil != null && pausedUntil > System.currentTimeMillis()
+
+    /**
+     * Formats paused until time in local HH:mm format.
+     */
+    val formattedPausedUntil: String?
+        get() {
+            if (!isPaused || pausedUntil == null) return null
+            return try {
+                val instant = java.time.Instant.ofEpochMilli(pausedUntil)
+                val zdt = instant.atZone(java.time.ZoneId.systemDefault())
+                java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(zdt)
+            } catch (_: Exception) {
+                null
+            }
+        }
+
     /**
      * Formats start and end times into a clean display window: e.g. "21:00 – 07:00".
      */
@@ -30,7 +52,7 @@ data class ScheduleUiModel(
      */
     val isCurrentlyActive: Boolean
         get() {
-            if (!enabled) return false
+            if (!enabled || isPaused) return false
             val startParts = startTime.split(':').mapNotNull { it.toIntOrNull() }
             val endParts = endTime.split(':').mapNotNull { it.toIntOrNull() }
             if (startParts.size < 2 || endParts.size < 2) return false
@@ -74,6 +96,7 @@ fun Schedule.toUiModel(policies: List<Policy>): ScheduleUiModel {
         endTime = endTime,
         timezone = timezone,
         enabled = enabled,
-        isCrossMidnight = isCrossMidnight
+        isCrossMidnight = isCrossMidnight,
+        pausedUntil = pausedUntil
     )
 }

@@ -748,6 +748,58 @@ paths:
         '404':
           description: Schedule not found
       operationId: delete_schedules_by_schedule_id
+  /schedules/{schedule_id}/pause:
+    post:
+      tags:
+      - schedules
+      summary: Pause schedule temporarily
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: schedule_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchedulePauseRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleResponse'
+        '404':
+          description: Schedule not found
+      operationId: post_schedules_pause
+  /schedules/{schedule_id}/resume:
+    post:
+      tags:
+      - schedules
+      summary: Resume paused schedule
+      security:
+      - OAuth2PasswordBearer: []
+      parameters:
+      - name: schedule_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleResponse'
+        '404':
+          description: Schedule not found
+      operationId: post_schedules_resume
   /activity:
     get:
       tags:
@@ -1238,6 +1290,19 @@ components:
         enabled:
           type: boolean
           nullable: true
+        paused_until:
+          type: string
+          format: date-time
+          nullable: true
+    SchedulePauseRequest:
+      type: object
+      properties:
+        duration_minutes:
+          type: integer
+          default: 60
+          minimum: 1
+      required:
+      - duration_minutes
     ScheduleResponse:
       type: object
       properties:
@@ -1259,6 +1324,10 @@ components:
           type: string
         enabled:
           type: boolean
+        paused_until:
+          type: string
+          format: date-time
+          nullable: true
         created_at:
           type: string
           format: date-time

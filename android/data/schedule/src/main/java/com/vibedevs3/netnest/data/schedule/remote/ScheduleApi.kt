@@ -1,6 +1,7 @@
 package com.vibedevs3.netnest.data.schedule.remote
 
 import com.vibedevs3.netnest.data.schedule.remote.dto.ScheduleCreateDto
+import com.vibedevs3.netnest.data.schedule.remote.dto.SchedulePauseDto
 import com.vibedevs3.netnest.data.schedule.remote.dto.ScheduleResponseDto
 import com.vibedevs3.netnest.data.schedule.remote.dto.ScheduleUpdateDto
 import retrofit2.Response
@@ -39,4 +40,15 @@ interface ScheduleApi {
     suspend fun deleteSchedule(
         @Path("id") id: Int
     ): Response<Unit>
+
+    @POST("schedules/{id}/pause")
+    suspend fun pauseSchedule(
+        @Path("id") id: Int,
+        @Body request: SchedulePauseDto
+    ): ScheduleResponseDto
+
+    @POST("schedules/{id}/resume")
+    suspend fun resumeSchedule(
+        @Path("id") id: Int
+    ): ScheduleResponseDto
 }

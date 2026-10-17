@@ -62,4 +62,14 @@ interface ScheduleRepository {
      * Toggles a schedule enabled state.
      */
     suspend fun toggleSchedule(id: Int, enabled: Boolean): Result<Schedule>
+
+    /**
+     * Pauses an active schedule for the specified [durationMinutes].
+     */
+    suspend fun pauseSchedule(id: Int, durationMinutes: Int): Result<Schedule>
+
+    /**
+     * Resumes a paused schedule immediately.
+     */
+    suspend fun resumeSchedule(id: Int): Result<Schedule>
 }

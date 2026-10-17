@@ -2,6 +2,7 @@ package com.vibedevs3.netnest.feature.dashboard.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vibedevs3.netnest.domain.activity.usecase.GetActivitySummaryUseCase
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
@@ -9,8 +10,10 @@ import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
+import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import com.vibedevs3.netnest.domain.health.usecase.SetFilteringStatusUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.UserUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,7 +36,10 @@ class DashboardViewModel @Inject constructor(
     private val appSettingsRepository: AppSettingsRepository,
     private val probeBoxHealthUseCase: ProbeBoxHealthUseCase,
     private val logoutLocalAdminUseCase: LogoutLocalAdminUseCase,
-    private val setFilteringStatusUseCase: SetFilteringStatusUseCase
+    private val setFilteringStatusUseCase: SetFilteringStatusUseCase,
+    private val observeSchedulesUseCase: ObserveSchedulesUseCase,
+    private val observeDevicesUseCase: ObserveDevicesUseCase,
+    private val getActivitySummaryUseCase: GetActivitySummaryUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState(isLoading = true))
@@ -48,6 +54,8 @@ class DashboardViewModel @Inject constructor(
     init {
         observeCurrentUser()
         observeConfiguredBox()
+        observeSchedules()
+        observeDevices()
     }
 
     private fun observeCurrentUser() {
@@ -280,6 +288,9 @@ class DashboardViewModel @Inject constructor(
                     }
                 )
             }
+            if (isReachable) {
+                fetchActivityMetrics()
+            }
         }
     }
 
@@ -311,6 +322,73 @@ class DashboardViewModel @Inject constructor(
 
     fun dismissError() {
         _uiState.update { it.copy(errorMessage = null) }
+    }
+
+    private fun observeSchedules() {
+        viewModelScope.launch {
+            observeSchedulesUseCase().collect { schedules ->
+                val activeSchedule = schedules.firstOrNull { it.isCurrentlyActive() }
+                val pausedSchedule = schedules.firstOrNull { it.isPaused }
+
+                _uiState.update { current ->
+                    current.copy(
+                        isScheduleActive = activeSchedule != null,
+                        activeScheduleName = activeSchedule?.name,
+                        activeScheduleEndTime = activeSchedule?.let { formatTime(it.endTime) },
+                        isSchedulePaused = pausedSchedule != null,
+                        schedulePausedUntil = pausedSchedule?.pausedUntil?.let { formatPausedTime(it) }
+                    )
+                }
+            }
+        }
+    }
+
+    private fun observeDevices() {
+        viewModelScope.launch {
+            observeDevicesUseCase().collect { devices ->
+                val total = devices.size
+                val protectedCount = devices.count { it.enabled }
+                _uiState.update { current ->
+                    current.copy(
+                        totalDevicesCount = total,
+                        protectedDevicesCount = protectedCount
+                    )
+                }
+            }
+        }
+    }
+
+    private fun fetchActivityMetrics() {
+        viewModelScope.launch {
+            val summaryResult = getActivitySummaryUseCase()
+            if (summaryResult.isSuccess) {
+                val summary = summaryResult.getOrNull()
+                if (summary != null) {
+                    _uiState.update { current ->
+                        current.copy(
+                            totalQueriesToday = summary.totalQueries,
+                            blockedQueriesToday = summary.blockedQueries,
+                            blockRatePercentage = summary.blockRatePercentage
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun formatTime(raw: String): String {
+        val parts = raw.split(':')
+        return if (parts.size >= 2) "${parts[0]}:${parts[1]}" else raw
+    }
+
+    private fun formatPausedTime(pausedUntil: Long): String? {
+        return try {
+            val instant = java.time.Instant.ofEpochMilli(pausedUntil)
+            val zdt = instant.atZone(java.time.ZoneId.systemDefault())
+            java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(zdt)
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun CloudUser.toUiModel(existingUser: UserUiModel? = null): UserUiModel {

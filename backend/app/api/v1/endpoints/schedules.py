@@ -1,3 +1,4 @@
+from datetime import datetime, timezone, timedelta
 from typing import List
 from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy.orm import Session
@@ -6,7 +7,7 @@ from app.models.schedule import Schedule
 from app.models.policy import Policy, Rule
 from app.models.profile import Profile
 from app.models.device import Device
-from app.schemas.schedule import ScheduleCreate, ScheduleUpdate, ScheduleResponse
+from app.schemas.schedule import ScheduleCreate, ScheduleUpdate, ScheduleResponse, SchedulePauseRequest
 from app.services.policy_reconciliation_service import reconcile_policies
 
 router = APIRouter()
@@ -194,3 +195,30 @@ def delete_schedule(*, db: SessionDep, schedule_id: int, current_admin: AdminDep
     db.commit()
     reconcile_policies(db)
     return {"status": "success"}
+
+@router.post("/{schedule_id}/pause", response_model=ScheduleResponse)
+def pause_schedule(*, db: SessionDep, schedule_id: int, pause_in: SchedulePauseRequest, current_admin: AdminDep):
+    schedule = db.query(Schedule).filter(Schedule.id == schedule_id).first()
+    if not schedule:
+        raise HTTPException(status_code=404, detail="Schedule not found")
+
+    now_utc = datetime.now(timezone.utc)
+    schedule.paused_until = now_utc + timedelta(minutes=pause_in.duration_minutes)
+    db.add(schedule)
+    db.commit()
+    db.refresh(schedule)
+    reconcile_policies(db)
+    return schedule
+
+@router.post("/{schedule_id}/resume", response_model=ScheduleResponse)
+def resume_schedule(*, db: SessionDep, schedule_id: int, current_admin: AdminDep):
+    schedule = db.query(Schedule).filter(Schedule.id == schedule_id).first()
+    if not schedule:
+        raise HTTPException(status_code=404, detail="Schedule not found")
+
+    schedule.paused_until = None
+    db.add(schedule)
+    db.commit()
+    db.refresh(schedule)
+    reconcile_policies(db)
+    return schedule

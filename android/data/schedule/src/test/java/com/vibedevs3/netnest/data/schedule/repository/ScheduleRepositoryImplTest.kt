@@ -212,4 +212,28 @@ class ScheduleRepositoryImplTest {
         assertEquals(false, result.getOrNull()?.enabled)
         verify(exactly = 1) { scheduleDao.upsertSchedule(any()) }
     }
+
+    @Test
+    fun `pauseSchedule calls pauseSchedule API and updates Room on success`() = runTest {
+        val pausedDto = testDto1.copy(pausedUntil = "2026-10-17T01:00:00Z")
+        coEvery { scheduleApi.pauseSchedule(1, any()) } returns pausedDto
+
+        val result = repository.pauseSchedule(1, 60)
+
+        assertTrue(result.isSuccess)
+        assertTrue(result.getOrNull()?.isPaused == true || result.getOrNull()?.pausedUntil != null)
+        verify(exactly = 1) { scheduleDao.upsertSchedule(any()) }
+    }
+
+    @Test
+    fun `resumeSchedule calls resumeSchedule API and clears pausedUntil in Room on success`() = runTest {
+        val resumedDto = testDto1.copy(pausedUntil = null)
+        coEvery { scheduleApi.resumeSchedule(1) } returns resumedDto
+
+        val result = repository.resumeSchedule(1)
+
+        assertTrue(result.isSuccess)
+        assertNull(result.getOrNull()?.pausedUntil)
+        verify(exactly = 1) { scheduleDao.upsertSchedule(any()) }
+    }
 }

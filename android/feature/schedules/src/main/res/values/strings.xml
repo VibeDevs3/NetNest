@@ -64,4 +64,18 @@
     <string name="schedules_preset_dinner_chip">Dinner (18:30 – 20:30)</string>
     <string name="schedules_time_window_label">Downtime Window</string>
     <string name="schedules_active_summary_card_desc">Active schedules automatically pause DNS or enforce stricter parental policies during scheduled hours.</string>
+    <string name="schedules_action_pause">Pause</string>
+    <string name="schedules_action_resume">Resume</string>
+    <string name="schedules_status_paused_until">Paused until %1$s</string>
+    <string name="schedules_dialog_pause_title">Pause Schedule</string>
+    <string name="schedules_dialog_pause_desc">Temporarily pause \"%1$s\" downtime. The schedule will automatically resume when the time expires.</string>
+    <string name="schedules_dialog_pause_15m">15 min</string>
+    <string name="schedules_dialog_pause_30m">30 min</string>
+    <string name="schedules_dialog_pause_1h">1 hour</string>
+    <string name="schedules_dialog_pause_2h">2 hours</string>
+    <string name="schedules_dialog_pause_confirm">Pause Schedule</string>
+    <string name="schedules_success_paused">Schedule paused.</string>
+    <string name="schedules_success_resumed">Schedule resumed.</string>
+    <string name="schedules_error_pause_failed">Failed to pause schedule.</string>
+    <string name="schedules_error_resume_failed">Failed to resume schedule.</string>
 </resources>

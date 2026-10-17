@@ -17,6 +17,7 @@ class Schedule(Base):
     timezone = Column(String, nullable=False, default="UTC")
     
     enabled = Column(Boolean, default=True)
+    paused_until = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 

@@ -177,3 +177,42 @@ def test_create_schedule_isolates_shared_policy_for_child(client, test_admin, db
     assert child2.policy_id == shared_policy.id
     assert len(shared_policy.schedules) == 0
 
+def test_pause_and_resume_schedule(client, test_admin, db):
+    policy = Policy(name="Pause Test Policy")
+    db.add(policy)
+    db.commit()
+
+    login_data = {"username": "testadmin", "password": "testpassword"}
+    r = client.post("/api/v1/auth/login", data=login_data)
+    token = r.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    create_data = {
+        "name": "Homework Bedtime",
+        "policy_id": policy.id,
+        "days": "0,1,2,3,4,5,6",
+        "start_time": "21:00:00",
+        "end_time": "07:00:00",
+        "timezone": "UTC",
+        "enabled": True
+    }
+    create_res = client.post("/api/v1/schedules/", json=create_data, headers=headers)
+    assert create_res.status_code == 200
+    schedule_id = create_res.json()["id"]
+
+    # 1. Pause schedule for 60 minutes
+    pause_res = client.post(f"/api/v1/schedules/{schedule_id}/pause", json={"duration_minutes": 60}, headers=headers)
+    assert pause_res.status_code == 200
+    pause_data = pause_res.json()
+    assert pause_data["paused_until"] is not None
+
+    # 2. Pause with invalid duration (0 minutes)
+    invalid_pause_res = client.post(f"/api/v1/schedules/{schedule_id}/pause", json={"duration_minutes": 0}, headers=headers)
+    assert invalid_pause_res.status_code == 422
+
+    # 3. Resume schedule
+    resume_res = client.post(f"/api/v1/schedules/{schedule_id}/resume", headers=headers)
+    assert resume_res.status_code == 200
+    resume_data = resume_res.json()
+    assert resume_data["paused_until"] is None
+

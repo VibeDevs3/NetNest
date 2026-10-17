@@ -14,6 +14,7 @@ class ScheduleBase(BaseModel):
     end_time: time
     timezone: str = "UTC"
     enabled: bool = True
+    paused_until: Optional[datetime] = None
 
     @field_validator("timezone")
     @classmethod
@@ -47,8 +48,19 @@ class ScheduleUpdate(BaseModel):
     end_time: Optional[time] = None
     timezone: Optional[str] = None
     enabled: Optional[bool] = None
+    paused_until: Optional[datetime] = None
     target_profile_id: Optional[int] = None
     target_device_id: Optional[int] = None
+
+class SchedulePauseRequest(BaseModel):
+    duration_minutes: int = 60
+
+    @field_validator("duration_minutes")
+    @classmethod
+    def validate_duration(cls, v: int) -> int:
+        if v <= 0:
+            raise ValueError("Duration must be greater than 0 minutes")
+        return v
 
 class ScheduleResponse(ScheduleBase):
     id: int

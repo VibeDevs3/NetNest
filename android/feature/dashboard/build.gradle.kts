@@ -29,6 +29,9 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":domain:auth"))
     implementation(project(":domain:health"))
+    implementation(project(":domain:schedule"))
+    implementation(project(":domain:device"))
+    implementation(project(":domain:activity"))
     implementation(project(":core:ui"))
     
     implementation(platform(libs.androidx.compose.bom))

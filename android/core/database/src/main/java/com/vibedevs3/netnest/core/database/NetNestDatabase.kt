@@ -16,7 +16,7 @@ import com.vibedevs3.netnest.core.database.entity.ScheduleEntity
         PolicyRuleEntity::class,
         ScheduleEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class NetNestDatabase : RoomDatabase() {

@@ -12,6 +12,8 @@ import com.vibedevs3.netnest.domain.schedule.repository.ScheduleRepository
 import com.vibedevs3.netnest.domain.schedule.usecase.CreateScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.DeleteScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.PauseScheduleUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.ResumeScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.SyncSchedulesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.UpdateScheduleUseCase
@@ -86,6 +88,9 @@ class SchedulesViewModelTest {
         var lastToggledEnabled: Boolean? = null
 
         var lastDeletedId: Int? = null
+        var lastPausedId: Int? = null
+        var lastPausedDurationMinutes: Int? = null
+        var lastResumedId: Int? = null
 
         override fun observeSchedules(): Flow<List<Schedule>> = schedulesFlow
 
@@ -179,6 +184,25 @@ class SchedulesViewModelTest {
                 Result.success(toggled)
             }
         }
+
+        override suspend fun pauseSchedule(id: Int, durationMinutes: Int): Result<Schedule> {
+            lastPausedId = id
+            lastPausedDurationMinutes = durationMinutes
+            val existing = schedulesFlow.value.find { it.id == id }
+                ?: Schedule(id, "Test", 1, "0,1,2,3,4", "21:00", "07:00", "UTC", true, 0L, 0L)
+            val paused = existing.copy(pausedUntil = System.currentTimeMillis() + durationMinutes * 60_000L)
+            schedulesFlow.value = schedulesFlow.value.map { if (it.id == id) paused else it }
+            return Result.success(paused)
+        }
+
+        override suspend fun resumeSchedule(id: Int): Result<Schedule> {
+            lastResumedId = id
+            val existing = schedulesFlow.value.find { it.id == id }
+                ?: Schedule(id, "Test", 1, "0,1,2,3,4", "21:00", "07:00", "UTC", true, 0L, 0L)
+            val resumed = existing.copy(pausedUntil = null)
+            schedulesFlow.value = schedulesFlow.value.map { if (it.id == id) resumed else it }
+            return Result.success(resumed)
+        }
     }
 
     private class FakePolicyRepository : PolicyRepository {
@@ -209,6 +233,8 @@ class SchedulesViewModelTest {
         val updateSchedule = UpdateScheduleUseCase(scheduleRepository)
         val deleteSchedule = DeleteScheduleUseCase(scheduleRepository)
         val toggleSchedule = ToggleScheduleUseCase(scheduleRepository)
+        val pauseSchedule = PauseScheduleUseCase(scheduleRepository)
+        val resumeSchedule = ResumeScheduleUseCase(scheduleRepository)
 
         return SchedulesViewModel(
             appSettingsRepository = appSettingsRepository,
@@ -218,7 +244,9 @@ class SchedulesViewModelTest {
             createScheduleUseCase = createSchedule,
             updateScheduleUseCase = updateSchedule,
             deleteScheduleUseCase = deleteSchedule,
-            toggleScheduleUseCase = toggleSchedule
+            toggleScheduleUseCase = toggleSchedule,
+            pauseScheduleUseCase = pauseSchedule,
+            resumeScheduleUseCase = resumeSchedule
         )
     }
 
@@ -534,5 +562,100 @@ class SchedulesViewModelTest {
         vm.onFormDaysSelect(setOf(5, 6))
 
         assertEquals(setOf(5, 6), vm.uiState.value.formDays)
+    }
+
+    @Test
+    fun `openPauseDialog sets scheduleToPause in uiState and dismissPauseDialog clears it`() = runTest {
+        val schedule = Schedule(
+            id = 42,
+            name = "Bedtime Downtime",
+            policyId = 1,
+            days = "0,1,2,3,4,5,6",
+            startTime = "21:00",
+            endTime = "07:00",
+            timezone = "UTC",
+            enabled = true,
+            createdAt = 0L,
+            updatedAt = 0L
+        )
+        scheduleRepository.schedulesFlow.value = listOf(schedule)
+
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        val uiModel = vm.uiState.value.schedules.first()
+        vm.openPauseDialog(uiModel)
+
+        assertEquals(uiModel, vm.uiState.value.scheduleToPause)
+
+        vm.dismissPauseDialog()
+        assertNull(vm.uiState.value.scheduleToPause)
+    }
+
+    @Test
+    fun `confirmPauseSchedule calls use case and emits success message`() = runTest {
+        val schedule = Schedule(
+            id = 42,
+            name = "Bedtime Downtime",
+            policyId = 1,
+            days = "0,1,2,3,4,5,6",
+            startTime = "21:00",
+            endTime = "07:00",
+            timezone = "UTC",
+            enabled = true,
+            createdAt = 0L,
+            updatedAt = 0L
+        )
+        scheduleRepository.schedulesFlow.value = listOf(schedule)
+
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        val uiModel = vm.uiState.value.schedules.first()
+        vm.openPauseDialog(uiModel)
+
+        vm.events.test {
+            vm.confirmPauseSchedule(42, 30)
+            advanceUntilIdle()
+
+            assertEquals(42, scheduleRepository.lastPausedId)
+            assertEquals(30, scheduleRepository.lastPausedDurationMinutes)
+            assertNull(vm.uiState.value.scheduleToPause)
+            assertFalse(vm.uiState.value.isPausingSchedule)
+
+            val event = awaitItem()
+            assertTrue(event is SchedulesEvent.ShowMessage)
+        }
+    }
+
+    @Test
+    fun `resumeSchedule calls use case and emits success message`() = runTest {
+        val schedule = Schedule(
+            id = 42,
+            name = "Bedtime Downtime",
+            policyId = 1,
+            days = "0,1,2,3,4,5,6",
+            startTime = "21:00",
+            endTime = "07:00",
+            timezone = "UTC",
+            enabled = true,
+            createdAt = 0L,
+            updatedAt = 0L,
+            pausedUntil = System.currentTimeMillis() + 1800_000L
+        )
+        scheduleRepository.schedulesFlow.value = listOf(schedule)
+
+        val vm = createViewModel()
+        advanceUntilIdle()
+
+        vm.events.test {
+            vm.resumeSchedule(42)
+            advanceUntilIdle()
+
+            assertEquals(42, scheduleRepository.lastResumedId)
+
+            val event = awaitItem()
+            assertTrue(event is SchedulesEvent.ShowMessage)
+        }
     }
 }

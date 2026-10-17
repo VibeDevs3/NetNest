@@ -30,7 +30,11 @@ data class SchedulesUiState(
     val togglingScheduleId: Int? = null,
 
     // Delete confirmation state
-    val scheduleToDelete: ScheduleUiModel? = null
+    val scheduleToDelete: ScheduleUiModel? = null,
+
+    // Pause duration override state
+    val scheduleToPause: ScheduleUiModel? = null,
+    val isPausingSchedule: Boolean = false
 ) {
     val isContent: Boolean get() = !isLoading && isBoxConnected && schedules.isNotEmpty()
     val isEmpty: Boolean get() = !isLoading && isBoxConnected && schedules.isEmpty() && errorMessage == null

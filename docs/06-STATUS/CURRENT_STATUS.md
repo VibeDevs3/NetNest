@@ -537,9 +537,39 @@ This documentation structure adds:
               - `:feature:devices`: Added `AssignPolicyOverrideBottomSheet` for per-device policy override selection / clearing to inherit profile policy. Added override badge to device cards.
               - `:feature:schedules`: Added `targetProfileId` and `targetDeviceId` support.
             - **Automated Verification:** 92/92 backend pytest tests passing, 679/679 Android unit tests passing, `assembleDebug` 100% clean compilation.
+          - **Workstream 13: Schedule Pause / Temporary Overrides (`FR-SCH-02`) & Dashboard Layer 3 Live Status & Telemetry Grid (`FR-ACT-02`) (Complete):**
+            - **Backend Schedule Pause & Temporary Override (`FR-SCH-02`):**
+              - Added `paused_until` (UTC datetime) to `Schedule` model.
+              - Created Alembic migration `4a1801c8d7e2_add_schedule_paused_until.py`.
+              - Implemented endpoints `POST /api/v1/schedules/{id}/pause` (`duration_minutes`) and `POST /api/v1/schedules/{id}/resume`.
+              - Updated `schedule_evaluator.py`: schedules with `paused_until > current_utc` are evaluated as inactive during their pause window, returning immediate internet access.
+              - Updated `openapi.yaml` contract.
+              - Pytest suite: 94/94 backend tests passing (100% green).
+            - **Android Core & Domain Layers (`:core:database`, `:domain:schedule`):**
+              - Added `pausedUntil` to `ScheduleEntity` in `:core:database` (Room DB v6 exported schema `6.json`).
+              - Extended `Schedule.kt` domain model with `pausedUntil`, `isPaused`, `isCrossMidnight`, and `isCurrentlyActive(nowMillis)`.
+              - Created `PauseScheduleUseCase` and `ResumeScheduleUseCase` in `:domain:schedule`.
+              - Unit tests in `ScheduleTest.kt` verifying normal daytime, cross-midnight, paused, and disabled states (100% passing).
+            - **Android Data Layer (`:data:schedule`):**
+              - Updated `ScheduleDto`, `ScheduleApi`, and `ScheduleRepositoryImpl` with network-to-cache pause/resume mapping and unit tests.
+            - **Android Schedules UI (`:feature:schedules`):**
+              - Created `PauseScheduleDialog` with preset duration chips (15m, 30m, 1h, 2h) and >=48dp buttons.
+              - Displayed `"Paused until HH:mm"` in amber/tertiary container when paused, with instant "Resume" and "Pause" actions.
+              - 100% bilingual string coverage in English and Bengali.
+              - Updated and passing `SchedulesViewModelTest.kt`.
+            - **Dashboard Layer 3 Live Schedule Status & Telemetry Grid (`:feature:dashboard`):**
+              - Injected `ObserveSchedulesUseCase`, `ObserveDevicesUseCase`, and `GetActivitySummaryUseCase` into `DashboardViewModel`.
+              - Rendered **Layer 3 Live Schedule Status Card** on Home tab: Active downtime alert ("Downtime Active: [Name] • Internet restricted until [Time]") or Paused status ("Downtime Paused • Temporary internet access granted until [Time]") with a quick "Manage" action.
+              - Rendered **Protection & Network Telemetry Metrics Grid** on Home tab: Queries Today, Blocked Threats Today with block rate percentage, and Protected Devices count (`protected / total`).
+              - 100% bilingual string coverage in English and Bengali.
+              - Added unit tests in `DashboardViewModelTest.kt` verifying active schedule calculation, paused schedule formatting, device counts, and query metrics ingestion.
+            - **Automated Verification:**
+              - Backend pytest: 94/94 passing (100% green).
+              - Android unit tests: 682/682 passing across all modules (100% green).
+              - Production debug build `assembleDebug`: BUILD SUCCESSFUL with 0 errors.
 - **Documentation Reviewed:** `SRS.md` (v2.0), `PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md` (v5.0), `DECISIONS.md`, `ANDROID_SCREEN_INVENTORY_AND_UX_PLAN.md`, `openapi.yaml`.
-- **Build/Test Evidence:** All unit tests passing project-wide across Android (`testDebugUnitTest` passing with Exit Code 0, 679/679 tasks). Production debug build `assembleDebug` passing with Exit Code 0. Backend pytest passing with Exit Code 0 (92 passed, 1 warning).
-- **Sprint 2 Status:** WORKSTREAMS 1 THROUGH 11, FEATURE 1 (POLICY-BASED FILTERING), AND FEATURE 2 (SCHEDULE-BASED FILTERING) COMPLETE AND VERIFIED. Ready for owner physical-device verification.
+- **Build/Test Evidence:** All unit tests passing project-wide across Android (`testDebugUnitTest` passing with Exit Code 0, 682/682 tasks). Production debug build `assembleDebug` passing with Exit Code 0. Backend pytest passing with Exit Code 0 (94 passed, 1 warning).
+- **Sprint 2 Status:** WORKSTREAMS 1 THROUGH 13, FEATURE 1 (POLICY-BASED FILTERING), AND FEATURE 2 (SCHEDULE-BASED FILTERING) COMPLETE AND VERIFIED. Ready for owner physical-device verification.
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

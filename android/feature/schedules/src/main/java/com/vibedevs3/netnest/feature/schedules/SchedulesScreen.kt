@@ -60,7 +60,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -260,7 +262,9 @@ fun SchedulesScreen(
                                     isToggling = uiState.togglingScheduleId == schedule.id,
                                     onToggle = { enabled -> viewModel.toggleSchedule(schedule, enabled) },
                                     onEdit = { viewModel.openEditDialog(schedule) },
-                                    onDelete = { viewModel.requestDeleteSchedule(schedule) }
+                                    onDelete = { viewModel.requestDeleteSchedule(schedule) },
+                                    onPause = { viewModel.openPauseDialog(schedule) },
+                                    onResume = { viewModel.resumeSchedule(schedule.id) }
                                 )
                             }
                         }
@@ -339,6 +343,17 @@ fun SchedulesScreen(
             },
             shape = RoundedCornerShape(28.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        )
+    }
+
+    // Pause Schedule Dialog
+    if (uiState.scheduleToPause != null) {
+        val schedule = uiState.scheduleToPause!!
+        PauseScheduleDialog(
+            scheduleName = schedule.name,
+            isSubmitting = uiState.isPausingSchedule,
+            onDismiss = { viewModel.dismissPauseDialog() },
+            onConfirm = { duration -> viewModel.confirmPauseSchedule(schedule.id, duration) }
         )
     }
 }
@@ -442,13 +457,20 @@ private fun ScheduleItemCard(
     isToggling: Boolean,
     onToggle: (Boolean) -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit
 ) {
     val (statusText, statusBg, statusColor) = when {
         !schedule.enabled -> Triple(
             stringResource(R.string.schedules_status_paused),
             MaterialTheme.colorScheme.surfaceVariant,
             MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        schedule.isPaused -> Triple(
+            stringResource(R.string.schedules_status_paused_until, schedule.formattedPausedUntil ?: ""),
+            MaterialTheme.colorScheme.tertiaryContainer,
+            MaterialTheme.colorScheme.onTertiaryContainer
         )
         schedule.isCurrentlyActive -> Triple(
             stringResource(R.string.schedules_status_active_now),
@@ -609,12 +631,44 @@ private fun ScheduleItemCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Actions Row: Edit and Delete with >= 48dp touch targets
+            // Actions Row: Pause/Resume, Edit and Delete with >= 48dp touch targets
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (schedule.isPaused) {
+                    TextButton(
+                        onClick = onResume,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.height(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.schedules_action_resume),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                } else if (schedule.enabled) {
+                    TextButton(
+                        onClick = onPause,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.height(48.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.schedules_action_pause),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+
                 TextButton(
                     onClick = onEdit,
                     shape = RoundedCornerShape(12.dp),
@@ -771,4 +825,83 @@ private fun PresetCard(
             }
         }
     }
+}
+
+@Composable
+private fun PauseScheduleDialog(
+    scheduleName: String,
+    isSubmitting: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit
+) {
+    var selectedMinutes by remember { mutableIntStateOf(30) }
+
+    val options = listOf(
+        15 to stringResource(R.string.schedules_dialog_pause_15m),
+        30 to stringResource(R.string.schedules_dialog_pause_30m),
+        60 to stringResource(R.string.schedules_dialog_pause_1h),
+        120 to stringResource(R.string.schedules_dialog_pause_2h)
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.schedules_dialog_pause_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(
+                    text = stringResource(R.string.schedules_dialog_pause_desc, scheduleName),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    options.forEach { (minutes, label) ->
+                        FilterChip(
+                            selected = selectedMinutes == minutes,
+                            onClick = { selectedMinutes = minutes },
+                            label = { Text(label) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(selectedMinutes) },
+                enabled = !isSubmitting,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.height(48.dp)
+            ) {
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                } else {
+                    Text(stringResource(R.string.schedules_dialog_pause_confirm))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isSubmitting,
+                modifier = Modifier.height(48.dp)
+            ) {
+                Text(stringResource(R.string.schedules_dialog_cancel))
+            }
+        },
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    )
 }

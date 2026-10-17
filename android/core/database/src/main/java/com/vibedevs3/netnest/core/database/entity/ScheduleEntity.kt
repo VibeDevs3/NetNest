@@ -28,6 +28,7 @@ data class ScheduleEntity(
     val endTime: String,
     val timezone: String,
     val enabled: Boolean,
+    val pausedUntil: Long? = null,
     val createdAt: Long,
     val updatedAt: Long
 )

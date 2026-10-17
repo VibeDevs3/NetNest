@@ -1,6 +1,9 @@
 package com.vibedevs3.netnest.feature.dashboard.viewmodel
 
 import app.cash.turbine.test
+import com.vibedevs3.netnest.domain.activity.model.ActivitySummary
+import com.vibedevs3.netnest.domain.activity.repository.ActivityRepository
+import com.vibedevs3.netnest.domain.activity.usecase.GetActivitySummaryUseCase
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.model.LocalAdminCredentials
 import com.vibedevs3.netnest.domain.auth.model.LocalAdminSessionStatus
@@ -14,10 +17,16 @@ import com.vibedevs3.netnest.domain.auth.repository.UserProfileRepository
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
+import com.vibedevs3.netnest.domain.device.model.Device
+import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
+import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
 import com.vibedevs3.netnest.domain.health.repository.HealthRepository
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import com.vibedevs3.netnest.domain.health.usecase.SetFilteringStatusUseCase
+import com.vibedevs3.netnest.domain.schedule.model.Schedule
+import com.vibedevs3.netnest.domain.schedule.repository.ScheduleRepository
+import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
 import kotlinx.coroutines.Dispatchers
@@ -49,11 +58,17 @@ class DashboardViewModelTest {
     private lateinit var fakeProfileRepo: FakeUserProfileRepository
     private lateinit var fakeAppSettingsRepo: FakeAppSettingsRepository
     private lateinit var fakeHealthRepo: FakeHealthRepository
+    private lateinit var fakeScheduleRepo: FakeScheduleRepository
+    private lateinit var fakeDeviceRepo: FakeDeviceRepository
+    private lateinit var fakeActivityRepo: FakeActivityRepository
     private lateinit var getUserProfileUseCase: GetUserProfileUseCase
     private lateinit var syncUserProfileUseCase: SyncUserProfileUseCase
     private lateinit var probeBoxHealthUseCase: ProbeBoxHealthUseCase
     private lateinit var logoutLocalAdminUseCase: LogoutLocalAdminUseCase
     private lateinit var setFilteringStatusUseCase: SetFilteringStatusUseCase
+    private lateinit var observeSchedulesUseCase: ObserveSchedulesUseCase
+    private lateinit var observeDevicesUseCase: ObserveDevicesUseCase
+    private lateinit var getActivitySummaryUseCase: GetActivitySummaryUseCase
     private lateinit var viewModel: DashboardViewModel
 
     @BeforeEach
@@ -64,11 +79,17 @@ class DashboardViewModelTest {
         fakeProfileRepo = FakeUserProfileRepository()
         fakeAppSettingsRepo = FakeAppSettingsRepository()
         fakeHealthRepo = FakeHealthRepository()
+        fakeScheduleRepo = FakeScheduleRepository()
+        fakeDeviceRepo = FakeDeviceRepository()
+        fakeActivityRepo = FakeActivityRepository()
         getUserProfileUseCase = GetUserProfileUseCase(fakeProfileRepo)
         syncUserProfileUseCase = SyncUserProfileUseCase(fakeProfileRepo)
         probeBoxHealthUseCase = ProbeBoxHealthUseCase(fakeHealthRepo)
         logoutLocalAdminUseCase = LogoutLocalAdminUseCase(fakeLocalAuthRepo)
         setFilteringStatusUseCase = SetFilteringStatusUseCase(fakeHealthRepo)
+        observeSchedulesUseCase = ObserveSchedulesUseCase(fakeScheduleRepo)
+        observeDevicesUseCase = ObserveDevicesUseCase(fakeDeviceRepo)
+        getActivitySummaryUseCase = GetActivitySummaryUseCase(fakeActivityRepo)
     }
 
     @AfterEach
@@ -84,7 +105,10 @@ class DashboardViewModelTest {
             appSettingsRepository = fakeAppSettingsRepo,
             probeBoxHealthUseCase = probeBoxHealthUseCase,
             logoutLocalAdminUseCase = logoutLocalAdminUseCase,
-            setFilteringStatusUseCase = setFilteringStatusUseCase
+            setFilteringStatusUseCase = setFilteringStatusUseCase,
+            observeSchedulesUseCase = observeSchedulesUseCase,
+            observeDevicesUseCase = observeDevicesUseCase,
+            getActivitySummaryUseCase = getActivitySummaryUseCase
         )
     }
 
@@ -867,6 +891,180 @@ class DashboardViewModelTest {
 
         override suspend fun logout() {
             logoutCalled = true
+        }
+    }
+
+    private class FakeScheduleRepository : ScheduleRepository {
+        private val _schedulesFlow = MutableStateFlow<List<Schedule>>(emptyList())
+        override fun observeSchedules(): Flow<List<Schedule>> = _schedulesFlow.asStateFlow()
+        override fun observeSchedule(id: Int): Flow<Schedule?> = _schedulesFlow.map { it.find { s -> s.id == id } }
+        fun emitSchedules(list: List<Schedule>) {
+            _schedulesFlow.value = list
+        }
+        override suspend fun syncSchedules(): Result<Unit> = Result.success(Unit)
+        override suspend fun createSchedule(
+            name: String,
+            policyId: Int,
+            days: String,
+            startTime: String,
+            endTime: String,
+            timezone: String,
+            enabled: Boolean,
+            targetProfileId: Int?,
+            targetDeviceId: Int?
+        ): Result<Schedule> = Result.failure(NotImplementedError())
+
+        override suspend fun updateSchedule(
+            id: Int,
+            name: String?,
+            policyId: Int?,
+            days: String?,
+            startTime: String?,
+            endTime: String?,
+            timezone: String?,
+            enabled: Boolean?,
+            targetProfileId: Int?,
+            targetDeviceId: Int?
+        ): Result<Schedule> = Result.failure(NotImplementedError())
+
+        override suspend fun toggleSchedule(id: Int, enabled: Boolean): Result<Schedule> = Result.failure(NotImplementedError())
+        override suspend fun pauseSchedule(id: Int, durationMinutes: Int): Result<Schedule> = Result.failure(NotImplementedError())
+        override suspend fun resumeSchedule(id: Int): Result<Schedule> = Result.failure(NotImplementedError())
+        override suspend fun deleteSchedule(id: Int): Result<Unit> = Result.success(Unit)
+    }
+
+    private class FakeDeviceRepository : DeviceRepository {
+        private val _devicesFlow = MutableStateFlow<List<Device>>(emptyList())
+        override fun observeDevices(): Flow<List<Device>> = _devicesFlow.asStateFlow()
+        fun emitDevices(list: List<Device>) {
+            _devicesFlow.value = list
+        }
+        override suspend fun syncDevices(): Result<Unit> = Result.success(Unit)
+        override suspend fun addDevice(device: Device): Result<Unit> = Result.success(Unit)
+        override suspend fun updateDevice(
+            id: Int,
+            name: String?,
+            customName: String?,
+            profileId: Int?,
+            overridePolicyId: Int?,
+            enabled: Boolean?
+        ): Result<Device> = Result.failure(NotImplementedError())
+        override suspend fun deleteDevice(id: Int): Result<Unit> = Result.success(Unit)
+    }
+
+    private class FakeActivityRepository : ActivityRepository {
+        var summaryResult: Result<ActivitySummary> = Result.success(
+            ActivitySummary(
+                totalQueries = 1500,
+                blockedQueries = 150,
+                allowedQueries = 1350
+            )
+        )
+        override suspend fun getActivityEvents(
+            skip: Int,
+            limit: Int,
+            deviceId: Long?,
+            action: com.vibedevs3.netnest.domain.activity.model.QueryAction?,
+            category: String?,
+            startTime: String?,
+            endTime: String?
+        ): Result<List<com.vibedevs3.netnest.domain.activity.model.ActivityEvent>> = Result.success(emptyList())
+
+        override suspend fun getActivitySummary(deviceId: Long?, startTime: String?, endTime: String?): Result<ActivitySummary> = summaryResult
+    }
+
+    @Test
+    fun `observing active schedule updates schedule active state in UI state`() = runTest(testDispatcher) {
+        val schedule = Schedule(
+            id = 1,
+            name = "Active Downtime",
+            policyId = 1,
+            days = "0,1,2,3,4,5,6",
+            startTime = "00:00",
+            endTime = "23:59",
+            timezone = "UTC",
+            enabled = true
+        )
+        fakeScheduleRepo.emitSchedules(listOf(schedule))
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertTrue(state.isScheduleActive)
+            assertEquals("Active Downtime", state.activeScheduleName)
+            assertEquals("23:59", state.activeScheduleEndTime)
+            assertFalse(state.isSchedulePaused)
+        }
+    }
+
+    @Test
+    fun `observing paused schedule updates schedule paused state in UI state`() = runTest(testDispatcher) {
+        val now = System.currentTimeMillis()
+        val schedule = Schedule(
+            id = 2,
+            name = "Bedtime Downtime",
+            policyId = 1,
+            days = "0,1,2,3,4,5,6",
+            startTime = "00:00",
+            endTime = "23:59",
+            timezone = "UTC",
+            enabled = true,
+            pausedUntil = now + 1800_000L
+        )
+        fakeScheduleRepo.emitSchedules(listOf(schedule))
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertTrue(state.isSchedulePaused)
+            assertNotNull(state.schedulePausedUntil)
+            assertFalse(state.isScheduleActive)
+        }
+    }
+
+    @Test
+    fun `observing devices updates total and protected device counts in UI state`() = runTest(testDispatcher) {
+        val deviceList = listOf(
+            Device(id = 1, name = "Child Phone", ipAddress = "192.168.1.101", networkIdentifier = "00:11:22:33:44:55", profileId = 1, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = ""),
+            Device(id = 2, name = "Guest Laptop", ipAddress = "192.168.1.102", networkIdentifier = "00:11:22:33:44:56", profileId = null, overridePolicyId = null, enabled = false, lastSeen = null, createdAt = "", updatedAt = ""),
+            Device(id = 3, name = "Family TV", ipAddress = "192.168.1.103", networkIdentifier = "00:11:22:33:44:57", profileId = 2, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = "")
+        )
+        fakeDeviceRepo.emitDevices(deviceList)
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertEquals(3, state.totalDevicesCount)
+            assertEquals(2, state.protectedDevicesCount)
+        }
+    }
+
+    @Test
+    fun `box reachability triggers activity summary fetch and updates query metrics`() = runTest(testDispatcher) {
+        fakeAppSettingsRepo.emitBoxBaseUrl("http://192.168.1.100:8000")
+        fakeActivityRepo.summaryResult = Result.success(
+            ActivitySummary(
+                totalQueries = 2000,
+                blockedQueries = 400,
+                allowedQueries = 1600
+            )
+        )
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertTrue(state.isBoxReachable)
+            assertEquals(2000L, state.totalQueriesToday)
+            assertEquals(400L, state.blockedQueriesToday)
+            assertEquals(20, state.blockRatePercentage)
         }
     }
 }

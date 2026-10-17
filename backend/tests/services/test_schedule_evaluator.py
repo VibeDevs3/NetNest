@@ -193,3 +193,30 @@ def test_is_policy_active_disabled_and_multiple(db):
     
     # 11:00 -> True
     assert is_policy_active(db, policy.id, datetime(2024, 1, 1, 11, 0, tzinfo=timezone.utc)) is True
+
+def test_is_policy_active_paused_until(db):
+    policy = Policy(name="Paused Schedule Policy")
+    db.add(policy)
+    db.commit()
+
+    # Schedule: 08:00 to 20:00 every day, paused until 11:00
+    schedule = Schedule(
+        name="Daytime Paused",
+        policy_id=policy.id,
+        days="0,1,2,3,4,5,6",
+        start_time=time(8, 0),
+        end_time=time(20, 0),
+        timezone="UTC",
+        enabled=True,
+        paused_until=datetime(2024, 1, 1, 11, 0, tzinfo=timezone.utc)
+    )
+    db.add(schedule)
+    db.commit()
+
+    # 10:00 UTC -> inside normal window, but pause is active -> False
+    dt_paused = datetime(2024, 1, 1, 10, 0, tzinfo=timezone.utc)
+    assert is_policy_active(db, policy.id, dt_paused) is False
+
+    # 11:30 UTC -> inside normal window, and pause has expired -> True
+    dt_resumed = datetime(2024, 1, 1, 11, 30, tzinfo=timezone.utc)
+    assert is_policy_active(db, policy.id, dt_resumed) is True

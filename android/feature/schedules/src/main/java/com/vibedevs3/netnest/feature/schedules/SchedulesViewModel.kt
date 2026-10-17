@@ -8,6 +8,8 @@ import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.CreateScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.DeleteScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.PauseScheduleUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.ResumeScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.SyncSchedulesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.UpdateScheduleUseCase
@@ -32,7 +34,9 @@ class SchedulesViewModel @Inject constructor(
     private val createScheduleUseCase: CreateScheduleUseCase,
     private val updateScheduleUseCase: UpdateScheduleUseCase,
     private val deleteScheduleUseCase: DeleteScheduleUseCase,
-    private val toggleScheduleUseCase: ToggleScheduleUseCase
+    private val toggleScheduleUseCase: ToggleScheduleUseCase,
+    private val pauseScheduleUseCase: PauseScheduleUseCase,
+    private val resumeScheduleUseCase: ResumeScheduleUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SchedulesUiState())
@@ -295,6 +299,38 @@ class SchedulesViewModel @Inject constructor(
                 _events.send(SchedulesEvent.ShowMessage(UiText.StringResource(R.string.schedules_success_deleted)))
             } else {
                 _events.send(SchedulesEvent.ShowMessage(UiText.StringResource(R.string.schedules_error_delete_failed)))
+            }
+        }
+    }
+
+    fun openPauseDialog(schedule: ScheduleUiModel) {
+        _uiState.update { it.copy(scheduleToPause = schedule) }
+    }
+
+    fun dismissPauseDialog() {
+        _uiState.update { it.copy(scheduleToPause = null) }
+    }
+
+    fun confirmPauseSchedule(scheduleId: Int, durationMinutes: Int) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPausingSchedule = true) }
+            val result = pauseScheduleUseCase(scheduleId, durationMinutes)
+            _uiState.update { it.copy(isPausingSchedule = false, scheduleToPause = null) }
+            if (result.isSuccess) {
+                _events.send(SchedulesEvent.ShowMessage(UiText.StringResource(R.string.schedules_success_paused)))
+            } else {
+                _events.send(SchedulesEvent.ShowMessage(UiText.StringResource(R.string.schedules_error_pause_failed)))
+            }
+        }
+    }
+
+    fun resumeSchedule(scheduleId: Int) {
+        viewModelScope.launch {
+            val result = resumeScheduleUseCase(scheduleId)
+            if (result.isSuccess) {
+                _events.send(SchedulesEvent.ShowMessage(UiText.StringResource(R.string.schedules_success_resumed)))
+            } else {
+                _events.send(SchedulesEvent.ShowMessage(UiText.StringResource(R.string.schedules_error_resume_failed)))
             }
         }
     }

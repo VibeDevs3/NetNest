@@ -119,4 +119,19 @@
 
     <string name="dashboard_more_account_section">অ্যাকাউন্ট ও সেশন</string>
     <string name="dashboard_profile_picture_desc">প্রোফাইল ছবি</string>
+
+    <!-- Layer 3 Schedule Dashboard Banner -->
+    <string name="dashboard_schedule_active_title">ডাউনটাইম সক্রিয়: %1$s</string>
+    <string name="dashboard_schedule_active_desc">%1$s পর্যন্ত ইন্টারনেট সীমাবদ্ধ</string>
+    <string name="dashboard_schedule_paused_title">ডাউনটাইম স্থগিত আছে</string>
+    <string name="dashboard_schedule_paused_desc">%1$s পর্যন্ত সাময়িক ইন্টারনেট সুবিধা চালু</string>
+    <string name="dashboard_schedule_manage_button">পরিচালনা করুন</string>
+
+    <!-- Protection & Network Telemetry Metrics -->
+    <string name="dashboard_metrics_queries_title">আজকের কুয়েরি</string>
+    <string name="dashboard_metrics_queries_subtitle">মোট প্রক্রিয়াধীন DNS অনুরোধ</string>
+    <string name="dashboard_metrics_blocked_title">আটকানো থ্রেট</string>
+    <string name="dashboard_metrics_blocked_subtitle">%1$d (ব্লকের হার %2$d%%)</string>
+    <string name="dashboard_metrics_devices_title">সুরক্ষিত ডিভাইস</string>
+    <string name="dashboard_metrics_devices_subtitle">%2$dটির মধ্যে %1$dটি সক্রিয়</string>
 </resources>

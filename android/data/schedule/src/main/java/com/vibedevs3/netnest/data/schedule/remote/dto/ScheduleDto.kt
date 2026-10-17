@@ -25,6 +25,8 @@ data class ScheduleResponseDto(
     val timezone: String = "UTC",
     @SerialName("enabled")
     val enabled: Boolean = true,
+    @SerialName("paused_until")
+    val pausedUntil: String? = null,
     @SerialName("created_at")
     val createdAt: String? = null,
     @SerialName("updated_at")
@@ -33,6 +35,7 @@ data class ScheduleResponseDto(
     fun toEntity(): ScheduleEntity {
         val createdMillis = parseIsoToMillis(createdAt)
         val updatedMillis = parseIsoToMillis(updatedAt)
+        val pausedUntilMillis = if (pausedUntil != null) parseIsoToMillis(pausedUntil) else null
         return ScheduleEntity(
             id = id,
             name = name,
@@ -42,12 +45,14 @@ data class ScheduleResponseDto(
             endTime = endTime,
             timezone = timezone,
             enabled = enabled,
+            pausedUntil = pausedUntilMillis,
             createdAt = createdMillis,
             updatedAt = updatedMillis
         )
     }
 
     fun toDomain(): Schedule {
+        val pausedUntilMillis = if (pausedUntil != null) parseIsoToMillis(pausedUntil) else null
         return Schedule(
             id = id,
             name = name,
@@ -57,6 +62,7 @@ data class ScheduleResponseDto(
             endTime = endTime,
             timezone = timezone,
             enabled = enabled,
+            pausedUntil = pausedUntilMillis,
             createdAt = parseIsoToMillis(createdAt),
             updatedAt = parseIsoToMillis(updatedAt)
         )
@@ -110,10 +116,18 @@ data class ScheduleUpdateDto(
     val timezone: String? = null,
     @SerialName("enabled")
     val enabled: Boolean? = null,
+    @SerialName("paused_until")
+    val pausedUntil: String? = null,
     @SerialName("target_profile_id")
     val targetProfileId: Int? = null,
     @SerialName("target_device_id")
     val targetDeviceId: Int? = null
+)
+
+@Serializable
+data class SchedulePauseDto(
+    @SerialName("duration_minutes")
+    val durationMinutes: Int
 )
 
 fun ScheduleEntity.toDomain() = Schedule(
@@ -125,6 +139,7 @@ fun ScheduleEntity.toDomain() = Schedule(
     endTime = endTime,
     timezone = timezone,
     enabled = enabled,
+    pausedUntil = pausedUntil,
     createdAt = createdAt,
     updatedAt = updatedAt
 )

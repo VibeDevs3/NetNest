@@ -20,7 +20,19 @@ data class DashboardUiState(
     val isTogglingFiltering: Boolean = false,
     val errorMessage: String? = null,
     val profileSyncState: ProfileSyncState = ProfileSyncState.NotStarted,
-    val selectedTab: DashboardTab = DashboardTab.HOME
+    val selectedTab: DashboardTab = DashboardTab.HOME,
+    // Layer 3 Schedule State
+    val isScheduleActive: Boolean = false,
+    val activeScheduleName: String? = null,
+    val activeScheduleEndTime: String? = null,
+    val isSchedulePaused: Boolean = false,
+    val schedulePausedUntil: String? = null,
+    // Network Activity & Device Metrics (Layer 1-2-3 telemetry)
+    val totalQueriesToday: Long = 0,
+    val blockedQueriesToday: Long = 0,
+    val blockRatePercentage: Int = 0,
+    val totalDevicesCount: Int = 0,
+    val protectedDevicesCount: Int = 0
 )
 
 sealed interface DashboardNavigationEvent {
