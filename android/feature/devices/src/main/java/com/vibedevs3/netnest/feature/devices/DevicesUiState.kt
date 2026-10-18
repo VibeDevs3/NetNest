@@ -65,6 +65,7 @@ data class DevicesUiState(
     val profiles: List<ProfileOptionUiModel> = emptyList(),
     val policies: List<PolicyOptionUiModel> = emptyList(),
     val errorMessage: UiText? = null,
+    val selectedDeviceForDetail: DeviceUiModel? = null,
     val selectedDeviceForRename: DeviceUiModel? = null,
     val renameInput: String = "",
     val isRenaming: Boolean = false,

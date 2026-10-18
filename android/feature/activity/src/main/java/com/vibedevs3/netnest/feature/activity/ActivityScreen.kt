@@ -1,10 +1,6 @@
 package com.vibedevs3.netnest.feature.activity
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,13 +22,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -43,27 +41,37 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
+import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
+import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.feature.activity.model.ActivityEventUiModel
 import com.vibedevs3.netnest.feature.activity.model.ActivityFilterType
 import com.vibedevs3.netnest.feature.activity.model.ActivitySummaryUiModel
+import com.vibedevs3.netnest.feature.activity.model.ClearActivityScope
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,31 +82,70 @@ fun ActivityScreen(
     onNavigateToConnectBox: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+
+    LaunchedEffect(uiState.userMessage) {
+        uiState.userMessage?.let { msg ->
+            snackbarHostState.showSnackbar(msg.asString(context))
+            viewModel.dismissUserMessage()
+        }
+    }
 
     Scaffold(
         topBar = {
+            val topBarActions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+                if (uiState.isBoxConnected && uiState.events.isNotEmpty()) {
+                    IconButton(
+                        onClick = {
+                            val scope = when {
+                                uiState.selectedChildId != null -> {
+                                    val name = uiState.childrenOptions.firstOrNull { it.id == uiState.selectedChildId }?.name ?: "Child"
+                                    ClearActivityScope.Profile(uiState.selectedChildId!!, name)
+                                }
+                                uiState.selectedDeviceId != null -> {
+                                    val name = uiState.deviceOptions.firstOrNull { it.id == uiState.selectedDeviceId }?.name ?: "Device"
+                                    ClearActivityScope.Device(uiState.selectedDeviceId!!, name)
+                                }
+                                else -> ClearActivityScope.All
+                            }
+                            viewModel.onShowClearDialog(scope)
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = stringResource(R.string.activity_clear_button),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = { viewModel.loadActivityData(isPullToRefresh = true) },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = stringResource(R.string.activity_refresh),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
             if (onNavigateBack != null) {
                 NetNestSecondaryTopAppBar(
                     title = stringResource(R.string.activity_title),
-                    onNavigateBack = onNavigateBack
+                    onNavigateBack = onNavigateBack,
+                    actions = topBarActions
                 )
             } else {
                 NetNestTopAppBar(
                     title = stringResource(R.string.activity_title),
-                    actions = {
-                        IconButton(
-                            onClick = { viewModel.loadActivityData(isPullToRefresh = true) },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = stringResource(R.string.activity_refresh)
-                            )
-                        }
-                    }
+                    actions = topBarActions
                 )
             }
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
         PullToRefreshBox(
@@ -246,70 +293,143 @@ fun ActivityScreen(
                             )
                         }
 
-                        // 3. Filter Chips
+                        // 3. Filter Chips: Child Scope, Device Scope, Status, and Categories
                         item(key = "filter_chips") {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState())
-                                    .padding(horizontal = 16.dp)
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                FilterChip(
-                                    selected = uiState.selectedFilter == ActivityFilterType.ALL,
-                                    onClick = { viewModel.onFilterSelected(ActivityFilterType.ALL) },
-                                    label = { Text(stringResource(R.string.activity_filter_all)) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                    ),
-                                    modifier = Modifier.height(36.dp)
-                                )
+                                // Scope Filters: Children & Devices
+                                if (uiState.childrenOptions.size > 1 || uiState.deviceOptions.size > 1) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState())
+                                            .padding(horizontal = 16.dp)
+                                    ) {
+                                        uiState.childrenOptions.forEach { child ->
+                                            val isSelected = uiState.selectedChildId == child.id
+                                            val label = if (child.id == null) {
+                                                stringResource(R.string.activity_filter_all_children)
+                                            } else {
+                                                stringResource(R.string.activity_filter_child, child.name)
+                                            }
+                                            FilterChip(
+                                                selected = isSelected,
+                                                onClick = { viewModel.onChildFilterSelected(child.id) },
+                                                label = { Text(label) },
+                                                leadingIcon = if (child.id != null) {
+                                                    {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Person,
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(16.dp)
+                                                        )
+                                                    }
+                                                } else null,
+                                                colors = FilterChipDefaults.filterChipColors(
+                                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                                ),
+                                                modifier = Modifier.height(36.dp)
+                                            )
+                                        }
 
-                                FilterChip(
-                                    selected = uiState.selectedFilter == ActivityFilterType.BLOCKED_ONLY,
-                                    onClick = { viewModel.onFilterSelected(ActivityFilterType.BLOCKED_ONLY) },
-                                    label = { Text(stringResource(R.string.activity_filter_blocked)) },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Default.Close,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
-                                        selectedLabelColor = MaterialTheme.colorScheme.onErrorContainer
-                                    ),
-                                    modifier = Modifier.height(36.dp)
-                                )
+                                        uiState.deviceOptions.forEach { dev ->
+                                            val isSelected = uiState.selectedDeviceId == dev.id
+                                            val label = if (dev.id == null) {
+                                                stringResource(R.string.activity_filter_all_devices)
+                                            } else {
+                                                stringResource(R.string.activity_filter_device, dev.name)
+                                            }
+                                            FilterChip(
+                                                selected = isSelected,
+                                                onClick = { viewModel.onDeviceFilterSelected(dev.id) },
+                                                label = { Text(label) },
+                                                leadingIcon = if (dev.id != null) {
+                                                    {
+                                                        Icon(
+                                                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_router),
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(16.dp)
+                                                        )
+                                                    }
+                                                } else null,
+                                                colors = FilterChipDefaults.filterChipColors(
+                                                    selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                                    selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer
+                                                ),
+                                                modifier = Modifier.height(36.dp)
+                                            )
+                                        }
+                                    }
+                                }
 
-                                FilterChip(
-                                    selected = uiState.selectedFilter == ActivityFilterType.ALLOWED_ONLY,
-                                    onClick = { viewModel.onFilterSelected(ActivityFilterType.ALLOWED_ONLY) },
-                                    label = { Text(stringResource(R.string.activity_filter_allowed)) },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                        selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                    ),
-                                    modifier = Modifier.height(36.dp)
-                                )
-
-                                uiState.availableCategories.forEach { category ->
-                                    val isSelected = uiState.selectedCategory.equals(category, ignoreCase = true)
+                                // Status and Category Filters
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState())
+                                        .padding(horizontal = 16.dp)
+                                ) {
                                     FilterChip(
-                                        selected = isSelected,
-                                        onClick = { viewModel.onCategorySelected(category) },
-                                        label = { Text(category) },
+                                        selected = uiState.selectedFilter == ActivityFilterType.ALL,
+                                        onClick = { viewModel.onFilterSelected(ActivityFilterType.ALL) },
+                                        label = { Text(stringResource(R.string.activity_filter_all)) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                        ),
                                         modifier = Modifier.height(36.dp)
                                     )
+
+                                    FilterChip(
+                                        selected = uiState.selectedFilter == ActivityFilterType.BLOCKED_ONLY,
+                                        onClick = { viewModel.onFilterSelected(ActivityFilterType.BLOCKED_ONLY) },
+                                        label = { Text(stringResource(R.string.activity_filter_blocked)) },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
+                                            selectedLabelColor = MaterialTheme.colorScheme.onErrorContainer
+                                        ),
+                                        modifier = Modifier.height(36.dp)
+                                    )
+
+                                    FilterChip(
+                                        selected = uiState.selectedFilter == ActivityFilterType.ALLOWED_ONLY,
+                                        onClick = { viewModel.onFilterSelected(ActivityFilterType.ALLOWED_ONLY) },
+                                        label = { Text(stringResource(R.string.activity_filter_allowed)) },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Default.Check,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                        ),
+                                        modifier = Modifier.height(36.dp)
+                                    )
+
+                                    uiState.availableCategories.forEach { category ->
+                                        val isSelected = uiState.selectedCategory.equals(category, ignoreCase = true)
+                                        FilterChip(
+                                            selected = isSelected,
+                                            onClick = { viewModel.onCategorySelected(category) },
+                                            label = { Text(category) },
+                                            modifier = Modifier.height(36.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -365,6 +485,63 @@ fun ActivityScreen(
             }
         }
     }
+
+    // Clear Activity Confirmation Dialog
+    if (uiState.showClearDialog) {
+        val titleText = stringResource(R.string.activity_clear_dialog_title)
+        val descText = when (val s = uiState.clearTargetScope) {
+            is ClearActivityScope.All -> stringResource(R.string.activity_clear_dialog_desc_all)
+            is ClearActivityScope.Profile -> stringResource(R.string.activity_clear_dialog_desc_profile, s.profileName)
+            is ClearActivityScope.Device -> stringResource(R.string.activity_clear_dialog_desc_device, s.deviceName)
+        }
+
+        AlertDialog(
+            onDismissRequest = { viewModel.onDismissClearDialog() },
+            title = {
+                Text(
+                    text = titleText,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = descText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { viewModel.confirmClearActivity() },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    ),
+                    modifier = Modifier.height(48.dp)
+                ) {
+                    if (uiState.isClearing) {
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.onError,
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(stringResource(R.string.activity_clear_confirm))
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { viewModel.onDismissClearDialog() },
+                    modifier = Modifier.height(48.dp)
+                ) {
+                    Text(stringResource(R.string.activity_clear_cancel))
+                }
+            },
+            shape = RoundedCornerShape(28.dp)
+        )
+    }
 }
 
 @Composable
@@ -372,12 +549,8 @@ private fun ActivitySummaryHeroCard(
     summary: ActivitySummaryUiModel,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    NetNestCard(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -491,12 +664,8 @@ private fun ActivityEventCard(
     event: ActivityEventUiModel,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    NetNestCard(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier
     ) {
         Row(
@@ -603,22 +772,12 @@ private fun ActivityEventCard(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            // Action Badge
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = if (event.isBlocked) MaterialTheme.colorScheme.errorContainer
-                else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-            ) {
-                Text(
-                    text = if (event.isBlocked) stringResource(R.string.activity_status_blocked)
-                    else stringResource(R.string.activity_status_allowed),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = if (event.isBlocked) MaterialTheme.colorScheme.onErrorContainer
-                    else MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-            }
+            // Action Badge with NetNestStatusPill
+            NetNestStatusPill(
+                label = if (event.isBlocked) stringResource(R.string.activity_status_blocked)
+                else stringResource(R.string.activity_status_allowed),
+                level = if (event.isBlocked) NetNestStatusLevel.OFFLINE else NetNestStatusLevel.ONLINE
+            )
         }
     }
 }

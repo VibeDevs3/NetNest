@@ -52,4 +52,36 @@
     <string name="devices_override_no_policies">No filtering policies found.</string>
     <string name="devices_override_badge">Override: %1$s</string>
     <string name="devices_success_policy_override_assigned">Device policy override updated successfully.</string>
+
+    <!-- Filter chips & Pinned Alert -->
+    <string name="devices_filter_all">All (%1$d)</string>
+    <string name="devices_filter_unassigned">Unassigned (%1$d)</string>
+    <string name="devices_filter_online">Online (%1$d)</string>
+    <string name="devices_filter_paused">Paused (%1$d)</string>
+    <string name="devices_unassigned_banner_title">Unassigned Devices Discovered</string>
+    <string name="devices_unassigned_banner_desc">%1$d devices need to be assigned to a child profile to activate protection rules.</string>
+    <string name="devices_unassigned_banner_action">Review</string>
+
+    <!-- Device Detail Bottom Sheet -->
+    <string name="device_detail_title">Device Details</string>
+    <string name="device_detail_network_section">Network Information</string>
+    <string name="device_detail_mac_label">MAC Address</string>
+    <string name="device_detail_ip_label">IP Address</string>
+    <string name="device_detail_model_label">Hardware Model</string>
+    <string name="device_detail_assignment_section">Profile Assignment</string>
+    <string name="device_detail_assignment_desc">Assigning this device to a child links it to their bedtime schedules and safety rules.</string>
+    <string name="device_detail_change_profile">Change Profile</string>
+    <string name="device_detail_policy_section">Filtering Policy</string>
+    <string name="device_detail_policy_inherited">Inherited from %1$s profile (%2$s)</string>
+    <string name="device_detail_policy_override">Custom Override: %1$s</string>
+    <string name="device_detail_policy_none">Default network protection applied</string>
+    <string name="device_detail_change_override">Manage Override</string>
+    <string name="device_detail_protection_title">Device Protection</string>
+    <string name="device_detail_protection_desc_enabled">NetNest is actively inspecting and protecting DNS requests from this device.</string>
+    <string name="device_detail_protection_desc_disabled">Protection paused for this device. Content filtering is bypassed.</string>
+    <string name="device_detail_dns_notice_title">DNS Protection Requirement</string>
+    <string name="device_detail_dns_notice_body">Protection applies when this device routes its DNS queries through NetNest Box (via your home router settings).</string>
+    <string name="device_detail_rename_cta">Rename Device</string>
+    <string name="device_detail_delete_cta">Forget Device</string>
+    <string name="device_detail_close">Close</string>
 </resources>

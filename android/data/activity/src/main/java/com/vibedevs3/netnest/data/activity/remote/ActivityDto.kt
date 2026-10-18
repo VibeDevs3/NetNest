@@ -27,6 +27,13 @@ data class ActivitySummaryResponseDto(
     @SerialName("blocked_by_category") val blockedByCategory: Map<String, Int> = emptyMap()
 )
 
+@Serializable
+data class ActivityClearResponseDto(
+    @SerialName("status") val status: String = "success",
+    @SerialName("deleted_count") val deletedCount: Int
+)
+
+
 fun ActivityEventResponseDto.toDomain(): ActivityEvent = ActivityEvent(
     id = id,
     timestamp = timestamp,

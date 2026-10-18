@@ -399,8 +399,7 @@ fun AuthScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                                 IconButton(
-                                    onClick = { viewModel.dismissError() },
-                                    modifier = Modifier.size(24.dp)
+                                    onClick = { viewModel.dismissError() }
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Close,
@@ -892,8 +891,7 @@ private fun VerifyEmailContent(
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(
-                        onClick = onDismissError,
-                        modifier = Modifier.size(24.dp)
+                        onClick = onDismissError
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,

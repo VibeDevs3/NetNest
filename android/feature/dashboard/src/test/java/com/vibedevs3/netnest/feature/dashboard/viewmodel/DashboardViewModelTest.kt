@@ -1,9 +1,15 @@
 package com.vibedevs3.netnest.feature.dashboard.viewmodel
 
 import app.cash.turbine.test
+import com.vibedevs3.netnest.domain.activity.model.ActivityEvent
 import com.vibedevs3.netnest.domain.activity.model.ActivitySummary
+import com.vibedevs3.netnest.domain.activity.model.QueryAction
 import com.vibedevs3.netnest.domain.activity.repository.ActivityRepository
+import com.vibedevs3.netnest.domain.activity.usecase.GetActivityEventsUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivitySummaryUseCase
+import com.vibedevs3.netnest.domain.profile.model.Profile
+import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
+import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.model.LocalAdminCredentials
 import com.vibedevs3.netnest.domain.auth.model.LocalAdminSessionStatus
@@ -29,6 +35,7 @@ import com.vibedevs3.netnest.domain.schedule.repository.ScheduleRepository
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
+import com.vibedevs3.netnest.feature.dashboard.model.FamilySegment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -97,7 +104,10 @@ class DashboardViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(): DashboardViewModel {
+    private fun createViewModel(
+        observeProfilesUseCase: ObserveProfilesUseCase? = null,
+        getActivityEventsUseCase: GetActivityEventsUseCase? = null
+    ): DashboardViewModel {
         return DashboardViewModel(
             cloudAuthRepository = fakeAuthRepo,
             getUserProfileUseCase = getUserProfileUseCase,
@@ -108,7 +118,9 @@ class DashboardViewModelTest {
             setFilteringStatusUseCase = setFilteringStatusUseCase,
             observeSchedulesUseCase = observeSchedulesUseCase,
             observeDevicesUseCase = observeDevicesUseCase,
-            getActivitySummaryUseCase = getActivitySummaryUseCase
+            getActivitySummaryUseCase = getActivitySummaryUseCase,
+            observeProfilesUseCase = observeProfilesUseCase,
+            getActivityEventsUseCase = getActivityEventsUseCase
         )
     }
 
@@ -302,17 +314,31 @@ class DashboardViewModelTest {
 
         assertEquals(DashboardTab.HOME, viewModel.uiState.value.selectedTab)
 
-        viewModel.selectTab(DashboardTab.CHILDREN)
-        assertEquals(DashboardTab.CHILDREN, viewModel.uiState.value.selectedTab)
+        viewModel.selectTab(DashboardTab.FAMILY)
+        assertEquals(DashboardTab.FAMILY, viewModel.uiState.value.selectedTab)
 
-        viewModel.selectTab(DashboardTab.DEVICES)
-        assertEquals(DashboardTab.DEVICES, viewModel.uiState.value.selectedTab)
+        viewModel.selectTab(DashboardTab.POLICIES)
+        assertEquals(DashboardTab.POLICIES, viewModel.uiState.value.selectedTab)
 
-        viewModel.selectTab(DashboardTab.ACTIVITY)
-        assertEquals(DashboardTab.ACTIVITY, viewModel.uiState.value.selectedTab)
+        viewModel.selectTab(DashboardTab.SCHEDULES)
+        assertEquals(DashboardTab.SCHEDULES, viewModel.uiState.value.selectedTab)
 
         viewModel.selectTab(DashboardTab.MORE)
         assertEquals(DashboardTab.MORE, viewModel.uiState.value.selectedTab)
+    }
+
+    @Test
+    fun `initial familySegment is CHILDREN and selectFamilySegment updates state`() = runTest(testDispatcher) {
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(FamilySegment.CHILDREN, viewModel.uiState.value.familySegment)
+
+        viewModel.selectFamilySegment(FamilySegment.DEVICES)
+        assertEquals(FamilySegment.DEVICES, viewModel.uiState.value.familySegment)
+
+        viewModel.selectFamilySegment(FamilySegment.CHILDREN)
+        assertEquals(FamilySegment.CHILDREN, viewModel.uiState.value.familySegment)
     }
 
     @Test
@@ -960,17 +986,57 @@ class DashboardViewModelTest {
                 allowedQueries = 1350
             )
         )
+        var eventsResult: Result<List<ActivityEvent>> = Result.success(emptyList())
+
         override suspend fun getActivityEvents(
             skip: Int,
             limit: Int,
             deviceId: Long?,
-            action: com.vibedevs3.netnest.domain.activity.model.QueryAction?,
+            profileId: Long?,
+            action: QueryAction?,
             category: String?,
             startTime: String?,
             endTime: String?
-        ): Result<List<com.vibedevs3.netnest.domain.activity.model.ActivityEvent>> = Result.success(emptyList())
+        ): Result<List<ActivityEvent>> = eventsResult
 
-        override suspend fun getActivitySummary(deviceId: Long?, startTime: String?, endTime: String?): Result<ActivitySummary> = summaryResult
+        override suspend fun getActivitySummary(
+            deviceId: Long?,
+            profileId: Long?,
+            startTime: String?,
+            endTime: String?
+        ): Result<ActivitySummary> = summaryResult
+
+        override suspend fun clearActivity(
+            deviceId: Long?,
+            profileId: Long?,
+            action: QueryAction?
+        ): Result<Int> = Result.success(0)
+    }
+
+    private class FakeChildProfileRepository : ProfileRepository {
+        private val _profilesFlow = MutableStateFlow<List<Profile>>(emptyList())
+        override fun observeProfiles(): Flow<List<Profile>> = _profilesFlow.asStateFlow()
+        override fun observeProfile(id: Int): Flow<Profile?> = _profilesFlow.map { it.find { p -> p.id == id } }
+        fun emitProfiles(list: List<Profile>) {
+            _profilesFlow.value = list
+        }
+        override suspend fun syncProfiles(): Result<Unit> = Result.success(Unit)
+        override suspend fun createProfile(
+            name: String,
+            description: String?,
+            enabled: Boolean,
+            policyId: Int?
+        ): Result<Profile> = Result.failure(NotImplementedError())
+
+        override suspend fun updateProfile(
+            id: Int,
+            name: String?,
+            description: String?,
+            enabled: Boolean?,
+            policyId: Int?
+        ): Result<Profile> = Result.failure(NotImplementedError())
+
+        override suspend fun deleteProfile(id: Int): Result<Unit> = Result.success(Unit)
     }
 
     @Test
@@ -1065,6 +1131,74 @@ class DashboardViewModelTest {
             assertEquals(2000L, state.totalQueriesToday)
             assertEquals(400L, state.blockedQueriesToday)
             assertEquals(20, state.blockRatePercentage)
+        }
+    }
+
+    @Test
+    fun `observing child profiles and devices maps to familyGlance UI models and unassigned count`() = runTest(testDispatcher) {
+        val fakeChildRepo = FakeChildProfileRepository()
+        val observeProfiles = ObserveProfilesUseCase(fakeChildRepo)
+
+        val profileList = listOf(
+            Profile(id = 1, name = "Alice", description = null, enabled = true, policyId = 10, createdAt = "", updatedAt = ""),
+            Profile(id = 2, name = "Bob", description = null, enabled = false, policyId = null, createdAt = "", updatedAt = "")
+        )
+        fakeChildRepo.emitProfiles(profileList)
+
+        val deviceList = listOf(
+            Device(id = 1, name = "Alice Phone", ipAddress = "192.168.1.50", networkIdentifier = "aa:bb:cc:dd:ee:01", profileId = 1, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = ""),
+            Device(id = 2, name = "Alice Tablet", ipAddress = "192.168.1.51", networkIdentifier = "aa:bb:cc:dd:ee:02", profileId = 1, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = ""),
+            Device(id = 3, name = "Living Room TV", ipAddress = "192.168.1.52", networkIdentifier = "aa:bb:cc:dd:ee:03", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = "")
+        )
+        fakeDeviceRepo.emitDevices(deviceList)
+
+        viewModel = createViewModel(observeProfilesUseCase = observeProfiles)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertEquals(2, state.familyGlance.size)
+            assertEquals("Alice", state.familyGlance[0].name)
+            assertEquals("AL", state.familyGlance[0].initials)
+            assertEquals(2, state.familyGlance[0].assignedDeviceCount)
+            assertTrue(state.familyGlance[0].isProtected)
+
+            assertEquals("Bob", state.familyGlance[1].name)
+            assertEquals("BO", state.familyGlance[1].initials)
+            assertEquals(0, state.familyGlance[1].assignedDeviceCount)
+            assertFalse(state.familyGlance[1].isProtected)
+
+            assertEquals(1, state.unassignedDevicesCount)
+        }
+    }
+
+    @Test
+    fun `box reachability fetches recent blocked threats and populates UI state`() = runTest(testDispatcher) {
+        val getEventsUseCase = GetActivityEventsUseCase(fakeActivityRepo)
+        fakeAppSettingsRepo.emitBoxBaseUrl("http://192.168.1.100:8000")
+
+        val threatEvents = listOf(
+            ActivityEvent(
+                id = 101,
+                timestamp = "2026-10-17T20:30:00Z",
+                clientIp = "192.168.1.50",
+                domain = "malicious-tracker.com",
+                action = QueryAction.BLOCK,
+                ruleSource = "AdGuard",
+                category = "Trackers"
+            )
+        )
+        fakeActivityRepo.eventsResult = Result.success(threatEvents)
+
+        viewModel = createViewModel(getActivityEventsUseCase = getEventsUseCase)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertEquals(1, state.recentBlockedThreats.size)
+            assertEquals("malicious-tracker.com", state.recentBlockedThreats[0].domain)
+            assertEquals("Trackers", state.recentBlockedThreats[0].category)
+            assertNotNull(state.recentBlockedThreats[0].formattedTime)
         }
     }
 }

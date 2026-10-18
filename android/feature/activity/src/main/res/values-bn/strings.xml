@@ -22,4 +22,18 @@
     <string name="activity_error_loading">অ্যাক্টিভিটি লগ লোড করতে ব্যর্থ হয়েছে</string>
     <string name="activity_status_blocked">ব্লকড</string>
     <string name="activity_status_allowed">অনুমোদিত</string>
+    <string name="activity_clear_button">অ্যাক্টিভিটি মুছুন</string>
+    <string name="activity_clear_dialog_title">অ্যাক্টিভিটি হিস্ট্রি মুছবেন?</string>
+    <string name="activity_clear_dialog_desc_all">এটি নেটনেস্ট বক্স থেকে স্থায়ীভাবে সমস্ত ডিএনএস কুয়েরি লগ এবং টেলিমেট্রি মুছে ফেলবে। এটি পুনরুদ্ধার করা যাবে না।</string>
+    <string name="activity_clear_dialog_desc_profile">এটি নেটনেস্ট বক্স থেকে %1$s-এর সমস্ত অ্যাক্টিভিটি লগ স্থায়ীভাবে মুছে ফেলবে। এটি পুনরুদ্ধার করা যাবে না।</string>
+    <string name="activity_clear_dialog_desc_device">এটি নেটনেস্ট বক্স থেকে %1$s-এর সমস্ত অ্যাক্টিভিটি লগ স্থায়ীভাবে মুছে ফেলবে। এটি পুনরুদ্ধার করা যাবে না।</string>
+    <string name="activity_clear_confirm">মুছে ফেলুন</string>
+    <string name="activity_clear_cancel">বাতিল</string>
+    <string name="activity_clear_success">%1$d টি অ্যাক্টিভিটি লগ মুছে ফেলা হয়েছে</string>
+    <string name="activity_clear_error">অ্যাক্টিভিটি লগ মুছতে ব্যর্থ হয়েছে</string>
+    <string name="activity_filter_child">শিশু: %1$s</string>
+    <string name="activity_filter_all_children">সব শিশু</string>
+    <string name="activity_filter_device">ডিভাইস: %1$s</string>
+    <string name="activity_filter_all_devices">সব ডিভাইস</string>
 </resources>
+

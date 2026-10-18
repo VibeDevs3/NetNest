@@ -1,6 +1,7 @@
 package com.vibedevs3.netnest.data.activity
 
 import com.vibedevs3.netnest.data.activity.remote.ActivityApi
+import com.vibedevs3.netnest.data.activity.remote.ActivityClearResponseDto
 import com.vibedevs3.netnest.data.activity.remote.ActivityEventResponseDto
 import com.vibedevs3.netnest.data.activity.remote.ActivitySummaryResponseDto
 import com.vibedevs3.netnest.data.activity.remote.toDomain
@@ -46,10 +47,16 @@ class ActivityDtoAndRepositoryTest {
             blockedByCategory = mapOf("Security" to 30, "Ads" to 20)
         )
 
+        var clearResponse: ActivityClearResponseDto = ActivityClearResponseDto(
+            status = "success",
+            deletedCount = 10
+        )
+
         override suspend fun getActivity(
             skip: Int?,
             limit: Int?,
             deviceId: Long?,
+            profileId: Long?,
             action: String?,
             category: String?,
             startTime: String?,
@@ -61,11 +68,21 @@ class ActivityDtoAndRepositoryTest {
 
         override suspend fun getActivitySummary(
             deviceId: Long?,
+            profileId: Long?,
             startTime: String?,
             endTime: String?
         ): ActivitySummaryResponseDto {
             if (shouldThrow) throw IOException("Failed HTTP call")
             return summaryResponse
+        }
+
+        override suspend fun clearActivity(
+            deviceId: Long?,
+            profileId: Long?,
+            action: String?
+        ): ActivityClearResponseDto {
+            if (shouldThrow) throw IOException("Failed HTTP call")
+            return clearResponse
         }
     }
 
@@ -145,5 +162,25 @@ class ActivityDtoAndRepositoryTest {
         val summary = result.getOrNull()
         assertEquals(250L, summary?.totalQueries)
         assertEquals(50L, summary?.blockedQueries)
+    }
+
+    @Test
+    fun `ActivityRepositoryImpl clearActivity returns success with deletedCount`() = runTest {
+        val api = FakeActivityApi()
+        val repo = ActivityRepositoryImpl(api)
+
+        val result = repo.clearActivity(deviceId = 1L, profileId = 2L, action = QueryAction.BLOCK)
+        assertTrue(result.isSuccess)
+        assertEquals(10, result.getOrNull())
+    }
+
+    @Test
+    fun `ActivityRepositoryImpl clearActivity returns failure on error`() = runTest {
+        val api = FakeActivityApi().apply { shouldThrow = true }
+        val repo = ActivityRepositoryImpl(api)
+
+        val result = repo.clearActivity()
+        assertTrue(result.isFailure)
+        assertEquals("Failed HTTP call", result.exceptionOrNull()?.message)
     }
 }

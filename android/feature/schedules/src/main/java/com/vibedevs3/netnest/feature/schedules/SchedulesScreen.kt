@@ -61,6 +61,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,21 +73,26 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.vibedevs3.netnest.core.ui.components.HelpBulletPoint
+import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
-import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
+import com.vibedevs3.netnest.core.ui.components.NetNestHelpSheet
+import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
+import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
+import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.policy.model.Policy
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SchedulesScreen(
-    onNavigateBack: () -> Unit,
     onNavigateToConnectBox: () -> Unit,
     viewModel: SchedulesViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    var isHelpOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel.events) {
         viewModel.events.collect { event ->
@@ -101,12 +107,23 @@ fun SchedulesScreen(
 
     Scaffold(
         topBar = {
-            NetNestSecondaryTopAppBar(
+            NetNestTopAppBar(
                 title = stringResource(R.string.schedules_title),
-                onNavigateBack = onNavigateBack,
                 actions = {
+                    IconButton(
+                        onClick = { isHelpOpen = true },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = stringResource(R.string.schedules_help_title)
+                        )
+                    }
                     if (uiState.isBoxConnected) {
-                        IconButton(onClick = { viewModel.refreshSchedules() }) {
+                        IconButton(
+                            onClick = { viewModel.refreshSchedules() },
+                            modifier = Modifier.size(48.dp)
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = stringResource(R.string.schedules_title)
@@ -173,8 +190,7 @@ fun SchedulesScreen(
                             enter = fadeIn(),
                             exit = fadeOut()
                         ) {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
+                            NetNestCard(
                                 shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(
                                     containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -193,11 +209,19 @@ fun SchedulesScreen(
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Spacer(modifier = Modifier.width(10.dp))
-                                    Text(
-                                        text = stringResource(R.string.schedules_offline_warning),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = stringResource(R.string.schedules_box_offline_banner_title),
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Text(
+                                            text = stringResource(R.string.schedules_box_offline_banner_desc),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -208,8 +232,7 @@ fun SchedulesScreen(
                             enter = fadeIn(),
                             exit = fadeOut()
                         ) {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
+                            NetNestCard(
                                 shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(
                                     containerColor = MaterialTheme.colorScheme.errorContainer
@@ -303,6 +326,33 @@ fun SchedulesScreen(
         )
     }
 
+    // Help Sheet
+    if (isHelpOpen) {
+        NetNestHelpSheet(
+            title = stringResource(R.string.schedules_help_title),
+            description = stringResource(R.string.schedules_help_desc),
+            bulletPoints = listOf(
+                HelpBulletPoint(
+                    title = stringResource(R.string.schedules_help_bullet1_title),
+                    description = stringResource(R.string.schedules_help_bullet1_desc)
+                ),
+                HelpBulletPoint(
+                    title = stringResource(R.string.schedules_help_bullet2_title),
+                    description = stringResource(R.string.schedules_help_bullet2_desc)
+                ),
+                HelpBulletPoint(
+                    title = stringResource(R.string.schedules_help_bullet3_title),
+                    description = stringResource(R.string.schedules_help_bullet3_desc)
+                ),
+                HelpBulletPoint(
+                    title = stringResource(R.string.schedules_help_bullet4_title),
+                    description = stringResource(R.string.schedules_help_bullet4_desc)
+                )
+            ),
+            onDismiss = { isHelpOpen = false }
+        )
+    }
+
     // Delete Confirmation Dialog
     if (uiState.scheduleToDelete != null) {
         val schedule = uiState.scheduleToDelete!!
@@ -316,8 +366,9 @@ fun SchedulesScreen(
             },
             text = {
                 Text(
-                    text = stringResource(R.string.schedules_dialog_delete_message, schedule.name),
-                    style = MaterialTheme.typography.bodyMedium
+                    text = stringResource(R.string.schedules_dialog_delete_consequence, schedule.name),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
             confirmButton = {
@@ -363,13 +414,11 @@ private fun SchedulesHeroCard(
     activeCount: Int,
     onAddScheduleClick: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
+    NetNestCard(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        )
     ) {
         Column(
             modifier = Modifier
@@ -461,43 +510,15 @@ private fun ScheduleItemCard(
     onPause: () -> Unit,
     onResume: () -> Unit
 ) {
-    val (statusText, statusBg, statusColor) = when {
-        !schedule.enabled -> Triple(
-            stringResource(R.string.schedules_status_paused),
-            MaterialTheme.colorScheme.surfaceVariant,
-            MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        schedule.isPaused -> Triple(
-            stringResource(R.string.schedules_status_paused_until, schedule.formattedPausedUntil ?: ""),
-            MaterialTheme.colorScheme.tertiaryContainer,
-            MaterialTheme.colorScheme.onTertiaryContainer
-        )
-        schedule.isCurrentlyActive -> Triple(
-            stringResource(R.string.schedules_status_active_now),
-            MaterialTheme.colorScheme.primaryContainer,
-            MaterialTheme.colorScheme.onPrimaryContainer
-        )
-        else -> Triple(
-            stringResource(R.string.schedules_status_scheduled),
-            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
-            MaterialTheme.colorScheme.onSecondaryContainer
-        )
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    NetNestCard(
+        shape = RoundedCornerShape(20.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(20.dp)
         ) {
-            // Header Row: Name, Status Badge & Switch
+            // Header Row: Name, Status Pill & Switch
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -513,25 +534,24 @@ private fun ScheduleItemCard(
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Surface(
-                            shape = CircleShape,
-                            color = statusBg
-                        ) {
-                            Text(
-                                text = statusText,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = statusColor,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        when {
+                            !schedule.enabled -> NetNestStatusPill(
+                                label = stringResource(R.string.schedules_status_disabled),
+                                level = NetNestStatusLevel.OFFLINE
+                            )
+                            schedule.isPaused -> NetNestStatusPill(
+                                label = stringResource(R.string.schedules_status_paused_until, schedule.formattedPausedUntil ?: ""),
+                                level = NetNestStatusLevel.WARNING
+                            )
+                            schedule.isCurrentlyActive -> NetNestStatusPill(
+                                label = stringResource(R.string.schedules_status_active_now),
+                                level = NetNestStatusLevel.ONLINE
+                            )
+                            else -> NetNestStatusPill(
+                                label = stringResource(R.string.schedules_status_scheduled),
+                                level = NetNestStatusLevel.NEUTRAL
                             )
                         }
-                    }
-                    if (schedule.policyName != null) {
-                        Spacer(modifier = Modifier.height(3.dp))
-                        Text(
-                            text = stringResource(R.string.schedules_card_policy_label, schedule.policyName),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
                     }
                 }
 
@@ -580,23 +600,76 @@ private fun ScheduleItemCard(
                 }
 
                 if (schedule.isCrossMidnight) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.tertiaryContainer
-                    ) {
-                        Text(
-                            text = stringResource(R.string.schedules_cross_midnight_badge),
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
+                    NetNestStatusPill(
+                        label = stringResource(R.string.schedules_cross_midnight_badge),
+                        level = NetNestStatusLevel.WARNING
+                    )
                 }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // Plain-language timing explanation
+            Text(
+                text = if (schedule.isCrossMidnight) {
+                    stringResource(
+                        R.string.schedules_overnight_explanation,
+                        schedule.formattedStartTime,
+                        schedule.formattedEndTime
+                    )
+                } else {
+                    stringResource(
+                        R.string.schedules_daytime_explanation,
+                        schedule.formattedStartTime,
+                        schedule.formattedEndTime
+                    )
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Policy consequence description
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = if (schedule.policyName != null) {
+                        stringResource(R.string.schedules_consequence_policy, schedule.policyName)
+                    } else {
+                        stringResource(R.string.schedules_consequence_block)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Active Days Indicator
+            // Active Days Indicator with summary text
+            val daysSummaryText = when (schedule.activeDaysType) {
+                ActiveDaysType.EVERY_DAY -> stringResource(R.string.schedules_days_summary_all)
+                ActiveDaysType.WEEKDAYS -> stringResource(R.string.schedules_days_summary_weekdays)
+                ActiveDaysType.WEEKENDS -> stringResource(R.string.schedules_days_summary_weekends)
+                ActiveDaysType.CUSTOM -> stringResource(R.string.schedules_days_summary_custom, schedule.activeDays.size)
+            }
+
+            Text(
+                text = daysSummaryText,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -719,11 +792,8 @@ private fun SchedulesEmptySection(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        NetNestCard(
+            shape = RoundedCornerShape(24.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -787,15 +857,11 @@ private fun PresetCard(
     subtitle: String,
     onClick: () -> Unit
 ) {
-    Card(
+    NetNestCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() },
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        shape = RoundedCornerShape(20.dp)
     ) {
         Row(
             modifier = Modifier
@@ -868,7 +934,9 @@ private fun PauseScheduleDialog(
                             selected = selectedMinutes == minutes,
                             onClick = { selectedMinutes = minutes },
                             label = { Text(label) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
                         )
                     }
                 }

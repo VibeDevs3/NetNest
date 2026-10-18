@@ -34,6 +34,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,7 +66,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
+import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
+import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 
@@ -74,6 +78,7 @@ import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 fun DevicesScreen(
     onNavigateToConnectBox: () -> Unit,
     modifier: Modifier = Modifier,
+    showTopBar: Boolean = true,
     viewModel: DevicesViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -93,20 +98,22 @@ fun DevicesScreen(
 
     Scaffold(
         topBar = {
-            NetNestTopAppBar(
-                title = stringResource(R.string.devices_title),
-                actions = {
-                    IconButton(
-                        onClick = { viewModel.refreshDevices(isInitial = false) },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.devices_refresh)
-                        )
+            if (showTopBar) {
+                NetNestTopAppBar(
+                    title = stringResource(R.string.devices_title),
+                    actions = {
+                        IconButton(
+                            onClick = { viewModel.refreshDevices(isInitial = false) },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = stringResource(R.string.devices_refresh)
+                            )
+                        }
                     }
-                }
-            )
+                )
+            }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         modifier = modifier.fillMaxSize()
@@ -122,12 +129,27 @@ fun DevicesScreen(
                 uiState = uiState,
                 onRefresh = { viewModel.refreshDevices(isInitial = false) },
                 onConnectBox = viewModel::onConnectBoxClicked,
+                onDeviceClicked = viewModel::onDeviceClicked,
                 onRenameClicked = viewModel::onRenameClicked,
                 onAssignProfileClicked = viewModel::onAssignProfileClicked,
                 onAssignPolicyOverrideClicked = viewModel::onAssignPolicyOverrideClicked,
                 onToggleProtection = viewModel::onToggleProtection,
                 onDeleteClicked = viewModel::onDeleteClicked,
                 modifier = Modifier.fillMaxSize()
+            )
+        }
+
+        // Device Detail Bottom Sheet
+        uiState.selectedDeviceForDetail?.let { device ->
+            DeviceDetailBottomSheet(
+                device = device,
+                isUpdating = uiState.updatingDeviceId == device.id,
+                onToggleProtection = { enabled -> viewModel.onToggleProtection(device, enabled) },
+                onChangeProfileClicked = { viewModel.onAssignProfileClicked(device) },
+                onChangeOverrideClicked = { viewModel.onAssignPolicyOverrideClicked(device) },
+                onRenameClicked = { viewModel.onRenameClicked(device) },
+                onDeleteClicked = { viewModel.onDeleteClicked(device) },
+                onDismiss = viewModel::onDismissDetail
             )
         }
 
@@ -176,11 +198,16 @@ fun DevicesScreen(
     }
 }
 
+enum class DeviceFilter {
+    ALL, UNASSIGNED, ONLINE, PAUSED
+}
+
 @Composable
 fun DevicesContent(
     uiState: DevicesUiState,
     onRefresh: () -> Unit,
     onConnectBox: () -> Unit,
+    onDeviceClicked: (DeviceUiModel) -> Unit,
     onRenameClicked: (DeviceUiModel) -> Unit,
     onAssignProfileClicked: (DeviceUiModel) -> Unit,
     onAssignPolicyOverrideClicked: (DeviceUiModel) -> Unit,
@@ -261,57 +288,160 @@ fun DevicesContent(
         }
 
         else -> {
+            var selectedFilter by remember { mutableStateOf(DeviceFilter.ALL) }
+            val unassignedCount = remember(uiState.devices) { uiState.devices.count { it.assignedProfileName == null } }
+            val onlineCount = remember(uiState.devices) { uiState.devices.count { it.isOnline } }
+            val pausedCount = remember(uiState.devices) { uiState.devices.count { !it.isProtected } }
+
+            val filteredDevices = remember(uiState.devices, selectedFilter) {
+                when (selectedFilter) {
+                    DeviceFilter.ALL -> uiState.devices
+                    DeviceFilter.UNASSIGNED -> uiState.devices.filter { it.assignedProfileName == null }
+                    DeviceFilter.ONLINE -> uiState.devices.filter { it.isOnline }
+                    DeviceFilter.PAUSED -> uiState.devices.filter { !it.isProtected }
+                }
+            }
+
             LazyColumn(
                 modifier = modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-
-                    if (uiState.errorMessage != null) {
-                        item {
-                            Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                                ),
-                                modifier = Modifier.fillMaxWidth()
+                if (uiState.errorMessage != null) {
+                    item {
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer
+                            ),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Warning,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                Icon(
+                                    imageVector = Icons.Default.Warning,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = uiState.errorMessage.asString(),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Unassigned devices alert banner (Parents-First reminder)
+                if (unassignedCount > 0) {
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                            ),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Warning,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.tertiary,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = uiState.errorMessage.asString(),
-                                        style = MaterialTheme.typography.bodySmall
+                                        text = stringResource(R.string.devices_unassigned_banner_title, unassignedCount),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = stringResource(R.string.devices_unassigned_banner_desc),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Button(
+                                    onClick = { selectedFilter = DeviceFilter.UNASSIGNED },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.tertiary,
+                                        contentColor = MaterialTheme.colorScheme.onTertiary
+                                    ),
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.devices_unassigned_banner_action),
+                                        style = MaterialTheme.typography.labelMedium
                                     )
                                 }
                             }
                         }
                     }
+                }
 
-                    items(uiState.devices, key = { it.id }) { device ->
-                        DeviceCard(
-                            device = device,
-                            isUpdating = uiState.updatingDeviceId == device.id,
-                            onRenameClicked = { onRenameClicked(device) },
-                            onAssignProfileClicked = { onAssignProfileClicked(device) },
-                            onAssignPolicyOverrideClicked = { onAssignPolicyOverrideClicked(device) },
-                            onToggleProtection = { enabled -> onToggleProtection(device, enabled) },
-                            onDeleteClicked = { onDeleteClicked(device) }
+                // Filter chips row
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = selectedFilter == DeviceFilter.ALL,
+                            onClick = { selectedFilter = DeviceFilter.ALL },
+                            label = { Text(stringResource(R.string.devices_filter_all, uiState.devices.size)) }
+                        )
+                        FilterChip(
+                            selected = selectedFilter == DeviceFilter.UNASSIGNED,
+                            onClick = { selectedFilter = DeviceFilter.UNASSIGNED },
+                            label = { Text(stringResource(R.string.devices_filter_unassigned, unassignedCount)) }
+                        )
+                        FilterChip(
+                            selected = selectedFilter == DeviceFilter.ONLINE,
+                            onClick = { selectedFilter = DeviceFilter.ONLINE },
+                            label = { Text(stringResource(R.string.devices_filter_online, onlineCount)) }
+                        )
+                        FilterChip(
+                            selected = selectedFilter == DeviceFilter.PAUSED,
+                            onClick = { selectedFilter = DeviceFilter.PAUSED },
+                            label = { Text(stringResource(R.string.devices_filter_paused, pausedCount)) }
                         )
                     }
+                }
+
+                items(filteredDevices, key = { it.id }) { device ->
+                    DeviceCard(
+                        device = device,
+                        isUpdating = uiState.updatingDeviceId == device.id,
+                        onDeviceClicked = { onDeviceClicked(device) },
+                        onRenameClicked = { onRenameClicked(device) },
+                        onAssignProfileClicked = { onAssignProfileClicked(device) },
+                        onAssignPolicyOverrideClicked = { onAssignPolicyOverrideClicked(device) },
+                        onToggleProtection = { enabled -> onToggleProtection(device, enabled) },
+                        onDeleteClicked = { onDeleteClicked(device) }
+                    )
                 }
             }
         }
     }
+}
 
-private fun getCategoryIconRes(category: String): Int {
+internal fun getCategoryIconRes(category: String): Int {
     return when (category.lowercase()) {
         "smart_tv", "tv" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_tv
         "smartphone", "phone" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone
@@ -325,6 +455,7 @@ private fun getCategoryIconRes(category: String): Int {
 private fun DeviceCard(
     device: DeviceUiModel,
     isUpdating: Boolean,
+    onDeviceClicked: () -> Unit,
     onRenameClicked: () -> Unit,
     onAssignProfileClicked: () -> Unit,
     onAssignPolicyOverrideClicked: () -> Unit,
@@ -334,13 +465,15 @@ private fun DeviceCard(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+    NetNestCard(
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onDeviceClicked)
     ) {
         Row(
             modifier = Modifier
@@ -521,12 +654,17 @@ private fun DeviceCard(
                     R.string.devices_toggle_protection_desc,
                     device.headline.ifBlank { stringResource(R.string.devices_fallback_name) }
                 )
-                Switch(
-                    checked = device.isProtected,
-                    onCheckedChange = onToggleProtection,
-                    enabled = !isUpdating,
-                    modifier = Modifier.semantics { contentDescription = toggleDesc }
-                )
+                Box(
+                    modifier = Modifier.size(48.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Switch(
+                        checked = device.isProtected,
+                        onCheckedChange = onToggleProtection,
+                        enabled = !isUpdating,
+                        modifier = Modifier.semantics { contentDescription = toggleDesc }
+                    )
+                }
 
                 // More Options Menu
                 Box {
@@ -536,7 +674,9 @@ private fun DeviceCard(
                     )
                     IconButton(
                         onClick = { menuExpanded = true },
-                        modifier = Modifier.semantics { contentDescription = moreOptionsDesc }
+                        modifier = Modifier
+                            .size(48.dp)
+                            .semantics { contentDescription = moreOptionsDesc }
                     ) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,

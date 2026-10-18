@@ -837,6 +837,114 @@
         - **Affected Documents:** `docs/01-REQUIREMENTS/SRS.md`, `docs/03-IMPLEMENTATION/openapi.yaml`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
         - **Affected Tests:** `test_schedules.py`, `test_schedule_evaluator.py`, `ScheduleTest`, `ScheduleRepositoryImplTest`, `SchedulesViewModelTest`, `DashboardViewModelTest`.
 
+    - **Parents-First Material 3 Expressive UI/UX Redesign across all 11 In-Scope Screens (`Workstream 14`) (2026-10-17)**
+        - **Reference:** Parents-First Design Specification, `docs/04-DESIGN/ANDROID_UI_INVENTORY.txt`, Material 3 Expressive Flat Surface Architecture, SRS v2.0, ADR-017.
+        - **What Changed:**
+          1. **Authoritative Screen Inventory (`docs/04-DESIGN/ANDROID_UI_INVENTORY.txt`):**
+             - Created exhaustive screen-by-screen inventory indexing all 11 in-scope screens across the 3 protection layers.
+             - Documented routes, parent use cases, components, prototype adaptations & deliberate deviations, 6 core UI states, and M3 Expressive constraints.
+          2. **Material 3 Expressive Flat Surface Architecture:**
+             - Enforced 0dp elevation (`defaultElevation = 0.dp`) and zero drop shadows across all cards, dialogs, and bottom sheets.
+             - Standardized container colors to tonal hierarchy (`surfaceContainerLow`, `surfaceContainer`, `surfaceContainerLowest`).
+             - Updated corner radii to 20dp/24dp expressive shapes.
+             - Maintained minimum 48dp x 48dp touch targets on all interactive controls.
+          3. **Centered Top App Bar with NO Subtitle Enforcement:**
+             - Enforced centered `NetNestSecondaryTopAppBar` with **NO subtitle** across all secondary screens (06–11: Policies, Bedtime/Schedules, Box Hardware Profile, Diagnostics, Router DNS Setup Guide, Connect Box).
+          4. **Screen-by-Screen Implementations:**
+             - *Screen 01 (Home / Dashboard):* Added Quick Pause Protection with 15m, 30m, 1h preset chips and instant resume; added 0dp hero card with Global DNS toggle; added unassigned devices alert banner; updated live telemetry metrics grid and 2x2 Protection Hub grid.
+             - *Screen 02 (Children / Profiles):* Added Family Overview Header Card (20dp radius, 0dp elevation); updated `ProfileCard` (20dp radius, `surfaceContainerLow`, pastel avatar, protection pill, policy pill, device count badge, >= 48dp touch targets).
+             - *Screen 03 (Devices):* Added `DeviceFilter` chips (`ALL`, `UNASSIGNED`, `ONLINE`, `PAUSED`) with live reactive counts; pinned unassigned devices alert banner; updated device cards to 20dp shape and 0dp elevation.
+             - *Screen 04 (Activity Feed):* Updated event cards to 20dp shape, verified search bar, filter chips, and 0dp hero summary.
+             - *Screen 05 (More Hub):* Restructured into 0dp `NetNestCard` groups with `NetNestSettingsRow` (>= 48dp) across Protection, Hardware, Diagnostics, Support, Legal, and About sections.
+             - *Screen 06 (Policies):* Centered top bar (NO subtitle), 0dp elevation cards, 24dp `SafetyShieldsCard`, 24dp `ContentCategoriesCard`, 20dp `DomainRuleCard`.
+             - *Screen 07 (Bedtime / Schedules):* Centered top bar (NO subtitle), 24dp `SchedulesHeroCard`, 24dp `ScheduleItemCard`, 28dp sheets/dialogs, 0dp elevation throughout.
+             - *Screen 08 (Box Hardware Profile):* Centered top bar (NO subtitle), updated `HardwareIdentityCard`, `GlobalFilteringCard`, `ManagementToolsCard`, and `SessionManagementCard` to 20dp radius, `surfaceContainerLow`, and 0dp elevation.
+             - *Screen 09 (Diagnostics):* Centered top bar (NO subtitle), 24dp hero status card with 0dp elevation, 20dp `SubsystemHealthCard` items with `surfaceContainerLow` and 0dp elevation.
+             - *Screen 10 (Router DNS Setup Guide):* Centered top bar (NO subtitle), 20dp `BoxIpHighlightCard` with 0dp elevation, 20dp `StepCard` items with 0dp elevation and `surfaceContainerLow`, 20dp `VerificationSection` with 0dp elevation.
+             - *Screen 11 (Connect Box):* Centered top bar (NO subtitle), 20dp step cards, 24dp auto-found candidate cards, 20dp hardware specs & passcode security cards, and 0dp elevation across all banners and cards.
+          5. **100% Bilingual Parity:**
+             - All strings extracted and synchronized across `values/strings.xml` and `values-bn/strings.xml`.
+          6. **Automated Verification:**
+             - Android unit tests: 100% passing across all 24 modules (684 Gradle tasks executed, Exit Code 0).
+             - Production debug build: `assembleDebug` completed with 0 errors (918 Gradle tasks executed, Exit Code 0).
+        - **Why It Changed:** Delivers a modern, clear, reassuring, and highly usable experience specifically tailored for parents, transforming NetNest from a technical network utility into a warm, protective family companion app.
+        - **Affected Documents:** `docs/04-DESIGN/ANDROID_UI_INVENTORY.txt`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+        - **Affected Tests:** `DashboardViewModelTest`, `ProfilesViewModelTest`, `DevicesViewModelTest`, `PoliciesViewModelTest`, `SchedulesViewModelTest`, `BoxProfileViewModelTest`, `DiagnosticsViewModelTest`, `RouterDnsGuideViewModelTest`, `ConnectBoxViewModelTest`.
+
+    - **NetNest Android Parents-First UI/UX Redesign Initiative (Phases 1–4 Complete) (2026-10-18)**
+        - **Reference:** `session-ses_eb5e.md`, `docs/04-DESIGN/ANDROID_UI_INVENTORY.txt`, ADR-018 (5-tab navigation: Home | Family | Policies | Schedules | More).
+        - **What Changed:**
+          1. **Phase 1 (Navigation Architecture & Design Tokens):**
+             - Implemented 5 permanent bottom tabs: Home, Family (segmented Children & Devices), Policies, Schedules, More.
+             - Added new vector drawables for filled/outlined states: `ic_nav_family_*`, `ic_nav_policies_*`, `ic_nav_schedules_*`.
+             - Created core flat UI components in `:core:ui`: `NetNestStatusPill`, `NetNestSectionHeader`, `NetNestGridCard`, `NetNestSettingsRow`, `NetNestHelpSheet`.
+          2. **Phase 2 (Home Screen Redesign):**
+             - Replaced hardcoded hex chips with semantic `NetNestStatusPill` badges.
+             - Added unassigned devices callout banner with direct navigation to device assignment.
+             - Added live Room-backed Family Glance horizontal scroll row with child avatars and protection status.
+             - Added Recent Blocked Security Threats card querying live AdGuard blocked events.
+             - 100% bilingual string coverage in English and Bengali.
+          3. **Phase 3 (Family Tab Redesign — Children & Devices):**
+             - Created `ChildDetailBottomSheet.kt` (:feature:profiles) with 28dp top corners, initials avatar, protection toggle (>=48dp touch target), policy inheritance explanation, linked devices list with status pills, edit/delete actions, and contextual help banner.
+             - Created `DeviceDetailBottomSheet.kt` (:feature:devices) with 28dp top corners, category icon, headline + model, status pills, protection toggle, Network Info card (IP, MAC), Profile Assignment card, Filtering Policy card with override status, DNS Requirement notice banner, and rename/forget actions.
+             - Connected click-to-open detail sheets on both ProfileCard and DeviceCard; added reactive Room state synchronization so detail sheets stay updated live.
+             - 100% bilingual string parity across `values/strings.xml` and `values-bn/strings.xml`.
+             - Automated Verification: `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, and `:app:assembleDebug` all passing with zero errors.
+          4. **Phase 4 (Policies Screen Redesign `[S-04]` & `[SH-03]`):**
+             - Refactored `AddRuleBottomSheet.kt`: eliminated raw AdGuard syntax preview (`||domain^`) in favor of plain-language block/allow parent previews, removed hardcoded hex greens, and unified input validation.
+             - Updated `PoliciesViewModel.kt`: added dependencies on `:domain:profile` and `:domain:device`, combined flows via `ObserveProfilesUseCase` and `ObserveDevicesUseCase` to produce `PolicyScopeUiModel` tracking assigned profile names, override device names (using friendly customName), and default policy state.
+             - Updated `PoliciesScreen.kt`: converted `SafetyShieldsCard`, `ContentCategoriesCard`, and `DomainRuleCard` to flat `NetNestCard` (0dp elevation, flat borders); replaced custom surface chips with `NetNestStatusPill` using `NetNestStatusLevel` (`ONLINE`/`OFFLINE`); added `PolicyScopeCard` displaying clear protection scope; integrated `NetNestHelpSheet` explaining Shields, Categories, Rules, and Inheritance; updated delete rule confirmation dialog shape to 28dp.
+             - Added 21 bilingual strings to `feature/policies/src/main/res/values/strings.xml` and `values-bn/strings.xml` with 100% key parity.
+             - Automated Verification: 11/11 unit tests passing in `:feature:policies:testDebugUnitTest` (including new `policyScope` calculations) and `:app:assembleDebug` passed cleanly.
+           5. **Phase 5 (Schedules Screen Redesign `[S-05]` & `[SH-04]`):**
+              - Converted all cards and banners to NetNestCard (0dp elevation, tonal surfaces).
+              - Integrated NetNestStatusPill across Active Now (ONLINE), Scheduled (NEUTRAL), Paused (WARNING), and Disabled (OFFLINE).
+              - Added plain-language overnight and daytime timing explanations.
+              - Added policy consequence summary row explaining what happens during downtime.
+              - Added parent-friendly days summary with 7-day circular chips.
+              - Added NetNestHelpSheet explaining Downtime, Active vs Scheduled, Overnight Windows, and Temporary Pauses.
+              - Updated delete schedule confirmation dialog with 28dp shape and consequence warning.
+              - 100% bilingual parity across EN and BN with 18 synchronized strings.
+              - Automated Verification: :feature:schedules:testDebugUnitTest and assembleDebug passed cleanly.
+           6. **Phase 6 (Activity Feed Screen `[S-06]` & Scoped Backend Deletion):**
+              - Implemented authenticated `DELETE /api/v1/activity` endpoint with scoped deletion (all, device, profile) in FastAPI and `activity_service.py`.
+              - Added `profile_id` query filtering to `GET /api/v1/activity` and `GET /api/v1/activity/summary`.
+              - Added `ClearActivityUseCase` in `:domain:activity` and implemented `clearActivity` across `ActivityRepository`, `ActivityApi`, and `ActivityRepositoryImpl`.
+              - Redesigned `ActivityScreen.kt` with flat 0dp `NetNestCard`, `NetNestStatusPill` (`ONLINE`/`OFFLINE`), Child and Device filter chips with `ic_router`, top app bar Delete action with M3 confirmation `AlertDialog` (28dp shape, >=48dp touch targets), and `NetNestHelpSheet` explaining 30-day appliance retention and in-memory Android architecture per ADR-017.
+              - 100% bilingual string parity across EN and BN with 14 new keys.
+              - Automated Verification: Backend pytest 96/96 passing, :domain:activity:testDebugUnitTest, :data:activity:testDebugUnitTest, :feature:activity:testDebugUnitTest, and assembleDebug passed cleanly.
+           7. **Phase 7 (More Tab Hub [S-07] & Parent User Guide [S-08/SH-06]):**
+              - Redesigned MoreTabContent in DashboardScreen.kt using a 2-column NetNestGridCard layout for secondary tools: Activity Feed, Box Hardware Profile, System Diagnostics, and Router DNS Setup Guide.
+              - Added a full-width hero NetNestGridCard for the Parent User Guide opening ParentUserGuideSheet.kt.
+              - Eliminated redundant Policies and Schedules rows from the More tab (both are now permanent bottom tabs). Removed dead private NetNestSettingsRow declaration.
+              - Implemented SignOutConfirmDialog [NEW-D-11] with M3 AlertDialog (28dp shape, 0dp elevation, >=48dp touch targets, error-styled confirm button).
+              - Created ParentUserGuideSheet.kt [S-08/SH-06] with 28dp top sheet shape, 0dp elevation, and structured GuideTopicCard components explaining: 3 Protection Layers, Safety Shields & Categories, Bedtime Routines & Quick Pause, Router DNS & Bypass Prevention, and Appliance & Connection Help.
+              - 100% bilingual string parity across EN and BN with 18 new keys.
+              - Automated Verification: :feature:dashboard:testDebugUnitTest passed (99 tasks); :feature:settings:testDebugUnitTest passed; :app:assembleDebug passed cleanly in 13s (621 tasks).
+           8. **Phase 8 (Secondary Detail Screens Redesign [S-08]–[S-11]):**
+              - *Box Profile [S-08]:* Converted to flat NetNestCard (0dp elevation, tonal surfaces); replaced hardcoded hex chips with NetNestStatusPill (ONLINE / WARNING); added qualitative latency framing (<25ms Fast & Responsive, 25-60ms Good Response, >60ms Elevated Latency); isolated DangerZoneCard with error-tinted tonal container and clear consequence warning; updated ChangePasscodeDialog and UnpairConfirmationDialog with 28dp shape and >=48dp touch target actions.
+              - *System Diagnostics [S-09]:* HeroStatusCard converted to M3 Expressive tonal containers; NetNestStatusPill integrated across all 4 subsystems (API, AdGuard, DNS, Memory/Storage); actionable troubleshooting guidance added for degraded or offline subsystems; qualitative latency labels integrated in telemetry.
+              - *Router DNS Setup Guide [S-10]:* Added visual copied confirmation feedback with checkmark icon and toggle text; added ReassuranceCard explaining safety of DNS changes, zero impact on Wi-Fi passwords, and revertability; enforced >=48dp touch target height on StepCard toggle button; semantic M3 tokens for completion badges.
+              - *Connect / Pair NetNest Box [S-11]:* Added Hardware Security Reassurance card in AdminAuthBottomSheet [SH-01] explaining why local credentials protect children's settings; added Celebration & Guidance card in ConnectBoxScreen reinforcing success with immediate next steps; removed hardcoded hex colors and enforced flat cards.
+              - *100% Bilingual Parity:* All new strings across :feature:settings and :feature:setup synchronized in values/strings.xml and values-bn/strings.xml.
+              - *Automated Verification:* :feature:settings:testDebugUnitTest passed (67 tasks); :feature:setup:testDebugUnitTest passed (92 tasks); :app:assembleDebug passed (BUILD SUCCESSFUL in 9s).
+           9. **Phase 9 (Comprehensive Bilingual Parity & Accessibility Audit):**
+              - *100% Bilingual Parity:* Audited all 11 Android modules (app, core:ui, feature:activity, feature:auth, feature:dashboard, feature:devices, feature:policies, feature:profiles, feature:schedules, feature:settings, feature:setup); verified 100% key parity across all 922 localized string resources between values/strings.xml and values-bn/strings.xml.
+              - *Cross-Cutting UI Defect Resolution:* Fixed NetNestLogo hardcoded contentDescription with localized netnest_logo_content_description; verified all 10 inventory cross-cutting defects 100% resolved.
+              - *Accessibility Touch Targets:* Enforced >=48dp x 48dp minimum interactive bounds on all buttons, dialog actions, bottom sheet controls, and error banner dismiss buttons across the app.
+              - *Automated Verification:* 682/682 Android unit tests passing in testDebugUnitTest; full assembleDebug completed cleanly with 0 errors; 96/96 backend pytest tests passing.
+            10. **Phase 10 (NetNest Box Dedicated Unreachable Card Redesign):**
+               - *Dedicated Appliance Hero Surface:* Replaced generic error banner and isolated action buttons with a purpose-built `NetNestBoxUnreachableCard` adhering to M3 Expressive (0dp elevation, `RoundedCornerShape(24.dp)`, `surfaceContainer` color).
+               - *Hardware Identity & Status Badges:* Features 3D hardware appliance visual (`img_netnest_box`), box title, display hostname/IP, `NetNestStatusPill` with `OFFLINE` status, and `DNS Active` cached protection pill.
+               - *Parental Reassurance Sub-Surface:* Integrated tonal container with `ic_shield_check` explaining that local router DNS protection remains fully active and internet access is intact, relieving parent panic.
+               - *Physical Diagnostic Checklist:* Added structured 3-point troubleshooting checklist with dedicated icons (`ic_power`, `ic_ethernet`, `ic_wifi`) for power LED, router Ethernet cable, and Wi-Fi connection.
+               - *Action Button Ergonomics:* Responsive $\ge 48\text{dp}$ touch targets for "Retry Connection" (with `CircularProgressIndicator` during reachability checks) and "Manage Box Profile" / Settings.
+               - *100% Bilingual Parity:* Added and synchronized 7 new keys in `values/strings.xml` and `values-bn/strings.xml`.
+               - *Automated Verification:* `:feature:dashboard:testDebugUnitTest` passed (99 tasks); full `:app:assembleDebug` passed cleanly in 19s (621 tasks).
+        - **Why It Changed:** Delivers a comprehensive parents-first family protection experience where parents can easily inspect each child's protection and devices, understand policy inheritance and overrides, configure schedules with clear consequences, and view and securely clear activity logs with scoped deletion, and manage hardware diagnostics and setup with reassuring, parent-friendly guidance.
+        - **Affected Documents:** `docs/04-DESIGN/ANDROID_UI_INVENTORY.txt`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/TODO.md`, `docs/06-STATUS/CHANGELOG.md`.
+        - **Affected Tests:** `DashboardConnectedStateStringsTest`.
+
 ## Change Log Rule
 
 

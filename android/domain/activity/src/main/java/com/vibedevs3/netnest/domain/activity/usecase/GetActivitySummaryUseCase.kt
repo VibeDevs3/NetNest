@@ -9,13 +9,16 @@ class GetActivitySummaryUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(
         deviceId: Long? = null,
+        profileId: Long? = null,
         startTime: String? = null,
         endTime: String? = null
     ): Result<ActivitySummary> {
         return repository.getActivitySummary(
             deviceId = deviceId,
+            profileId = profileId,
             startTime = startTime,
             endTime = endTime
         )
     }
+
 }

@@ -18,9 +18,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
+import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
+import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -50,10 +54,7 @@ import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
 import com.vibedevs3.netnest.feature.settings.R
 import com.vibedevs3.netnest.feature.settings.model.BoxHealthUiModel
 
-private val EmeraldGreen = Color(0xFF10B981)
-private val EmeraldGreenContainer = Color(0xFFD1FAE5)
-private val AmberWarning = Color(0xFFF59E0B)
-private val AmberWarningContainer = Color(0xFFFEF3C7)
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,6 +133,7 @@ fun DiagnosticsScreen(
                                 containerColor = MaterialTheme.colorScheme.errorContainer
                             ),
                             shape = RoundedCornerShape(20.dp),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -198,28 +200,32 @@ private fun DiagnosticsContent(
             title = stringResource(R.string.diagnostics_dns_engine),
             subtitle = stringResource(R.string.diagnostics_dns_healthy),
             isHealthy = health.isDnsEngineHealthy,
-            statusLabel = health.dnsEngineStatus
+            statusLabel = health.dnsEngineStatus,
+            troubleshootingHint = if (!health.isDnsEngineHealthy) stringResource(R.string.diagnostics_hint_dns_degraded) else null
         )
 
         SubsystemHealthCard(
             title = stringResource(R.string.diagnostics_api_service),
             subtitle = stringResource(R.string.diagnostics_api_healthy),
             isHealthy = health.isApiHealthy,
-            statusLabel = health.apiStatus
+            statusLabel = health.apiStatus,
+            troubleshootingHint = if (!health.isApiHealthy) stringResource(R.string.diagnostics_hint_api_degraded) else null
         )
 
         SubsystemHealthCard(
             title = stringResource(R.string.diagnostics_database),
             subtitle = stringResource(R.string.diagnostics_database_healthy),
             isHealthy = health.isDatabaseHealthy,
-            statusLabel = health.databaseStatus
+            statusLabel = health.databaseStatus,
+            troubleshootingHint = if (!health.isDatabaseHealthy) stringResource(R.string.diagnostics_hint_db_degraded) else null
         )
 
         SubsystemHealthCard(
             title = stringResource(R.string.diagnostics_activity_sync),
             subtitle = stringResource(R.string.diagnostics_activity_healthy),
             isHealthy = health.isActivitySyncHealthy,
-            statusLabel = health.activitySyncStatus
+            statusLabel = health.activitySyncStatus,
+            troubleshootingHint = if (!health.isActivitySyncHealthy) stringResource(R.string.diagnostics_hint_sync_degraded) else null
         )
 
         // Connection Telemetry Details
@@ -227,8 +233,9 @@ private fun DiagnosticsContent(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            )
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -239,9 +246,14 @@ private fun DiagnosticsContent(
                     value = stringResource(R.string.diagnostics_connection_local)
                 )
                 if (health.latencyMs != null) {
+                    val latencyText = when {
+                        health.latencyMs < 25 -> stringResource(R.string.diagnostics_latency_fast, health.latencyMs)
+                        health.latencyMs <= 60 -> stringResource(R.string.diagnostics_latency_normal, health.latencyMs)
+                        else -> stringResource(R.string.diagnostics_latency_high, health.latencyMs)
+                    }
                     TelemetryRow(
                         label = stringResource(R.string.diagnostics_latency),
-                        value = "${health.latencyMs} ms"
+                        value = latencyText
                     )
                 }
                 TelemetryRow(
@@ -300,31 +312,32 @@ private fun DiagnosticsContent(
 
 @Composable
 private fun HeroStatusCard(health: BoxHealthUiModel) {
-    val (bgColor, textColor, icon, statusText) = when {
-        health.isHealthy -> Quadruple(
-            EmeraldGreenContainer,
-            Color(0xFF065F46),
-            Icons.Default.Check,
-            stringResource(R.string.diagnostics_healthy)
-        )
-        health.isDnsEngineHealthy -> Quadruple(
-            AmberWarningContainer,
-            Color(0xFF92400E),
-            Icons.Default.Warning,
-            stringResource(R.string.diagnostics_degraded)
-        )
-        else -> Quadruple(
-            MaterialTheme.colorScheme.errorContainer,
-            MaterialTheme.colorScheme.onErrorContainer,
-            Icons.Default.Close,
-            stringResource(R.string.diagnostics_offline)
-        )
+    val containerColor = when {
+        health.isHealthy -> MaterialTheme.colorScheme.primaryContainer
+        health.isDnsEngineHealthy -> MaterialTheme.colorScheme.tertiaryContainer
+        else -> MaterialTheme.colorScheme.errorContainer
+    }
+    val contentColor = when {
+        health.isHealthy -> MaterialTheme.colorScheme.onPrimaryContainer
+        health.isDnsEngineHealthy -> MaterialTheme.colorScheme.onTertiaryContainer
+        else -> MaterialTheme.colorScheme.onErrorContainer
+    }
+    val icon = when {
+        health.isHealthy -> Icons.Default.CheckCircle
+        health.isDnsEngineHealthy -> Icons.Default.Warning
+        else -> Icons.Default.Close
+    }
+    val statusText = when {
+        health.isHealthy -> stringResource(R.string.diagnostics_healthy)
+        health.isDnsEngineHealthy -> stringResource(R.string.diagnostics_degraded)
+        else -> stringResource(R.string.diagnostics_offline)
     }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = bgColor)
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier.padding(20.dp),
@@ -334,13 +347,13 @@ private fun HeroStatusCard(health: BoxHealthUiModel) {
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .background(color = textColor.copy(alpha = 0.15f), shape = CircleShape),
+                    .background(color = contentColor.copy(alpha = 0.15f), shape = CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = textColor,
+                    tint = contentColor,
                     modifier = Modifier.size(28.dp)
                 )
             }
@@ -349,12 +362,12 @@ private fun HeroStatusCard(health: BoxHealthUiModel) {
                 Text(
                     text = stringResource(R.string.diagnostics_system_status),
                     style = MaterialTheme.typography.labelMedium,
-                    color = textColor.copy(alpha = 0.8f)
+                    color = contentColor.copy(alpha = 0.8f)
                 )
                 Text(
                     text = statusText,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = textColor
+                    color = contentColor
                 )
             }
         }
@@ -366,57 +379,70 @@ private fun SubsystemHealthCard(
     title: String,
     subtitle: String,
     isHealthy: Boolean,
-    statusLabel: String
+    statusLabel: String,
+    troubleshootingHint: String? = null
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-        )
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                NetNestStatusPill(
+                    label = if (isHealthy) stringResource(R.string.diagnostics_status_healthy) else statusLabel.uppercase(),
+                    level = if (isHealthy) NetNestStatusLevel.ONLINE else NetNestStatusLevel.OFFLINE
                 )
             }
 
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (isHealthy) EmeraldGreenContainer else MaterialTheme.colorScheme.errorContainer
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+            if (!isHealthy && !troubleshootingHint.isNullOrBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .background(
-                                color = if (isHealthy) EmeraldGreen else MaterialTheme.colorScheme.error,
-                                shape = CircleShape
-                            )
-                    )
-                    Text(
-                        text = if (isHealthy) stringResource(R.string.diagnostics_status_healthy) else statusLabel.uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = if (isHealthy) Color(0xFF065F46) else MaterialTheme.colorScheme.onErrorContainer
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = troubleshootingHint,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
                 }
             }
         }
@@ -442,4 +468,3 @@ private fun TelemetryRow(label: String, value: String) {
     }
 }
 
-private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)

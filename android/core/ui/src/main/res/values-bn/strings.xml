@@ -3,6 +3,7 @@
     <string name="dialog_got_it">বুঝেছি</string>
     <string name="dialog_cancel">বাতিল করুন</string>
     <string name="dialog_confirm">নিশ্চিত করুন</string>
+    <string name="netnest_logo_content_description">নেটনেস্ট লোগো</string>
 
     <!-- Family Roles & Relationship -->
     <string name="profile_role_label">পরিবারের সাথে সম্পর্ক</string>

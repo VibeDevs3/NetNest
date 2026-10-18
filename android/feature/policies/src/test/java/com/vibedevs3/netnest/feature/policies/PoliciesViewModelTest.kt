@@ -3,6 +3,9 @@ package com.vibedevs3.netnest.feature.policies
 import app.cash.turbine.test
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
+import com.vibedevs3.netnest.domain.device.model.Device
+import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
+import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.policy.model.Policy
 import com.vibedevs3.netnest.domain.policy.model.PolicyRule
 import com.vibedevs3.netnest.domain.policy.repository.PolicyRepository
@@ -12,6 +15,9 @@ import com.vibedevs3.netnest.domain.policy.usecase.DeletePolicyRuleUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.SyncPoliciesUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.UpdatePolicyUseCase
+import com.vibedevs3.netnest.domain.profile.model.Profile
+import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
+import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -178,8 +184,59 @@ class PoliciesViewModelTest {
         }
     }
 
+    private class FakeProfileRepository : ProfileRepository {
+        val profilesFlow = MutableStateFlow<List<Profile>>(emptyList())
+
+        override fun observeProfiles(): Flow<List<Profile>> = profilesFlow
+
+        override fun observeProfile(id: Int): Flow<Profile?> =
+            profilesFlow.map { list -> list.find { it.id == id } }
+
+        override suspend fun syncProfiles(): Result<Unit> = Result.success(Unit)
+
+        override suspend fun createProfile(
+            name: String,
+            description: String?,
+            enabled: Boolean,
+            policyId: Int?
+        ): Result<Profile> = TODO()
+
+        override suspend fun updateProfile(
+            id: Int,
+            name: String?,
+            description: String?,
+            enabled: Boolean?,
+            policyId: Int?
+        ): Result<Profile> = TODO()
+
+        override suspend fun deleteProfile(id: Int): Result<Unit> = Result.success(Unit)
+    }
+
+    private class FakeDeviceRepository : DeviceRepository {
+        val devicesFlow = MutableStateFlow<List<Device>>(emptyList())
+
+        override fun observeDevices(): Flow<List<Device>> = devicesFlow
+
+        override suspend fun syncDevices(): Result<Unit> = Result.success(Unit)
+
+        override suspend fun addDevice(device: Device): Result<Unit> = Result.success(Unit)
+
+        override suspend fun updateDevice(
+            id: Int,
+            name: String?,
+            customName: String?,
+            profileId: Int?,
+            overridePolicyId: Int?,
+            enabled: Boolean?
+        ): Result<Device> = TODO()
+
+        override suspend fun deleteDevice(id: Int): Result<Unit> = Result.success(Unit)
+    }
+
     private lateinit var appSettingsRepository: FakeAppSettingsRepository
     private lateinit var policyRepository: FakePolicyRepository
+    private lateinit var profileRepository: FakeProfileRepository
+    private lateinit var deviceRepository: FakeDeviceRepository
     private lateinit var viewModel: PoliciesViewModel
 
     @BeforeEach
@@ -187,8 +244,12 @@ class PoliciesViewModelTest {
         Dispatchers.setMain(testDispatcher)
         appSettingsRepository = FakeAppSettingsRepository()
         policyRepository = FakePolicyRepository()
+        profileRepository = FakeProfileRepository()
+        deviceRepository = FakeDeviceRepository()
         viewModel = PoliciesViewModel(
             observePoliciesUseCase = ObservePoliciesUseCase(policyRepository),
+            observeProfilesUseCase = ObserveProfilesUseCase(profileRepository),
+            observeDevicesUseCase = ObserveDevicesUseCase(deviceRepository),
             syncPoliciesUseCase = SyncPoliciesUseCase(policyRepository),
             createPolicyUseCase = CreatePolicyUseCase(policyRepository),
             updatePolicyUseCase = UpdatePolicyUseCase(policyRepository),
@@ -362,5 +423,34 @@ class PoliciesViewModelTest {
 
         assertNotNull(viewModel.uiState.value.errorMessage)
         assertFalse(viewModel.uiState.value.isLoading)
+    }
+
+    @Test
+    fun `policyScope calculates assigned children and device overrides correctly`() = runTest {
+        val policy = Policy(id = 1, name = "Kids Safety", safeSearchEnabled = true, safeBrowsingEnabled = true, parentalControlEnabled = true, enabled = true)
+        val childProfile = Profile(id = 10, name = "Aaliyah", description = null, enabled = true, policyId = 1, createdAt = "", updatedAt = "")
+        val overrideDevice = Device(
+            id = 101,
+            name = "iPad Pro",
+            customName = "Aaliyah's iPad",
+            ipAddress = "192.168.0.50",
+            networkIdentifier = "AA:BB:CC:DD:EE:FF",
+            profileId = 10,
+            overridePolicyId = 1,
+            enabled = true,
+            lastSeen = null,
+            createdAt = "",
+            updatedAt = ""
+        )
+
+        policyRepository.policiesFlow.value = listOf(policy)
+        profileRepository.profilesFlow.value = listOf(childProfile)
+        deviceRepository.devicesFlow.value = listOf(overrideDevice)
+        advanceUntilIdle()
+
+        val scope = viewModel.uiState.value.policyScope
+        assertTrue(scope.isDefaultPolicy)
+        assertEquals(listOf("Aaliyah"), scope.assignedProfileNames)
+        assertEquals(listOf("Aaliyah's iPad"), scope.overrideDeviceNames)
     }
 }

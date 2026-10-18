@@ -25,3 +25,8 @@ class ActivitySummaryResponse(BaseModel):
     blocked_queries: int = 0
     allowed_queries: int = 0
     blocked_by_category: Dict[str, int] = Field(default_factory=dict)
+
+class ActivityClearResponse(BaseModel):
+    status: str = "success"
+    deleted_count: int
+

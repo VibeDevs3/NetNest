@@ -199,4 +199,11 @@
     <string name="connect_box_passcode_current_incorrect">Incorrect current passcode.</string>
     <string name="connect_box_change_passcode_row_title">Change Parent Passcode</string>
     <string name="connect_box_change_passcode_row_desc">Update the security passcode for this Box</string>
+    <!-- Connect Box Celebration & Reassurance -->
+    <string name="connect_box_paired_celebration_title">NetNest Box Connected!</string>
+    <string name="connect_box_paired_celebration_desc">Your home appliance is active and ready to protect your family.</string>
+    <string name="connect_box_paired_next_step_router">Configure Router DNS</string>
+    <string name="connect_box_paired_next_step_family">Set Up Family Profiles</string>
+    <string name="connect_box_admin_reassurance_title">Hardware Security</string>
+    <string name="connect_box_admin_reassurance_desc">Admin credentials protect your local appliance from unauthorized network changes.</string>
 </resources>

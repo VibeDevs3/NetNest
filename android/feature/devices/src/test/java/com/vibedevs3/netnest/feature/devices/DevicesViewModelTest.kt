@@ -736,4 +736,60 @@ class DevicesViewModelTest {
             assertEquals(R.string.devices_success_policy_override_assigned, msg.resId)
         }
     }
+
+    @Test
+    fun `onDeviceClicked sets selectedDeviceForDetail in uiState`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val deviceUi = DeviceUiModel(
+            id = 10,
+            name = "Test Laptop",
+            ipAddress = "192.168.0.50",
+            macAddress = "AA:BB:CC:DD:EE:FF",
+            isOnline = true,
+            isProtected = true,
+            isBlocked = false
+        )
+
+        assertNull(viewModel.uiState.value.selectedDeviceForDetail)
+        viewModel.onDeviceClicked(deviceUi)
+        assertEquals(deviceUi, viewModel.uiState.value.selectedDeviceForDetail)
+
+        viewModel.onDismissDetail()
+        assertNull(viewModel.uiState.value.selectedDeviceForDetail)
+    }
+
+    @Test
+    fun `observePersistedData updates selectedDeviceForDetail when device updates in repository`() = runTest {
+        val initialDevice = Device(
+            id = 15,
+            name = "Original Name",
+            networkIdentifier = "11:22:33:44:55:66",
+            ipAddress = "192.168.0.15",
+            profileId = null,
+            overridePolicyId = null,
+            enabled = true,
+            deviceCategory = "smartphone",
+            lastSeen = "2026-10-15T12:00:00Z",
+            createdAt = "2026-10-15T00:00:00Z",
+            updatedAt = "2026-10-15T12:00:00Z"
+        )
+        deviceRepository.devicesFlow.value = listOf(initialDevice)
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val selectedUi = viewModel.uiState.value.devices.first()
+        viewModel.onDeviceClicked(selectedUi)
+        assertEquals("Original Name", viewModel.uiState.value.selectedDeviceForDetail?.headline)
+
+        // Update device in repository (e.g. renamed)
+        val updatedDevice = initialDevice.copy(name = "Updated Phone Name", customName = "Updated Phone Name")
+        deviceRepository.devicesFlow.value = listOf(updatedDevice)
+        advanceUntilIdle()
+
+        assertEquals("Updated Phone Name", viewModel.uiState.value.selectedDeviceForDetail?.headline)
+    }
 }
+

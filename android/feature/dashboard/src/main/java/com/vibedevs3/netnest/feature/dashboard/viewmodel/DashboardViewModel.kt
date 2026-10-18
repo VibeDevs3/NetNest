@@ -2,6 +2,8 @@ package com.vibedevs3.netnest.feature.dashboard.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vibedevs3.netnest.domain.activity.model.QueryAction
+import com.vibedevs3.netnest.domain.activity.usecase.GetActivityEventsUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivitySummaryUseCase
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
@@ -10,11 +12,18 @@ import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
+import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import com.vibedevs3.netnest.domain.health.usecase.SetFilteringStatusUseCase
+import com.vibedevs3.netnest.domain.profile.model.Profile
+import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.PauseScheduleUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.ResumeScheduleUseCase
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
+import com.vibedevs3.netnest.feature.dashboard.model.FamilyGlanceUiModel
+import com.vibedevs3.netnest.feature.dashboard.model.RecentBlockedThreatUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.UserUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -26,6 +35,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import javax.inject.Inject
 
 @HiltViewModel
@@ -39,7 +52,11 @@ class DashboardViewModel @Inject constructor(
     private val setFilteringStatusUseCase: SetFilteringStatusUseCase,
     private val observeSchedulesUseCase: ObserveSchedulesUseCase,
     private val observeDevicesUseCase: ObserveDevicesUseCase,
-    private val getActivitySummaryUseCase: GetActivitySummaryUseCase
+    private val getActivitySummaryUseCase: GetActivitySummaryUseCase,
+    private val observeProfilesUseCase: ObserveProfilesUseCase? = null,
+    private val getActivityEventsUseCase: GetActivityEventsUseCase? = null,
+    private val pauseScheduleUseCase: PauseScheduleUseCase? = null,
+    private val resumeScheduleUseCase: ResumeScheduleUseCase? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState(isLoading = true))
@@ -50,12 +67,15 @@ class DashboardViewModel @Inject constructor(
 
     private var currentUser: CloudUser? = null
     private var reachabilityJob: Job? = null
+    private var cachedDevices: List<Device> = emptyList()
+    private var cachedProfiles: List<Profile> = emptyList()
 
     init {
         observeCurrentUser()
         observeConfiguredBox()
         observeSchedules()
         observeDevices()
+        observeProfiles()
     }
 
     private fun observeCurrentUser() {
@@ -205,6 +225,10 @@ class DashboardViewModel @Inject constructor(
         _uiState.update { it.copy(selectedTab = tab) }
     }
 
+    fun selectFamilySegment(segment: com.vibedevs3.netnest.feature.dashboard.model.FamilySegment) {
+        _uiState.update { it.copy(familySegment = segment) }
+    }
+
     private fun observeConfiguredBox() {
         viewModelScope.launch {
             appSettingsRepository.boxBaseUrl.collect { result ->
@@ -329,6 +353,7 @@ class DashboardViewModel @Inject constructor(
             observeSchedulesUseCase().collect { schedules ->
                 val activeSchedule = schedules.firstOrNull { it.isCurrentlyActive() }
                 val pausedSchedule = schedules.firstOrNull { it.isPaused }
+                val firstSchedule = schedules.firstOrNull()
 
                 _uiState.update { current ->
                     current.copy(
@@ -336,24 +361,83 @@ class DashboardViewModel @Inject constructor(
                         activeScheduleName = activeSchedule?.name,
                         activeScheduleEndTime = activeSchedule?.let { formatTime(it.endTime) },
                         isSchedulePaused = pausedSchedule != null,
-                        schedulePausedUntil = pausedSchedule?.pausedUntil?.let { formatPausedTime(it) }
+                        schedulePausedUntil = pausedSchedule?.pausedUntil?.let { formatPausedTime(it) },
+                        activeScheduleId = activeSchedule?.id ?: pausedSchedule?.id ?: firstSchedule?.id
                     )
                 }
             }
         }
     }
 
+    fun pauseProtection(durationMinutes: Int) {
+        val scheduleId = _uiState.value.activeScheduleId ?: return
+        if (_uiState.value.isPausingSchedule) return
+        _uiState.update { it.copy(isPausingSchedule = true) }
+        viewModelScope.launch {
+            val result = pauseScheduleUseCase?.invoke(scheduleId, durationMinutes)
+            _uiState.update { it.copy(isPausingSchedule = false) }
+            if (result != null && result.isFailure) {
+                _uiState.update { current ->
+                    current.copy(errorMessage = result.exceptionOrNull()?.message ?: "Failed to pause schedule")
+                }
+            }
+        }
+    }
+
+    fun resumeProtection() {
+        val scheduleId = _uiState.value.activeScheduleId ?: return
+        if (_uiState.value.isPausingSchedule) return
+        _uiState.update { it.copy(isPausingSchedule = true) }
+        viewModelScope.launch {
+            val result = resumeScheduleUseCase?.invoke(scheduleId)
+            _uiState.update { it.copy(isPausingSchedule = false) }
+            if (result != null && result.isFailure) {
+                _uiState.update { current ->
+                    current.copy(errorMessage = result.exceptionOrNull()?.message ?: "Failed to resume schedule")
+                }
+            }
+        }
+    }
+
+    private fun updateFamilyAndDeviceState() {
+        val total = cachedDevices.size
+        val protectedCount = cachedDevices.count { it.enabled }
+        val unassigned = cachedDevices.count { it.profileId == null }
+        val glanceList = cachedProfiles.map { p ->
+            val assignedCount = cachedDevices.count { it.profileId == p.id }
+            FamilyGlanceUiModel(
+                id = p.id,
+                name = p.name,
+                initials = if (p.name.isNotBlank()) p.name.take(2).uppercase() else "CH",
+                assignedDeviceCount = assignedCount,
+                isProtected = p.enabled
+            )
+        }
+        _uiState.update { current ->
+            current.copy(
+                totalDevicesCount = total,
+                protectedDevicesCount = protectedCount,
+                unassignedDevicesCount = unassigned,
+                familyGlance = glanceList
+            )
+        }
+    }
+
     private fun observeDevices() {
         viewModelScope.launch {
             observeDevicesUseCase().collect { devices ->
-                val total = devices.size
-                val protectedCount = devices.count { it.enabled }
-                _uiState.update { current ->
-                    current.copy(
-                        totalDevicesCount = total,
-                        protectedDevicesCount = protectedCount
-                    )
-                }
+                cachedDevices = devices
+                updateFamilyAndDeviceState()
+            }
+        }
+    }
+
+    private fun observeProfiles() {
+        val useCase = observeProfilesUseCase ?: return
+        viewModelScope.launch {
+            useCase().collect { profiles ->
+                cachedProfiles = profiles
+                updateFamilyAndDeviceState()
             }
         }
     }
@@ -373,6 +457,32 @@ class DashboardViewModel @Inject constructor(
                     }
                 }
             }
+
+            getActivityEventsUseCase?.let { getEvents ->
+                val eventsResult = getEvents(limit = 3, action = QueryAction.BLOCK)
+                if (eventsResult.isSuccess) {
+                    val events = eventsResult.getOrNull().orEmpty()
+                    val mappedThreats = events.map { event ->
+                        RecentBlockedThreatUiModel(
+                            id = event.id,
+                            domain = event.domain,
+                            category = event.category,
+                            formattedTime = formatRelativeTime(event.timestamp)
+                        )
+                    }
+                    _uiState.update { it.copy(recentBlockedThreats = mappedThreats) }
+                }
+            }
+        }
+    }
+
+    private fun formatRelativeTime(iso: String): String {
+        return try {
+            val instant = Instant.parse(iso)
+            val zdt = instant.atZone(ZoneId.systemDefault())
+            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(zdt)
+        } catch (_: Exception) {
+            iso
         }
     }
 

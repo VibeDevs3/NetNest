@@ -1,10 +1,10 @@
 # NetNest Android UI/UX Architecture & Three-Layer Feature Placement Plan
 
 **Document ID:** ARCH-UX-008  
-**Version:** 2.1 (Validated Technical & Semantics Baseline)  
+**Version:** 3.0 (Parents-First 5-Tab Navigation Baseline)  
 **Date:** 2026-10-17  
-**Status:** PROPOSED — PENDING EXPLICIT USER APPROVAL (VALIDATION PASS COMPLETE)  
-**Authority:** Governed by `docs/00-START-HERE/DECISIONS.md`, ADR-001 through ADR-017, `docs/01-REQUIREMENTS/SRS.md` (v2.0), `docs/02-ARCHITECTURE/ANDROID.md`, backend SQLite schema (`Policy`, `Rule`, `Schedule`, `Profile`, `Device`), `schedule_evaluator.py`, and `docs/07-AGILE/PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`.
+**Status:** APPROVED & ACTIVE (Governed by ADR-018)  
+**Authority:** Governed by `docs/00-START-HERE/DECISIONS.md`, ADR-001 through ADR-018, `docs/01-REQUIREMENTS/SRS.md` (v2.0), `docs/02-ARCHITECTURE/ANDROID.md`, backend SQLite schema (`Policy`, `Rule`, `Schedule`, `Profile`, `Device`), `schedule_evaluator.py`, `docs/04-DESIGN/ANDROID_UI_INVENTORY.txt`, and `docs/07-AGILE/PHASE8-ANDROID-IMPLEMENTATION-MASTER-PLAN.md`.
 
 ---
 
@@ -12,14 +12,14 @@
 
 NetNest is a commercial, local-first parental control ecosystem designed for **parents, not network engineers**.
 
-The NetNest Android application is built upon **five existing, permanent bottom navigation tabs**:
-1. **Home**
-2. **Children**
-3. **Devices**
-4. **Activity**
-5. **More**
+The NetNest Android application is built upon **five parents-first bottom navigation tabs** (governed by ADR-018):
+1. **Home** (Layer 1 Global DNS protection + Layer 3 Schedule live status summary + telemetry grid)
+2. **Family** (Layer 2 Policy-Based Filtering WHO: combines Children profiles and LAN Devices with a stateful segmented switcher)
+3. **Policies** (Layer 2 Policy-Based Filtering WHAT: Content Categories, Safety Shields, Custom Domains)
+4. **Schedules** (Layer 3 Schedule-Based Filtering WHEN: Bedtime, Study Hours, Active Downtime, Pause/Resume)
+5. **More** (2-column compact feature grid + settings section + Help/User Guide + Sign Out)
 
-These tabs are permanent. This architecture ensures that **NetNest's Three Core Protection Layers** receive the highest visual and operational priority across these existing screens, taking precedence over secondary capabilities such as diagnostics, hardware administration, account management, and general troubleshooting:
+Activity query logs are demoted from a permanent bottom tab to a secondary screen reachable from More, Home (recent blocked events), Child Detail, and Device Detail sheets. This architecture ensures that **NetNest's Three Core Protection Layers** receive the highest visual and operational priority across these screens, taking precedence over secondary capabilities such as diagnostics, hardware administration, account management, and general troubleshooting:
 
 - **Layer 1: DNS-Based Filtering (WHAT)** — Global DNS protection, AdGuard Home filtering status, and authoritative network-wide blocking.
 - **Layer 2: Policy-Based Filtering (WHO & WHAT)** — Content categories (Adult, Gambling, Social, Gaming), custom domain rules (Allow/Block), device protection toggles, and child profile policy assignments.
@@ -134,22 +134,25 @@ Every metric and message on the Home tab is backed by an authentic API endpoint 
 ---
 
 ## 4. Prioritized Three-Layer Feature Placement Matrix
-
+ 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                                 THE 5 EXISTING TABS                                    │
+│                              THE 5 PARENTS-FIRST TABS                                  │
 ├──────────────────┬─────────────────┬─────────────────┬────────────────┬────────────────┤
-│     1. HOME      │   2. CHILDREN   │   3. DEVICES    │  4. ACTIVITY   │    5. MORE     │
+│     1. HOME      │    2. FAMILY    │   3. POLICIES   │  4. SCHEDULES  │    5. MORE     │
 ├──────────────────┼─────────────────┼─────────────────┼────────────────┼────────────────┤
-│ [Layer 1]        │ [Layer 2]       │ [Layer 2]       │ [Observability]│ [Layer 2]      │
-│ Global DNS       │ Child Profiles  │ LAN Inventory   │ Live DNS Query │ Content        │
-│ Filtering Switch │ displaying      │ with per-device │ Stream with    │ Policies       │
-│ & Status Badge   │ Assigned Policy │ Protection      │ Allow / Block  │ (Categories &  │
-│                  │ Name            │ Switch          │ Badges         │ Custom Domains)│
-│ [Layer 3]        │                 │                 │                │                │
-│ Live Bedtime &   │ Policy Selector │ Device Profile  │ Device Filter  │ [Layer 3]      │
-│ Schedule Status  │ in Profile Form │ Assignment      │ Chips          │ Bedtime &      │
-│ Banner           │ Sheet           │ Sheet           │                │ Schedules      │
+│ [Layer 1]        │ [Layer 2: WHO]  │ [Layer 2: WHAT] │ [Layer 3: WHEN]│ [Hub & Set.]   │
+│ Global DNS       │ Segmented:      │ Safety Shields  │ Bedtime        │ 2-Column Grid: │
+│ Filtering Switch │ Children &      │ (SafeSearch &   │ & Study Hours  │ • Box Profile  │
+│ & Status Badge   │ LAN Devices     │ YouTube Restr.) │ Active Windows │ • Diagnostics  │
+│                  │                 │                 │                │ • Router Guide │
+│ [Layer 3]        │ Child Cards     │ Content         │ Cross-Midnight │ • Help & User  │
+│ Live Bedtime &   │ displaying      │ Categories      │ Overnight Info │   Guide        │
+│ Schedule Status  │ Policy Badge    │ (Adult, Games)  │                │                │
+│ Banner           │                 │                 │ Pause/Resume   │ Settings:      │
+│                  │ Device Cards    │ Custom Domain   │ Controls       │ • Account      │
+│ Telemetry Grid   │ with Protection │ Rules (Allow /  │                │ • Language     │
+│ (Queries/Blocks) │ & Overrides     │ Block List)     │ Preset Chips   │ • Sign Out     │
 └──────────────────┴─────────────────┴─────────────────┴────────────────┴────────────────┘
 ```
 
@@ -158,8 +161,8 @@ Every metric and message on the Home tab is backed by an authentic API endpoint 
 | Layer | Primary Placement | Essential Visible Controls | Secondary Shortcut | Destination Screen | Grounding & API Contract |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Layer 1: DNS-Based Filtering (WHAT)** | **Home Tab** | 1. Global Filtering Switch (`FR-FLT-01`)<br>2. Status Badge ("Filtering Active" vs "Filtering Paused")<br>3. Box connection subtitle | Box Profile screen via More tab | Operates directly in place on **Home** | `PUT /api/v1/system/filtering`<br>`HealthResponse.filtering_enabled`<br>AdGuard `POST /control/protection` |
-| **Layer 2: Policy-Based Filtering (WHO & WHAT)** | **Children Tab** & **Devices Tab** | 1. Child cards display assigned policy name<br>2. `ProfileFormBottomSheet` policy dropdown<br>3. Device Protection Switch (`FR-DEV-03`)<br>4. Profile assignment pill (`FR-DEV-04`) | More Tab $\rightarrow$ Content Policies | **Content Policies Screen** (`PoliciesRoute` in `:feature:policies`) | `Policy`, `Rule`, `Profile.policy_id`, `Device.profile_id`, `Device.enabled`, `/api/v1/policies`, `/api/v1/devices/{id}` |
-| **Layer 3: Schedule-Based Filtering (WHEN)** | **Home Tab** & **More Tab** | 1. Home Live Schedule Status Banner<br>2. More tab Bedtime & Schedules entry point | Tap Home banner to open Schedules | **Bedtime & Schedules Screen** (`SchedulesRoute` in `:feature:schedules`) | `Schedule` (`policy_id`, `days`, `start_time`, `end_time`, `timezone`, `enabled`), `/api/v1/schedules` |
+| **Layer 2: Policy-Based Filtering (WHO & WHAT)** | **Family Tab** (WHO) & **Policies Tab** (WHAT) | 1. Child cards display assigned policy name<br>2. Segment switcher (Children vs Devices)<br>3. Device Protection Switch (`FR-DEV-03`)<br>4. Safety Shields toggles<br>5. Content Categories | Quick action from Child/Device detail sheets | **Policies Tab** & **Family Tab** | `Policy`, `Rule`, `Profile.policy_id`, `Device.profile_id`, `Device.enabled`, `/api/v1/policies`, `/api/v1/devices/{id}` |
+| **Layer 3: Schedule-Based Filtering (WHEN)** | **Home Tab** & **Schedules Tab** | 1. Home Live Schedule Status Banner<br>2. Schedules Tab with Bedtime presets & Pause/Resume | Tap Home banner to switch to Schedules tab | **Schedules Tab** | `Schedule` (`policy_id`, `days`, `start_time`, `end_time`, `timezone`, `enabled`, `paused_until`), `/api/v1/schedules` |
 
 ---
 
@@ -173,39 +176,46 @@ Tab 1: HOME (Pulse & Live Controls)
 ├── Layer 3 Live Status Banner (Current Schedule State)
 └── Quick Metrics Grid (Blocked Queries Today, Safe Queries, Protected Devices)
 
-Tab 2: CHILDREN (Family Governance - WHO)
-├── Child Profile Cards (Avatar, Name, Age Tag, Assigned Policy Name, Device Count)
-├── ProfileFormBottomSheet (Name, Avatar, Age Group, Policy Selector Dropdown)
-└── DeleteProfileConfirmDialog (Alerts that devices move to Unassigned)
+Tab 2: FAMILY (Family Governance - WHO)
+├── Segmented Button Switcher: [ Children | Devices ]
+├── Segment 1: Children Profiles
+│   ├── Child Profile Cards (Avatar, Name, Age Tag, Assigned Policy Name, Device Count)
+│   ├── ProfileFormBottomSheet (Name, Avatar, Age Group, Policy Selector Dropdown)
+│   └── ChildDetailBottomSheet (Linked devices, policy reassignment, delete confirm)
+└── Segment 2: LAN Devices
+    ├── Dynamic Vendor Icon (Phone, Laptop, TV)
+    ├── Friendly Custom Name (FR-DEV-02) + Hostname Subtitle
+    ├── Layer 2: Device Protection Switch (FR-DEV-03 - Device.enabled)
+    └── DeviceDetailBottomSheet (Profile assignment, policy override, delete confirm)
 
-Tab 3: DEVICES (Hardware Inventory & Governance)
-├── LAN Device Inventory List
-│   ├── Dynamic Vendor Icon (Phone, Laptop, TV)
-│   ├── Friendly Custom Name (FR-DEV-02) + Hostname Subtitle
-│   ├── Layer 2: Device Protection Switch (FR-DEV-03 - Device.enabled)
-│   └── Layer 2: Profile Assignment Pill (FR-DEV-04 - "Emma" or "Unassigned")
-├── Filter Chips: All, Assigned, Unassigned, Protection Off
-├── DeviceRenameDialog: Friendly name editor
-└── AssignProfileBottomSheet: Reassign device to child profile or Unassigned
+Tab 3: POLICIES (Rules Governance - WHAT)
+├── Safety Shields Card (SafeSearch, YouTube Restricted Mode)
+├── Content Categories Card (Adult, Gambling, Social Media, Gaming toggles)
+├── Custom Domain Rules Card (Allow / Block list with quick deletion)
+└── AddRuleBottomSheet (Domain input, category mapping, validation)
 
-Tab 4: ACTIVITY (Observability & Verification)
-├── Real-Time DNS Query Stream (Allow / Block Badges)
-├── Filter Controls (Search Domain, Device Chips, Category Chips)
-└── Query Details Sheet (Upstream DNS server, response latency, rule matched)
+Tab 4: SCHEDULES (Temporal Governance - WHEN)
+├── SchedulesHeroCard (Current active downtime or next upcoming window)
+├── Preset Chips (Bedtime 21:30–07:00, Study 08:30–15:30, Dinner 18:30–20:30)
+├── ScheduleItemCard (Active status pill, cross-midnight indicator, assigned child profile)
+├── ScheduleFormBottomSheet (Day selection, time pickers, overnight helper)
+└── PauseScheduleDialog (Duration selector: 15m, 30m, 1h, 2h + instant resume)
 
-Tab 5: MORE (Administrative Hub)
-├── SECTION 1: PROTECTION & RULES (Top Priority)
-│   ├── Layer 2: Content Policies Screen (Category toggles, custom domain rules)
-│   └── Layer 3: Bedtime & Schedules Screen (Bedtime windows, cross-midnight, day chips)
-├── SECTION 2: NETNEST HARDWARE
-│   ├── NetNest Box Hardware Settings (Passcode change, Disconnect, Unpair)
-│   └── Router DNS Setup Guide (Box IP display and one-tap copy)
-├── SECTION 3: DIAGNOSTICS & MAINTENANCE
-│   └── System Health Diagnostics (API, SQLite, AdGuard DNS, Sync latencies)
-└── SECTION 4: ACCOUNT & SUPPORT
-    ├── Parent User Guide (Bilingual guide on 3 layers & bypass prevention)
-    ├── Parent Account Profile
-    └── Sign Out
+Tab 5: MORE (Administrative Hub & Secondary Access)
+├── 2-COLUMN COMPACT FEATURE GRID:
+│   ├── 1. Content Policies (Direct tab switch / shortcut)
+│   ├── 2. Bedtime & Schedules (Direct tab switch / shortcut)
+│   ├── 3. Activity Feed (Secondary Route: ActivityRoute)
+│   ├── 4. Box Hardware Profile (Secondary Route: BoxProfileRoute)
+│   ├── 5. Router DNS Setup Guide (Secondary Route: RouterDnsGuideRoute)
+│   ├── 6. System Diagnostics (Secondary Route: DiagnosticsRoute)
+│   └── 7. Parent Help & User Guide (Secondary Route: UserGuideRoute)
+└── SETTINGS SECTION:
+    ├── Account & Profile
+    ├── Language Switcher (English / বাংলা)
+    ├── Legal (Terms of Service, Privacy Policy)
+    ├── App Version & Build
+    └── Sign Out with Confirmation Dialog
 ```
 
 ---

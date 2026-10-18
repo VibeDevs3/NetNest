@@ -11,14 +11,23 @@ data class ActivityUiState(
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val isBoxConnected: Boolean = true,
+    val isClearing: Boolean = false,
     val summary: ActivitySummaryUiModel? = null,
     val events: List<ActivityEventUiModel> = emptyList(),
     val searchQuery: String = "",
     val selectedFilter: ActivityFilterType = ActivityFilterType.ALL,
     val selectedCategory: String? = null,
     val availableCategories: List<String> = emptyList(),
-    val errorMessage: UiText? = null
+    val childrenOptions: List<com.vibedevs3.netnest.feature.activity.model.ChildFilterOption> = emptyList(),
+    val selectedChildId: Long? = null,
+    val deviceOptions: List<com.vibedevs3.netnest.feature.activity.model.DeviceFilterOption> = emptyList(),
+    val selectedDeviceId: Long? = null,
+    val showClearDialog: Boolean = false,
+    val clearTargetScope: com.vibedevs3.netnest.feature.activity.model.ClearActivityScope = com.vibedevs3.netnest.feature.activity.model.ClearActivityScope.All,
+    val errorMessage: UiText? = null,
+    val userMessage: UiText? = null
 ) {
+
     val filteredEvents: List<ActivityEventUiModel>
         get() = events.filter { event ->
             val matchesFilter = when (selectedFilter) {

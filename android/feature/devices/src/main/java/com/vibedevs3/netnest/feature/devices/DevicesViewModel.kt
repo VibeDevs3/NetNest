@@ -81,16 +81,28 @@ class DevicesViewModel @Inject constructor(
                 }
                 Triple(uiModels, profileOptions, policyOptions)
             }.collect { (devices, profiles, policies) ->
-                _uiState.update {
-                    it.copy(
+                _uiState.update { current ->
+                    val updatedDetail = current.selectedDeviceForDetail?.let { selected ->
+                        devices.find { it.id == selected.id }
+                    }
+                    current.copy(
                         devices = devices,
                         profiles = profiles,
                         policies = policies,
+                        selectedDeviceForDetail = updatedDetail,
                         isLoading = false
                     )
                 }
             }
         }
+    }
+
+    fun onDeviceClicked(device: DeviceUiModel) {
+        _uiState.update { it.copy(selectedDeviceForDetail = device) }
+    }
+
+    fun onDismissDetail() {
+        _uiState.update { it.copy(selectedDeviceForDetail = null) }
     }
 
     fun refreshDevices(isInitial: Boolean = false) {

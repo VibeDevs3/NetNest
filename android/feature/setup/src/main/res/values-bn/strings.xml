@@ -199,4 +199,11 @@
     <string name="connect_box_passcode_current_incorrect">বর্তমান পাসকোডটি ভুল।</string>
     <string name="connect_box_change_passcode_row_title">প্যারেন্ট পাসকোড পরিবর্তন করুন</string>
     <string name="connect_box_change_passcode_row_desc">এই বক্সের নিরাপত্তা পাসকোড পরিবর্তন করুন</string>
+    <!-- Connect Box Celebration & Reassurance -->
+    <string name="connect_box_paired_celebration_title">নেটনেস্ট বক্স সংযুক্ত হয়েছে!</string>
+    <string name="connect_box_paired_celebration_desc">আপনার হোম অ্যাপ্লায়েন্স সক্রিয় এবং পরিবারকে সুরক্ষিত রাখতে প্রস্তুত।</string>
+    <string name="connect_box_paired_next_step_router">রাউটার ডিএনএস কনফিগার করুন</string>
+    <string name="connect_box_paired_next_step_family">ফ্যামিলি প্রোফাইল সেটআপ করুন</string>
+    <string name="connect_box_admin_reassurance_title">হার্ডওয়্যার নিরাপত্তা</string>
+    <string name="connect_box_admin_reassurance_desc">অ্যাডমিন ক্রেডেনশিয়াল আপনার লোকাল অ্যাপ্লায়েন্সকে অননুমোদিত নেটওয়ার্ক পরিবর্তন থেকে সুরক্ষিত রাখে।</string>
 </resources>

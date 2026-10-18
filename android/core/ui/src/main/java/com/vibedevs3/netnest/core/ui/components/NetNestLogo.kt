@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vibedevs3.netnest.core.ui.R
@@ -19,7 +20,7 @@ fun NetNestLogo(
 ) {
     Icon(
         painter = painterResource(id = R.drawable.ic_netnest_logo),
-        contentDescription = "NetNest Logo",
+        contentDescription = stringResource(id = R.string.netnest_logo_content_description),
         tint = tint,
         modifier = modifier.size(size)
     )

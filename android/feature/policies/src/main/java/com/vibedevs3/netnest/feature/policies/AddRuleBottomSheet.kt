@@ -143,7 +143,7 @@ fun AddRuleBottomSheet(
                     .testTag("policies_add_rule_input")
             )
 
-            // Live Rule Syntax Preview Chip
+            // Live Rule Preview Chip (Parent-friendly, no raw regex)
             val sanitized = targetInput.trim()
                 .removePrefix("https://")
                 .removePrefix("http://")
@@ -152,11 +152,10 @@ fun AddRuleBottomSheet(
             if (sanitized.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 val isBlock = selectedAction.equals("block", ignoreCase = true)
-                val previewRule = if (isBlock) "||$sanitized^" else "@@||$sanitized^"
                 val previewText = if (isBlock) {
-                    stringResource(R.string.policies_sheet_rule_preview_block, previewRule)
+                    stringResource(R.string.policies_sheet_rule_preview_block_parent, sanitized)
                 } else {
-                    stringResource(R.string.policies_sheet_rule_preview_allow, previewRule)
+                    stringResource(R.string.policies_sheet_rule_preview_allow_parent, sanitized)
                 }
 
                 Surface(
@@ -164,20 +163,20 @@ fun AddRuleBottomSheet(
                     color = if (isBlock) {
                         MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
                     } else {
-                        Color(0xFF10B981).copy(alpha = 0.15f)
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = previewText,
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
                         color = if (isBlock) {
                             MaterialTheme.colorScheme.onErrorContainer
                         } else {
-                            Color(0xFF047857)
+                            MaterialTheme.colorScheme.onPrimaryContainer
                         },
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                     )
                 }
             }
@@ -216,8 +215,8 @@ fun AddRuleBottomSheet(
                     ActionChoiceButton(
                         text = stringResource(R.string.policies_rule_action_allow),
                         isSelected = isAllow,
-                        selectedContainerColor = Color(0xFF10B981).copy(alpha = 0.15f),
-                        selectedContentColor = Color(0xFF047857),
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         onClick = { onActionChange("allow") },
                         modifier = Modifier
                             .weight(1f)

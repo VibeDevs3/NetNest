@@ -103,5 +103,25 @@
     <string name="box_profile_unpair_confirm_button">বক্স আনপেয়ার করুন</string>
     <string name="box_profile_unpair_cancel_button">বাতিল</string>
     <string name="box_profile_refresh_button">স্ট্যাটাস রিফ্রেশ করুন</string>
+    <!-- Box Profile Qualitative Latency & Danger Zone -->
+    <string name="box_profile_latency_fast">দ্রুত ও নির্ভরযোগ্য (%1$d ms)</string>
+    <string name="box_profile_latency_normal">স্বাভাবিক গতি (%1$d ms)</string>
+    <string name="box_profile_latency_high">উচ্চ বিলম্ব (%1$d ms)</string>
+    <string name="box_profile_danger_zone_header">বিপদজনক অঞ্চল</string>
+    <string name="box_profile_danger_zone_desc">অপরিবর্তনযোগ্য হার্ডওয়্যার ক্রিয়া। আনপেয়ার করলে এই ফোন থেকে লোকাল অ্যাপ্লায়েন্স ব্যবস্থাপনা সংযোগ বিচ্ছিন্ন হয়ে যাবে।</string>
+
+    <!-- Diagnostics Subsystem Guidance & Qualitative Latency -->
+    <string name="diagnostics_latency_fast">দ্রুত ও নির্ভরযোগ্য (%1$d ms)</string>
+    <string name="diagnostics_latency_normal">স্বাভাবিক গতি (%1$d ms)</string>
+    <string name="diagnostics_latency_high">উচ্চ বিলম্ব (%1$d ms)</string>
+    <string name="diagnostics_hint_dns_degraded">রাউটার ডিএনএস সেটিংস পরীক্ষা করুন অথবা বক্সে অ্যাডগার্ড সার্ভিস রিস্টার্ট দিন।</string>
+    <string name="diagnostics_hint_api_degraded">নেটনেস্ট বক্স সার্ভিস চলছে কিনা এবং ল্যান ক্যাবল ঠিক আছে কিনা নিশ্চিত করুন।</string>
+    <string name="diagnostics_hint_db_degraded">লোকাল ডেটাবেজ চেক ব্যর্থ হয়েছে। বক্স রিবুট করে পুনরায় পরীক্ষা করুন।</string>
+    <string name="diagnostics_hint_sync_degraded">অ্যাক্টিভিটি সিঙ্কে দেরি হচ্ছে। লগসমূহ নিরাপদে বক্সে সংরক্ষিত রয়েছে।</string>
+
+    <!-- Router DNS Guide Reassurance -->
+    <string name="router_guide_reassurance_title">নিরাপত্তা ও নির্ভরযোগ্যতা</string>
+    <string name="router_guide_reassurance_desc">আপনার রাউটারের ডিএনএস পরিবর্তন করা সম্পূর্ণ নিরাপদ। আপনার ওয়াই-ফাই নাম, পাসওয়ার্ড এবং সংযুক্ত ডিভাইসগুলোতে কোনো ব্যাঘাত ঘটবে না। রাউটার সেটিংস থেকে যেকোনো সময় স্বয়ংক্রিয় ডিএনএস ফিরিয়ে আনা যাবে।</string>
+    <string name="router_guide_ip_copied_btn">কপি হয়েছে!</string>
 </resources>
 

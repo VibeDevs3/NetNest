@@ -23,5 +23,6 @@ data class ProfilesUiState(
     val editPolicyIdInput: Int? = null,
     val isEditing: Boolean = false,
     val selectedProfileForDelete: ProfileUiModel? = null,
-    val isDeleting: Boolean = false
+    val isDeleting: Boolean = false,
+    val selectedProfileForDetail: ProfileUiModel? = null
 )

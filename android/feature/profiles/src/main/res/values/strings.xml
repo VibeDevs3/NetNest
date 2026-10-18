@@ -58,4 +58,21 @@
     <string name="profiles_policy_label">Policy: %1$s</string>
     <string name="profiles_select_policy_label">Filtering Policy</string>
     <string name="profiles_policy_none">None (Default Protection)</string>
+    <string name="profiles_family_overview_title">Family Protection Overview</string>
+    <string name="profiles_family_overview_desc">Custom filtering rules, bedtime curfews, and device assignments for each child</string>
+
+    <!-- Child Detail Bottom Sheet -->
+    <string name="child_detail_title">Child Details</string>
+    <string name="child_detail_protection_title">Internet Protection</string>
+    <string name="child_detail_protection_desc_enabled">Active — NetNest is filtering content and enforcing curfews for this child.</string>
+    <string name="child_detail_protection_desc_disabled">Paused — Filtering rules and schedules are temporarily inactive.</string>
+    <string name="child_detail_policy_section">Assigned Filtering Policy</string>
+    <string name="child_detail_policy_explanation">All devices linked to this child inherit this filtering policy automatically unless given a specific override.</string>
+    <string name="child_detail_linked_devices_title">Linked Devices</string>
+    <string name="child_detail_no_devices">No devices currently assigned to this child. Go to the Devices tab to link phones, tablets, or computers.</string>
+    <string name="child_detail_close">Close</string>
+    <string name="child_detail_edit_cta">Edit Profile</string>
+    <string name="child_detail_delete_cta">Delete Profile</string>
+    <string name="child_detail_info_banner_title">How Child Profiles Work</string>
+    <string name="child_detail_info_banner_body">A child profile groups a child\'s devices together so you can apply safety rules, bedtime curfews, and content blocks in one place.</string>
 </resources>

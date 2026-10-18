@@ -3,6 +3,7 @@
     <string name="dialog_got_it">Got It</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="dialog_confirm">Confirm</string>
+    <string name="netnest_logo_content_description">NetNest Logo</string>
 
     <!-- Family Roles & Relationship -->
     <string name="profile_role_label">Relationship to the family</string>

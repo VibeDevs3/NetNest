@@ -44,10 +44,8 @@ import com.vibedevs3.netnest.feature.auth.ui.ProfileSetupScreen
 import com.vibedevs3.netnest.feature.dashboard.navigation.DashboardRoute
 import com.vibedevs3.netnest.feature.dashboard.ui.DashboardScreen
 import com.vibedevs3.netnest.feature.devices.DevicesScreen
-import com.vibedevs3.netnest.feature.policies.PoliciesRoute
 import com.vibedevs3.netnest.feature.policies.PoliciesScreen
 import com.vibedevs3.netnest.feature.profiles.ProfilesScreen
-import com.vibedevs3.netnest.feature.schedules.SchedulesRoute
 import com.vibedevs3.netnest.feature.schedules.SchedulesScreen
 import com.vibedevs3.netnest.feature.settings.BoxProfileRoute
 import com.vibedevs3.netnest.feature.settings.DiagnosticsRoute
@@ -251,6 +249,7 @@ class MainActivity : ComponentActivity() {
                                         },
                                         devicesTabContent = {
                                             DevicesScreen(
+                                                showTopBar = false,
                                                 onNavigateToConnectBox = {
                                                     navController.navigate(ConnectBoxRoute)
                                                 }
@@ -258,23 +257,28 @@ class MainActivity : ComponentActivity() {
                                         },
                                         childrenTabContent = {
                                             ProfilesScreen(
+                                                showTopBar = false,
                                                 onNavigateToConnectBox = {
                                                     navController.navigate(ConnectBoxRoute)
                                                 }
                                             )
                                         },
-                                        activityTabContent = {
-                                            ActivityScreen(
+                                        policiesTabContent = {
+                                            PoliciesScreen(
                                                 onNavigateToConnectBox = {
                                                     navController.navigate(ConnectBoxRoute)
                                                 }
                                             )
                                         },
-                                        onNavigateToPolicies = {
-                                            navController.navigate(PoliciesRoute)
+                                        schedulesTabContent = {
+                                            SchedulesScreen(
+                                                onNavigateToConnectBox = {
+                                                    navController.navigate(ConnectBoxRoute)
+                                                }
+                                            )
                                         },
-                                        onNavigateToSchedules = {
-                                            navController.navigate(SchedulesRoute)
+                                        onNavigateToActivity = {
+                                            navController.navigate(ActivityRoute)
                                         },
                                         onNavigateToDiagnostics = {
                                             navController.navigate(DiagnosticsRoute)
@@ -313,18 +317,6 @@ class MainActivity : ComponentActivity() {
                                 }
                                 composable<ActivityRoute> {
                                     ActivityScreen(
-                                        onNavigateBack = { navController.popBackStack() },
-                                        onNavigateToConnectBox = { navController.navigate(ConnectBoxRoute) }
-                                    )
-                                }
-                                composable<PoliciesRoute> {
-                                    PoliciesScreen(
-                                        onNavigateBack = { navController.popBackStack() },
-                                        onNavigateToConnectBox = { navController.navigate(ConnectBoxRoute) }
-                                    )
-                                }
-                                composable<SchedulesRoute> {
-                                    SchedulesScreen(
                                         onNavigateBack = { navController.popBackStack() },
                                         onNavigateToConnectBox = { navController.navigate(ConnectBoxRoute) }
                                     )

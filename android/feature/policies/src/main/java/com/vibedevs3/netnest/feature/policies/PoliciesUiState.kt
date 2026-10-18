@@ -9,6 +9,15 @@ enum class RuleFilter {
 }
 
 /**
+ * Summary of which profiles and devices this policy currently applies to.
+ */
+data class PolicyScopeUiModel(
+    val assignedProfileNames: List<String> = emptyList(),
+    val overrideDeviceNames: List<String> = emptyList(),
+    val isDefaultPolicy: Boolean = false
+)
+
+/**
  * UI State for the Policies screen.
  */
 data class PoliciesUiState(
@@ -17,6 +26,7 @@ data class PoliciesUiState(
     val isRefreshing: Boolean = false,
     val policies: List<PolicyUiModel> = emptyList(),
     val selectedPolicy: PolicyUiModel? = null,
+    val policyScope: PolicyScopeUiModel = PolicyScopeUiModel(),
     val rulesFilter: RuleFilter = RuleFilter.ALL,
     val isAddingRule: Boolean = false,
     val addRuleTargetInput: String = "",

@@ -58,4 +58,21 @@
     <string name="profiles_policy_label">পলিসি: %1$s</string>
     <string name="profiles_select_policy_label">ফিল্টারিং নীতিমালা</string>
     <string name="profiles_policy_none">কোনোটি নয় (ডিফল্ট সুরক্ষা)</string>
+    <string name="profiles_family_overview_title">পারিবারিক সুরক্ষা পরিস্থিতি</string>
+    <string name="profiles_family_overview_desc">প্রতিটি সন্তানের জন্য কাস্টম ফিল্টার নিয়ম, ঘুমানোর সময় এবং ডিভাইস নির্ধারণ</string>
+
+    <!-- Child Detail Bottom Sheet -->
+    <string name="child_detail_title">শিশুর বিবরণ</string>
+    <string name="child_detail_protection_title">ইন্টারনেট সুরক্ষা</string>
+    <string name="child_detail_protection_desc_enabled">সক্রিয় — নেটনেস্ট এই সন্তানের জন্য কনটেন্ট ফিল্টার এবং সময়সীমা কার্যকর করছে।</string>
+    <string name="child_detail_protection_desc_disabled">স্থগিত — ফিল্টারিং নিয়ম এবং সময়সূচী সাময়িকভাবে নিষ্ক্রিয়।</string>
+    <string name="child_detail_policy_section">নির্ধারিত ফিল্টারিং নীতিমালা</string>
+    <string name="child_detail_policy_explanation">নির্দিষ্ট কোনো ওভাররাইড না থাকলে, এই সন্তানের সাথে যুক্ত সকল ডিভাইস স্বয়ংক্রিয়ভাবে এই নীতিমালা অনুসরণ করবে।</string>
+    <string name="child_detail_linked_devices_title">যুক্ত ডিভাইসসমূহ</string>
+    <string name="child_detail_no_devices">এই সন্তানের সাথে কোনো ডিভাইস যুক্ত নেই। ফোন, ট্যাবলেট বা কম্পিউটার যুক্ত করতে ডিভাইস ট্যাবে যান।</string>
+    <string name="child_detail_close">বন্ধ করুন</string>
+    <string name="child_detail_edit_cta">প্রোফাইল সম্পাদনা করুন</string>
+    <string name="child_detail_delete_cta">প্রোফাইল মুছে ফেলুন</string>
+    <string name="child_detail_info_banner_title">চাইল্ড প্রোফাইল কীভাবে কাজ করে</string>
+    <string name="child_detail_info_banner_body">চাইল্ড প্রোফাইল একটি শিশুর সকল ডিভাইসকে একত্রিত করে, যাতে আপনি এক জায়গা থেকেই সুরক্ষা নিয়ম, ঘুমানোর সময়সীমা এবং কনটেন্ট ব্লকিং প্রয়োগ করতে পারেন।</string>
 </resources>

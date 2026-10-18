@@ -143,3 +143,13 @@ Room is the Android application's local source of truth for persisted UI data. A
   - Activity query logs remain in-memory and are never stored in Room.
 - **Offline Resilience:** Previously synchronized entities remain accessible offline. Optimistic UI mutations are staged with pending-sync states and reconciled upon reconnection. Detailed specification in [ADR-017](ADR-017-ROOM-OFFLINE-FIRST-ARCHITECTURE.md).
 
+## ADR-018 — Parents-First 5-Tab Navigation Architecture & Three-Layer Priority
+The NetNest Android application adopts a parents-first information architecture prioritizing the Three Protection Layers:
+1. **Five Bottom Navigation Tabs:** **Home | Family | Policies | Schedules | More**.
+   - **Tab 1: Home** — Layer 1 Global DNS protection + Layer 3 Schedule live status summary + telemetry grid.
+   - **Tab 2: Family** — Layer 2 Policy-Based Filtering (WHO): combines Children profiles and LAN Devices with a stateful segmented switcher owned by `DashboardViewModel`.
+   - **Tab 3: Policies** — Layer 2 Policy-Based Filtering (WHAT): Content Categories, Safety Shields, Custom Domains.
+   - **Tab 4: Schedules** — Layer 3 Schedule-Based Filtering (WHEN): Bedtime, Study Hours, Active Downtime, Pause/Resume.
+   - **Tab 5: More** — 2-column compact feature grid + settings section + Help/User Guide + Sign Out.
+2. **Activity Observability Demotion:** Activity query logs are demoted from a permanent bottom tab to a secondary screen reached from More, Home (recent blocked events), Child Detail, and Device Detail sheets.
+3. **Clear Activity Scoped Deletion:** Real authenticated deletion via backend `DELETE /api/v1/activity`, scoped to All, Device (`device_id`), or Child (`profile_id` mapped to device set). In accordance with ADR-017, Activity data remains in-memory on Android without Room persistence.

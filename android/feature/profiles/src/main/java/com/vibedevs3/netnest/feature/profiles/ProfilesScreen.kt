@@ -67,7 +67,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
+import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
+import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -75,6 +78,7 @@ import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 fun ProfilesScreen(
     onNavigateToConnectBox: () -> Unit,
     modifier: Modifier = Modifier,
+    showTopBar: Boolean = true,
     viewModel: ProfilesViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -94,20 +98,22 @@ fun ProfilesScreen(
 
     Scaffold(
         topBar = {
-            NetNestTopAppBar(
-                title = stringResource(R.string.profiles_title),
-                actions = {
-                    IconButton(
-                        onClick = { viewModel.refreshProfiles(isInitial = false) },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.profiles_refresh)
-                        )
+            if (showTopBar) {
+                NetNestTopAppBar(
+                    title = stringResource(R.string.profiles_title),
+                    actions = {
+                        IconButton(
+                            onClick = { viewModel.refreshProfiles(isInitial = false) },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = stringResource(R.string.profiles_refresh)
+                            )
+                        }
                     }
-                }
-            )
+                )
+            }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         floatingActionButton = {
@@ -135,10 +141,25 @@ fun ProfilesScreen(
                 onRefresh = { viewModel.refreshProfiles(isInitial = false) },
                 onConnectBox = viewModel::onConnectBoxClicked,
                 onShowCreate = viewModel::onShowCreateClicked,
+                onProfileClicked = viewModel::onProfileClicked,
                 onEditClicked = viewModel::onEditClicked,
                 onToggleProtection = viewModel::onToggleProtection,
                 onDeleteClicked = viewModel::onDeleteClicked,
                 modifier = Modifier.fillMaxSize()
+            )
+        }
+
+        // Child Detail Bottom Sheet
+        uiState.selectedProfileForDetail?.let { profile ->
+            ChildDetailBottomSheet(
+                profile = profile,
+                isUpdatingProtection = uiState.updatingProfileId == profile.id,
+                onToggleProtection = { isProtected ->
+                    viewModel.onToggleProtection(profile, isProtected)
+                },
+                onEditClicked = { viewModel.onEditClicked(profile) },
+                onDeleteClicked = { viewModel.onDeleteClicked(profile) },
+                onDismiss = viewModel::onDismissDetail
             )
         }
 
@@ -192,6 +213,7 @@ private fun ProfilesContent(
     onRefresh: () -> Unit,
     onConnectBox: () -> Unit,
     onShowCreate: () -> Unit,
+    onProfileClicked: (ProfileUiModel) -> Unit,
     onEditClicked: (ProfileUiModel) -> Unit,
     onToggleProtection: (ProfileUiModel, Boolean) -> Unit,
     onDeleteClicked: (ProfileUiModel) -> Unit,
@@ -259,6 +281,44 @@ private fun ProfilesContent(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = modifier.fillMaxSize()
             ) {
+                item {
+                    NetNestCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.profiles_family_overview_title),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(R.string.profiles_family_overview_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+
                 items(
                     items = uiState.profiles,
                     key = { it.id }
@@ -267,6 +327,7 @@ private fun ProfilesContent(
                         profile = profile,
                         isUpdating = uiState.updatingProfileId == profile.id,
                         onToggleProtection = { isProtected -> onToggleProtection(profile, isProtected) },
+                        onProfileClicked = { onProfileClicked(profile) },
                         onEditClicked = { onEditClicked(profile) },
                         onDeleteClicked = { onDeleteClicked(profile) }
                     )
@@ -281,6 +342,7 @@ private fun ProfileCard(
     profile: ProfileUiModel,
     isUpdating: Boolean,
     onToggleProtection: (Boolean) -> Unit,
+    onProfileClicked: () -> Unit,
     onEditClicked: () -> Unit,
     onDeleteClicked: () -> Unit,
     modifier: Modifier = Modifier
@@ -294,16 +356,15 @@ private fun ProfileCard(
         else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    Card(
-        shape = RoundedCornerShape(16.dp),
+    NetNestCard(
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onEditClicked)
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onProfileClicked)
     ) {
         Row(
             modifier = Modifier
@@ -353,51 +414,15 @@ private fun ProfileCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Protected status pill
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (profile.isProtected) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                    // Protected status pill using centralized NetNestStatusPill
+                    NetNestStatusPill(
+                        level = if (profile.isProtected) NetNestStatusLevel.ONLINE else NetNestStatusLevel.OFFLINE,
+                        label = if (profile.isProtected) {
+                            stringResource(R.string.profiles_status_protected)
                         } else {
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                            stringResource(R.string.profiles_status_paused)
                         }
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        ) {
-                            if (profile.isProtected) {
-                                Icon(
-                                    imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                            } else {
-                                Box(
-                                    modifier = Modifier
-                                        .size(7.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.outline)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = if (profile.isProtected) {
-                                    stringResource(R.string.profiles_status_protected)
-                                } else {
-                                    stringResource(R.string.profiles_status_paused)
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Medium,
-                                color = if (profile.isProtected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.outline
-                                }
-                            )
-                        }
-                    }
+                    )
 
                     // Policy pill
                     val policyText = profile.policyName ?: stringResource(R.string.profiles_default_policy)

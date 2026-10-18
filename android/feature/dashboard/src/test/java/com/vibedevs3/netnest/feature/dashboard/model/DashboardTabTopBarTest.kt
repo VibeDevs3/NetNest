@@ -2,8 +2,6 @@ package com.vibedevs3.netnest.feature.dashboard.model
 
 import com.vibedevs3.netnest.feature.dashboard.R
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -11,14 +9,19 @@ import org.junit.jupiter.api.Test
 class DashboardTabTopBarTest {
 
     @Test
-    fun `verify exactly five primary destinations exist`() {
+    fun `verify exactly five primary destinations exist in locked navigation order`() {
         val tabs = DashboardTab.entries
         assertEquals(5, tabs.size)
-        assertTrue(tabs.contains(DashboardTab.HOME))
-        assertTrue(tabs.contains(DashboardTab.CHILDREN))
-        assertTrue(tabs.contains(DashboardTab.DEVICES))
-        assertTrue(tabs.contains(DashboardTab.ACTIVITY))
-        assertTrue(tabs.contains(DashboardTab.MORE))
+        assertEquals(
+            listOf(
+                DashboardTab.HOME,
+                DashboardTab.FAMILY,
+                DashboardTab.POLICIES,
+                DashboardTab.SCHEDULES,
+                DashboardTab.MORE
+            ),
+            tabs.toList()
+        )
     }
 
     @Test
@@ -32,33 +35,33 @@ class DashboardTabTopBarTest {
     }
 
     @Test
-    fun `children destination defines distinct screen-specific title and subtitle`() {
-        val children = DashboardTab.CHILDREN
-        assertEquals(R.string.dashboard_topbar_children_title, children.topBarTitleResId)
-        assertEquals(R.string.dashboard_topbar_children_subtitle, children.topBarSubtitleResId)
-        assertEquals(R.string.dashboard_tab_children, children.labelResId)
-        assertEquals(R.drawable.ic_nav_children_filled, children.selectedIconResId)
-        assertEquals(R.drawable.ic_nav_children_outlined, children.unselectedIconResId)
+    fun `family destination provides family title and distinct icon pair`() {
+        val family = DashboardTab.FAMILY
+        assertEquals(R.string.dashboard_topbar_family_title, family.topBarTitleResId)
+        assertNull(family.topBarSubtitleResId)
+        assertEquals(R.string.dashboard_tab_family, family.labelResId)
+        assertEquals(R.drawable.ic_nav_family_filled, family.selectedIconResId)
+        assertEquals(R.drawable.ic_nav_family_outlined, family.unselectedIconResId)
     }
 
     @Test
-    fun `devices destination defines distinct screen-specific title and subtitle`() {
-        val devices = DashboardTab.DEVICES
-        assertEquals(R.string.dashboard_topbar_devices_title, devices.topBarTitleResId)
-        assertEquals(R.string.dashboard_topbar_devices_subtitle, devices.topBarSubtitleResId)
-        assertEquals(R.string.dashboard_tab_devices, devices.labelResId)
-        assertEquals(R.drawable.ic_nav_devices_filled, devices.selectedIconResId)
-        assertEquals(R.drawable.ic_nav_devices_outlined, devices.unselectedIconResId)
+    fun `policies destination provides policies title and distinct icon pair`() {
+        val policies = DashboardTab.POLICIES
+        assertEquals(R.string.dashboard_topbar_policies_title, policies.topBarTitleResId)
+        assertNull(policies.topBarSubtitleResId)
+        assertEquals(R.string.dashboard_tab_policies, policies.labelResId)
+        assertEquals(R.drawable.ic_nav_policies_filled, policies.selectedIconResId)
+        assertEquals(R.drawable.ic_nav_policies_outlined, policies.unselectedIconResId)
     }
 
     @Test
-    fun `activity destination defines distinct screen-specific title and subtitle`() {
-        val activity = DashboardTab.ACTIVITY
-        assertEquals(R.string.dashboard_topbar_activity_title, activity.topBarTitleResId)
-        assertEquals(R.string.dashboard_topbar_activity_subtitle, activity.topBarSubtitleResId)
-        assertEquals(R.string.dashboard_tab_activity, activity.labelResId)
-        assertEquals(R.drawable.ic_nav_activity_filled, activity.selectedIconResId)
-        assertEquals(R.drawable.ic_nav_activity_outlined, activity.unselectedIconResId)
+    fun `schedules destination provides schedules title and distinct icon pair`() {
+        val schedules = DashboardTab.SCHEDULES
+        assertEquals(R.string.dashboard_topbar_schedules_title, schedules.topBarTitleResId)
+        assertNull(schedules.topBarSubtitleResId)
+        assertEquals(R.string.dashboard_tab_schedules, schedules.labelResId)
+        assertEquals(R.drawable.ic_nav_schedules_filled, schedules.selectedIconResId)
+        assertEquals(R.drawable.ic_nav_schedules_outlined, schedules.unselectedIconResId)
     }
 
     @Test
@@ -80,5 +83,15 @@ class DashboardTabTopBarTest {
         assertEquals(5, titles.toSet().size, "Each tab must have a unique top bar title resource")
         assertEquals(5, selectedIcons.toSet().size, "Each tab must have a unique selected icon")
         assertEquals(5, unselectedIcons.toSet().size, "Each tab must have a unique unselected icon")
+    }
+
+    @Test
+    fun `every primary destination exposes non-zero label and icon resources`() {
+        for (tab in DashboardTab.entries) {
+            assertTrue(tab.labelResId != 0, "Tab $tab must have a valid labelResId")
+            assertTrue(tab.selectedIconResId != 0, "Tab $tab must have a valid selected icon")
+            assertTrue(tab.unselectedIconResId != 0, "Tab $tab must have a valid unselected icon")
+            assertTrue(tab.topBarTitleResId != 0, "Tab $tab must have a valid top bar title")
+        }
     }
 }

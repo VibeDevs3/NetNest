@@ -78,4 +78,37 @@
     <string name="schedules_success_resumed">সময়সূচি পুনরায় চালু করা হয়েছে।</string>
     <string name="schedules_error_pause_failed">সময়সূচি স্থগিত করা যায়নি।</string>
     <string name="schedules_error_resume_failed">সময়সূচি পুনরায় চালু করা যায়নি।</string>
+
+    <!-- Schedules Redesign Enhancements (Phase 5) -->
+    <string name="schedules_help_title">ইন্টারনেট সময়সূচি সম্পর্কে</string>
+    <string name="schedules_help_desc">স্বয়ংক্রিয় সময়সূচি আপনাকে নিশ্চিন্ত রাখে, প্রতিবার হাত দিয়ে বন্ধ না করেই শিশুদের স্বাস্থ্যকর স্ক্রিন রুটিন বজায় রাখে।</string>
+    <string name="schedules_help_bullet1_title">বিরতি ও ঘুমের রুটিন</string>
+    <string name="schedules_help_bullet1_desc">ঘুমানোর বা খাবারের সময়ের এমন সূচি তৈরি করুন যা সন্তানদের ডিভাইসে ইন্টারনেট স্বয়ংক্রিয়ভাবে বন্ধ রাখবে।</string>
+    <string name="schedules_help_bullet2_title">বর্তমানে সক্রিয় বনাম নির্ধারিত</string>
+    <string name="schedules_help_bullet2_desc">\"বর্তমানে সক্রিয়\" মানে এখন বিধিনিষেধ কার্যকর রয়েছে। \"নির্ধারিত\" মানে পরবর্তী নির্ধারিত সময়ে এটি স্বয়ংক্রিয়ভাবে চালু হবে।</string>
+    <string name="schedules_help_bullet3_title">রাতভর সময়সূচি</string>
+    <string name="schedules_help_bullet3_desc">মধ্যরাত পেরিয়ে চলা সূচিগুলো (যেমন রাত ৯:৩০ থেকে সকাল ৭:০০) রাত ১২টায় বিঘ্ন না ঘটিয়ে পুরো রাত সুরক্ষা দেয়।</string>
+    <string name="schedules_help_bullet4_title">সাময়িক স্থগিত</string>
+    <string name="schedules_help_bullet4_desc">পড়াশোনার জন্য অতিরিক্ত সময় দরকার? পুরো সূচি বন্ধ না করেই ১৫ মিনিট থেকে ২ ঘণ্টার জন্য সাময়িক স্থগিত করতে পারেন।</string>
+    <string name="schedules_help_dismiss">বুঝেছি</string>
+
+    <string name="schedules_consequence_policy">সক্রিয় থাকলে: ইন্টারনেট স্থগিত করে এবং \"%1$s\" নীতি প্রয়োগ করে।</string>
+    <string name="schedules_consequence_block">সক্রিয় থাকলে: নির্ধারিত সময়ে ইন্টারনেট সংযোগ বন্ধ রাখে।</string>
+    <string name="schedules_overnight_explanation">%1$s এ শুরু হয়ে রাত পেরিয়ে পরদিন সকাল %2$s পর্যন্ত কার্যকর থাকে।</string>
+    <string name="schedules_daytime_explanation">নির্ধারিত দিনগুলোতে %1$s থেকে %2$s পর্যন্ত কার্যকর।</string>
+
+    <string name="schedules_days_summary_all">প্রতিদিন</string>
+    <string name="schedules_days_summary_weekdays">কাজের দিন (সোম – শুক্র)</string>
+    <string name="schedules_days_summary_weekends">ছুটির দিন (শনি – রবি)</string>
+    <string name="schedules_days_summary_custom">সপ্তাহে %1$d দিন</string>
+
+    <string name="schedules_dialog_delete_consequence">\"%1$s\" মুছে ফেললে এই বিরতির নিয়মটি স্থায়ীভাবে চলে যাবে। এই সময়ে সংশ্লিষ্ট ডিভাইসগুলোতে ইন্টারনেট সম্পূর্ণ উন্মুক্ত থাকবে।</string>
+    <string name="schedules_status_disabled">নিষ্ক্রিয়</string>
+
+    <string name="schedules_box_offline_banner_title">নেটনেস্ট বক্স অফলাইন</string>
+    <string name="schedules_box_offline_banner_desc">আপনার নেটনেস্ট বক্সের সাথে সংযোগ পাওয়া যাচ্ছে না। সময়সূচিগুলো সংরক্ষিত আছে, তবে বক্স পুনরায় সংযুক্ত না হওয়া পর্যন্ত নেটওয়ার্কে কোনো পরিবর্তন কার্যকর হবে না।</string>
+
+    <string name="schedules_form_consequence_info">এই বিরতির সময় সুরক্ষিত ডিভাইসগুলোতে ইন্টারনেট সংযোগ স্থগিত থাকবে এবং \"%1$s\" নীতি কার্যকর হবে।</string>
+    <string name="schedules_form_overnight_tip">রাতভর সময়সূচি: সন্ধ্যায় শুরু হয়ে পরদিন সকালে শেষ হয়। নিরবচ্ছিন্ন ঘুমের জন্য অত্যন্ত কার্যকর।</string>
+    <string name="schedules_form_daytime_tip">দিনের বেলার সময়সূচি: নির্বাচিত দিনগুলোতে দিনের নির্দিষ্ট সময়ে কার্যকর থাকে।</string>
 </resources>

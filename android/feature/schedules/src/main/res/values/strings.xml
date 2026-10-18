@@ -78,4 +78,37 @@
     <string name="schedules_success_resumed">Schedule resumed.</string>
     <string name="schedules_error_pause_failed">Failed to pause schedule.</string>
     <string name="schedules_error_resume_failed">Failed to resume schedule.</string>
+
+    <!-- Schedules Redesign Enhancements (Phase 5) -->
+    <string name="schedules_help_title">About Internet Schedules</string>
+    <string name="schedules_help_desc">Automated schedules give you peace of mind by enforcing healthy screen routines without manual switching.</string>
+    <string name="schedules_help_bullet1_title">Downtime &amp; Sleep Routines</string>
+    <string name="schedules_help_bullet1_desc">Create bedtime or dinner schedules that automatically pause internet access across your children\'s devices.</string>
+    <string name="schedules_help_bullet2_title">Active Now vs. Scheduled</string>
+    <string name="schedules_help_bullet2_desc">\"Active Now\" means restrictions are currently in effect. \"Scheduled\" means the routine will turn on automatically at its next start time.</string>
+    <string name="schedules_help_bullet3_title">Overnight Windows</string>
+    <string name="schedules_help_bullet3_desc">Schedules running past midnight (like 9:30 PM to 7:00 AM) safely protect bedtime without breaking at 12:00 AM.</string>
+    <string name="schedules_help_bullet4_title">Temporary Pauses</string>
+    <string name="schedules_help_bullet4_desc">Need extra time for homework? You can temporarily pause an active schedule for 15 minutes up to 2 hours without disabling it.</string>
+    <string name="schedules_help_dismiss">Got it</string>
+
+    <string name="schedules_consequence_policy">When active: Restricts internet and applies \"%1$s\" policy.</string>
+    <string name="schedules_consequence_block">When active: Pauses internet access during scheduled hours.</string>
+    <string name="schedules_overnight_explanation">Starts at %1$s, runs overnight until %2$s the next morning.</string>
+    <string name="schedules_daytime_explanation">Active from %1$s to %2$s on scheduled days.</string>
+
+    <string name="schedules_days_summary_all">Every day</string>
+    <string name="schedules_days_summary_weekdays">Weekdays (Mon – Fri)</string>
+    <string name="schedules_days_summary_weekends">Weekends (Sat – Sun)</string>
+    <string name="schedules_days_summary_custom">%1$d active days</string>
+
+    <string name="schedules_dialog_delete_consequence">Deleting \"%1$s\" will permanently remove this downtime rule. Devices assigned to this schedule will have unrestricted internet during this time window.</string>
+    <string name="schedules_status_disabled">Disabled</string>
+
+    <string name="schedules_box_offline_banner_title">NetNest Box Offline</string>
+    <string name="schedules_box_offline_banner_desc">Your NetNest Box cannot be reached. Schedules shown are stored locally and will synchronize once reconnected.</string>
+
+    <string name="schedules_form_consequence_info">During this downtime window, internet access will be paused and the \"%1$s\" policy will be enforced across protected devices.</string>
+    <string name="schedules_form_overnight_tip">Overnight Schedule: Starts in the evening and runs until the next morning. Great for healthy sleep routines.</string>
+    <string name="schedules_form_daytime_tip">Daytime Schedule: Runs during daytime hours on selected days.</string>
 </resources>

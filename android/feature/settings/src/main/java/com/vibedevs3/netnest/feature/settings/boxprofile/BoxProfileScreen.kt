@@ -30,8 +30,11 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.AlertDialog
+import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
+import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -75,10 +78,7 @@ import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
 import com.vibedevs3.netnest.feature.settings.R
 
-private val EmeraldGreen = Color(0xFF10B981)
-private val EmeraldGreenContainer = Color(0xFFD1FAE5)
-private val AmberWarning = Color(0xFFF59E0B)
-private val AmberWarningContainer = Color(0xFFFEF3C7)
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -202,11 +202,16 @@ fun BoxProfileScreen(
                             onChangePasscode = { viewModel.openChangePasscodeDialog() }
                         )
 
-                        // 4. Session & Pairing Card
+                        // 4. Session Card
                         SessionManagementCard(
                             isDisconnecting = uiState.isDisconnecting,
+                            onDisconnect = { viewModel.disconnectSession() }
+                        )
+
+                        // 5. Danger Zone Card (Separated hardware action)
+                        DangerZoneCard(
                             isUnpairing = uiState.isUnpairing,
-                            onDisconnect = { viewModel.disconnectSession() },
+                            isDisconnecting = uiState.isDisconnecting,
                             onUnpair = { viewModel.openUnpairDialog() }
                         )
 
@@ -253,8 +258,9 @@ private fun HardwareIdentityCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        )
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
@@ -273,32 +279,12 @@ private fun HardwareIdentityCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                // Health status badge
+                // Health status badge using design system token
                 val isHealthy = uiState.health?.isHealthy == true
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (isHealthy) EmeraldGreenContainer else AmberWarningContainer
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .background(
-                                    color = if (isHealthy) EmeraldGreen else AmberWarning,
-                                    shape = CircleShape
-                                )
-                        )
-                        Text(
-                            text = if (isHealthy) stringResource(R.string.diagnostics_status_healthy) else stringResource(R.string.diagnostics_status_degraded),
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                            color = if (isHealthy) EmeraldGreen else AmberWarning
-                        )
-                    }
-                }
+                NetNestStatusPill(
+                    label = if (isHealthy) stringResource(R.string.diagnostics_status_healthy) else stringResource(R.string.diagnostics_status_degraded),
+                    level = if (isHealthy) NetNestStatusLevel.ONLINE else NetNestStatusLevel.WARNING
+                )
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -319,9 +305,14 @@ private fun HardwareIdentityCard(
             )
 
             uiState.health?.latencyMs?.let { latency ->
+                val latencyText = when {
+                    latency < 25 -> stringResource(R.string.box_profile_latency_fast, latency)
+                    latency <= 60 -> stringResource(R.string.box_profile_latency_normal, latency)
+                    else -> stringResource(R.string.box_profile_latency_high, latency)
+                }
                 DetailRow(
                     label = stringResource(R.string.box_profile_latency_label),
-                    value = "${latency} ms"
+                    value = latencyText
                 )
             }
 
@@ -370,8 +361,9 @@ private fun GlobalFilteringCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        )
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
@@ -433,8 +425,9 @@ private fun ManagementToolsCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        )
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
@@ -530,17 +523,16 @@ private fun ActionRowItem(
 @Composable
 private fun SessionManagementCard(
     isDisconnecting: Boolean,
-    isUnpairing: Boolean,
     onDisconnect: () -> Unit,
-    onUnpair: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        )
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
@@ -557,7 +549,7 @@ private fun SessionManagementCard(
             // Disconnect Session Button
             OutlinedButton(
                 onClick = onDisconnect,
-                enabled = !isDisconnecting && !isUnpairing,
+                enabled = !isDisconnecting,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp),
@@ -578,6 +570,54 @@ private fun SessionManagementCard(
                     Text(stringResource(R.string.box_profile_action_disconnect))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DangerZoneCard(
+    isUnpairing: Boolean,
+    isDisconnecting: Boolean,
+    onUnpair: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = stringResource(R.string.box_profile_danger_zone_header),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            Text(
+                text = stringResource(R.string.box_profile_danger_zone_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             // Unpair Box Button (Destructive)
             Button(
@@ -627,6 +667,7 @@ private fun ChangePasscodeDialog(
 
     AlertDialog(
         onDismissRequest = { if (!isChanging) onDismiss() },
+        shape = RoundedCornerShape(28.dp),
         title = {
             Text(
                 text = stringResource(R.string.box_profile_passcode_dialog_title),
@@ -715,7 +756,8 @@ private fun ChangePasscodeDialog(
             Button(
                 onClick = { onSubmit(currentPassword, newPassword, confirmPassword) },
                 enabled = !isChanging && currentPassword.isNotBlank() && newPassword.isNotBlank() && confirmPassword.isNotBlank(),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 if (isChanging) {
                     CircularProgressIndicator(
@@ -730,7 +772,8 @@ private fun ChangePasscodeDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                enabled = !isChanging
+                enabled = !isChanging,
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text(stringResource(R.string.box_profile_passcode_cancel_button))
             }
@@ -746,6 +789,7 @@ private fun UnpairConfirmationDialog(
 ) {
     AlertDialog(
         onDismissRequest = { if (!isUnpairing) onDismiss() },
+        shape = RoundedCornerShape(28.dp),
         icon = {
             Icon(
                 imageVector = Icons.Default.Warning,
@@ -774,7 +818,8 @@ private fun UnpairConfirmationDialog(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError
                 ),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 if (isUnpairing) {
                     CircularProgressIndicator(
@@ -790,7 +835,8 @@ private fun UnpairConfirmationDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                enabled = !isUnpairing
+                enabled = !isUnpairing,
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text(stringResource(R.string.box_profile_unpair_cancel_button))
             }

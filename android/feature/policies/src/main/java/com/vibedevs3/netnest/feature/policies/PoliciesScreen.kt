@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -56,7 +57,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,19 +72,24 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.vibedevs3.netnest.core.ui.components.HelpBulletPoint
+import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
-import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
+import com.vibedevs3.netnest.core.ui.components.NetNestHelpSheet
+import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
+import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
+import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PoliciesScreen(
-    onNavigateBack: () -> Unit,
     onNavigateToConnectBox: () -> Unit,
     viewModel: PoliciesViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    var showHelpSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel.events) {
         viewModel.events.collect { event ->
@@ -96,14 +104,27 @@ fun PoliciesScreen(
 
     Scaffold(
         topBar = {
-            NetNestSecondaryTopAppBar(
+            NetNestTopAppBar(
                 title = stringResource(R.string.policies_title),
-                onNavigateBack = onNavigateBack,
                 actions = {
+                    IconButton(
+                        onClick = { showHelpSheet = true },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("policies_help_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Info,
+                            contentDescription = stringResource(R.string.policies_help_action_desc),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     if (uiState.isBoxConnected) {
                         IconButton(
                             onClick = { viewModel.refreshPolicies(isPullToRefresh = false) },
-                            modifier = Modifier.size(48.dp)
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("policies_sync_refresh_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
@@ -213,6 +234,12 @@ fun PoliciesScreen(
                             )
                         }
 
+                        // Scope & Assignment Card
+                        PolicyScopeCard(
+                            scope = uiState.policyScope,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
                         // Section 1: Safety Shields
                         SafetyShieldsCard(
                             safeSearchEnabled = uiState.selectedPolicy?.safeSearchEnabled ?: true,
@@ -320,8 +347,36 @@ fun PoliciesScreen(
                     Text(stringResource(R.string.policies_delete_rule_dialog_cancel))
                 }
             },
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(28.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        )
+    }
+
+    // Contextual Help Sheet for Parents
+    if (showHelpSheet) {
+        NetNestHelpSheet(
+            title = stringResource(R.string.policies_help_title),
+            description = stringResource(R.string.policies_help_what_desc),
+            bulletPoints = listOf(
+                HelpBulletPoint(
+                    title = stringResource(R.string.policies_help_shields_title),
+                    description = stringResource(R.string.policies_help_shields_desc)
+                ),
+                HelpBulletPoint(
+                    title = stringResource(R.string.policies_help_categories_title),
+                    description = stringResource(R.string.policies_help_categories_desc)
+                ),
+                HelpBulletPoint(
+                    title = stringResource(R.string.policies_help_rules_title),
+                    description = stringResource(R.string.policies_help_rules_desc)
+                ),
+                HelpBulletPoint(
+                    title = stringResource(R.string.policies_help_inheritance_title),
+                    description = stringResource(R.string.policies_help_inheritance_desc)
+                )
+            ),
+            dismissButtonText = stringResource(R.string.policies_help_got_it),
+            onDismiss = { showHelpSheet = false }
         )
     }
 }
@@ -368,6 +423,91 @@ private fun PolicySelectorBar(
 }
 
 @Composable
+private fun PolicyScopeCard(
+    scope: PolicyScopeUiModel,
+    modifier: Modifier = Modifier
+) {
+    NetNestCard(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.policies_scope_card_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (scope.isDefaultPolicy) {
+                    NetNestStatusPill(
+                        label = stringResource(R.string.policies_scope_default_badge),
+                        level = NetNestStatusLevel.ONLINE
+                    )
+                }
+            }
+
+            // Protected children row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "${stringResource(R.string.policies_scope_assigned_children)}: ",
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = if (scope.assignedProfileNames.isNotEmpty()) {
+                        scope.assignedProfileNames.joinToString(", ")
+                    } else {
+                        stringResource(R.string.policies_scope_no_children)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Device overrides row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "${stringResource(R.string.policies_scope_device_overrides)}: ",
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = if (scope.overrideDeviceNames.isNotEmpty()) {
+                        scope.overrideDeviceNames.joinToString(", ")
+                    } else {
+                        stringResource(R.string.policies_scope_no_overrides)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Text(
+                text = stringResource(R.string.policies_scope_inheritance_notice),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
 private fun SafetyShieldsCard(
     safeSearchEnabled: Boolean,
     safeBrowsingEnabled: Boolean,
@@ -377,14 +517,7 @@ private fun SafetyShieldsCard(
     onToggleSafeBrowsing: (Boolean) -> Unit,
     onToggleParentalControl: (Boolean) -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
+    NetNestCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -510,14 +643,7 @@ private fun ContentCategoriesCard(
     updatingToggle: String?,
     onToggleCategory: (String, Boolean) -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
+    NetNestCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -586,11 +712,6 @@ private fun CategoryRow(
     isLoading: Boolean,
     onToggle: () -> Unit
 ) {
-    val blockedBadgeBg = MaterialTheme.colorScheme.errorContainer
-    val blockedBadgeTextColor = MaterialTheme.colorScheme.onErrorContainer
-    val allowedBadgeBg = Color(0xFF10B981).copy(alpha = 0.15f)
-    val allowedBadgeTextColor = Color(0xFF047857)
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -628,20 +749,13 @@ private fun CategoryRow(
                 )
 
                 // Status pill badge
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (isBlocked) blockedBadgeBg else allowedBadgeBg
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (isBlocked) R.string.policies_category_blocked
-                            else R.string.policies_category_allowed
-                        ),
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = if (isBlocked) blockedBadgeTextColor else allowedBadgeTextColor,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-                }
+                NetNestStatusPill(
+                    label = stringResource(
+                        if (isBlocked) R.string.policies_category_blocked
+                        else R.string.policies_category_allowed
+                    ),
+                    level = if (isBlocked) NetNestStatusLevel.OFFLINE else NetNestStatusLevel.ONLINE
+                )
             }
             Spacer(modifier = Modifier.height(2.dp))
             Text(
@@ -712,7 +826,7 @@ private fun CustomDomainRulesSection(
                 onClick = onAddRuleClick,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
-                    .height(44.dp)
+                    .height(48.dp)
                     .testTag("policies_add_rule_button")
             ) {
                 Icon(
@@ -755,14 +869,7 @@ private fun CustomDomainRulesSection(
         }
 
         if (rules.isEmpty()) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-            ) {
+            NetNestCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -801,17 +908,8 @@ private fun DomainRuleCard(
     onDelete: () -> Unit
 ) {
     val isBlock = rule.isBlock
-    val badgeBg = if (isBlock) MaterialTheme.colorScheme.errorContainer else Color(0xFF10B981).copy(alpha = 0.15f)
-    val badgeTextColor = if (isBlock) MaterialTheme.colorScheme.onErrorContainer else Color(0xFF047857)
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
+    NetNestCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -827,23 +925,25 @@ private fun DomainRuleCard(
                     ),
                     color = MaterialTheme.colorScheme.onSurface
                 )
-            }
-
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = badgeBg,
-                modifier = Modifier.padding(horizontal = 8.dp)
-            ) {
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = stringResource(
-                        if (isBlock) R.string.policies_rule_badge_blocked
-                        else R.string.policies_rule_badge_allowed
+                        if (isBlock) R.string.policies_rule_desc_block
+                        else R.string.policies_rule_desc_allow
                     ),
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = badgeTextColor,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+
+            NetNestStatusPill(
+                label = stringResource(
+                    if (isBlock) R.string.policies_rule_badge_blocked
+                    else R.string.policies_rule_badge_allowed
+                ),
+                level = if (isBlock) NetNestStatusLevel.OFFLINE else NetNestStatusLevel.ONLINE,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
 
             IconButton(
                 onClick = onDelete,

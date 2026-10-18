@@ -30,7 +30,10 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":domain:activity"))
     implementation(project(":domain:auth"))
+    implementation(project(":domain:profile"))
+    implementation(project(":domain:device"))
     implementation(project(":core:ui"))
+
     
     implementation(libs.kotlinx.serialization.json)
     implementation(platform(libs.androidx.compose.bom))

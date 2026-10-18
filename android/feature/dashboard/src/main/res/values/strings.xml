@@ -44,9 +44,11 @@
 
     <!-- Navigation Bar Tab Labels -->
     <string name="dashboard_tab_home">Home</string>
+    <string name="dashboard_tab_family">Family</string>
+    <string name="dashboard_tab_policies">Policies</string>
+    <string name="dashboard_tab_schedules">Schedules</string>
     <string name="dashboard_tab_children">Children</string>
     <string name="dashboard_tab_devices">Devices</string>
-    <string name="dashboard_tab_activity">Activity</string>
     <string name="dashboard_tab_more">More</string>
 
     <!-- Children Unconnected State -->
@@ -62,23 +64,10 @@
     <string name="dashboard_devices_title">Network Devices</string>
     <string name="dashboard_devices_unconnected_desc">Automatic device discovery requires a connected NetNest Box on your home network to detect and manage connected phones, tablets, and computers.</string>
 
-    <!-- Activity Unconnected State -->
-    <string name="dashboard_activity_title">DNS Activity</string>
-    <string name="dashboard_activity_unconnected_desc">Real-time DNS query events, blocked domain history, and protection analytics will appear here once your NetNest Box is active.</string>
-    <string name="dashboard_activity_connected_empty_title">Live DNS Feed Ready</string>
-    <string name="dashboard_activity_connected_empty_desc">NetNest Box is actively filtering network traffic. Real-time DNS query logs and security events will appear here as family devices browse.</string>
-    <string name="dashboard_activity_monitoring_active">Monitoring Active</string>
-    <string name="dashboard_activity_refresh_button">Refresh Activity</string>
-    <string name="dashboard_activity_unreachable_title">NetNest Box Unreachable</string>
-    <string name="dashboard_activity_unreachable_desc">Cannot connect to your NetNest Box at %1$s. Live DNS query logs are unavailable offline.</string>
-
     <!-- Screen-Specific Top Bar Titles and Subtitles -->
-    <string name="dashboard_topbar_children_title">Children Profiles</string>
-    <string name="dashboard_topbar_children_subtitle">Family members &amp; bedtime rules</string>
-    <string name="dashboard_topbar_devices_title">Network Devices</string>
-    <string name="dashboard_topbar_devices_subtitle">Hardware discovery &amp; assignment</string>
-    <string name="dashboard_topbar_activity_title">DNS Activity</string>
-    <string name="dashboard_topbar_activity_subtitle">Real-time queries &amp; security events</string>
+    <string name="dashboard_topbar_family_title">Family</string>
+    <string name="dashboard_topbar_policies_title">Policies</string>
+    <string name="dashboard_topbar_schedules_title">Schedules</string>
     <string name="dashboard_topbar_more_title">Settings &amp; More</string>
     <string name="dashboard_topbar_more_subtitle">System status, rules &amp; account</string>
 
@@ -89,6 +78,8 @@
     <string name="dashboard_more_rules_desc">Manage category block rules and custom domain filters</string>
     <string name="dashboard_more_schedules_title">Bedtime &amp; Schedules</string>
     <string name="dashboard_more_schedules_desc">Set recurring bedtime and study downtime windows</string>
+    <string name="dashboard_more_activity_title">Activity Log</string>
+    <string name="dashboard_more_activity_desc">Recent DNS queries and blocked events</string>
     
     <string name="dashboard_more_hardware_section">NetNest Hardware &amp; Network</string>
     <string name="dashboard_more_box_profile_title">NetNest Box Hardware Settings</string>
@@ -134,4 +125,76 @@
     <string name="dashboard_metrics_blocked_subtitle">%1$d (%2$d%% block rate)</string>
     <string name="dashboard_metrics_devices_title">Protected Devices</string>
     <string name="dashboard_metrics_devices_subtitle">%1$d of %2$d active</string>
+
+    <!-- Parents-First Quick Pause & Home Refinements -->
+    <string name="dashboard_quick_pause_title">Family Downtime &amp; Quick Pause</string>
+    <string name="dashboard_quick_pause_subtitle">Temporarily pause bedtime and study routines</string>
+    <string name="dashboard_quick_pause_15m">15 min</string>
+    <string name="dashboard_quick_pause_30m">30 min</string>
+    <string name="dashboard_quick_pause_1h">1 hour</string>
+    <string name="dashboard_quick_pause_resume">Resume Protection</string>
+    <string name="dashboard_quick_pause_active_status">Internet routines paused until %1$s</string>
+    <string name="dashboard_shortcuts_title">Protection Hub</string>
+    <string name="dashboard_shortcut_children">Children</string>
+    <string name="dashboard_shortcut_children_desc">Family limits &amp; bedtimes</string>
+    <string name="dashboard_shortcut_devices">Devices</string>
+    <string name="dashboard_shortcut_devices_desc">%1$d connected home devices</string>
+    <string name="dashboard_shortcut_policies">Policies</string>
+    <string name="dashboard_shortcut_policies_desc">Content filter categories</string>
+    <string name="dashboard_shortcut_schedules">Bedtime</string>
+    <string name="dashboard_shortcut_schedules_desc">Curfews &amp; study routines</string>
+    <string name="dashboard_home_status_protected_pill">House Protected</string>
+    <string name="dashboard_home_status_unprotected_pill">Protection Inactive</string>
+    <string name="dashboard_home_unassigned_devices_alert">Unassigned Devices Need Setup</string>
+    <string name="dashboard_home_unassigned_devices_desc">%1$d devices are not yet assigned to a child profile</string>
+    <string name="dashboard_home_assign_devices_cta">Assign</string>
+
+    <!-- Phase 2 Home Redesign Additions -->
+    <string name="dashboard_home_family_glance_title">Family Members</string>
+    <string name="dashboard_home_view_all_action">View All</string>
+    <string name="dashboard_home_no_profiles_title">No Child Profiles Yet</string>
+    <string name="dashboard_home_no_profiles_desc">Create profiles to set bedtime routines and content rules for your kids.</string>
+    <string name="dashboard_home_add_profile_cta">Add Child</string>
+    <string name="dashboard_home_recent_threats_title">Recent Blocked Threats</string>
+    <string name="dashboard_home_view_activity_action">Activity Log</string>
+    <string name="dashboard_home_no_threats_title">No Threats Detected</string>
+    <string name="dashboard_home_no_threats_desc">NetNest has not detected any harmful or blocked requests in recent activity.</string>
+    <string name="dashboard_home_child_devices_count">%1$d devices</string>
+    <string name="dashboard_home_child_devices_count_singular">1 device</string>
+    <string name="dashboard_home_child_no_devices">No devices</string>
+    <string name="dashboard_home_box_unreachable_reassurance">DNS protection continues locally at your router, but settings cannot be modified until the Box reconnects.</string>
+    <string name="dashboard_home_view_full_activity">View All Activity</string>
+    <string name="dashboard_home_security_layer_badge">Layer 1 DNS Block</string>
+
+    <!-- Phase 7 More Tab & User Guide Additions -->
+    <string name="dashboard_more_features_section">Tools &amp; Features</string>
+    <string name="dashboard_sign_out_confirm_title">Sign Out?</string>
+    <string name="dashboard_sign_out_confirm_message">Are you sure you want to sign out of NetNest? You will need to sign in again to manage your family\'s protection settings.</string>
+    <string name="dashboard_sign_out_confirm_action">Sign Out</string>
+    <string name="dashboard_sign_out_cancel_action">Cancel</string>
+
+    <!-- Parent User Guide Categorized Sheet -->
+    <string name="user_guide_sheet_title">NetNest Parent Guide</string>
+    <string name="user_guide_sheet_subtitle">Learn how NetNest keeps your family safe with 3 layers of local protection.</string>
+    <string name="user_guide_layers_title">The 3 Protection Layers</string>
+    <string name="user_guide_layers_desc">1. DNS Filtering (WHAT): Global category blocks and threat protection at the router gateway.\n2. Device Policies (WHO): Custom rules and category limits per child profile or device.\n3. Bedtime Schedules (WHEN): Recurring study and bedtime windows automatically pause non-essential access.</string>
+    <string name="user_guide_shields_title">Safety Shields &amp; Categories</string>
+    <string name="user_guide_shields_desc">Pre-configured shields block adult content, malware, phishing, and forced SafeSearch on search engines. You can also block or allow custom domain names with immediate effect.</string>
+    <string name="user_guide_bedtime_title">Bedtime Routines &amp; Quick Pause</string>
+    <string name="user_guide_bedtime_desc">Automated downtime schedules support healthy sleep routines. When extra study time is needed, use Quick Pause on the Home screen to grant 15m, 30m, 1h, or 2h temporary internet access.</string>
+    <string name="user_guide_router_title">Router DNS &amp; Bypass Prevention</string>
+    <string name="user_guide_router_desc">Ensure your home router points its Primary DNS exclusively to the NetNest Box. On children\'s devices, disable \'Private DNS\' (DoH) and VPN apps to prevent them from bypassing filtering.</string>
+    <string name="user_guide_troubleshooting_title">Appliance &amp; Connection Help</string>
+    <string name="user_guide_troubleshooting_desc">NetNest operates locally on your home network. If the Box is temporarily unplugged, local DNS continues based on router fallback. Reconnect power and tap \'Retry Connection\' to restore controls.</string>
+    <string name="user_guide_dismiss_button">Got It</string>
+
+    <!-- NetNest Box Dedicated Unreachable Card -->
+    <string name="dashboard_home_status_dns_cached_pill">DNS Active</string>
+    <string name="dashboard_home_unreachable_dns_active_title">Local DNS Protection Active</string>
+    <string name="dashboard_home_unreachable_checklist_title">Troubleshooting Checklist</string>
+    <string name="dashboard_home_unreachable_check_power">Verify NetNest Box is plugged in and power LED is lit</string>
+    <string name="dashboard_home_unreachable_check_cable">Check Ethernet cable is firmly connected to your router</string>
+    <string name="dashboard_home_unreachable_check_wifi">Ensure this phone is connected to your home Wi-Fi network</string>
+    <string name="dashboard_home_checking_connection">Checking…</string>
 </resources>
+

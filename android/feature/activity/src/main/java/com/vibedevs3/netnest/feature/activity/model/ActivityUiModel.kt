@@ -37,6 +37,25 @@ enum class ActivityFilterType {
     ALLOWED_ONLY
 }
 
+@Immutable
+data class ChildFilterOption(
+    val id: Long?,
+    val name: String
+)
+
+@Immutable
+data class DeviceFilterOption(
+    val id: Long?,
+    val name: String
+)
+
+sealed interface ClearActivityScope {
+    data object All : ClearActivityScope
+    data class Profile(val profileId: Long, val profileName: String) : ClearActivityScope
+    data class Device(val deviceId: Long, val deviceName: String) : ClearActivityScope
+}
+
+
 fun ActivityEvent.toUiModel(): ActivityEventUiModel {
     val isBlocked = action == QueryAction.BLOCK
     val formattedTime = formatTimestamp(timestamp)

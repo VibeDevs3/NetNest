@@ -103,4 +103,24 @@
     <string name="box_profile_unpair_confirm_button">Unpair Box</string>
     <string name="box_profile_unpair_cancel_button">Cancel</string>
     <string name="box_profile_refresh_button">Refresh Status</string>
+    <!-- Box Profile Qualitative Latency & Danger Zone -->
+    <string name="box_profile_latency_fast">Fast &amp; Responsive (%1$d ms)</string>
+    <string name="box_profile_latency_normal">Good Response (%1$d ms)</string>
+    <string name="box_profile_latency_high">Elevated Latency (%1$d ms)</string>
+    <string name="box_profile_danger_zone_header">Danger Zone</string>
+    <string name="box_profile_danger_zone_desc">Irreversible hardware actions. Unpairing will disconnect this phone from local appliance management.</string>
+
+    <!-- Diagnostics Subsystem Guidance & Qualitative Latency -->
+    <string name="diagnostics_latency_fast">Fast &amp; Responsive (%1$d ms)</string>
+    <string name="diagnostics_latency_normal">Good Response (%1$d ms)</string>
+    <string name="diagnostics_latency_high">Elevated Latency (%1$d ms)</string>
+    <string name="diagnostics_hint_dns_degraded">Check router DNS settings or restart the AdGuard service on the Box.</string>
+    <string name="diagnostics_hint_api_degraded">Verify that the NetNest Box service is running and LAN cable is connected.</string>
+    <string name="diagnostics_hint_db_degraded">Local database check failed. Reboot the Box to restore integrity.</string>
+    <string name="diagnostics_hint_sync_degraded">Activity sync is delayed. Logs remain stored safely on the appliance.</string>
+
+    <!-- Router DNS Guide Reassurance -->
+    <string name="router_guide_reassurance_title">Peace of Mind</string>
+    <string name="router_guide_reassurance_desc">Changing your router\'s DNS is completely safe. Your Wi-Fi network name, password, and connected devices remain untouched. You can restore Automatic DNS anytime in your router settings.</string>
+    <string name="router_guide_ip_copied_btn">Copied!</string>
 </resources>

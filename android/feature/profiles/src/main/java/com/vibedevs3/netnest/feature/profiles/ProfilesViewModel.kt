@@ -75,11 +75,15 @@ class ProfilesViewModel @Inject constructor(
                 val policyOptions = policies.map { PolicyUiOption(it.id, it.name) }
                 uiModels to policyOptions
             }.collect { (uiModels, policyOptions) ->
-                _uiState.update {
-                    it.copy(
+                _uiState.update { current ->
+                    val updatedDetail = current.selectedProfileForDetail?.let { selected ->
+                        uiModels.find { it.id == selected.id }
+                    }
+                    current.copy(
                         profiles = uiModels,
                         availablePolicies = policyOptions,
-                        isLoading = false
+                        isLoading = false,
+                        selectedProfileForDetail = updatedDetail
                     )
                 }
             }
@@ -291,6 +295,14 @@ class ProfilesViewModel @Inject constructor(
                 _events.send(ProfilesEvent.ShowMessage(UiText.StringResource(R.string.profiles_error_delete_failed)))
             }
         }
+    }
+
+    fun onProfileClicked(profile: ProfileUiModel) {
+        _uiState.update { it.copy(selectedProfileForDetail = profile) }
+    }
+
+    fun onDismissDetail() {
+        _uiState.update { it.copy(selectedProfileForDetail = null) }
     }
 
     private fun mapToUiModels(

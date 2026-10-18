@@ -9,6 +9,7 @@ interface ActivityRepository {
         skip: Int = 0,
         limit: Int = 100,
         deviceId: Long? = null,
+        profileId: Long? = null,
         action: QueryAction? = null,
         category: String? = null,
         startTime: String? = null,
@@ -17,7 +18,15 @@ interface ActivityRepository {
 
     suspend fun getActivitySummary(
         deviceId: Long? = null,
+        profileId: Long? = null,
         startTime: String? = null,
         endTime: String? = null
     ): Result<ActivitySummary>
+
+    suspend fun clearActivity(
+        deviceId: Long? = null,
+        profileId: Long? = null,
+        action: QueryAction? = null
+    ): Result<Int>
 }
+

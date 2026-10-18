@@ -20,6 +20,7 @@ class ActivityRepositoryImpl @Inject constructor(
         skip: Int,
         limit: Int,
         deviceId: Long?,
+        profileId: Long?,
         action: QueryAction?,
         category: String?,
         startTime: String?,
@@ -35,6 +36,7 @@ class ActivityRepositoryImpl @Inject constructor(
                 skip = skip,
                 limit = limit,
                 deviceId = deviceId,
+                profileId = profileId,
                 action = actionString,
                 category = category,
                 startTime = startTime,
@@ -48,12 +50,14 @@ class ActivityRepositoryImpl @Inject constructor(
 
     override suspend fun getActivitySummary(
         deviceId: Long?,
+        profileId: Long?,
         startTime: String?,
         endTime: String?
     ): Result<ActivitySummary> = withContext(Dispatchers.IO) {
         return@withContext try {
             val dto = activityApi.getActivitySummary(
                 deviceId = deviceId,
+                profileId = profileId,
                 startTime = startTime,
                 endTime = endTime
             )
@@ -62,4 +66,27 @@ class ActivityRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
+
+    override suspend fun clearActivity(
+        deviceId: Long?,
+        profileId: Long?,
+        action: QueryAction?
+    ): Result<Int> = withContext(Dispatchers.IO) {
+        return@withContext try {
+            val actionString = when (action) {
+                QueryAction.ALLOW -> "ALLOW"
+                QueryAction.BLOCK -> "BLOCK"
+                null -> null
+            }
+            val res = activityApi.clearActivity(
+                deviceId = deviceId,
+                profileId = profileId,
+                action = actionString
+            )
+            Result.success(res.deletedCount)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }
+

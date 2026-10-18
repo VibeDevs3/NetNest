@@ -44,9 +44,11 @@
 
     <!-- Navigation Bar Tab Labels -->
     <string name="dashboard_tab_home">হোম</string>
+    <string name="dashboard_tab_family">পরিবার</string>
+    <string name="dashboard_tab_policies">নীতিমালা</string>
+    <string name="dashboard_tab_schedules">সময়সূচি</string>
     <string name="dashboard_tab_children">সন্তানরা</string>
     <string name="dashboard_tab_devices">ডিভাইসসমূহ</string>
-    <string name="dashboard_tab_activity">অ্যাক্টিভিটি</string>
     <string name="dashboard_tab_more">আরও</string>
 
     <!-- Children Unconnected State -->
@@ -62,23 +64,10 @@
     <string name="dashboard_devices_title">নেটওয়ার্ক ডিভাইস</string>
     <string name="dashboard_devices_unconnected_desc">যুক্ত থাকা ফোন, ট্যাবলেট ও কম্পিউটার শনাক্ত এবং নিয়ন্ত্রণ করতে হোম নেটওয়ার্কে নেটনেস্ট বক্সের সংযোগ প্রয়োজন।</string>
 
-    <!-- Activity Unconnected State -->
-    <string name="dashboard_activity_title">ডিএনএস অ্যাক্টিভিটি</string>
-    <string name="dashboard_activity_unconnected_desc">নেটনেস্ট বক্স সক্রিয় হলে রিয়েল-টাইম ডিএনএস অনুরোধ, ব্লক করা ওয়েবসাইটের তালিকা এবং নিরাপত্তা বিশ্লেষণ এখানে দেখা যাবে।</string>
-    <string name="dashboard_activity_connected_empty_title">ডিএনএস অ্যাক্টিভিটি প্রস্তুত</string>
-    <string name="dashboard_activity_connected_empty_desc">নেটনেস্ট বক্স সক্রিয়ভাবে ট্র্যাফিক ফিল্টার করছে। ডিভাইসে ইন্টারনেট ব্যবহৃত হলে এখানে রিয়েল-টাইম ডিএনএস লগ দেখা যাবে।</string>
-    <string name="dashboard_activity_monitoring_active">মনিটরিং সক্রিয়</string>
-    <string name="dashboard_activity_refresh_button">অ্যাক্টিভিটি রিফ্রেশ করুন</string>
-    <string name="dashboard_activity_unreachable_title">নেটনেস্ট বক্স পাওয়া যাচ্ছে না</string>
-    <string name="dashboard_activity_unreachable_desc">%1$s ঠিকানায় নেটনেস্ট বক্সের সাথে সংযোগ নেই। ডিএনএস লগ অফলাইনে পাওয়া যাচ্ছে না।</string>
-
     <!-- Screen-Specific Top Bar Titles and Subtitles -->
-    <string name="dashboard_topbar_children_title">সন্তানদের প্রোফাইল</string>
-    <string name="dashboard_topbar_children_subtitle">পরিবারের সদস্য ও নিয়মাবলী</string>
-    <string name="dashboard_topbar_devices_title">নেটওয়ার্ক ডিভাইসসমূহ</string>
-    <string name="dashboard_topbar_devices_subtitle">হার্ডওয়্যার অনুসন্ধান ও ব্যবস্থাপনা</string>
-    <string name="dashboard_topbar_activity_title">ডিএনএস অ্যাক্টিভিটি</string>
-    <string name="dashboard_topbar_activity_subtitle">রিয়েল-টাইম নিরাপত্তা ইভেন্ট</string>
+    <string name="dashboard_topbar_family_title">পরিবার</string>
+    <string name="dashboard_topbar_policies_title">নীতিমালা</string>
+    <string name="dashboard_topbar_schedules_title">সময়সূচি</string>
     <string name="dashboard_topbar_more_title">সেটিংস ও অন্যান্য</string>
     <string name="dashboard_topbar_more_subtitle">সিস্টেম স্ট্যাটাস, ফিল্টার ও অ্যাকাউন্ট</string>
 
@@ -89,6 +78,8 @@
     <string name="dashboard_more_rules_desc">ক্যাটাগরি ব্লকিং ও কাস্টম ডোমেন ফিল্টার পরিচালনা করুন</string>
     <string name="dashboard_more_schedules_title">ঘুমানোর সময় ও সময়সূচী</string>
     <string name="dashboard_more_schedules_desc">পড়াশোনা ও ঘুমানোর সময়ের ইন্টারনেট বিধিনিষেধ তৈরি করুন</string>
+    <string name="dashboard_more_activity_title">অ্যাক্টিভিটি লগ</string>
+    <string name="dashboard_more_activity_desc">সাম্প্রতিক DNS অনুরোধ ও ব্লক হওয়া ইভেন্ট</string>
 
     <string name="dashboard_more_hardware_section">নেটনেস্ট হার্ডওয়্যার ও নেটওয়ার্ক</string>
     <string name="dashboard_more_box_profile_title">নেটনেস্ট বক্স হার্ডওয়্যার সেটিংস</string>
@@ -134,4 +125,76 @@
     <string name="dashboard_metrics_blocked_subtitle">%1$d (ব্লকের হার %2$d%%)</string>
     <string name="dashboard_metrics_devices_title">সুরক্ষিত ডিভাইস</string>
     <string name="dashboard_metrics_devices_subtitle">%2$dটির মধ্যে %1$dটি সক্রিয়</string>
+
+    <!-- Parents-First Quick Pause & Home Refinements -->
+    <string name="dashboard_quick_pause_title">পারিবারিক বিরতি ও কুইক পজ</string>
+    <string name="dashboard_quick_pause_subtitle">ঘুমানো বা পড়াশোনার নিয়ম সাময়িকভাবে স্থগিত রাখুন</string>
+    <string name="dashboard_quick_pause_15m">১৫ মিনিট</string>
+    <string name="dashboard_quick_pause_30m">৩০ মিনিট</string>
+    <string name="dashboard_quick_pause_1h">১ ঘণ্টা</string>
+    <string name="dashboard_quick_pause_resume">সুরক্ষা পুনরায় চালু করুন</string>
+    <string name="dashboard_quick_pause_active_status">%1$s পর্যন্ত ইন্টারনেটের নিয়ম স্থগিত আছে</string>
+    <string name="dashboard_shortcuts_title">সুরক্ষা হাব</string>
+    <string name="dashboard_shortcut_children">সন্তানরা</string>
+    <string name="dashboard_shortcut_children_desc">পারিবারিক সীমা ও ঘুমানোর সময়</string>
+    <string name="dashboard_shortcut_devices">ডিভাইসসমূহ</string>
+    <string name="dashboard_shortcut_devices_desc">%1$dটি সংযুক্ত হোম ডিভাইস</string>
+    <string name="dashboard_shortcut_policies">পলিসি</string>
+    <string name="dashboard_shortcut_policies_desc">কনটেন্ট ফিল্টারের ক্যাটাগরি</string>
+    <string name="dashboard_shortcut_schedules">ঘুমানোর সময়</string>
+    <string name="dashboard_shortcut_schedules_desc">কার্ফু ও পড়ার রুটিন</string>
+    <string name="dashboard_home_status_protected_pill">বাড়ি সুরক্ষিত</string>
+    <string name="dashboard_home_status_unprotected_pill">সুরক্ষা নিষ্ক্রিয়</string>
+    <string name="dashboard_home_unassigned_devices_alert">অনির্ধারিত ডিভাইস সেটআপ প্রয়োজন</string>
+    <string name="dashboard_home_unassigned_devices_desc">%1$dটি ডিভাইস এখনও কোনো সন্তানের প্রোফাইলে যুক্ত করা হয়নি</string>
+    <string name="dashboard_home_assign_devices_cta">যুক্ত করুন</string>
+
+    <!-- Phase 2 Home Redesign Additions (Bengali) -->
+    <string name="dashboard_home_family_glance_title">পরিবারের সদস্যবৃন্দ</string>
+    <string name="dashboard_home_view_all_action">সব দেখুন</string>
+    <string name="dashboard_home_no_profiles_title">এখনও কোনো সন্তানের প্রোফাইল নেই</string>
+    <string name="dashboard_home_no_profiles_desc">আপনার সন্তানদের ডিভাইসের জন্য ঘুমানোর রুটিন এবং কনটেন্ট নিয়ম নির্ধারণ করতে প্রোফাইল তৈরি করুন।</string>
+    <string name="dashboard_home_add_profile_cta">সন্তান যুক্ত করুন</string>
+    <string name="dashboard_home_recent_threats_title">সম্প্রতি অবরুদ্ধ হুমকি</string>
+    <string name="dashboard_home_view_activity_action">অ্যাক্টিভিটি লগ</string>
+    <string name="dashboard_home_no_threats_title">কোনো হুমকি পাওয়া যায়নি</string>
+    <string name="dashboard_home_no_threats_desc">নেটনেস্ট সাম্প্রতিক কার্যকলাপে কোনো ক্ষতিকারক বা অবরুদ্ধ অনুরোধ সনাক্ত করেনি।</string>
+    <string name="dashboard_home_child_devices_count">%1$dটি ডিভাইস</string>
+    <string name="dashboard_home_child_devices_count_singular">১টি ডিভাইস</string>
+    <string name="dashboard_home_child_no_devices">কোনো ডিভাইস নেই</string>
+    <string name="dashboard_home_box_unreachable_reassurance">আপনার রাউটারে স্থানীয়ভাবে ডিএনএস সুরক্ষা চালু আছে, তবে বক্স পুনরায় সংযুক্ত না হওয়া পর্যন্ত সেটিংস পরিবর্তন করা যাবে না।</string>
+    <string name="dashboard_home_view_full_activity">সম্পূর্ণ অ্যাক্টিভিটি দেখুন</string>
+    <string name="dashboard_home_security_layer_badge">লেয়ার ১ ডিএনএস ব্লক</string>
+
+    <!-- Phase 7 More Tab & User Guide Additions (Bengali) -->
+    <string name="dashboard_more_features_section">টুলস ও সুবিধাসমূহ</string>
+    <string name="dashboard_sign_out_confirm_title">সাইন আউট করবেন?</string>
+    <string name="dashboard_sign_out_confirm_message">আপনি কি নিশ্চিত যে নেটনেস্ট থেকে সাইন আউট করতে চান? আপনার পরিবারের সুরক্ষা সেটিংস পরিচালনা করতে আপনাকে আবার সাইন ইন করতে হবে।</string>
+    <string name="dashboard_sign_out_confirm_action">সাইন আউট</string>
+    <string name="dashboard_sign_out_cancel_action">বাতিল</string>
+
+    <!-- Parent User Guide Categorized Sheet (Bengali) -->
+    <string name="user_guide_sheet_title">নেটনেস্ট অভিভাবক নির্দেশিকা</string>
+    <string name="user_guide_sheet_subtitle">৩-স্তরের স্থানীয় সুরক্ষার মাধ্যমে নেটনেস্ট যেভাবে আপনার পরিবারকে নিরাপদে রাখে।</string>
+    <string name="user_guide_layers_title">৩টি সক্রিয় সুরক্ষা স্তর</string>
+    <string name="user_guide_layers_desc">১. ডিএনএস ফিল্টারিং (WHAT): গেটওয়ে স্তরে ক্ষতিকারক ওয়েবসাইট ও অনিরাপদ কনটেন্ট ব্লক করে।\n২. ডিভাইস পলিসি (WHO): প্রতিটি সন্তানের প্রোফাইল ও ডিভাইসের জন্য আলাদা নিরাপত্তা নিয়ম প্রযোজ্য হয়।\n৩. বেডটাইম শিডিউল (WHEN): পড়াশোনা ও ঘুমের নির্দিষ্ট সময়ে স্বয়ংক্রিয়ভাবে অপ্রয়োজনীয় ইন্টারনেট সাময়িক বন্ধ রাখে।</string>
+    <string name="user_guide_shields_title">সেফটি শিল্ডস ও ক্যাটাগরি</string>
+    <string name="user_guide_shields_desc">নির্ধারিত শিল্ডসমূহ স্বয়ংক্রিয়ভাবে ক্ষতিকারক সাইট, অ্যাডাল্ট কনটেন্ট ও সার্চ ইঞ্জিনে সেফসার্চ বাধ্য করে। এছাড়া আপনি যেকোনো ওয়েবসাইট ব্লক বা আনব্লক করতে পারেন।</string>
+    <string name="user_guide_bedtime_title">ঘুমানোর রুটিন ও কুইক পজ</string>
+    <string name="user_guide_bedtime_desc">স্বয়ংক্রিয় ডাউনটাইম সুস্থ ঘুমের অভ্যাস গড়ে তোলে। পড়াশোনার জন্য বাড়তি সময় প্রয়োজন হলে হোম স্ক্রিন থেকে কুইক পজ ব্যবহার করে ১৫ মিনিট, ৩০ মিনিট, ১ ঘণ্টা বা ২ ঘণ্টা অতিরিক্ত সময় দেওয়া যায়।</string>
+    <string name="user_guide_router_title">রাউটার ডিএনএস ও বাইপাস প্রতিরোধ</string>
+    <string name="user_guide_router_desc">নিশ্চিত করুন আপনার হোম রাউটারের প্রাথমিক ডিএনএস নেটনেস্ট বক্সের আইপি নির্দেশ করছে। সন্তানরা যাতে সুরক্ষা এড়াতে না পারে, সেজন্য তাদের ডিভাইসে \'Private DNS\' ও ভিপিএন বন্ধ রাখুন।</string>
+    <string name="user_guide_troubleshooting_title">বক্স সংযোগ ও সমস্যা সমাধান</string>
+    <string name="user_guide_troubleshooting_desc">নেটনেস্ট আপনার হোম নেটওয়ার্কে স্থানীয়ভাবে কাজ করে। বক্স সাময়িকভাবে সংযোগ বিচ্ছিন্ন হলে রাউটারের ব্যাকআপ অনুযায়ী ইন্টারনেট সচল থাকে। পাওয়ার যাচাই করে \'সংযোগ পুনরায় চেষ্টা করুন\' ট্যাপ করুন।</string>
+    <string name="user_guide_dismiss_button">বুঝেছি</string>
+
+    <!-- NetNest Box Dedicated Unreachable Card (Bengali) -->
+    <string name="dashboard_home_status_dns_cached_pill">ডিএনএস সক্রিয়</string>
+    <string name="dashboard_home_unreachable_dns_active_title">স্থানীয় ডিএনএস সুরক্ষা সক্রিয়</string>
+    <string name="dashboard_home_unreachable_checklist_title">সমস্যা সমাধান চেকলিস্ট</string>
+    <string name="dashboard_home_unreachable_check_power">নেটনেস্ট বক্সের পাওয়ার প্লাগ সংযুক্ত এবং বাতি জ্বলছে কিনা পরীক্ষা করুন</string>
+    <string name="dashboard_home_unreachable_check_cable">ইথারনেট কেবলটি বক্স ও আপনার রাউটারের সাথে সঠিকভাবে যুক্ত কিনা যাচাই করুন</string>
+    <string name="dashboard_home_unreachable_check_wifi">আপনার ফোনটি একই হোম ওয়াই-ফাই নেটওয়ার্কে যুক্ত রয়েছে কিনা নিশ্চিত করুন</string>
+    <string name="dashboard_home_checking_connection">পরীক্ষা করা হচ্ছে…</string>
 </resources>
+

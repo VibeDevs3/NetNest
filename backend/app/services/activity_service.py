@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, select, delete
 from sqlalchemy.dialects.sqlite import insert
 from app.models.activity import ActivityEvent
+from app.models.device import Device
 from app.schemas.activity import ActivityEventCreate, ActivitySummaryResponse
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
@@ -25,6 +26,24 @@ def delete_expired(db: Session, now: datetime, retention_days: int, chunk_size: 
     result = db.execute(stmt)
     return result.rowcount
 
+def clear_activity(
+    db: Session,
+    device_id: Optional[int] = None,
+    profile_id: Optional[int] = None,
+    action: Optional[str] = None
+) -> int:
+    stmt = delete(ActivityEvent)
+    if device_id is not None:
+        stmt = stmt.where(ActivityEvent.device_id == device_id)
+    elif profile_id is not None:
+        device_ids_subquery = select(Device.id).where(Device.profile_id == profile_id)
+        stmt = stmt.where(ActivityEvent.device_id.in_(device_ids_subquery))
+    if action:
+        stmt = stmt.where(ActivityEvent.action == action)
+    result = db.execute(stmt)
+    db.commit()
+    return result.rowcount
+
 def _normalize_dt(dt: datetime | None) -> datetime | None:
     if not dt:
         return None
@@ -35,6 +54,7 @@ def get_recent_activity(
     skip: int = 0, 
     limit: int = 100,
     device_id: Optional[int] = None,
+    profile_id: Optional[int] = None,
     action: Optional[str] = None,
     category: Optional[str] = None,
     start_time: Optional[datetime] = None,
@@ -45,6 +65,9 @@ def get_recent_activity(
     
     if device_id is not None:
         query = query.filter(ActivityEvent.device_id == device_id)
+    elif profile_id is not None:
+        device_ids_subquery = select(Device.id).where(Device.profile_id == profile_id)
+        query = query.filter(ActivityEvent.device_id.in_(device_ids_subquery))
     if action:
         query = query.filter(ActivityEvent.action == action)
     if category:
@@ -64,6 +87,7 @@ def get_recent_activity(
 def get_summary(
     db: Session,
     device_id: Optional[int] = None,
+    profile_id: Optional[int] = None,
     start_time: Optional[datetime] = None,
     end_time: Optional[datetime] = None
 ) -> ActivitySummaryResponse:
@@ -72,6 +96,9 @@ def get_summary(
     
     if device_id is not None:
         query = query.filter(ActivityEvent.device_id == device_id)
+    elif profile_id is not None:
+        device_ids_subquery = select(Device.id).where(Device.profile_id == profile_id)
+        query = query.filter(ActivityEvent.device_id.in_(device_ids_subquery))
         
     start_time_utc = _normalize_dt(start_time)
     end_time_utc = _normalize_dt(end_time)
@@ -94,6 +121,9 @@ def get_summary(
         
     if device_id is not None:
         category_query = category_query.filter(ActivityEvent.device_id == device_id)
+    elif profile_id is not None:
+        device_ids_subquery = select(Device.id).where(Device.profile_id == profile_id)
+        category_query = category_query.filter(ActivityEvent.device_id.in_(device_ids_subquery))
     if start_time_utc:
         category_query = category_query.filter(ActivityEvent.timestamp >= start_time_utc)
     if end_time_utc:

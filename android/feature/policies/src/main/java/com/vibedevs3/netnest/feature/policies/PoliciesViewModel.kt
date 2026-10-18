@@ -4,17 +4,22 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
+import com.vibedevs3.netnest.domain.device.model.Device
+import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.AddPolicyRuleUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.CreatePolicyUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.DeletePolicyRuleUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.SyncPoliciesUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.UpdatePolicyUseCase
+import com.vibedevs3.netnest.domain.profile.model.Profile
+import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -24,6 +29,8 @@ import javax.inject.Inject
 @HiltViewModel
 class PoliciesViewModel @Inject constructor(
     private val observePoliciesUseCase: ObservePoliciesUseCase,
+    private val observeProfilesUseCase: ObserveProfilesUseCase,
+    private val observeDevicesUseCase: ObserveDevicesUseCase,
     private val syncPoliciesUseCase: SyncPoliciesUseCase,
     private val createPolicyUseCase: CreatePolicyUseCase,
     private val updatePolicyUseCase: UpdatePolicyUseCase,
@@ -39,6 +46,9 @@ class PoliciesViewModel @Inject constructor(
     val events = _events.receiveAsFlow()
 
     private val domainPattern = Regex("^[a-zA-Z0-9*.-]+\\.[a-zA-Z]{2,}$")
+
+    private var currentProfiles: List<Profile> = emptyList()
+    private var currentDevices: List<Device> = emptyList()
 
     init {
         observeBoxConnection()
@@ -61,7 +71,16 @@ class PoliciesViewModel @Inject constructor(
 
     private fun observePersistedPolicies() {
         viewModelScope.launch {
-            observePoliciesUseCase().collect { domainPolicies ->
+            combine(
+                observePoliciesUseCase(),
+                observeProfilesUseCase(),
+                observeDevicesUseCase()
+            ) { domainPolicies, domainProfiles, domainDevices ->
+                Triple(domainPolicies, domainProfiles, domainDevices)
+            }.collect { (domainPolicies, domainProfiles, domainDevices) ->
+                currentProfiles = domainProfiles
+                currentDevices = domainDevices
+
                 val uiPolicies = domainPolicies.map { it.toUiModel() }
                 _uiState.update { current ->
                     val updatedSelected = if (current.selectedPolicy != null) {
@@ -69,9 +88,11 @@ class PoliciesViewModel @Inject constructor(
                     } else {
                         uiPolicies.firstOrNull()
                     }
+                    val scope = computeScope(updatedSelected, domainProfiles, domainDevices)
                     current.copy(
                         policies = uiPolicies,
                         selectedPolicy = updatedSelected,
+                        policyScope = scope,
                         isLoading = false
                     )
                 }
@@ -81,6 +102,23 @@ class PoliciesViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private fun computeScope(
+        selectedPolicy: PolicyUiModel?,
+        profiles: List<Profile>,
+        devices: List<Device>
+    ): PolicyScopeUiModel {
+        if (selectedPolicy == null) return PolicyScopeUiModel()
+        val assigned = profiles.filter { it.policyId == selectedPolicy.id }.map { it.name }
+        val overrides = devices.filter { it.overridePolicyId == selectedPolicy.id }
+            .map { it.customName?.takeIf { name -> name.isNotBlank() } ?: it.name }
+        val isDefault = selectedPolicy.id == 1 || selectedPolicy.name.equals("Default Protection", ignoreCase = true)
+        return PolicyScopeUiModel(
+            assignedProfileNames = assigned,
+            overrideDeviceNames = overrides,
+            isDefaultPolicy = isDefault
+        )
     }
 
     private fun createDefaultPolicy() {
@@ -207,7 +245,8 @@ class PoliciesViewModel @Inject constructor(
     }
 
     fun selectPolicy(policy: PolicyUiModel) {
-        _uiState.update { it.copy(selectedPolicy = policy) }
+        val scope = computeScope(policy, currentProfiles, currentDevices)
+        _uiState.update { it.copy(selectedPolicy = policy, policyScope = scope) }
     }
 
     fun setRulesFilter(filter: RuleFilter) {

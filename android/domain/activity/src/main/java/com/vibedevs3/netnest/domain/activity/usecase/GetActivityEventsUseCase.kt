@@ -12,6 +12,7 @@ class GetActivityEventsUseCase @Inject constructor(
         skip: Int = 0,
         limit: Int = 100,
         deviceId: Long? = null,
+        profileId: Long? = null,
         action: QueryAction? = null,
         category: String? = null,
         startTime: String? = null,
@@ -21,10 +22,12 @@ class GetActivityEventsUseCase @Inject constructor(
             skip = skip,
             limit = limit,
             deviceId = deviceId,
+            profileId = profileId,
             action = action,
             category = category,
             startTime = startTime,
             endTime = endTime
         )
     }
+
 }

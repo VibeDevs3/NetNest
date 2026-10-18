@@ -1,10 +1,10 @@
 # NetNest Phase 8 — Comprehensive Production Roadmap & Engineering Master Plan
 
 **Document ID:** AGILE-PLAN-008  
-**Version:** 5.1 (Reconciled & Validated Scenario-Based Production Master Plan)  
+**Version:** 5.2 (Reconciled Parents-First 5-Tab Architecture Baseline)  
 **Date:** 2026-10-17  
-**Status:** ACTIVE IMPLEMENTATION BASELINE (WORKSTREAM 6: AWAITING USER APPROVAL)  
-**Authority:** Governed by `docs/00-START-HERE/DECISIONS.md`, ADR-001 through ADR-017, `docs/01-REQUIREMENTS/SRS.md` (v2.0), `docs/02-ARCHITECTURE/ANDROID_SCREEN_INVENTORY_AND_UX_PLAN.md` (v2.1), `SPEC.md`, `openapi.yaml`, `SECURITY.md`, `TESTING.md`, `DNS.md`, and Material 3 Expressive Guidelines.
+**Status:** ACTIVE IMPLEMENTATION BASELINE (PARENTS-FIRST REDESIGN IN PROGRESS)  
+**Authority:** Governed by `docs/00-START-HERE/DECISIONS.md`, ADR-001 through ADR-018, `docs/01-REQUIREMENTS/SRS.md` (v2.0), `docs/02-ARCHITECTURE/ANDROID_SCREEN_INVENTORY_AND_UX_PLAN.md` (v3.0), `docs/04-DESIGN/PARENTS_FIRST_REDESIGN_PLAN.md`, `SPEC.md`, `openapi.yaml`, `SECURITY.md`, `TESTING.md`, `DNS.md`, and Material 3 Expressive Guidelines.
 
 ---
 
@@ -14,7 +14,7 @@
 The project baseline has completed core foundation phases across all subsystems:
 - **Appliance Linux & Networking:** Debian Linux appliance on LAN (`192.168.0.171`), NTP synchronized, Avahi mDNS publishing `_netnest._tcp` on port 8000.
 - **DNS Filtering Foundation:** AdGuard Home operational on ports 53 and 80, upstream Quad9 DoH, router DHCP distributing NetNest DNS.
-- **Backend Services:** FastAPI backend with JWT authentication, SQLite migrations, deterministic policy evaluator, schedule evaluator with cross-midnight support, background AdGuard activity sync (30s timer), and 77/77 passing Pytest tests.
+- **Backend Services:** FastAPI backend with JWT authentication, SQLite migrations, deterministic policy evaluator, schedule evaluator with cross-midnight support, background AdGuard activity sync (30s timer), and 94/94 passing Pytest tests.
 - **Android Architecture:** 29 modular Clean Architecture components (`:core`, `:data`, `:domain`, `:feature`, `:app`), offline-first Room local Single Source of Truth (ADR-017), Android Keystore encrypted token storage, Firebase cloud parent authentication, Supabase profile persistence, and 100% passing Gradle unit tests (`testDebugUnitTest`).
 
 ### 1.2 Target Milestones for Commercial Production Completion
@@ -29,10 +29,12 @@ To achieve full scenario-based functional completion according to the upgraded S
    - Authenticated passcode change dialog invoking `PUT /api/v1/auth/password`.
    - Disconnect connection flow (non-destructive session end).
    - Remove/Unpair Box flow (destructive confirmation, token wipe, URL reset, Room table sanitization).
-3. **Mandatory Three-Layer Integration & Production UI/UX Polish:**
-   - Full verification across Layer 1 (DNS), Layer 2 (Policy), and Layer 3 (Schedule).
-   - Parent-friendly non-technical UI/UX, 100% bilingual parity (English and Bengali `values-bn`), Material 3 Expressive flat surfaces ($0\text{dp}$ elevation), responsive layout.
-   - Governed by the comprehensive **`docs/02-ARCHITECTURE/ANDROID_SCREEN_INVENTORY_AND_UX_PLAN.md`** (*Status: AWAITING_USER_APPROVAL*).
+3. **Parents-First 5-Tab Navigation & Three-Layer Priority Redesign (ADR-018):**
+   - Five Bottom Navigation Tabs: Home | Family | Policies | Schedules | More.
+   - Family Tab combining Children profiles and LAN Devices with segmented switcher.
+   - Policies and Schedules directly accessible as primary protection tabs.
+   - Activity feed demoted to secondary destination with real scoped backend deletion (`DELETE /api/v1/activity`).
+   - Governed by **`docs/02-ARCHITECTURE/ANDROID_SCREEN_INVENTORY_AND_UX_PLAN.md`** (v3.0) and **`docs/04-DESIGN/PARENTS_FIRST_REDESIGN_PLAN.md`**.
 
 ---
 
@@ -45,18 +47,17 @@ To achieve full scenario-based functional completion according to the upgraded S
 | **Cloud Parent Auth** | `AuthRoute` (`:feature:auth`) | Email/password login, registration, Google Credential Manager | Code Complete | Verified on physical device |
 | **Email Verification** | `AuthRoute` (`:feature:auth`) | Verification gate, resend action, reload status | Code Complete | Verified on physical device |
 | **Profile Setup** | `ProfileSetupRoute` (`:feature:auth`)| Full name input, family role selector, avatar compression | Code Complete | Verified on physical device |
-| **Connect Box (Auto)** | `ConnectBoxRoute` (`:feature:setup`) | Hero graphic, 12s mDNS radar, candidate list with health probe | Code Complete | Verified on physical device |
-| **Manual Connect Box** | `ManualConnectBoxRoute` (`:feature:setup`)| RFC 1918 validation, IP/port fields, diagnostic chips | Code Complete | Verified in unit tests |
-| **Dashboard — Home** | `DashboardRoute` (`:feature:dashboard`)| 3D hardware visual, Online status, **Global Filtering Switch** | In Progress | Enhancing with FR-FLT-01 switch |
-| **Box Profile Screen** | `BoxProfileRoute` (`:feature:settings`)| Box identity, health, **Global Filtering Switch**, Passcode, Disconnect, Unpair | In Progress | Implementing dedicated destination |
-| **Dashboard — Children**| `DashboardRoute` (`:feature:profiles`)| Child profiles list, age group tags, active policy, device counts | Code Complete | Verified in unit tests |
-| **Dashboard — Devices** | `DashboardRoute` (`:feature:devices`)| LAN inventory, custom device name, protection switch, profile assign | Code Complete | Verified in unit tests |
-| **Dashboard — Activity**| `DashboardRoute` (`:feature:activity`)| In-memory DNS query feed, Allow/Block badges, device filter | Code Complete | Verified in unit tests |
-| **Dashboard — More** | `DashboardRoute` (`:feature:dashboard`)| Settings hub, links to Policies, Schedules, Diagnostics, Guide | Code Complete | Verified in unit tests |
-| **Policies Screen** | `PoliciesRoute` (`:feature:policies`)| Category rules (Adult, Gambling, Social, Gaming), custom domains | Code Complete | Verified in unit tests |
-| **Schedules Screen** | `SchedulesRoute` (`:feature:schedules`)| Bedtime & study hours list, day chips, M3 TimePicker | Code Complete | Verified in unit tests |
+| **Connect Box** | `ConnectBoxRoute` (`:feature:setup`) | Hero graphic, mDNS discovery, manual IP entry, local admin auth sheet | Code Complete | Verified in unit tests |
+| **Tab 1: Home** | `DashboardRoute` (`:feature:dashboard`)| Hero Box card (Global Filtering switch), Layer 3 Schedule status, telemetry grid | Code Complete | Verified in unit tests |
+| **Tab 2: Family** | `DashboardRoute` (injected slots) | Segmented switcher: Children (`ProfilesScreen`) and Devices (`DevicesScreen`) | Code Complete | Verified in unit tests |
+| **Tab 3: Policies** | `DashboardRoute` (`:feature:policies`)| Safety Shields (SafeSearch, YouTube Restr.), Content Categories, Custom Domains | Code Complete | Verified in unit tests |
+| **Tab 4: Schedules**| `DashboardRoute` (`:feature:schedules`)| Bedtime & study hours presets, day chips, M3 TimePicker, pause/resume | Code Complete | Verified in unit tests |
+| **Tab 5: More** | `DashboardRoute` (`:feature:dashboard`)| 2-column feature grid (Box Profile, Diagnostics, Router Guide, Help), Settings | Code Complete | Verified in unit tests |
+| **Activity Feed** | `ActivityRoute` (`:feature:activity`)| In-memory DNS query feed, Allow/Block badges, device filter, Clear Activity | Code Complete | Verified in unit tests |
+| **Box Profile Screen** | `BoxProfileRoute` (`:feature:settings`)| Box identity, health, Global Filtering Switch, Passcode, Disconnect, Unpair | Code Complete | Verified in unit tests |
 | **Diagnostics Screen** | `DiagnosticsRoute` (`:feature:settings`)| Subsystem health cards (API, Database, DNS, Sync) | Code Complete | Verified in unit tests |
 | **Router DNS Guide** | `RouterDnsGuideRoute` (`:feature:settings`)| Step-by-step router configuration instructions with Box IP copy | Code Complete | Verified in unit tests |
+| **Help & User Guide** | `UserGuideRoute` (`:feature:settings`)| 3-layer protection explanation, DNS bypass prevention guide | In Progress | Planned in Phase 7 |
 
 ---
 

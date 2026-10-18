@@ -428,8 +428,7 @@ fun ProfileSetupScreen(
                                         modifier = Modifier.weight(1f)
                                     )
                                     IconButton(
-                                        onClick = { viewModel.dismissError() },
-                                        modifier = Modifier.size(24.dp)
+                                        onClick = { viewModel.dismissError() }
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Close,

@@ -29,6 +29,13 @@ class DashboardConnectedStateStringsTest {
         assertNotNull(R.string.dashboard_home_status_protected)
         assertNotNull(R.string.dashboard_home_status_not_protected)
         assertNotNull(R.string.dashboard_home_status_protection_unavailable)
+        assertNotNull(R.string.dashboard_home_status_dns_cached_pill)
+        assertNotNull(R.string.dashboard_home_unreachable_dns_active_title)
+        assertNotNull(R.string.dashboard_home_unreachable_checklist_title)
+        assertNotNull(R.string.dashboard_home_unreachable_check_power)
+        assertNotNull(R.string.dashboard_home_unreachable_check_cable)
+        assertNotNull(R.string.dashboard_home_unreachable_check_wifi)
+        assertNotNull(R.string.dashboard_home_checking_connection)
 
         // Children Tab Contextual States
         assertNotNull(R.string.dashboard_children_connected_empty_title)
@@ -36,14 +43,6 @@ class DashboardConnectedStateStringsTest {
         assertNotNull(R.string.dashboard_children_create_profile_button)
         assertNotNull(R.string.dashboard_children_unreachable_title)
         assertNotNull(R.string.dashboard_children_unreachable_desc)
-
-        // Activity Tab Contextual States
-        assertNotNull(R.string.dashboard_activity_connected_empty_title)
-        assertNotNull(R.string.dashboard_activity_connected_empty_desc)
-        assertNotNull(R.string.dashboard_activity_monitoring_active)
-        assertNotNull(R.string.dashboard_activity_refresh_button)
-        assertNotNull(R.string.dashboard_activity_unreachable_title)
-        assertNotNull(R.string.dashboard_activity_unreachable_desc)
     }
 
     @Test
@@ -104,15 +103,15 @@ class DashboardConnectedStateStringsTest {
         assertEquals("NetNest Box Unreachable", englishMap["dashboard_children_unreachable_title"])
         assertEquals("নেটনেস্ট বক্স পাওয়া যাচ্ছে না", bengaliMap["dashboard_children_unreachable_title"])
 
-        // Verify Activity contextual state strings
-        assertEquals("Live DNS Feed Ready", englishMap["dashboard_activity_connected_empty_title"])
-        assertEquals("ডিএনএস অ্যাক্টিভিটি প্রস্তুত", bengaliMap["dashboard_activity_connected_empty_title"])
-        assertEquals("Monitoring Active", englishMap["dashboard_activity_monitoring_active"])
-        assertEquals("মনিটরিং সক্রিয়", bengaliMap["dashboard_activity_monitoring_active"])
-        assertEquals("Refresh Activity", englishMap["dashboard_activity_refresh_button"])
-        assertEquals("অ্যাক্টিভিটি রিফ্রেশ করুন", bengaliMap["dashboard_activity_refresh_button"])
-        assertEquals("NetNest Box Unreachable", englishMap["dashboard_activity_unreachable_title"])
-        assertEquals("নেটনেস্ট বক্স পাওয়া যাচ্ছে না", bengaliMap["dashboard_activity_unreachable_title"])
+        // Verify Dedicated Unreachable Card Strings
+        assertEquals("DNS Active", englishMap["dashboard_home_status_dns_cached_pill"])
+        assertEquals("ডিএনএস সক্রিয়", bengaliMap["dashboard_home_status_dns_cached_pill"])
+        assertEquals("Local DNS Protection Active", englishMap["dashboard_home_unreachable_dns_active_title"])
+        assertEquals("স্থানীয় ডিএনএস সুরক্ষা সক্রিয়", bengaliMap["dashboard_home_unreachable_dns_active_title"])
+        assertEquals("Troubleshooting Checklist", englishMap["dashboard_home_unreachable_checklist_title"])
+        assertEquals("সমস্যা সমাধান চেকলিস্ট", bengaliMap["dashboard_home_unreachable_checklist_title"])
+        assertEquals("Checking…", englishMap["dashboard_home_checking_connection"])
+        assertEquals("পরীক্ষা করা হচ্ছে…", bengaliMap["dashboard_home_checking_connection"])
     }
 
     @Test

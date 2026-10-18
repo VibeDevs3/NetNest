@@ -5,10 +5,19 @@ import com.vibedevs3.netnest.domain.activity.model.ActivityEvent
 import com.vibedevs3.netnest.domain.activity.model.ActivitySummary
 import com.vibedevs3.netnest.domain.activity.model.QueryAction
 import com.vibedevs3.netnest.domain.activity.repository.ActivityRepository
+import com.vibedevs3.netnest.domain.activity.usecase.ClearActivityUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivityEventsUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivitySummaryUseCase
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
+import com.vibedevs3.netnest.domain.device.model.Device
+import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
+import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
+import com.vibedevs3.netnest.domain.profile.model.Profile
+import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
+import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
 import com.vibedevs3.netnest.feature.activity.model.ActivityFilterType
+import com.vibedevs3.netnest.feature.activity.model.ClearActivityScope
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -98,7 +107,6 @@ class ActivityViewModelTest {
                 matchedRule = "||gambling.site^"
             )
         )
-
         var testSummary = ActivitySummary(
             totalQueries = 3L,
             blockedQueries = 2L,
@@ -106,15 +114,24 @@ class ActivityViewModelTest {
             blockedByCategory = mapOf("Advertising" to 1, "Gambling" to 1)
         )
 
+        var lastRequestedDeviceId: Long? = null
+        var lastRequestedProfileId: Long? = null
+        var clearResult: Result<Int> = Result.success(3)
+        var lastClearedDeviceId: Long? = null
+        var lastClearedProfileId: Long? = null
+
         override suspend fun getActivityEvents(
             skip: Int,
             limit: Int,
             deviceId: Long?,
+            profileId: Long?,
             action: QueryAction?,
             category: String?,
             startTime: String?,
             endTime: String?
         ): Result<List<ActivityEvent>> {
+            lastRequestedDeviceId = deviceId
+            lastRequestedProfileId = profileId
             if (shouldFailEvents) {
                 return Result.failure(IOException("Network error fetching events"))
             }
@@ -123,6 +140,7 @@ class ActivityViewModelTest {
 
         override suspend fun getActivitySummary(
             deviceId: Long?,
+            profileId: Long?,
             startTime: String?,
             endTime: String?
         ): Result<ActivitySummary> {
@@ -131,20 +149,95 @@ class ActivityViewModelTest {
             }
             return Result.success(testSummary)
         }
+
+        override suspend fun clearActivity(
+            deviceId: Long?,
+            profileId: Long?,
+            action: QueryAction?
+        ): Result<Int> {
+            lastClearedDeviceId = deviceId
+            lastClearedProfileId = profileId
+            return clearResult
+        }
+    }
+
+    private class FakeProfileRepository : ProfileRepository {
+        val profilesFlow = MutableStateFlow<List<Profile>>(
+            listOf(
+                Profile(
+                    id = 1,
+                    name = "Ayaan",
+                    description = null,
+                    enabled = true,
+                    policyId = null,
+                    createdAt = "2026-10-15T00:00:00Z",
+                    updatedAt = "2026-10-15T00:00:00Z"
+                ),
+                Profile(
+                    id = 2,
+                    name = "Sara",
+                    description = null,
+                    enabled = true,
+                    policyId = null,
+                    createdAt = "2026-10-15T00:00:00Z",
+                    updatedAt = "2026-10-15T00:00:00Z"
+                )
+            )
+        )
+        override fun observeProfiles(): Flow<List<Profile>> = profilesFlow
+        override fun observeProfile(id: Int): Flow<Profile?> = MutableStateFlow(null)
+        override suspend fun syncProfiles(): Result<Unit> = Result.success(Unit)
+        override suspend fun createProfile(name: String, description: String?, enabled: Boolean, policyId: Int?): Result<Profile> = Result.failure(NotImplementedError())
+        override suspend fun updateProfile(id: Int, name: String?, description: String?, enabled: Boolean?, policyId: Int?): Result<Profile> = Result.failure(NotImplementedError())
+        override suspend fun deleteProfile(id: Int): Result<Unit> = Result.success(Unit)
+    }
+
+    private class FakeDeviceRepository : DeviceRepository {
+        val devicesFlow = MutableStateFlow<List<Device>>(
+            listOf(
+                Device(
+                    id = 101,
+                    name = "iPad",
+                    ipAddress = "192.168.1.50",
+                    networkIdentifier = "AA:BB:CC:DD:EE:01",
+                    profileId = 1,
+                    overridePolicyId = null,
+                    enabled = true,
+                    lastSeen = "2026-10-17T00:00:00Z",
+                    createdAt = "2026-10-15T00:00:00Z",
+                    updatedAt = "2026-10-15T00:00:00Z"
+                )
+            )
+        )
+        override fun observeDevices(): Flow<List<Device>> = devicesFlow
+        override suspend fun syncDevices(): Result<Unit> = Result.success(Unit)
+        override suspend fun addDevice(device: Device): Result<Unit> = Result.success(Unit)
+        override suspend fun updateDevice(id: Int, name: String?, customName: String?, profileId: Int?, overridePolicyId: Int?, enabled: Boolean?): Result<Device> = Result.failure(NotImplementedError())
+        override suspend fun deleteDevice(id: Int): Result<Unit> = Result.success(Unit)
     }
 
     private lateinit var appSettingsRepository: FakeAppSettingsRepository
     private lateinit var activityRepository: FakeActivityRepository
+    private lateinit var profileRepository: FakeProfileRepository
+    private lateinit var deviceRepository: FakeDeviceRepository
     private lateinit var getActivityEventsUseCase: GetActivityEventsUseCase
     private lateinit var getActivitySummaryUseCase: GetActivitySummaryUseCase
+    private lateinit var clearActivityUseCase: ClearActivityUseCase
+    private lateinit var observeProfilesUseCase: ObserveProfilesUseCase
+    private lateinit var observeDevicesUseCase: ObserveDevicesUseCase
 
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         appSettingsRepository = FakeAppSettingsRepository()
         activityRepository = FakeActivityRepository()
+        profileRepository = FakeProfileRepository()
+        deviceRepository = FakeDeviceRepository()
         getActivityEventsUseCase = GetActivityEventsUseCase(activityRepository)
         getActivitySummaryUseCase = GetActivitySummaryUseCase(activityRepository)
+        clearActivityUseCase = ClearActivityUseCase(activityRepository)
+        observeProfilesUseCase = ObserveProfilesUseCase(profileRepository)
+        observeDevicesUseCase = ObserveDevicesUseCase(deviceRepository)
     }
 
     @AfterEach
@@ -156,9 +249,13 @@ class ActivityViewModelTest {
         return ActivityViewModel(
             appSettingsRepository = appSettingsRepository,
             getActivityEventsUseCase = getActivityEventsUseCase,
-            getActivitySummaryUseCase = getActivitySummaryUseCase
+            getActivitySummaryUseCase = getActivitySummaryUseCase,
+            clearActivityUseCase = clearActivityUseCase,
+            observeProfilesUseCase = observeProfilesUseCase,
+            observeDevicesUseCase = observeDevicesUseCase
         )
     }
+
 
     @Test
     fun `initial state observes connected box and loads activity data`() = runTest {
@@ -323,4 +420,73 @@ class ActivityViewModelTest {
             assertEquals(3, state.events.size)
         }
     }
+
+    @Test
+    fun `selecting child filter updates selectedChildId and reloads with profileId`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onChildFilterSelected(1L)
+        advanceUntilIdle()
+
+        assertEquals(1L, activityRepository.lastRequestedProfileId)
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertEquals(1L, state.selectedChildId)
+            assertNull(state.selectedDeviceId)
+        }
+    }
+
+    @Test
+    fun `selecting device filter updates selectedDeviceId and reloads with deviceId`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onDeviceFilterSelected(101L)
+        advanceUntilIdle()
+
+        assertEquals(101L, activityRepository.lastRequestedDeviceId)
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertEquals(101L, state.selectedDeviceId)
+        }
+    }
+
+    @Test
+    fun `onShowClearDialog and onDismissClearDialog toggles dialog visibility`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onShowClearDialog(ClearActivityScope.All)
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertTrue(state.showClearDialog)
+            assertEquals(ClearActivityScope.All, state.clearTargetScope)
+        }
+
+        viewModel.onDismissClearDialog()
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertFalse(state.showClearDialog)
+        }
+    }
+
+    @Test
+    fun `confirmClearActivity deletes scoped activity and displays success message`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onShowClearDialog(ClearActivityScope.Profile(profileId = 2L, profileName = "Sara"))
+        viewModel.confirmClearActivity()
+        advanceUntilIdle()
+
+        assertEquals(2L, activityRepository.lastClearedProfileId)
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertFalse(state.showClearDialog)
+            assertFalse(state.isClearing)
+            assertNotNull(state.userMessage)
+        }
+    }
 }
+

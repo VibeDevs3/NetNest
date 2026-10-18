@@ -4,6 +4,16 @@ import com.vibedevs3.netnest.domain.policy.model.Policy
 import com.vibedevs3.netnest.domain.schedule.model.Schedule
 
 /**
+ * Classification of active days pattern for parent-friendly displays.
+ */
+enum class ActiveDaysType {
+    EVERY_DAY,
+    WEEKDAYS,
+    WEEKENDS,
+    CUSTOM
+}
+
+/**
  * Immutable UI model representing an internet downtime / policy schedule.
  */
 data class ScheduleUiModel(
@@ -20,6 +30,29 @@ data class ScheduleUiModel(
     val isCrossMidnight: Boolean,
     val pausedUntil: Long? = null
 ) {
+    /**
+     * Identifies the schedule's day recurrence pattern.
+     */
+    val activeDaysType: ActiveDaysType
+        get() = when (activeDays) {
+            setOf(0, 1, 2, 3, 4, 5, 6) -> ActiveDaysType.EVERY_DAY
+            setOf(0, 1, 2, 3, 4) -> ActiveDaysType.WEEKDAYS
+            setOf(5, 6) -> ActiveDaysType.WEEKENDS
+            else -> ActiveDaysType.CUSTOM
+        }
+
+    /**
+     * Formatted start time e.g. "21:30".
+     */
+    val formattedStartTime: String
+        get() = formatTime(startTime)
+
+    /**
+     * Formatted end time e.g. "07:00".
+     */
+    val formattedEndTime: String
+        get() = formatTime(endTime)
+
     /**
      * Determines whether this schedule is currently paused by parent override.
      */
