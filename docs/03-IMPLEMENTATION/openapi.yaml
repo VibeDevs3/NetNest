@@ -1686,6 +1686,11 @@ components:
         timestamp:
           type: string
           format: date-time
+          description: >-
+            RFC 3339 instant in UTC, always carrying an explicit offset (`Z`).
+            The column stores naive UTC, but the API never emits an offset-less
+            value: clients need an absolute instant to render a local clock time.
+          example: "2026-10-27T16:18:44.429672Z"
         device_id:
           type: integer
           nullable: true

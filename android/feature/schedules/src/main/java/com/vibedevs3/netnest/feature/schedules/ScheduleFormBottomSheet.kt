@@ -63,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.domain.policy.model.Policy
 
@@ -575,7 +576,7 @@ private fun TimeCard(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = time,
+                    text = NetNestTimeFormat.formatWallClock(time),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -596,7 +597,9 @@ private fun NetNestTimePickerDialog(
     val state = rememberTimePickerState(
         initialHour = initialHour,
         initialMinute = initialMinute,
-        is24Hour = true
+        // The app renders every clock in 12-hour form with an AM/PM marker, so the
+        // picker must match what the user will see on the resulting schedule row.
+        is24Hour = false
     )
 
     AlertDialog(

@@ -73,6 +73,9 @@ fun RouterDnsGuideScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    // Resolved in composition so the toast follows the active language/configuration
+    // instead of holding a stale resource lookup from the click lambda.
+    val ipCopiedMessage = stringResource(R.string.router_guide_ip_copied)
 
     Scaffold(
         topBar = {
@@ -108,7 +111,7 @@ fun RouterDnsGuideScreen(
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     val clip = ClipData.newPlainText("NetNest DNS IP", uiState.boxIpAddress)
                     clipboard.setPrimaryClip(clip)
-                    Toast.makeText(context, context.getString(R.string.router_guide_ip_copied), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, ipCopiedMessage, Toast.LENGTH_SHORT).show()
                 }
             )
 

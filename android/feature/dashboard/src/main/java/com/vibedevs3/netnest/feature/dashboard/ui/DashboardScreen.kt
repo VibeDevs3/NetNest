@@ -78,6 +78,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.core.ui.components.NetNestAttentionBanner
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestChartBar
@@ -111,11 +112,8 @@ import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardNavigationEven
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardUiState
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardViewModel
 import java.text.NumberFormat
-import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.coroutines.delay
 
 private const val TERMS_OF_SERVICE_URL = "https://vibedevs3.github.io/NetNest-Legal/terms.html"
@@ -537,7 +535,7 @@ private fun HomeBoxProtectionStrip(
 ) {
     val pausedUntil = uiState.filteringPausedUntil
     val isPaused = pausedUntil != null && !uiState.isFilteringEnabled
-    val pausedUntilLabel = pausedUntil?.let { formatIsoAsLocalTime(it) }
+    val pausedUntilLabel = pausedUntil?.let { NetNestTimeFormat.formatIsoClock(it) }
 
     NetNestHeroCard(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -795,7 +793,7 @@ private fun HomeProtectionLayers(
     onNavigateToSchedules: () -> Unit
 ) {
     val isPaused = uiState.filteringPausedUntil != null && !uiState.isFilteringEnabled
-    val pausedLabel = uiState.filteringPausedUntil?.let { formatIsoAsLocalTime(it) }
+    val pausedLabel = uiState.filteringPausedUntil?.let { NetNestTimeFormat.formatIsoClock(it) }
     val numberFormatter = remember { NumberFormat.getIntegerInstance() }
 
     val layerOneDetail = when {
@@ -889,7 +887,7 @@ private fun HomeProtectionLayers(
  * Query volume for today, plus the four headline numbers.
  *
  * Cached data is never presented as live: when the snapshot is older than the
- * domain freshness window the label switches to "Cached · as of HH:mm".
+ * domain freshness window the label switches to "Cached · as of 3:12 PM".
  */
 @Composable
 private fun HomeNetworkToday(
@@ -1018,12 +1016,12 @@ private fun HomeNetworkToday(
                             text = if (isStale) {
                                 stringResource(
                                     R.string.dashboard_network_cached,
-                                    formatMillisAsLocalTime(series.generatedAtMillis)
+                                    NetNestTimeFormat.formatClock(series.generatedAtMillis)
                                 )
                             } else {
                                 stringResource(
                                     R.string.dashboard_network_updated,
-                                    formatMillisAsLocalTime(series.generatedAtMillis)
+                                    NetNestTimeFormat.formatClock(series.generatedAtMillis)
                                 )
                             },
                             style = MaterialTheme.typography.labelSmall,
@@ -1424,26 +1422,15 @@ private fun boxMetaLine(uiState: DashboardUiState): String {
     } ?: base
 }
 
-/** Formats an ISO-8601 instant (with offset or Z) as local HH:mm, else the raw value. */
-private fun formatIsoAsLocalTime(raw: String): String = try {
-    val instant = try {
-        OffsetDateTime.parse(raw).toInstant()
-    } catch (_: Exception) {
-        Instant.parse(raw)
-    }
-    LOCAL_TIME_FORMATTER.withZone(ZoneId.systemDefault()).format(instant)
-} catch (_: Exception) {
-    raw
-}
-
-private fun formatMillisAsLocalTime(millis: Long): String =
-    LOCAL_TIME_FORMATTER.withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(millis))
-
-/** Hour label for a 24h window, day-of-month label for a 7d window. */
+/**
+ * Chart axis label for the selected window: a 12-hour clock tick ("3 PM") for the
+ * 24h view, day-of-month for the 7d view. Both come from the shared formatter, so
+ * the axis can never fall back to a 24-hour clock.
+ */
 private fun trafficBarLabel(startLocal: String, range: TrafficRange): String = try {
     val parsed = OffsetDateTime.parse(startLocal)
     if (range == TrafficRange.TODAY) {
-        String.format(Locale.getDefault(), "%02d", parsed.hour)
+        NetNestTimeFormat.formatHourLabel(parsed.toInstant())
     } else {
         parsed.dayOfMonth.toString()
     }
@@ -1453,8 +1440,6 @@ private fun trafficBarLabel(startLocal: String, range: TrafficRange): String = t
 
 /** Freshness re-evaluation cadence for the chart label. */
 private const val FRESHNESS_TICK_MS = 60_000L
-
-private val LOCAL_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 
 @OptIn(ExperimentalMaterial3Api::class)

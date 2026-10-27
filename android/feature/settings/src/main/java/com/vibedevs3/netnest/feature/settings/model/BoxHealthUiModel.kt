@@ -1,9 +1,7 @@
 package com.vibedevs3.netnest.feature.settings.model
 
+import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 data class BoxHealthUiModel(
     val status: String,
@@ -28,8 +26,8 @@ fun BoxHealth.toUiModel(boxBaseUrl: String, latencyMs: Long? = null, timestampMi
         .removePrefix("https://")
         .trimEnd('/')
 
-    val formatter = SimpleDateFormat("h:mm:ss a, MMM d", Locale.getDefault())
-    val formattedTime = formatter.format(Date(timestampMillis))
+    // "Last checked" is an absolute moment, so it keeps the day alongside the clock.
+    val formattedTime = NetNestTimeFormat.formatClockAndDate(timestampMillis)
 
     return BoxHealthUiModel(
         status = status,

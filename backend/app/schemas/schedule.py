@@ -6,6 +6,8 @@ try:
 except ImportError:
     from backports.zoneinfo import ZoneInfo, available_timezones
 
+from app.schemas.common import as_utc_optional
+
 class ScheduleBase(BaseModel):
     name: str
     policy_id: int
@@ -68,3 +70,14 @@ class ScheduleResponse(ScheduleBase):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("paused_until", "created_at", "updated_at", mode="after")
+    @classmethod
+    def _timestamps_as_utc(cls, value: Optional[datetime]) -> Optional[datetime]:
+        """Emit unambiguous instants for the timestamps the app displays.
+
+        ``paused_until`` drives the "Paused until 9:30 PM" card, so a value with
+        no offset would be unparseable on the client and the pause would look
+        like it had expired the instant it started.
+        """
+        return as_utc_optional(value)

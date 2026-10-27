@@ -1,6 +1,8 @@
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from typing import Optional, Dict
 from datetime import datetime
+
+from app.schemas.common import as_utc
 
 class ActivityEventBase(BaseModel):
     timestamp: datetime
@@ -19,6 +21,17 @@ class ActivityEventResponse(ActivityEventBase):
     id: int
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("timestamp", mode="after")
+    @classmethod
+    def _timestamp_as_utc(cls, value: datetime) -> datetime:
+        """Emit an unambiguous instant, never a naive wall-clock value.
+
+        The column stores naive UTC; without this the API would return
+        "2026-10-27T16:18:44.429672" and the client would have to guess the
+        timezone (or, as happened, print the raw string into the activity feed).
+        """
+        return as_utc(value)
 
 class ActivitySummaryResponse(BaseModel):
     total_queries: int = 0

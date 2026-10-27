@@ -199,3 +199,34 @@ def test_clear_activity_scoped(client, test_admin, db):
     db.commit()
 
 
+def test_activity_timestamp_is_an_unambiguous_utc_instant(client, test_admin, db):
+    """SQLite stores naive UTC, but the API must still emit an explicit offset.
+
+    Without the normalization the feed returned "2026-10-27T16:18:44.429672" â€”
+    a string Android's OffsetDateTime/Instant parsers reject â€” so the activity
+    rows printed raw ISO instead of a 12-hour clock time.
+    """
+    login_data = {"username": "testadmin", "password": "testpassword"}
+    token = client.post("/api/v1/auth/login", data=login_data).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    instant = datetime(2026, 10, 27, 16, 18, 44, 429672, tzinfo=timezone.utc)
+    db.add(ActivityEvent(
+        timestamp=instant,
+        client_ip="192.168.1.150",
+        domain="timezone.example",
+        action="ALLOW",
+        source_fingerprint="api_act_tz_1",
+    ))
+    db.commit()
+
+    feed = client.get("/api/v1/activity/", headers=headers)
+    assert feed.status_code == 200
+    event = next(e for e in feed.json() if e["domain"] == "timezone.example")
+
+    raw = event["timestamp"]
+    assert raw.endswith("Z") or raw.endswith("+00:00"), raw
+
+    parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    assert parsed.tzinfo is not None
+    assert parsed.astimezone(timezone.utc) == instant

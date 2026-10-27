@@ -2,6 +2,7 @@ package com.vibedevs3.netnest.feature.dashboard.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.domain.activity.model.QueryAction
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivityEventsUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivitySummaryUseCase
@@ -42,10 +43,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import javax.inject.Inject
 
 @HiltViewModel
@@ -382,7 +380,7 @@ class DashboardViewModel @Inject constructor(
                         ActiveScheduleUiModel(
                             id = schedule.id,
                             name = schedule.name,
-                            windowLabel = "${formatTime(schedule.startTime)} – ${formatTime(schedule.endTime)}",
+                            windowLabel = NetNestTimeFormat.formatWallClockRange(schedule.startTime, schedule.endTime),
                             timezone = schedule.timezone
                         )
                     }
@@ -391,9 +389,9 @@ class DashboardViewModel @Inject constructor(
                     current.copy(
                         isScheduleActive = activeSchedule != null,
                         activeScheduleName = activeSchedule?.name,
-                        activeScheduleEndTime = activeSchedule?.let { formatTime(it.endTime) },
+                        activeScheduleEndTime = activeSchedule?.let { NetNestTimeFormat.formatWallClock(it.endTime) },
                         isSchedulePaused = pausedSchedule != null,
-                        schedulePausedUntil = pausedSchedule?.pausedUntil?.let { formatPausedTime(it) },
+                        schedulePausedUntil = pausedSchedule?.pausedUntil?.let { NetNestTimeFormat.formatClock(it) },
                         activeScheduleId = activeSchedule?.id ?: pausedSchedule?.id ?: firstSchedule?.id,
                         activeSchedules = nowActive
                     )
@@ -626,37 +624,12 @@ class DashboardViewModel @Inject constructor(
                             id = event.id,
                             domain = event.domain,
                             category = event.category,
-                            formattedTime = formatRelativeTime(event.timestamp)
+                            formattedTime = NetNestTimeFormat.formatIsoClock(event.timestamp)
                         )
                     }
                     _uiState.update { it.copy(recentBlockedThreats = mappedThreats) }
                 }
             }
-        }
-    }
-
-    private fun formatRelativeTime(iso: String): String {
-        return try {
-            val instant = Instant.parse(iso)
-            val zdt = instant.atZone(ZoneId.systemDefault())
-            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(zdt)
-        } catch (_: Exception) {
-            iso
-        }
-    }
-
-    private fun formatTime(raw: String): String {
-        val parts = raw.split(':')
-        return if (parts.size >= 2) "${parts[0]}:${parts[1]}" else raw
-    }
-
-    private fun formatPausedTime(pausedUntil: Long): String? {
-        return try {
-            val instant = java.time.Instant.ofEpochMilli(pausedUntil)
-            val zdt = instant.atZone(java.time.ZoneId.systemDefault())
-            java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(zdt)
-        } catch (_: Exception) {
-            null
         }
     }
 

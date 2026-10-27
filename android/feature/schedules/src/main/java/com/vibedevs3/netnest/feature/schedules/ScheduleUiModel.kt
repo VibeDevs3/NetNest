@@ -1,5 +1,6 @@
 package com.vibedevs3.netnest.feature.schedules
 
+import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.domain.policy.model.Policy
 import com.vibedevs3.netnest.domain.schedule.model.Schedule
 
@@ -42,16 +43,16 @@ data class ScheduleUiModel(
         }
 
     /**
-     * Formatted start time e.g. "21:30".
+     * Formatted start time, e.g. "9:30 PM".
      */
     val formattedStartTime: String
-        get() = formatTime(startTime)
+        get() = NetNestTimeFormat.formatWallClock(startTime)
 
     /**
-     * Formatted end time e.g. "07:00".
+     * Formatted end time, e.g. "7:00 AM".
      */
     val formattedEndTime: String
-        get() = formatTime(endTime)
+        get() = NetNestTimeFormat.formatWallClock(endTime)
 
     /**
      * Determines whether this schedule is currently paused by parent override.
@@ -60,25 +61,19 @@ data class ScheduleUiModel(
         get() = pausedUntil != null && pausedUntil > System.currentTimeMillis()
 
     /**
-     * Formats paused until time in local HH:mm format.
+     * Formats the pause expiry as a local 12-hour clock time, e.g. "10:45 PM".
      */
     val formattedPausedUntil: String?
         get() {
             if (!isPaused || pausedUntil == null) return null
-            return try {
-                val instant = java.time.Instant.ofEpochMilli(pausedUntil)
-                val zdt = instant.atZone(java.time.ZoneId.systemDefault())
-                java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(zdt)
-            } catch (_: Exception) {
-                null
-            }
+            return NetNestTimeFormat.formatClock(pausedUntil)
         }
 
     /**
-     * Formats start and end times into a clean display window: e.g. "21:00 – 07:00".
+     * Formats start and end times into a clean display window: e.g. "9:00 PM – 7:00 AM".
      */
     val formattedTimeWindow: String
-        get() = "${formatTime(startTime)} – ${formatTime(endTime)}"
+        get() = NetNestTimeFormat.formatWallClockRange(startTime, endTime)
 
     /**
      * Determines whether this schedule is currently in effect right now.
@@ -106,11 +101,6 @@ data class ScheduleUiModel(
                 false
             }
         }
-
-    private fun formatTime(raw: String): String {
-        val parts = raw.split(':')
-        return if (parts.size >= 2) "${parts[0]}:${parts[1]}" else raw
-    }
 }
 
 /**

@@ -37,11 +37,15 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.IOException
+import java.util.Locale
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SchedulesViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
+
+    /** Locale captured before pinning, so the JVM is restored for other classes. */
+    private lateinit var originalLocale: Locale
 
     private class FakeAppSettingsRepository : AppSettingsRepository {
         val storedUrl = MutableStateFlow<String?>("http://192.168.1.100:8000")
@@ -253,6 +257,10 @@ class SchedulesViewModelTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        // Time rendering is locale-dependent (AM/PM text and digits); pin it so the
+        // assertions describe the product contract rather than the build machine.
+        originalLocale = Locale.getDefault()
+        Locale.setDefault(Locale.US)
         appSettingsRepository = FakeAppSettingsRepository()
         scheduleRepository = FakeScheduleRepository()
         policyRepository = FakePolicyRepository()
@@ -261,6 +269,7 @@ class SchedulesViewModelTest {
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
+        Locale.setDefault(originalLocale)
     }
 
     @Test
@@ -294,7 +303,7 @@ class SchedulesViewModelTest {
         assertEquals("Bedtime Downtime", item.name)
         assertEquals("Default Home", item.policyName)
         assertTrue(item.isCrossMidnight)
-        assertEquals("21:30 – 07:00", item.formattedTimeWindow)
+        assertEquals("9:30 PM – 7:00 AM", item.formattedTimeWindow)
         assertEquals(7, item.activeDays.size)
     }
 

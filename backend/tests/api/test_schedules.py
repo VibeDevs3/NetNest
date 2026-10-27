@@ -1,3 +1,5 @@
+from datetime import datetime, timezone, timedelta
+
 from app.models.policy import Policy
 
 def test_create_schedule(client, test_admin, db):
@@ -205,6 +207,19 @@ def test_pause_and_resume_schedule(client, test_admin, db):
     assert pause_res.status_code == 200
     pause_data = pause_res.json()
     assert pause_data["paused_until"] is not None
+
+    # The app renders this as "Paused until 9:30 PM", so it must be an instant:
+    # a naive value would be unparseable on the client and the pause would look
+    # like it had already expired.
+    paused_until_raw = pause_data["paused_until"]
+    assert paused_until_raw.endswith("Z") or paused_until_raw.endswith("+00:00"), paused_until_raw
+    paused_until = datetime.fromisoformat(paused_until_raw.replace("Z", "+00:00"))
+    assert paused_until.tzinfo is not None
+    assert timedelta(minutes=55) < paused_until - datetime.now(timezone.utc) <= timedelta(minutes=60)
+
+    # created_at/updated_at use the same contract.
+    for field in ("created_at", "updated_at"):
+        assert pause_data[field].endswith("Z") or pause_data[field].endswith("+00:00"), pause_data[field]
 
     # 2. Pause with invalid duration (0 minutes)
     invalid_pause_res = client.post(f"/api/v1/schedules/{schedule_id}/pause", json={"duration_minutes": 0}, headers=headers)

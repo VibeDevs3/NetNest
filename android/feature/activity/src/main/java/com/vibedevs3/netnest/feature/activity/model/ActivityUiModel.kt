@@ -1,14 +1,10 @@
 package com.vibedevs3.netnest.feature.activity.model
 
 import androidx.compose.runtime.Immutable
+import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.domain.activity.model.ActivityEvent
 import com.vibedevs3.netnest.domain.activity.model.ActivitySummary
 import com.vibedevs3.netnest.domain.activity.model.QueryAction
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
 
 @Immutable
 data class ActivityEventUiModel(
@@ -93,13 +89,7 @@ fun ActivitySummary.toUiModel(): ActivitySummaryUiModel {
 }
 
 private fun formatTimestamp(isoTimestamp: String): String {
-    return try {
-        val instant = Instant.parse(isoTimestamp)
-        val formatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM)
-            .withLocale(Locale.getDefault())
-            .withZone(ZoneId.systemDefault())
-        formatter.format(instant)
-    } catch (_: Exception) {
-        isoTimestamp
-    }
+    // Activity rows are a log: seconds distinguish two events in the same minute.
+    // The shared formatter guarantees a 12-hour clock with an AM/PM marker.
+    return NetNestTimeFormat.formatIsoClockWithSeconds(isoTimestamp)
 }

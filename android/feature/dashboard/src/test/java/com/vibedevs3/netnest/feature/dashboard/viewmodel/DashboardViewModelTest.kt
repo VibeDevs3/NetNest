@@ -70,6 +70,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.util.Locale
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DashboardViewModelTest {
@@ -94,9 +95,16 @@ class DashboardViewModelTest {
     private lateinit var getActivitySummaryUseCase: GetActivitySummaryUseCase
     private lateinit var viewModel: DashboardViewModel
 
+    /** Locale captured before pinning, so the JVM is restored for other classes. */
+    private lateinit var originalLocale: Locale
+
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        // Time rendering depends on locale (AM/PM text, digit set); pin it so the
+        // assertions describe the product contract, not the build machine.
+        originalLocale = Locale.getDefault()
+        Locale.setDefault(Locale.US)
         fakeAuthRepo = FakeCloudAuthRepository()
         fakeLocalAuthRepo = FakeAuthRepository()
         fakeProfileRepo = FakeUserProfileRepository()
@@ -119,6 +127,7 @@ class DashboardViewModelTest {
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
+        Locale.setDefault(originalLocale)
     }
 
     private fun createViewModel(
@@ -995,7 +1004,7 @@ class DashboardViewModelTest {
         val active = viewModel.uiState.value.activeSchedules
         assertEquals(1, active.size)
         assertEquals("Bedtime", active.first().name)
-        assertEquals("00:00 – 23:59", active.first().windowLabel)
+        assertEquals("12:00 AM – 11:59 PM", active.first().windowLabel)
     }
 
     private fun trafficSeries(
@@ -1417,7 +1426,7 @@ class DashboardViewModelTest {
             val state = awaitItem()
             assertTrue(state.isScheduleActive)
             assertEquals("Active Downtime", state.activeScheduleName)
-            assertEquals("23:59", state.activeScheduleEndTime)
+            assertEquals("11:59 PM", state.activeScheduleEndTime)
             assertFalse(state.isSchedulePaused)
         }
     }
