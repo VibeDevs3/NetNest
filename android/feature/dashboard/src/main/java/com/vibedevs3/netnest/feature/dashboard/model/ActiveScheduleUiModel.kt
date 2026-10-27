@@ -14,5 +14,9 @@ data class ActiveScheduleUiModel(
     val id: Int,
     val name: String,
     val windowLabel: String,
-    val timezone: String
+    val timezone: String,
+    val isCrossMidnight: Boolean = false,
+    val targetSummary: String = "",
+    val isBedtime: Boolean = true,
+    val isEnabled: Boolean = true
 )

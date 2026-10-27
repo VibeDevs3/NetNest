@@ -245,5 +245,28 @@
     <string name="dashboard_recent_requests_empty">Nothing has been blocked recently</string>
     <string name="dashboard_dns_note_title">What this protects</string>
     <string name="dashboard_dns_note_body">NetNest filters DNS requests. Apps that bypass your router\'s DNS are not covered, and NetNest never disconnects the internet: schedules only use DNS filtering.</string>
+
+    <!-- Redesigned M3 Expressive Dashboard Strings -->
+    <string name="dashboard_home_family_profiles_title">Family Profiles</string>
+    <string name="dashboard_home_edit_rules_cta">Edit Rules</string>
+    <string name="dashboard_home_dns_traffic_today">DNS TRAFFIC TODAY</string>
+    <string name="dashboard_home_queries_label">queries</string>
+    <string name="dashboard_home_blocked_badge">%1$d Blocked</string>
+    <string name="dashboard_home_filtering_efficacy">Filtering Efficacy</string>
+    <string name="dashboard_home_zero_bypasses">Zero bypasses</string>
+    <string name="dashboard_home_peak_protection">Peak Protection</string>
+    <string name="dashboard_home_bedtime_transition">Bedtime transition</string>
+    <string name="dashboard_home_schedules_running">%1$d Running</string>
+    <string name="dashboard_home_crosses_midnight">Crosses midnight</string>
+    <string name="dashboard_home_study_lists_enabled">Study lists enabled</string>
+    <string name="dashboard_home_schedule_active_tag">Schedule active</string>
+    <string name="dashboard_home_recent_requests_title">Recent DNS Requests</string>
+    <string name="dashboard_home_view_live_log">View live log</string>
+    <string name="dashboard_home_action_rule">Rule</string>
+    <string name="dashboard_home_action_info">Info</string>
+    <string name="dashboard_home_status_blocked">Blocked</string>
+    <string name="dashboard_home_status_allowed">Allowed</string>
+    <string name="dashboard_dns_boundary_card_text">DNS Boundary: Protection applies when household devices route traffic via NetNest DNS. This does not disconnect Wi-Fi or disrupt router backhaul.</string>
+    <string name="dashboard_home_add_child_profile_button">Add Child Profile</string>
 </resources>
 

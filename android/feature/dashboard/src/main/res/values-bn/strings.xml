@@ -244,5 +244,28 @@
     <string name="dashboard_recent_requests_empty">সাম্প্রতিক কিছুই ব্লক হয়নি</string>
     <string name="dashboard_dns_note_title">এটি কী সুরক্ষা দেয়</string>
     <string name="dashboard_dns_note_body">NetNest DNS অনুরোধ ফিল্টার করে। যেসব অ্যাপ আপনার রাউটারের DNS এড়িয়ে যায় সেগুলো এতে অন্তর্ভুক্ত নয়, এবং NetNest কখনো ইন্টারনেট বিচ্ছিন্ন করে না: সময়সূচি শুধু DNS ফিল্টারিং ব্যবহার করে।</string>
+
+    <!-- Redesigned M3 Expressive Dashboard Strings (Bengali) -->
+    <string name="dashboard_home_family_profiles_title">পারিবারিক প্রোফাইল</string>
+    <string name="dashboard_home_edit_rules_cta">নিয়ম সম্পাদনা</string>
+    <string name="dashboard_home_dns_traffic_today">আজকের ডিএনএস ট্রাফিক</string>
+    <string name="dashboard_home_queries_label">কোয়েরি</string>
+    <string name="dashboard_home_blocked_badge">%1$dটি ব্লকড</string>
+    <string name="dashboard_home_filtering_efficacy">ফিল্টারিং কার্যকারিতা</string>
+    <string name="dashboard_home_zero_bypasses">কোনো বাইপাস নেই</string>
+    <string name="dashboard_home_peak_protection">সর্বোচ্চ সুরক্ষা</string>
+    <string name="dashboard_home_bedtime_transition">ঘুমানোর রুটিন পরিবর্তন</string>
+    <string name="dashboard_home_schedules_running">%1$dটি চলছে</string>
+    <string name="dashboard_home_crosses_midnight">মধ্যরাত অতিক্রম করে</string>
+    <string name="dashboard_home_study_lists_enabled">পড়াশোনার তালিকা সক্রিয়</string>
+    <string name="dashboard_home_schedule_active_tag">সময়সূচি সক্রিয়</string>
+    <string name="dashboard_home_recent_requests_title">সাম্প্রতিক ডিএনএস অনুরোধ</string>
+    <string name="dashboard_home_view_live_log">লাইভ লগ দেখুন</string>
+    <string name="dashboard_home_action_rule">নিয়ম</string>
+    <string name="dashboard_home_action_info">তথ্য</string>
+    <string name="dashboard_home_status_blocked">ব্লকড</string>
+    <string name="dashboard_home_status_allowed">অনুমোদিত</string>
+    <string name="dashboard_dns_boundary_card_text">ডিএনএস সীমানা: গৃহস্থালি ডিভাইসগুলো যখন নেটনেস্ট ডিএনএসের মাধ্যমে ট্রাফিক পাঠায় তখন সুরক্ষা প্রযোজ্য হয়। এটি ওয়াই-ফাই বিচ্ছিন্ন করে না বা রাউটারের ব্যাকহল ব্যাহত করে না।</string>
+    <string name="dashboard_home_add_child_profile_button">সন্তানের প্রোফাইল যোগ করুন</string>
 </resources>
 

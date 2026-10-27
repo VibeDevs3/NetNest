@@ -132,7 +132,8 @@ class DashboardViewModelTest {
 
     private fun createViewModel(
         observeProfilesUseCase: ObserveProfilesUseCase? = null,
-        getActivityEventsUseCase: GetActivityEventsUseCase? = null
+        getActivityEventsUseCase: GetActivityEventsUseCase? = null,
+        toggleScheduleUseCase: com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase? = null
     ): DashboardViewModel {
         return DashboardViewModel(
             cloudAuthRepository = fakeAuthRepo,
@@ -146,7 +147,8 @@ class DashboardViewModelTest {
             observeDevicesUseCase = observeDevicesUseCase,
             getActivitySummaryUseCase = getActivitySummaryUseCase,
             observeProfilesUseCase = observeProfilesUseCase,
-            getActivityEventsUseCase = getActivityEventsUseCase
+            getActivityEventsUseCase = getActivityEventsUseCase,
+            toggleScheduleUseCase = toggleScheduleUseCase
         )
     }
 
@@ -1241,7 +1243,21 @@ class DashboardViewModelTest {
             targetDeviceId: Int?
         ): Result<Schedule> = Result.failure(NotImplementedError())
 
-        override suspend fun toggleSchedule(id: Int, enabled: Boolean): Result<Schedule> = Result.failure(NotImplementedError())
+        var lastToggledId: Int? = null
+        var lastToggledEnabled: Boolean? = null
+
+        override suspend fun toggleSchedule(id: Int, enabled: Boolean): Result<Schedule> {
+            lastToggledId = id
+            lastToggledEnabled = enabled
+            val existing = _schedulesFlow.value.find { it.id == id }
+            return if (existing != null) {
+                val updated = existing.copy(enabled = enabled)
+                _schedulesFlow.value = _schedulesFlow.value.map { if (it.id == id) updated else it }
+                Result.success(updated)
+            } else {
+                Result.failure(NoSuchElementException("Schedule $id not found"))
+            }
+        }
         override suspend fun pauseSchedule(id: Int, durationMinutes: Int): Result<Schedule> = Result.failure(NotImplementedError())
         override suspend fun resumeSchedule(id: Int): Result<Schedule> = Result.failure(NotImplementedError())
         override suspend fun deleteSchedule(id: Int): Result<Unit> = Result.success(Unit)
@@ -1565,6 +1581,154 @@ class DashboardViewModelTest {
             assertEquals("malicious-tracker.com", state.recentBlockedThreats[0].domain)
             assertEquals("Trackers", state.recentBlockedThreats[0].category)
             assertNotNull(state.recentBlockedThreats[0].formattedTime)
+        }
+    }
+
+    @Test
+    fun `observeSchedules maps isCrossMidnight targetSummary and bedtime status for M3 Expressive card`() = runTest(testDispatcher) {
+        val schedule = Schedule(
+            id = 42,
+            name = "Bedtime Routine",
+            policyId = 1,
+            days = "0,1,2,3,4,5,6",
+            startTime = "00:00",
+            endTime = "00:00",
+            timezone = "UTC",
+            enabled = true
+        )
+        fakeScheduleRepo.emitSchedules(listOf(schedule))
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertEquals(1, state.activeSchedules.size)
+            val item = state.activeSchedules[0]
+            assertEquals(42, item.id)
+            assertEquals("Bedtime Routine", item.name)
+            assertTrue(item.isCrossMidnight)
+            assertTrue(item.isBedtime)
+            assertTrue(item.isEnabled)
+            assertEquals("All devices", item.targetSummary)
+        }
+    }
+
+    @Test
+    fun `toggleSchedule invokes toggleScheduleUseCase and updates schedule state`() = runTest(testDispatcher) {
+        val schedule = Schedule(
+            id = 7,
+            name = "Homework Focus",
+            policyId = 2,
+            days = "0,1,2,3,4,5,6",
+            startTime = "00:00",
+            endTime = "00:00",
+            timezone = "UTC",
+            enabled = true
+        )
+        fakeScheduleRepo.emitSchedules(listOf(schedule))
+        val toggleUseCase = com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase(fakeScheduleRepo)
+
+        viewModel = createViewModel(toggleScheduleUseCase = toggleUseCase)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.toggleSchedule(scheduleId = 7, enabled = false)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(7, fakeScheduleRepo.lastToggledId)
+        assertEquals(false, fakeScheduleRepo.lastToggledEnabled)
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            // When disabled, the schedule is no longer currently active
+            assertTrue(state.activeSchedules.none { it.id == 7 })
+        }
+    }
+
+    @Test
+    fun `recent DNS requests maps blocked and allowed events with resolved device names`() = runTest(testDispatcher) {
+        val getEventsUseCase = GetActivityEventsUseCase(fakeActivityRepo)
+        fakeAppSettingsRepo.emitBoxBaseUrl("http://192.168.1.100:8000")
+
+        fakeDeviceRepo.emitDevices(
+            listOf(
+                Device(
+                    id = 15,
+                    name = "Emma's Tablet",
+                    ipAddress = "192.168.1.55",
+                    networkIdentifier = "AA:BB:CC:DD:EE:FF",
+                    profileId = null,
+                    overridePolicyId = null,
+                    enabled = true,
+                    lastSeen = "2026-10-27T19:00:00Z",
+                    createdAt = "2026-10-27T19:00:00Z",
+                    updatedAt = "2026-10-27T19:00:00Z"
+                )
+            )
+        )
+
+        val events = listOf(
+            ActivityEvent(
+                id = 201,
+                timestamp = "2026-10-27T19:00:00Z",
+                deviceId = 15L,
+                clientIp = "192.168.1.55",
+                domain = "tiktok.com",
+                action = QueryAction.BLOCK,
+                category = "Social Media"
+            ),
+            ActivityEvent(
+                id = 202,
+                timestamp = "2026-10-27T19:05:00Z",
+                deviceId = 15L,
+                clientIp = "192.168.1.55",
+                domain = "khanacademy.org",
+                action = QueryAction.ALLOW,
+                category = "Education"
+            )
+        )
+        fakeActivityRepo.eventsResult = Result.success(events)
+
+        viewModel = createViewModel(getActivityEventsUseCase = getEventsUseCase)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertEquals(2, state.recentDnsRequests.size)
+
+            val blockedReq = state.recentDnsRequests[0]
+            assertEquals("tiktok.com", blockedReq.domain)
+            assertTrue(blockedReq.isBlocked)
+            assertEquals("Emma's Tablet", blockedReq.clientOrProfile)
+            assertEquals("Social Media", blockedReq.categoryOrRule)
+
+            val allowedReq = state.recentDnsRequests[1]
+            assertEquals("khanacademy.org", allowedReq.domain)
+            assertFalse(allowedReq.isBlocked)
+            assertEquals("Emma's Tablet", allowedReq.clientOrProfile)
+            assertEquals("Education", allowedReq.categoryOrRule)
+        }
+    }
+
+    @Test
+    fun `activity summary updates filtering efficacy text`() = runTest(testDispatcher) {
+        fakeAppSettingsRepo.emitBoxBaseUrl("http://192.168.1.100:8000")
+        fakeActivityRepo.summaryResult = Result.success(
+            ActivitySummary(
+                totalQueries = 2000,
+                blockedQueries = 40,
+                allowedQueries = 1960
+            )
+        )
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertEquals(2000L, state.totalQueriesToday)
+            assertEquals(40L, state.blockedQueriesToday)
+            assertEquals("98.0%", state.filteringEfficacyText)
         }
     }
 }

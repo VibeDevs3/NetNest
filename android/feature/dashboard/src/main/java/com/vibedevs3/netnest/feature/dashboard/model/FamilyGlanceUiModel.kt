@@ -5,5 +5,8 @@ data class FamilyGlanceUiModel(
     val name: String,
     val initials: String,
     val assignedDeviceCount: Int,
-    val isProtected: Boolean
+    val isProtected: Boolean,
+    val statusText: String? = null,
+    val avatarUrl: String? = null,
+    val isBedtimeActive: Boolean = false
 )

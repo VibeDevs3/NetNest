@@ -28,10 +28,12 @@ import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase
 import com.vibedevs3.netnest.feature.dashboard.model.ActiveScheduleUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.FamilyGlanceUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.RecentBlockedThreatUiModel
+import com.vibedevs3.netnest.feature.dashboard.model.RecentDnsRequestUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.UserUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -66,7 +68,8 @@ class DashboardViewModel @Inject constructor(
     private val getFilteringStateUseCase: GetFilteringStateUseCase? = null,
     private val pauseFilteringUseCase: PauseFilteringUseCase? = null,
     private val resumeFilteringUseCase: ResumeFilteringUseCase? = null,
-    private val observePoliciesUseCase: ObservePoliciesUseCase? = null
+    private val observePoliciesUseCase: ObservePoliciesUseCase? = null,
+    private val toggleScheduleUseCase: ToggleScheduleUseCase? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState(isLoading = true))
@@ -374,14 +377,31 @@ class DashboardViewModel @Inject constructor(
                 val activeSchedule = schedules.firstOrNull { it.isCurrentlyActive() }
                 val pausedSchedule = schedules.firstOrNull { it.isPaused }
                 val firstSchedule = schedules.firstOrNull()
+                val bedtimeSchedule = schedules.firstOrNull { it.isCurrentlyActive() && (it.name.contains("bed", ignoreCase = true) || it.isCrossMidnight) }
+                    ?: schedules.firstOrNull { it.isCurrentlyActive() }
                 val nowActive = schedules
                     .filter { it.isCurrentlyActive() }
                     .map { schedule ->
+                        val isBedtime = schedule.name.contains("bed", ignoreCase = true) ||
+                            schedule.name.contains("sleep", ignoreCase = true) ||
+                            schedule.name.contains("night", ignoreCase = true) ||
+                            schedule.isCrossMidnight
+                        val targetSummary = if (cachedProfiles.isNotEmpty()) {
+                            val names = cachedProfiles.take(2).joinToString(" & ") { it.name }
+                            val totalDevs = cachedDevices.size
+                            if (totalDevs > 0) "$names ($totalDevs devices)" else names
+                        } else {
+                            "All devices"
+                        }
                         ActiveScheduleUiModel(
                             id = schedule.id,
                             name = schedule.name,
                             windowLabel = NetNestTimeFormat.formatWallClockRange(schedule.startTime, schedule.endTime),
-                            timezone = schedule.timezone
+                            timezone = schedule.timezone,
+                            isCrossMidnight = schedule.isCrossMidnight,
+                            targetSummary = targetSummary,
+                            isBedtime = isBedtime,
+                            isEnabled = schedule.enabled
                         )
                     }
 
@@ -393,7 +413,9 @@ class DashboardViewModel @Inject constructor(
                         isSchedulePaused = pausedSchedule != null,
                         schedulePausedUntil = pausedSchedule?.pausedUntil?.let { NetNestTimeFormat.formatClock(it) },
                         activeScheduleId = activeSchedule?.id ?: pausedSchedule?.id ?: firstSchedule?.id,
-                        activeSchedules = nowActive
+                        activeSchedules = nowActive,
+                        peakProtectionTime = bedtimeSchedule?.let { NetNestTimeFormat.formatWallClock(it.startTime) },
+                        peakProtectionSubtitle = bedtimeSchedule?.name
                     )
                 }
             }
@@ -465,6 +487,13 @@ class DashboardViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    fun toggleSchedule(scheduleId: Int, enabled: Boolean) {
+        val useCase = toggleScheduleUseCase ?: return
+        viewModelScope.launch {
+            useCase(scheduleId, enabled)
         }
     }
 
@@ -560,14 +589,26 @@ class DashboardViewModel @Inject constructor(
         val total = cachedDevices.size
         val protectedCount = cachedDevices.count { it.enabled }
         val unassigned = cachedDevices.count { it.profileId == null }
+        val isBedtime = _uiState.value.isScheduleActive
+        val activeScheduleName = _uiState.value.activeScheduleName
         val glanceList = cachedProfiles.map { p ->
             val assignedCount = cachedDevices.count { it.profileId == p.id }
+            val statusText = if (!p.enabled) {
+                null
+            } else if (isBedtime) {
+                activeScheduleName ?: "Schedule active"
+            } else {
+                "Protected"
+            }
             FamilyGlanceUiModel(
                 id = p.id,
                 name = p.name,
                 initials = if (p.name.isNotBlank()) p.name.take(2).uppercase() else "CH",
                 assignedDeviceCount = assignedCount,
-                isProtected = p.enabled
+                isProtected = p.enabled,
+                statusText = statusText,
+                avatarUrl = null,
+                isBedtimeActive = isBedtime
             )
         }
         _uiState.update { current ->
@@ -605,29 +646,64 @@ class DashboardViewModel @Inject constructor(
             if (summaryResult.isSuccess) {
                 val summary = summaryResult.getOrNull()
                 if (summary != null) {
+                    val total = summary.totalQueries
+                    val blocked = summary.blockedQueries
+                    val efficacyStr = if (total > 0) {
+                        val eff = (100.0 - (blocked.toDouble() * 100.0 / total.toDouble())).coerceIn(0.0, 100.0)
+                        String.format(java.util.Locale.US, "%.1f%%", eff)
+                    } else {
+                        "100%"
+                    }
                     _uiState.update { current ->
                         current.copy(
-                            totalQueriesToday = summary.totalQueries,
-                            blockedQueriesToday = summary.blockedQueries,
-                            blockRatePercentage = summary.blockRatePercentage
+                            totalQueriesToday = total,
+                            blockedQueriesToday = blocked,
+                            blockRatePercentage = summary.blockRatePercentage,
+                            filteringEfficacyText = efficacyStr
                         )
                     }
                 }
             }
 
             getActivityEventsUseCase?.let { getEvents ->
-                val eventsResult = getEvents(limit = RECENT_REQUEST_LIMIT, action = QueryAction.BLOCK)
-                if (eventsResult.isSuccess) {
-                    val events = eventsResult.getOrNull().orEmpty()
-                    val mappedThreats = events.map { event ->
-                        RecentBlockedThreatUiModel(
-                            id = event.id,
-                            domain = event.domain,
-                            category = event.category,
-                            formattedTime = NetNestTimeFormat.formatIsoClock(event.timestamp)
-                        )
-                    }
-                    _uiState.update { it.copy(recentBlockedThreats = mappedThreats) }
+                // Query recent DNS events
+                val allEventsResult = getEvents(limit = RECENT_REQUEST_LIMIT, action = null)
+                val events = if (allEventsResult.isSuccess && !allEventsResult.getOrNull().isNullOrEmpty()) {
+                    allEventsResult.getOrNull().orEmpty()
+                } else {
+                    val fallback = getEvents(limit = RECENT_REQUEST_LIMIT, action = QueryAction.BLOCK)
+                    fallback.getOrNull().orEmpty()
+                }
+
+                val mappedRequests = events.map { event ->
+                    val deviceName = cachedDevices.firstOrNull { it.id.toLong() == event.deviceId }?.name
+                    val ruleOrCat = event.category
+                        ?: event.matchedRule
+                        ?: event.ruleSource
+                        ?: if (event.action == QueryAction.BLOCK) "Blocked" else "Allowed"
+                    RecentDnsRequestUiModel(
+                        id = event.id,
+                        domain = event.domain,
+                        isBlocked = event.action == QueryAction.BLOCK,
+                        clientOrProfile = deviceName ?: event.clientIp ?: "Household Device",
+                        categoryOrRule = ruleOrCat,
+                        formattedTime = NetNestTimeFormat.formatIsoClock(event.timestamp)
+                    )
+                }
+
+                val mappedThreats = events.filter { it.action == QueryAction.BLOCK }.map { event ->
+                    RecentBlockedThreatUiModel(
+                        id = event.id,
+                        domain = event.domain,
+                        category = event.category,
+                        formattedTime = NetNestTimeFormat.formatIsoClock(event.timestamp)
+                    )
+                }
+                _uiState.update { 
+                    it.copy(
+                        recentDnsRequests = mappedRequests,
+                        recentBlockedThreats = mappedThreats
+                    ) 
                 }
             }
         }

@@ -43,6 +43,29 @@ class DashboardConnectedStateStringsTest {
         assertNotNull(R.string.dashboard_children_create_profile_button)
         assertNotNull(R.string.dashboard_children_unreachable_title)
         assertNotNull(R.string.dashboard_children_unreachable_desc)
+
+        // Redesigned M3 Expressive Home Dashboard Strings
+        assertNotNull(R.string.dashboard_home_family_profiles_title)
+        assertNotNull(R.string.dashboard_home_edit_rules_cta)
+        assertNotNull(R.string.dashboard_home_dns_traffic_today)
+        assertNotNull(R.string.dashboard_home_queries_label)
+        assertNotNull(R.string.dashboard_home_blocked_badge)
+        assertNotNull(R.string.dashboard_home_filtering_efficacy)
+        assertNotNull(R.string.dashboard_home_zero_bypasses)
+        assertNotNull(R.string.dashboard_home_peak_protection)
+        assertNotNull(R.string.dashboard_home_bedtime_transition)
+        assertNotNull(R.string.dashboard_home_schedules_running)
+        assertNotNull(R.string.dashboard_home_crosses_midnight)
+        assertNotNull(R.string.dashboard_home_study_lists_enabled)
+        assertNotNull(R.string.dashboard_home_schedule_active_tag)
+        assertNotNull(R.string.dashboard_home_recent_requests_title)
+        assertNotNull(R.string.dashboard_home_view_live_log)
+        assertNotNull(R.string.dashboard_home_action_rule)
+        assertNotNull(R.string.dashboard_home_action_info)
+        assertNotNull(R.string.dashboard_home_status_blocked)
+        assertNotNull(R.string.dashboard_home_status_allowed)
+        assertNotNull(R.string.dashboard_dns_boundary_card_text)
+        assertNotNull(R.string.dashboard_home_add_child_profile_button)
     }
 
     @Test
@@ -112,6 +135,32 @@ class DashboardConnectedStateStringsTest {
         assertEquals("সমস্যা সমাধান চেকলিস্ট", bengaliMap["dashboard_home_unreachable_checklist_title"])
         assertEquals("Checking…", englishMap["dashboard_home_checking_connection"])
         assertEquals("পরীক্ষা করা হচ্ছে…", bengaliMap["dashboard_home_checking_connection"])
+
+        // Verify M3 Expressive Home Dashboard Section Strings
+        assertEquals("Family Profiles", englishMap["dashboard_home_family_profiles_title"])
+        assertEquals("পারিবারিক প্রোফাইল", bengaliMap["dashboard_home_family_profiles_title"])
+        assertEquals("Edit Rules", englishMap["dashboard_home_edit_rules_cta"])
+        assertEquals("নিয়ম সম্পাদনা", bengaliMap["dashboard_home_edit_rules_cta"])
+        assertEquals("DNS TRAFFIC TODAY", englishMap["dashboard_home_dns_traffic_today"])
+        assertEquals("আজকের ডিএনএস ট্রাফিক", bengaliMap["dashboard_home_dns_traffic_today"])
+        assertEquals("Filtering Efficacy", englishMap["dashboard_home_filtering_efficacy"])
+        assertEquals("ফিল্টারিং কার্যকারিতা", bengaliMap["dashboard_home_filtering_efficacy"])
+        assertEquals("Peak Protection", englishMap["dashboard_home_peak_protection"])
+        assertEquals("সর্বোচ্চ সুরক্ষা", bengaliMap["dashboard_home_peak_protection"])
+        assertEquals("Recent DNS Requests", englishMap["dashboard_home_recent_requests_title"])
+        assertEquals("সাম্প্রতিক ডিএনএস অনুরোধ", bengaliMap["dashboard_home_recent_requests_title"])
+        assertEquals("View live log", englishMap["dashboard_home_view_live_log"])
+        assertEquals("লাইভ লগ দেখুন", bengaliMap["dashboard_home_view_live_log"])
+        assertEquals("Rule", englishMap["dashboard_home_action_rule"])
+        assertEquals("নিয়ম", bengaliMap["dashboard_home_action_rule"])
+        assertEquals("Info", englishMap["dashboard_home_action_info"])
+        assertEquals("তথ্য", bengaliMap["dashboard_home_action_info"])
+        assertEquals("Blocked", englishMap["dashboard_home_status_blocked"])
+        assertEquals("ব্লকড", bengaliMap["dashboard_home_status_blocked"])
+        assertEquals("Allowed", englishMap["dashboard_home_status_allowed"])
+        assertEquals("অনুমোদিত", bengaliMap["dashboard_home_status_allowed"])
+        assertEquals("Add Child Profile", englishMap["dashboard_home_add_child_profile_button"])
+        assertEquals("সন্তানের প্রোফাইল যোগ করুন", bengaliMap["dashboard_home_add_child_profile_button"])
     }
 
     @Test

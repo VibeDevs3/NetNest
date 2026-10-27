@@ -10,6 +10,7 @@ import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
 import com.vibedevs3.netnest.feature.dashboard.model.FamilyGlanceUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.FamilySegment
 import com.vibedevs3.netnest.feature.dashboard.model.RecentBlockedThreatUiModel
+import com.vibedevs3.netnest.feature.dashboard.model.RecentDnsRequestUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.UserUiModel
 
 data class DashboardUiState(
@@ -62,7 +63,11 @@ data class DashboardUiState(
     val isLoadingTraffic: Boolean = false,
     // Family & Security Glance (Parents-First)
     val familyGlance: List<FamilyGlanceUiModel> = emptyList(),
-    val recentBlockedThreats: List<RecentBlockedThreatUiModel> = emptyList()
+    val recentBlockedThreats: List<RecentBlockedThreatUiModel> = emptyList(),
+    val recentDnsRequests: List<RecentDnsRequestUiModel> = emptyList(),
+    val peakProtectionTime: String? = null,
+    val peakProtectionSubtitle: String? = null,
+    val filteringEfficacyText: String = "100%"
 )
 
 sealed interface DashboardNavigationEvent {

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -30,6 +31,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
@@ -77,6 +80,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
+import com.vibedevs3.netnest.feature.dashboard.model.ActiveScheduleUiModel
+import com.vibedevs3.netnest.feature.dashboard.model.RecentDnsRequestUiModel
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.core.ui.components.NetNestAttentionBanner
@@ -231,6 +238,7 @@ fun DashboardScreen(
                     onNavigateToActivity = onNavigateToActivity,
                     onPauseProtection = { minutes -> viewModel.pauseProtection(minutes) },
                     onResumeProtection = { viewModel.resumeProtection() },
+                    onToggleSchedule = { id, enabled -> viewModel.toggleSchedule(id, enabled) },
                     modifier = Modifier.padding(innerPadding)
                 )
                 DashboardTab.FAMILY -> Column(
@@ -351,6 +359,7 @@ private fun HomeTabContent(
     onNavigateToActivity: () -> Unit,
     onPauseProtection: (Int) -> Unit,
     onResumeProtection: () -> Unit,
+    onToggleSchedule: (Int, Boolean) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     PullToRefreshBox(
@@ -370,7 +379,7 @@ private fun HomeTabContent(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             // Cloud Profile Sync Banner (Shown only when failed)
             AnimatedVisibility(
@@ -427,6 +436,7 @@ private fun HomeTabContent(
                     onManageBoxProfile = onManageBoxProfile
                 )
                 else -> {
+                    // NetNest Box Status Card (Untouched per constraints)
                     HomeBoxProtectionStrip(
                         uiState = uiState,
                         onManageBoxProfile = onManageBoxProfile,
@@ -435,39 +445,35 @@ private fun HomeTabContent(
                         onResumeProtection = onResumeProtection
                     )
 
-                    HomeAttentionBanner(
+                    // Section 1: Family Profiles
+                    HomeFamilyProfilesSection(
                         uiState = uiState,
-                        onToggleFiltering = onToggleFiltering,
-                        onNavigateToDevices = onNavigateToDevices
+                        onNavigateToChildren = onNavigateToChildren,
+                        onEditRules = onNavigateToPolicies
                     )
 
-                    HomeProtectionLayers(
-                        uiState = uiState,
-                        onNavigateToPolicies = onNavigateToPolicies,
-                        onNavigateToSchedules = onNavigateToSchedules
-                    )
-
-                    HomeNetworkToday(
+                    // Section 2: DNS Traffic Today
+                    HomeDnsTrafficHeroCard(
                         uiState = uiState,
                         onNavigateToActivity = onNavigateToActivity
                     )
 
-                    HomeFamilySection(
+                    // Section 3: Active Schedules
+                    HomeActiveSchedulesSection(
                         uiState = uiState,
-                        onNavigateToChildren = onNavigateToChildren
+                        onNavigateToSchedules = onNavigateToSchedules,
+                        onToggleSchedule = onToggleSchedule
                     )
 
-                    HomeActiveSchedules(
+                    // Section 4: Recent DNS Requests
+                    HomeRecentDnsRequestsSection(
                         uiState = uiState,
-                        onNavigateToSchedules = onNavigateToSchedules
+                        onNavigateToActivity = onNavigateToActivity,
+                        onNavigateToPolicies = onNavigateToPolicies
                     )
 
-                    HomeRecentRequests(
-                        uiState = uiState,
-                        onNavigateToActivity = onNavigateToActivity
-                    )
-
-                    HomeDnsBoundaryNote()
+                    // Section 5: DNS Boundary Disclaimer Card
+                    HomeDnsBoundaryCard()
                 }
             }
 
@@ -1039,112 +1045,221 @@ private fun HomeNetworkToday(
     }
 }
 
-/**
- * Family glance: who is protected, and how many devices follow them.
- *
- * Deliberately omits child age: NetNest has no age field, so showing one would be
- * invented data.
- */
 @Composable
-private fun HomeFamilySection(
+private fun HomeFamilyProfilesSection(
     uiState: DashboardUiState,
-    onNavigateToChildren: () -> Unit
+    onNavigateToChildren: () -> Unit,
+    onEditRules: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        NetNestSectionHeader(
-            title = stringResource(R.string.dashboard_home_family_glance_title),
-            actionLabel = stringResource(R.string.dashboard_home_view_all_action),
-            onActionClick = onNavigateToChildren
-        )
+        // Section Header: Purple Family Icon + "Family Profiles" + Arrow CTA button
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    painter = painterResource(com.vibedevs3.netnest.feature.dashboard.R.drawable.ic_nav_family_filled),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
+                )
+                Text(
+                    text = stringResource(R.string.dashboard_home_family_profiles_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clickable(onClick = onNavigateToChildren)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = stringResource(R.string.dashboard_home_view_all_action),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
 
         if (uiState.familyGlance.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                uiState.familyGlance.forEach { member ->
-                    NetNestCard(
-                        modifier = Modifier.width(168.dp),
-                        onClick = onNavigateToChildren
+                uiState.familyGlance.forEachIndexed { index, member ->
+                    val isBedtime = member.isBedtimeActive
+                    val avatarBg = if (index % 2 == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
+                    val avatarOnBg = if (index % 2 == 0) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondary
+
+                    Surface(
+                        shape = RoundedCornerShape(26.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.width(172.dp)
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(14.dp)
                         ) {
+                            // Member Header: Avatar on left, Name & Devices on right
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    modifier = Modifier.size(36.dp)
+                                    color = avatarBg,
+                                    modifier = Modifier.size(42.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Text(
                                             text = member.initials,
-                                            style = MaterialTheme.typography.titleSmall
-                                                .copy(fontWeight = FontWeight.Bold),
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = avatarOnBg
                                         )
                                     }
                                 }
 
-                                NetNestStatusPill(
-                                    level = if (member.isProtected) {
-                                        NetNestStatusLevel.PRIMARY
-                                    } else {
-                                        NetNestStatusLevel.NEUTRAL
-                                    },
-                                    label = stringResource(
-                                        if (member.isProtected) {
-                                            R.string.dashboard_home_status_protected
-                                        } else {
-                                            R.string.dashboard_home_status_not_protected
-                                        }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = member.name,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
-                                )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = "● ",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.netnestExtendedColors.statusOnline
+                                        )
+                                        Text(
+                                            text = when (member.assignedDeviceCount) {
+                                                0 -> stringResource(R.string.dashboard_home_child_no_devices)
+                                                1 -> stringResource(R.string.dashboard_home_child_devices_count_singular)
+                                                else -> stringResource(R.string.dashboard_home_child_devices_count, member.assignedDeviceCount)
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
                             }
 
                             Spacer(modifier = Modifier.height(10.dp))
 
-                            Text(
-                                text = member.name,
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-
-                            Spacer(modifier = Modifier.height(2.dp))
-
-                            Text(
-                                text = when (member.assignedDeviceCount) {
-                                    0 -> stringResource(R.string.dashboard_home_child_no_devices)
-                                    1 -> stringResource(R.string.dashboard_home_child_devices_count_singular)
-                                    else -> stringResource(
-                                        R.string.dashboard_home_child_devices_count,
-                                        member.assignedDeviceCount
+                            // Status Pill
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        painter = painterResource(
+                                            if (isBedtime) com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule
+                                             else com.vibedevs3.netnest.core.ui.R.drawable.ic_shield
+                                        ),
+                                        contentDescription = null,
+                                        tint = if (isBedtime) MaterialTheme.colorScheme.primary else MaterialTheme.netnestExtendedColors.statusOnline,
+                                        modifier = Modifier.size(14.dp)
                                     )
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                                    Text(
+                                        text = member.statusText ?: if (isBedtime) stringResource(R.string.dashboard_home_schedule_active_tag) else stringResource(R.string.dashboard_home_status_protected),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            // Edit Rules Tonal Button
+                            Button(
+                                onClick = onEditRules,
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = if (index % 2 == 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer,
+                                    contentColor = if (index % 2 == 0) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onTertiaryContainer
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(38.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.dashboard_home_edit_rules_cta),
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                                )
+                            }
                         }
                     }
                 }
             }
+
+            // Add Child Profile Button
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onNavigateToChildren)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp, horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(com.vibedevs3.netnest.feature.dashboard.R.drawable.ic_person_add),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.dashboard_home_add_child_profile_button),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
         } else {
-            NetNestCard(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = onNavigateToChildren
+            // Empty Profiles state
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onNavigateToChildren)
             ) {
                 Row(
                     modifier = Modifier
@@ -1153,9 +1268,7 @@ private fun HomeFamilySection(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        painter = painterResource(
-                            com.vibedevs3.netnest.feature.dashboard.R.drawable.ic_nav_children_outlined
-                        ),
+                        painter = painterResource(com.vibedevs3.netnest.feature.dashboard.R.drawable.ic_nav_children_outlined),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
@@ -1177,8 +1290,8 @@ private fun HomeFamilySection(
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
                         onClick = onNavigateToChildren,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.height(48.dp)
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.height(44.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.dashboard_home_add_profile_cta),
@@ -1191,216 +1304,559 @@ private fun HomeFamilySection(
     }
 }
 
-/**
- * Schedules in effect right now. Upcoming schedules stay in the Schedules tab.
- */
 @Composable
-private fun HomeActiveSchedules(
+private fun HomeDnsTrafficHeroCard(
     uiState: DashboardUiState,
-    onNavigateToSchedules: () -> Unit
+    onNavigateToActivity: () -> Unit
+) {
+    val numberFormatter = remember { NumberFormat.getIntegerInstance() }
+    val totalQueries = uiState.totalQueriesToday
+    val blockedQueries = uiState.blockedQueriesToday
+
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onNavigateToActivity)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp)
+        ) {
+            // Upper Header: DNS TRAFFIC TODAY + Blocked Pill
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.dashboard_home_dns_traffic_today),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.errorContainer
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.dashboard_home_blocked_badge, blockedQueries),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Large metric counter: "X queries"
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = numberFormatter.format(totalQueries),
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 32.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.dashboard_home_queries_label),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Sub-stat Split Row (Filtering Efficacy & Peak Protection / Protected Devices)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // Left Stat Box: Filtering Efficacy
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text(
+                            text = stringResource(R.string.dashboard_home_filtering_efficacy),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = uiState.filteringEfficacyText,
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(R.string.dashboard_home_zero_bypasses),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                // Right Stat Box: Peak Protection / Active Schedule
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text(
+                            text = stringResource(R.string.dashboard_home_peak_protection),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = uiState.peakProtectionTime ?: if (uiState.totalDevicesCount > 0) "${uiState.protectedDevicesCount} Active" else "—",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = uiState.peakProtectionSubtitle ?: if (uiState.totalDevicesCount > 0) "${uiState.protectedDevicesCount} / ${uiState.totalDevicesCount} devices" else stringResource(R.string.dashboard_home_schedule_active_tag),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Real Time Distribution Chart from Room TrafficSeries
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                val chartBuckets = uiState.trafficSeries?.chartBuckets(groupSize = 3).orEmpty()
+                if (chartBuckets.isNotEmpty()) {
+                    val maxQueries = chartBuckets.maxOfOrNull { it.total }?.coerceAtLeast(1) ?: 1
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        chartBuckets.forEach { bucket ->
+                            val fraction = (bucket.total.toFloat() / maxQueries.toFloat()).coerceIn(0f, 1f)
+                            val barHeight = (fraction * 42f).coerceAtLeast(6f).dp
+                            val barColor = if (bucket.blocked > 0) {
+                                MaterialTheme.colorScheme.error
+                            } else if (bucket.total > 0) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant
+                            }
+
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Bottom
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = barColor,
+                                    modifier = Modifier
+                                        .width(20.dp)
+                                        .height(barHeight)
+                                ) {}
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = trafficBarLabel(bucket.startLocal, TrafficRange.TODAY),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 18.dp, horizontal = 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.dashboard_network_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeActiveSchedulesSection(
+    uiState: DashboardUiState,
+    onNavigateToSchedules: () -> Unit,
+    onToggleSchedule: (Int, Boolean) -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        NetNestSectionHeader(
-            title = stringResource(R.string.dashboard_active_schedules_title),
-            actionLabel = stringResource(R.string.dashboard_active_schedules_manage),
-            onActionClick = onNavigateToSchedules
-        )
+        // Section Header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.dashboard_active_schedules_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
 
-        NetNestCard(modifier = Modifier.fillMaxWidth()) {
-            if (uiState.activeSchedules.isEmpty()) {
+            Text(
+                text = if (uiState.activeSchedules.isNotEmpty()) {
+                    stringResource(R.string.dashboard_home_schedules_running, uiState.activeSchedules.size)
+                } else {
+                    stringResource(R.string.dashboard_active_schedules_manage)
+                },
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable(onClick = onNavigateToSchedules)
+            )
+        }
+
+        if (uiState.activeSchedules.isNotEmpty()) {
+            uiState.activeSchedules.forEach { schedule ->
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Leading Icon Avatar
+                        Surface(
+                            shape = CircleShape,
+                            color = if (schedule.isBedtime) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer,
+                            modifier = Modifier.size(46.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(
+                                        if (schedule.isBedtime) com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule
+                                        else com.vibedevs3.netnest.core.ui.R.drawable.ic_menu_book
+                                    ),
+                                    contentDescription = null,
+                                    tint = if (schedule.isBedtime) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(12.dp))
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = schedule.name,
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "${schedule.targetSummary} • ${schedule.windowLabel}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (schedule.isCrossMidnight) {
+                                    Icon(
+                                        imageVector = Icons.Default.Refresh,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.dashboard_home_crosses_midnight),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.tertiary,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.dashboard_home_study_lists_enabled),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.tertiary
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Switch(
+                            checked = schedule.isEnabled,
+                            onCheckedChange = { onToggleSchedule(schedule.id, it) }
+                        )
+                    }
+                }
+            }
+        } else {
+            // Real Empty State when no schedules are active
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onNavigateToSchedules)
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp)
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         text = stringResource(R.string.dashboard_active_schedules_empty),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
                     )
-                }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                ) {
-                    val deviceZone = remember { ZoneId.systemDefault().id }
-                    uiState.activeSchedules.forEachIndexed { index, schedule ->
-                        if (index > 0) {
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                            )
-                        }
-                        NetNestFeedRow(
-                            title = schedule.name,
-                            subtitle = schedule.windowLabel,
-                            trailing = schedule.timezone.takeIf { it != deviceZone },
-                            leading = {
-                                NetNestFeedBadge(
-                                    text = if (schedule.name.isNotBlank()) {
-                                        schedule.name.take(2).uppercase()
-                                    } else {
-                                        "--"
-                                    }
-                                )
-                            },
-                            onClick = onNavigateToSchedules
-                        )
-                    }
                 }
             }
         }
     }
 }
 
-/**
- * Most recent blocked requests. Blocked-only by design: Home is a summary, and the
- * full allow/block log lives behind the Activity action.
- */
 @Composable
-private fun HomeRecentRequests(
+private fun HomeRecentDnsRequestsSection(
     uiState: DashboardUiState,
-    onNavigateToActivity: () -> Unit
+    onNavigateToActivity: () -> Unit,
+    onNavigateToPolicies: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        NetNestSectionHeader(
-            title = stringResource(R.string.dashboard_recent_requests_title),
-            actionLabel = stringResource(R.string.dashboard_home_view_activity_action),
-            onActionClick = onNavigateToActivity
-        )
+        // Section Header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.dashboard_home_recent_requests_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
 
-        NetNestCard(modifier = Modifier.fillMaxWidth()) {
-            if (uiState.recentBlockedThreats.isEmpty()) {
+            Text(
+                text = stringResource(R.string.dashboard_home_view_live_log),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable(onClick = onNavigateToActivity)
+            )
+        }
+
+        if (uiState.recentDnsRequests.isNotEmpty()) {
+            uiState.recentDnsRequests.take(4).forEach { request ->
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Leading Icon (Blocked = Error, Allowed = Tertiary)
+                        Surface(
+                            shape = CircleShape,
+                            color = if (request.isBlocked) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer,
+                            modifier = Modifier.size(46.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (request.isBlocked) Icons.Default.Close else Icons.Default.Check,
+                                    contentDescription = null,
+                                    tint = if (request.isBlocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(12.dp))
+
+                        // Middle: Domain & Badge row, then Client / Category / Time Subtitle
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = request.domain,
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (request.isBlocked) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer
+                                ) {
+                                    Text(
+                                        text = if (request.isBlocked) stringResource(R.string.dashboard_home_status_blocked) else stringResource(R.string.dashboard_home_status_allowed),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = if (request.isBlocked) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onTertiaryContainer,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(2.dp))
+
+                            Text(
+                                text = "${request.clientOrProfile} • ${request.categoryOrRule} • ${request.formattedTime}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        // Trailing Action Pill Button ("Rule" or "Info")
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.clickable(onClick = if (request.isBlocked) onNavigateToPolicies else onNavigateToActivity)
+                        ) {
+                            Text(
+                                text = if (request.isBlocked) stringResource(R.string.dashboard_home_action_rule) else stringResource(R.string.dashboard_home_action_info),
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            // Real Empty State when no recent requests exist
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onNavigateToActivity)
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield),
+                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_activity),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         text = stringResource(R.string.dashboard_recent_requests_empty),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
                     )
-                }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                ) {
-                    uiState.recentBlockedThreats.forEachIndexed { index, threat ->
-                        if (index > 0) {
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                            )
-                        }
-                        NetNestFeedRow(
-                            title = threat.domain,
-                            subtitle = threat.category,
-                            trailing = threat.formattedTime,
-                            leading = {
-                                Icon(
-                                    painter = painterResource(
-                                        com.vibedevs3.netnest.core.ui.R.drawable.ic_shield
-                                    ),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        )
-                    }
-
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = onNavigateToActivity)
-                            .defaultMinSize(minHeight = 48.dp)
-                            .padding(vertical = 10.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_home_view_full_activity),
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
                 }
             }
         }
     }
 }
 
-/**
- * Honest statement of the DNS boundary.
- *
- * NetNest must never imply it can see or block traffic that bypasses DNS, and it
- * must never claim to disconnect the internet. This note states exactly what the
- * product does so the Home screen cannot be read as a full-network guarantee.
- */
 @Composable
-private fun HomeDnsBoundaryNote() {
-    NetNestCard(modifier = Modifier.fillMaxWidth()) {
+private fun HomeDnsBoundaryCard() {
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.Top
         ) {
             Icon(
                 imageVector = Icons.Default.Info,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp)
             )
             Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.dashboard_dns_note_title),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.dashboard_dns_note_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = stringResource(R.string.dashboard_dns_boundary_card_text),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

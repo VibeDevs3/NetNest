@@ -629,6 +629,31 @@ This documentation structure adds:
 - **API timestamps fixed (found during device verification):** SQLite stores naive UTC, so the box was emitting `"2026-10-27T16:18:44.429672"` with no offset — unparseable on Android, which is why the Activity feed showed raw ISO. `app/schemas/common.py` now normalises `ActivityEventResponse.timestamp` and `ScheduleResponse.paused_until`/`created_at`/`updated_at` to timezone-aware UTC in `after` field validators, so every datetime crossing the API carries a `Z` offset (storage format and indexes unchanged). The Android parser also reads a naive timestamp as UTC, so an un-redeployed box still renders a correct clock. Verified live against the box after redeploy.
 - **Verification:** new `NetNestTimeFormatTest` (22 tests) plus locale-pinned `SchedulesViewModelTest` and `DashboardViewModelTest` assertions. Repo-wide `testDebugUnitTest` — **531 tests, 0 failures, 0 errors**; backend `pytest` — **118 passed**. `assembleDebug` clean (zero Kotlin `e:`/`w:`); lint passes for `:core:common`, `:core:ui`, `:feature:dashboard`, `:feature:schedules`, `:feature:activity`, `:feature:settings` (a pre-existing `LocalContextGetResourceValueCall` error in `RouterDnsGuideScreen` was fixed in the same change set).
 
+## Dashboard / Home Screen Material 3 Expressive Redesign (Phase 12.2)
+
+- **Completed Redesign:** Redesigned the NetNest Home/Dashboard screen according to the user-approved prototype (`media_1793123310664_4b912ab4.png`) and Material 3 Expressive guidelines.
+- **Strict Boundary Preservation:** Top App Bar (`HomeTopAppBar`), NetNest Box Protection Strip (`HomeBoxProtectionStrip`), and Bottom Navigation Bar (`NetNestBottomNavigationBar`) remain completely untouched.
+- **Zero Mock / Hardcoded Data:**
+  - Removed all fake query counts, fake schedule chips, fake 8-bar fallback slots, and fake domain requests.
+  - All metrics originate directly from local Room database caches and backend synchronization:
+    - DNS Traffic Chart renders real 8-bar buckets using `uiState.trafficSeries?.chartBuckets(groupSize = 3)` from `ObserveTrafficSeriesUseCase`.
+    - Filtering efficacy is computed from `summary.totalQueries` and `summary.blockedQueries`.
+    - Family profiles render real profiles from `ObserveProfilesUseCase` with live device counts and bedtime schedule states.
+    - Active routines render real active schedules from `ObserveSchedulesUseCase` with real midnight-crossing flags, target device summaries, and toggle switch wired to `ToggleScheduleUseCase`.
+    - Recent requests render real DNS events from `GetActivityEventsUseCase` with client device names resolved from `ObserveDevicesUseCase`.
+    - Clean Material 3 empty state cards displayed when profiles, schedules, or events have not yet been recorded.
+- **Zero Hardcoded Colors:** 100% strictly bound to `MaterialTheme.colorScheme` tokens (`surfaceContainerLow`, `surfaceContainer`, `surface`, `primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`, `secondaryContainer`, `onSecondaryContainer`, `errorContainer`, `onErrorContainer`, `error`, `outlineVariant`, `onSurface`, `onSurfaceVariant`) and `MaterialTheme.netnestExtendedColors` (`statusOnline`, `statusWarning`, `statusOffline`).
+- **Implemented Sections:**
+  1. `HomeFamilyProfilesSection`: Horizontal family profile carousel with active/bedtime status dots, device counters, and "Edit Rules" CTA.
+  2. `HomeDnsTrafficHeroCard`: DNS Traffic Today hero card with total query count, blocked pill badge, real 8-bar query density chart, dynamic filtering efficacy percentage, and real bedtime transition indicator.
+  3. `HomeActiveSchedulesSection`: Active schedule routines card with midnight-crossing chip, window label, target summary, and interactive switch wired to `ToggleScheduleUseCase`.
+  4. `HomeRecentDnsRequestsSection`: Recent DNS requests list (blocked & allowed) with domain, client/profile label, rule tag, and "Rule" / "Info" action buttons.
+  5. `HomeDnsBoundaryCard`: Clear footnote explaining DNS filtering boundaries without Wi-Fi disconnection or router backhaul interruption.
+- **Zero Card Borders:** Removed all `border = BorderStroke(...)` calls across all cards and inner containers. In strict adherence to Material 3 Expressive guidelines, visual separation is achieved purely through tonal surface containers (`surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh`) and rounded geometry (18.dp - 28.dp).
+- **"Add Child Profile" Action:** Added a full-width pill button (`RoundedCornerShape(24.dp)`) directly below the family profiles carousel featuring the `ic_person_add` icon and localized text ("Add Child Profile" / "সন্তানের প্রোফাইল যোগ করুন"), navigating to the Children tab. Fixed spacing hierarchy by removing redundant spacers, ensuring a tight 10.dp internal gap to the carousel while maintaining 20.dp inter-section separation to prevent visual detachment.
+- **DNS Request Row Ellipsis:** Configured `modifier = Modifier.weight(1f)` with `maxLines = 1` and `overflow = TextOverflow.Ellipsis` for domain names in `HomeRecentDnsRequestsSection` so lengthy URLs gracefully truncate without crowding status badges.
+- **Data & Testing:** 100% bilingual parity across English and Bengali (`values/strings.xml` and `values-bn/strings.xml`). 61/61 unit tests in `:feature:dashboard` passing; `assembleDebug` passing with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.
