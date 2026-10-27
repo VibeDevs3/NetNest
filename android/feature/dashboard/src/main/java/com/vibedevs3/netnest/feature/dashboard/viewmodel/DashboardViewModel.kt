@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.domain.activity.model.QueryAction
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivityEventsUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivitySummaryUseCase
+import com.vibedevs3.netnest.domain.activity.usecase.ObserveTrafficSeriesUseCase
+import com.vibedevs3.netnest.domain.activity.usecase.RefreshTrafficSeriesUseCase
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
@@ -14,13 +16,18 @@ import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
+import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
+import com.vibedevs3.netnest.domain.health.usecase.GetFilteringStateUseCase
+import com.vibedevs3.netnest.domain.health.usecase.GetSystemInfoUseCase
+import com.vibedevs3.netnest.domain.health.usecase.PauseFilteringUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
+import com.vibedevs3.netnest.domain.health.usecase.ResumeFilteringUseCase
 import com.vibedevs3.netnest.domain.health.usecase.SetFilteringStatusUseCase
+import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
-import com.vibedevs3.netnest.domain.schedule.usecase.PauseScheduleUseCase
-import com.vibedevs3.netnest.domain.schedule.usecase.ResumeScheduleUseCase
+import com.vibedevs3.netnest.feature.dashboard.model.ActiveScheduleUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.FamilyGlanceUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.RecentBlockedThreatUiModel
@@ -55,8 +62,13 @@ class DashboardViewModel @Inject constructor(
     private val getActivitySummaryUseCase: GetActivitySummaryUseCase,
     private val observeProfilesUseCase: ObserveProfilesUseCase? = null,
     private val getActivityEventsUseCase: GetActivityEventsUseCase? = null,
-    private val pauseScheduleUseCase: PauseScheduleUseCase? = null,
-    private val resumeScheduleUseCase: ResumeScheduleUseCase? = null
+    private val observeTrafficSeriesUseCase: ObserveTrafficSeriesUseCase? = null,
+    private val refreshTrafficSeriesUseCase: RefreshTrafficSeriesUseCase? = null,
+    private val getSystemInfoUseCase: GetSystemInfoUseCase? = null,
+    private val getFilteringStateUseCase: GetFilteringStateUseCase? = null,
+    private val pauseFilteringUseCase: PauseFilteringUseCase? = null,
+    private val resumeFilteringUseCase: ResumeFilteringUseCase? = null,
+    private val observePoliciesUseCase: ObservePoliciesUseCase? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState(isLoading = true))
@@ -67,6 +79,7 @@ class DashboardViewModel @Inject constructor(
 
     private var currentUser: CloudUser? = null
     private var reachabilityJob: Job? = null
+    private var trafficJob: Job? = null
     private var cachedDevices: List<Device> = emptyList()
     private var cachedProfiles: List<Profile> = emptyList()
 
@@ -76,6 +89,8 @@ class DashboardViewModel @Inject constructor(
         observeSchedules()
         observeDevices()
         observeProfiles()
+        observeTraffic()
+        observePolicies()
     }
 
     private fun observeCurrentUser() {
@@ -314,6 +329,9 @@ class DashboardViewModel @Inject constructor(
             }
             if (isReachable) {
                 fetchActivityMetrics()
+                refreshSystemInfo()
+                refreshFilteringState()
+                refreshTraffic()
             }
         }
     }
@@ -328,10 +346,14 @@ class DashboardViewModel @Inject constructor(
                 _uiState.update { current ->
                     current.copy(
                         isFilteringEnabled = confirmed,
+                        // Enabling filtering clears any pending pause on the box,
+                        // so the client must not keep showing one.
+                        filteringPausedUntil = if (confirmed) null else current.filteringPausedUntil,
                         isTogglingFiltering = false,
                         protectionStatus = if (confirmed) BoxProtectionStatus.PROTECTED else BoxProtectionStatus.NOT_PROTECTED
                     )
                 }
+                refreshFilteringState()
             } else {
                 val error = result.exceptionOrNull()?.message ?: "Failed to update filtering status"
                 _uiState.update { current ->
@@ -354,6 +376,16 @@ class DashboardViewModel @Inject constructor(
                 val activeSchedule = schedules.firstOrNull { it.isCurrentlyActive() }
                 val pausedSchedule = schedules.firstOrNull { it.isPaused }
                 val firstSchedule = schedules.firstOrNull()
+                val nowActive = schedules
+                    .filter { it.isCurrentlyActive() }
+                    .map { schedule ->
+                        ActiveScheduleUiModel(
+                            id = schedule.id,
+                            name = schedule.name,
+                            windowLabel = "${formatTime(schedule.startTime)} – ${formatTime(schedule.endTime)}",
+                            timezone = schedule.timezone
+                        )
+                    }
 
                 _uiState.update { current ->
                     current.copy(
@@ -362,42 +394,169 @@ class DashboardViewModel @Inject constructor(
                         activeScheduleEndTime = activeSchedule?.let { formatTime(it.endTime) },
                         isSchedulePaused = pausedSchedule != null,
                         schedulePausedUntil = pausedSchedule?.pausedUntil?.let { formatPausedTime(it) },
-                        activeScheduleId = activeSchedule?.id ?: pausedSchedule?.id ?: firstSchedule?.id
+                        activeScheduleId = activeSchedule?.id ?: pausedSchedule?.id ?: firstSchedule?.id,
+                        activeSchedules = nowActive
                     )
                 }
             }
         }
     }
 
+    /**
+     * Requests a server-authoritative filtering pause.
+     *
+     * The box stores the expiry and restores protection on its own, so the UI
+     * reflects what the box reports back rather than assuming a local timer.
+     */
     fun pauseProtection(durationMinutes: Int) {
-        val scheduleId = _uiState.value.activeScheduleId ?: return
-        if (_uiState.value.isPausingSchedule) return
-        _uiState.update { it.copy(isPausingSchedule = true) }
+        val useCase = pauseFilteringUseCase ?: return
+        if (_uiState.value.isPausingFiltering || !_uiState.value.isBoxReachable) return
+        _uiState.update { it.copy(isPausingFiltering = true) }
         viewModelScope.launch {
-            val result = pauseScheduleUseCase?.invoke(scheduleId, durationMinutes)
-            _uiState.update { it.copy(isPausingSchedule = false) }
-            if (result != null && result.isFailure) {
+            val result = useCase(durationMinutes)
+            val state = result.getOrNull()
+            if (result.isSuccess && state != null) {
                 _uiState.update { current ->
-                    current.copy(errorMessage = result.exceptionOrNull()?.message ?: "Failed to pause schedule")
+                    current.copy(
+                        isPausingFiltering = false,
+                        isFilteringEnabled = state.enabled,
+                        filteringPausedUntil = state.pausedUntil,
+                        protectionStatus = if (state.enabled) {
+                            BoxProtectionStatus.PROTECTED
+                        } else {
+                            BoxProtectionStatus.NOT_PROTECTED
+                        }
+                    )
+                }
+            } else {
+                _uiState.update { current ->
+                    current.copy(
+                        isPausingFiltering = false,
+                        errorMessage = result.exceptionOrNull()?.message ?: "Failed to pause protection"
+                    )
                 }
             }
         }
     }
 
     fun resumeProtection() {
-        val scheduleId = _uiState.value.activeScheduleId ?: return
-        if (_uiState.value.isPausingSchedule) return
-        _uiState.update { it.copy(isPausingSchedule = true) }
+        val useCase = resumeFilteringUseCase ?: return
+        if (_uiState.value.isPausingFiltering || !_uiState.value.isBoxReachable) return
+        _uiState.update { it.copy(isPausingFiltering = true) }
         viewModelScope.launch {
-            val result = resumeScheduleUseCase?.invoke(scheduleId)
-            _uiState.update { it.copy(isPausingSchedule = false) }
-            if (result != null && result.isFailure) {
+            val result = useCase()
+            val state = result.getOrNull()
+            if (result.isSuccess && state != null) {
                 _uiState.update { current ->
-                    current.copy(errorMessage = result.exceptionOrNull()?.message ?: "Failed to resume schedule")
+                    current.copy(
+                        isPausingFiltering = false,
+                        isFilteringEnabled = state.enabled,
+                        filteringPausedUntil = state.pausedUntil,
+                        protectionStatus = if (state.enabled) {
+                            BoxProtectionStatus.PROTECTED
+                        } else {
+                            BoxProtectionStatus.NOT_PROTECTED
+                        }
+                    )
+                }
+            } else {
+                _uiState.update { current ->
+                    current.copy(
+                        isPausingFiltering = false,
+                        errorMessage = result.exceptionOrNull()?.message ?: "Failed to resume protection"
+                    )
                 }
             }
         }
     }
+
+    /**
+     * Collects the persisted traffic series for the selected window.
+     *
+     * Room is the source of truth so the chart paints from cache first and keeps
+     * its last truthful snapshot while the box is unreachable.
+     */
+    private fun observeTraffic() {
+        val useCase = observeTrafficSeriesUseCase ?: return
+        trafficJob?.cancel()
+        trafficJob = viewModelScope.launch {
+            useCase(_uiState.value.trafficRange).collect { series ->
+                _uiState.update { current -> current.copy(trafficSeries = series) }
+            }
+        }
+    }
+
+    private fun refreshTraffic() {
+        val useCase = refreshTrafficSeriesUseCase ?: return
+        val range = _uiState.value.trafficRange
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingTraffic = true) }
+            val result = useCase(range, ZoneId.systemDefault().id)
+            _uiState.update { current ->
+                current.copy(
+                    isLoadingTraffic = false,
+                    // A failed refresh keeps the cached series and only warns when
+                    // there is nothing truthful to show instead.
+                    errorMessage = if (result.isFailure && current.trafficSeries == null) {
+                        result.exceptionOrNull()?.message ?: "Failed to load query history"
+                    } else {
+                        current.errorMessage
+                    }
+                )
+            }
+        }
+    }
+
+    private fun refreshSystemInfo() {
+        val useCase = getSystemInfoUseCase ?: return
+        viewModelScope.launch {
+            val info = useCase().getOrNull() ?: return@launch
+            _uiState.update { current -> current.copy(systemInfo = info).withFiltering(info) }
+        }
+    }
+
+    private fun refreshFilteringState() {
+        val useCase = getFilteringStateUseCase ?: return
+        viewModelScope.launch {
+            val state = useCase().getOrNull() ?: return@launch
+            _uiState.update { current ->
+                current.copy(
+                    isFilteringEnabled = state.enabled,
+                    filteringPausedUntil = state.pausedUntil,
+                    protectionStatus = if (state.enabled) {
+                        BoxProtectionStatus.PROTECTED
+                    } else {
+                        BoxProtectionStatus.NOT_PROTECTED
+                    }
+                )
+            }
+        }
+    }
+
+    private fun observePolicies() {
+        val useCase = observePoliciesUseCase ?: return
+        viewModelScope.launch {
+            useCase().collect { policies ->
+                _uiState.update { current ->
+                    current.copy(
+                        totalPoliciesCount = policies.size,
+                        activePoliciesCount = policies.count { it.enabled }
+                    )
+                }
+            }
+        }
+    }
+
+    private fun DashboardUiState.withFiltering(info: BoxSystemInfo): DashboardUiState =
+        copy(
+            isFilteringEnabled = info.filtering.enabled,
+            filteringPausedUntil = info.filtering.pausedUntil,
+            protectionStatus = if (info.filtering.enabled) {
+                BoxProtectionStatus.PROTECTED
+            } else {
+                BoxProtectionStatus.NOT_PROTECTED
+            }
+        )
 
     private fun updateFamilyAndDeviceState() {
         val total = cachedDevices.size
@@ -459,7 +618,7 @@ class DashboardViewModel @Inject constructor(
             }
 
             getActivityEventsUseCase?.let { getEvents ->
-                val eventsResult = getEvents(limit = 3, action = QueryAction.BLOCK)
+                val eventsResult = getEvents(limit = RECENT_REQUEST_LIMIT, action = QueryAction.BLOCK)
                 if (eventsResult.isSuccess) {
                     val events = eventsResult.getOrNull().orEmpty()
                     val mappedThreats = events.map { event ->
@@ -518,5 +677,10 @@ class DashboardViewModel @Inject constructor(
             role = existingUser?.role,
             avatarUrl = existingUser?.avatarUrl ?: avatarUrl
         )
+    }
+
+    private companion object {
+        /** Number of recent blocked requests surfaced on Home. */
+        const val RECENT_REQUEST_LIMIT = 4
     }
 }

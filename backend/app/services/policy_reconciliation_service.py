@@ -28,6 +28,29 @@ CATEGORY_DOMAINS: Dict[str, List[str]] = {
     ]
 }
 
+SAFE_SEARCH_REWRITES: Dict[str, str] = {
+    "google.com": "forcesafesearch.google.com",
+    "www.google.com": "forcesafesearch.google.com",
+    "bing.com": "strict.bing.com",
+    "www.bing.com": "strict.bing.com",
+    "duckduckgo.com": "safe.duckduckgo.com",
+    "youtube.com": "restrict.youtube.com",
+    "www.youtube.com": "restrict.youtube.com",
+    "m.youtube.com": "restrict.youtube.com",
+    "youtubei.googleapis.com": "restrict.youtube.com",
+}
+
+SAFE_BROWSING_DOMAINS: List[str] = [
+    "malware-traffic-analysis.net",
+    "openphish.com",
+    "vxvault.net",
+    "tracker.zemana.com",
+    "malwaredomainlist.com",
+    "cybercrime-tracker.net",
+    "bfore.ai",
+    "phishtank.org",
+]
+
 from datetime import datetime, timezone
 from app.services.schedule_evaluator import is_policy_active
 
@@ -101,6 +124,22 @@ def compile_adguard_rules(db: Session, current_time_utc: datetime | None = None)
                     rule_str = f"{prefix}{cat_domain}^$client={ip}"
                     add_rule(rule_str, action_is_allow)
 
+        # Safety shields compilation for active policy
+        if active_policy.safe_search_enabled:
+            for s_domain, s_rewrite in SAFE_SEARCH_REWRITES.items():
+                rule_str = f"||{s_domain}^$dnsrewrite={s_rewrite},client={ip}"
+                add_rule(rule_str, is_allow=False)
+
+        if active_policy.safe_browsing_enabled:
+            for sb_domain in SAFE_BROWSING_DOMAINS:
+                rule_str = f"||{sb_domain}^$client={ip}"
+                add_rule(rule_str, is_allow=False)
+
+        if active_policy.parental_control_enabled:
+            for adult_domain in CATEGORY_DOMAINS.get("adult", []):
+                rule_str = f"||{adult_domain}^$client={ip}"
+                add_rule(rule_str, is_allow=False)
+
     # Also record any policy assigned to existing profiles or devices (even if disabled or without IP)
     # so their rules NEVER leak as global network rules
     for p in db.query(Profile).filter(Profile.policy_id.isnot(None)).all():
@@ -142,6 +181,22 @@ def compile_adguard_rules(db: Session, current_time_utc: datetime | None = None)
                 for cat_domain in CATEGORY_DOMAINS.get(category_key, []):
                     rule_str = f"{prefix}{cat_domain}^"
                     add_rule(rule_str, action_is_allow)
+
+        # Safety shields compilation for global policy
+        if policy.safe_search_enabled:
+            for s_domain, s_rewrite in SAFE_SEARCH_REWRITES.items():
+                rule_str = f"||{s_domain}^$dnsrewrite={s_rewrite}"
+                add_rule(rule_str, is_allow=False)
+
+        if policy.safe_browsing_enabled:
+            for sb_domain in SAFE_BROWSING_DOMAINS:
+                rule_str = f"||{sb_domain}^"
+                add_rule(rule_str, is_allow=False)
+
+        if policy.parental_control_enabled:
+            for adult_domain in CATEGORY_DOMAINS.get("adult", []):
+                rule_str = f"||{adult_domain}^"
+                add_rule(rule_str, is_allow=False)
 
     # AdGuard convention: exceptions/allowlist first, then blocklist
     return allow_rules + block_rules

@@ -196,5 +196,53 @@
     <string name="dashboard_home_unreachable_check_cable">ইথারনেট কেবলটি বক্স ও আপনার রাউটারের সাথে সঠিকভাবে যুক্ত কিনা যাচাই করুন</string>
     <string name="dashboard_home_unreachable_check_wifi">আপনার ফোনটি একই হোম ওয়াই-ফাই নেটওয়ার্কে যুক্ত রয়েছে কিনা নিশ্চিত করুন</string>
     <string name="dashboard_home_checking_connection">পরীক্ষা করা হচ্ছে…</string>
+    <!-- Home dashboard: box strip, live pause, protection layers (Bengali) -->
+    <string name="dashboard_home_box_meta">LAN %1$s · DNS পোর্ট %2$d</string>
+    <string name="dashboard_home_box_meta_no_ip">DNS পোর্ট %1$d</string>
+    <string name="dashboard_home_latency">%1$d মি.সে.</string>
+    <string name="dashboard_pause_desc">এই নেটওয়ার্কের সব ডিভাইসের জন্য ফিল্টারিং সাময়িকভাবে বন্ধ রাখুন</string>
+    <string name="dashboard_pause_active">%1$s পর্যন্ত ফিল্টারিং বন্ধ আছে</string>
+
+    <string name="dashboard_attention_filtering_off_title">DNS ফিল্টারিং বন্ধ আছে</string>
+    <string name="dashboard_attention_filtering_off_desc">এখন কোনো ডিভাইসের জন্য কোনো সাইট ব্লক হচ্ছে না।</string>
+    <string name="dashboard_attention_turn_on">চালু করুন</string>
+
+    <string name="dashboard_layers_title">সুরক্ষার স্তর</string>
+    <string name="dashboard_layer1_title">DNS ফিল্টারিং</string>
+    <string name="dashboard_layer1_detail_on">আজ %1$sটি কোয়েরি ব্লক হয়েছে</string>
+    <string name="dashboard_layer1_detail_paused">%1$s পর্যন্ত বন্ধ আছে</string>
+    <string name="dashboard_layer1_detail_off">বন্ধ, কিছুই ব্লক হচ্ছে না</string>
+    <string name="dashboard_layer2_title">পরিবারের নীতি</string>
+    <string name="dashboard_layer2_detail_none">এখনো কোনো নীতি নেই</string>
+    <string name="dashboard_layer2_detail_count">সক্রিয় নীতি: %2$d এর মধ্যে %1$d</string>
+    <string name="dashboard_layer3_title">সময়সূচি</string>
+    <string name="dashboard_layer3_detail_none">এখন কোনো সময়সূচি চলছে না</string>
+    <string name="dashboard_layer3_detail_active">%1$s · %2$s</string>
+    <string name="dashboard_layer_status_active">সক্রিয়</string>
+    <string name="dashboard_layer_status_paused">স্থগিত</string>
+    <string name="dashboard_layer_status_off">বন্ধ</string>
+    <string name="dashboard_layer_status_none">নেই</string>
+
+    <!-- Home dashboard: query volume for today (Bengali) -->
+    <string name="dashboard_network_today_title">আজকের নেটওয়ার্ক</string>
+    <string name="dashboard_network_stat_queries">কোয়েরি</string>
+    <string name="dashboard_network_stat_blocked">ব্লকড</string>
+    <string name="dashboard_network_stat_devices">সুরক্ষিত ডিভাইস</string>
+    <string name="dashboard_network_stat_schedules">সক্রিয় সময়সূচি</string>
+    <string name="dashboard_network_updated">হালনাগাদ %1$s</string>
+    <string name="dashboard_network_cached">ক্যাশ · %1$s অনুযায়ী</string>
+    <string name="dashboard_network_empty">আজ এখনো কোনো DNS কোয়েরি রেকর্ড হয়নি</string>
+    <string name="dashboard_network_legend_total">সব কোয়েরি</string>
+    <string name="dashboard_network_legend_blocked">ব্লকড</string>
+    <string name="dashboard_network_chart_desc">আজকের কোয়েরির পরিমাণ। মোট: %1$d। ব্লকড: %2$d।</string>
+
+    <!-- Home dashboard: active schedules, recent blocks, DNS boundary (Bengali) -->
+    <string name="dashboard_active_schedules_title">সক্রিয় সময়সূচি</string>
+    <string name="dashboard_active_schedules_manage">ব্যবস্থাপনা</string>
+    <string name="dashboard_active_schedules_empty">এখন কোনো সময়সূচি চলছে না</string>
+    <string name="dashboard_recent_requests_title">সাম্প্রতিক ব্লক</string>
+    <string name="dashboard_recent_requests_empty">সাম্প্রতিক কিছুই ব্লক হয়নি</string>
+    <string name="dashboard_dns_note_title">এটি কী সুরক্ষা দেয়</string>
+    <string name="dashboard_dns_note_body">NetNest DNS অনুরোধ ফিল্টার করে। যেসব অ্যাপ আপনার রাউটারের DNS এড়িয়ে যায় সেগুলো এতে অন্তর্ভুক্ত নয়, এবং NetNest কখনো ইন্টারনেট বিচ্ছিন্ন করে না: সময়সূচি শুধু DNS ফিল্টারিং ব্যবহার করে।</string>
 </resources>
 

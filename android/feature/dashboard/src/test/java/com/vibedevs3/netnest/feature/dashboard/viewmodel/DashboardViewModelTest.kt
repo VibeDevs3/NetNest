@@ -4,9 +4,18 @@ import app.cash.turbine.test
 import com.vibedevs3.netnest.domain.activity.model.ActivityEvent
 import com.vibedevs3.netnest.domain.activity.model.ActivitySummary
 import com.vibedevs3.netnest.domain.activity.model.QueryAction
+import com.vibedevs3.netnest.domain.activity.model.TrafficBucket
+import com.vibedevs3.netnest.domain.activity.model.TrafficRange
+import com.vibedevs3.netnest.domain.activity.model.TrafficSeries
+import com.vibedevs3.netnest.domain.activity.model.TrafficTotals
 import com.vibedevs3.netnest.domain.activity.repository.ActivityRepository
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivityEventsUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivitySummaryUseCase
+import com.vibedevs3.netnest.domain.activity.usecase.ObserveTrafficSeriesUseCase
+import com.vibedevs3.netnest.domain.activity.usecase.RefreshTrafficSeriesUseCase
+import com.vibedevs3.netnest.domain.policy.model.Policy
+import com.vibedevs3.netnest.domain.policy.repository.PolicyRepository
+import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
@@ -27,8 +36,14 @@ import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
+import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
+import com.vibedevs3.netnest.domain.health.model.FilteringState
 import com.vibedevs3.netnest.domain.health.repository.HealthRepository
+import com.vibedevs3.netnest.domain.health.usecase.GetFilteringStateUseCase
+import com.vibedevs3.netnest.domain.health.usecase.GetSystemInfoUseCase
+import com.vibedevs3.netnest.domain.health.usecase.PauseFilteringUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
+import com.vibedevs3.netnest.domain.health.usecase.ResumeFilteringUseCase
 import com.vibedevs3.netnest.domain.health.usecase.SetFilteringStatusUseCase
 import com.vibedevs3.netnest.domain.schedule.model.Schedule
 import com.vibedevs3.netnest.domain.schedule.repository.ScheduleRepository
@@ -68,6 +83,7 @@ class DashboardViewModelTest {
     private lateinit var fakeScheduleRepo: FakeScheduleRepository
     private lateinit var fakeDeviceRepo: FakeDeviceRepository
     private lateinit var fakeActivityRepo: FakeActivityRepository
+    private lateinit var fakePolicyRepo: FakePolicyRepository
     private lateinit var getUserProfileUseCase: GetUserProfileUseCase
     private lateinit var syncUserProfileUseCase: SyncUserProfileUseCase
     private lateinit var probeBoxHealthUseCase: ProbeBoxHealthUseCase
@@ -89,6 +105,7 @@ class DashboardViewModelTest {
         fakeScheduleRepo = FakeScheduleRepository()
         fakeDeviceRepo = FakeDeviceRepository()
         fakeActivityRepo = FakeActivityRepository()
+        fakePolicyRepo = FakePolicyRepository()
         getUserProfileUseCase = GetUserProfileUseCase(fakeProfileRepo)
         syncUserProfileUseCase = SyncUserProfileUseCase(fakeProfileRepo)
         probeBoxHealthUseCase = ProbeBoxHealthUseCase(fakeHealthRepo)
@@ -123,6 +140,30 @@ class DashboardViewModelTest {
             getActivityEventsUseCase = getActivityEventsUseCase
         )
     }
+
+    /**
+     * Wires the Home dashboard read models (traffic, box info, live pause and
+     * policy counts) so the new Home surface is exercised end to end.
+     */
+    private fun createHomeViewModel(): DashboardViewModel = DashboardViewModel(
+        cloudAuthRepository = fakeAuthRepo,
+        getUserProfileUseCase = getUserProfileUseCase,
+        syncUserProfileUseCase = syncUserProfileUseCase,
+        appSettingsRepository = fakeAppSettingsRepo,
+        probeBoxHealthUseCase = probeBoxHealthUseCase,
+        logoutLocalAdminUseCase = logoutLocalAdminUseCase,
+        setFilteringStatusUseCase = setFilteringStatusUseCase,
+        observeSchedulesUseCase = observeSchedulesUseCase,
+        observeDevicesUseCase = observeDevicesUseCase,
+        getActivitySummaryUseCase = getActivitySummaryUseCase,
+        observeTrafficSeriesUseCase = ObserveTrafficSeriesUseCase(fakeActivityRepo),
+        refreshTrafficSeriesUseCase = RefreshTrafficSeriesUseCase(fakeActivityRepo),
+        getSystemInfoUseCase = GetSystemInfoUseCase(fakeHealthRepo),
+        getFilteringStateUseCase = GetFilteringStateUseCase(fakeHealthRepo),
+        pauseFilteringUseCase = PauseFilteringUseCase(fakeHealthRepo),
+        resumeFilteringUseCase = ResumeFilteringUseCase(fakeHealthRepo),
+        observePoliciesUseCase = ObservePoliciesUseCase(fakePolicyRepo)
+    )
 
     @Test
     fun `initial state maps authenticated user to UI model`() = runTest(testDispatcher) {
@@ -777,6 +818,211 @@ class DashboardViewModelTest {
         assertTrue(viewModel.uiState.value.isBoxReachable)
     }
 
+    @Test
+    fun `observing policies publishes total and active counts for layer two`() = runTest(testDispatcher) {
+        fakePolicyRepo.emitPolicies(
+            listOf(
+                Policy(id = 1, name = "Kids", enabled = true),
+                Policy(id = 2, name = "Guests", enabled = false),
+                Policy(id = 3, name = "Study", enabled = true)
+            )
+        )
+
+        viewModel = createHomeViewModel()
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(3, state.totalPoliciesCount)
+        assertEquals(2, state.activePoliciesCount)
+    }
+
+    @Test
+    fun `observing traffic series publishes the persisted snapshot for today`() = runTest(testDispatcher) {
+        val series = trafficSeries(TrafficRange.TODAY, total = 240, blocked = 40)
+        fakeActivityRepo.emitTraffic(series)
+
+        viewModel = createHomeViewModel()
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(series, state.trafficSeries)
+        assertEquals(TrafficRange.TODAY, state.trafficRange)
+        assertFalse(state.isLoadingTraffic)
+    }
+
+    @Test
+    fun `refreshing a reachable box loads system info, filtering state and traffic`() = runTest(testDispatcher) {
+        viewModel = createHomeViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(TEST_BOX_URL)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals("192.168.0.10", state.systemInfo?.lanIp)
+        assertEquals(53, state.systemInfo?.dnsPort)
+        assertTrue(state.isFilteringEnabled)
+        assertNull(state.filteringPausedUntil)
+        assertEquals(1, fakeActivityRepo.refreshCallCount)
+        assertEquals(TrafficRange.TODAY, fakeActivityRepo.lastRefreshRange)
+        assertEquals(java.time.ZoneId.systemDefault().id, fakeActivityRepo.lastRefreshTimezone)
+    }
+
+    @Test
+    fun `pauseProtection adopts the server pause window and marks protection paused`() = runTest(testDispatcher) {
+        viewModel = createHomeViewModel()
+        testScheduler.advanceUntilIdle()
+        fakeAppSettingsRepo.emitBoxBaseUrl(TEST_BOX_URL)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.pauseProtection(30)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isFilteringEnabled)
+        assertEquals("2026-10-27T11:30:00Z", state.filteringPausedUntil)
+        assertFalse(state.isPausingFiltering)
+        assertEquals(BoxProtectionStatus.NOT_PROTECTED, state.protectionStatus)
+        assertNull(state.errorMessage)
+    }
+
+    @Test
+    fun `pauseProtection failure keeps filtering on and surfaces the error`() = runTest(testDispatcher) {
+        viewModel = createHomeViewModel()
+        testScheduler.advanceUntilIdle()
+        fakeAppSettingsRepo.emitBoxBaseUrl(TEST_BOX_URL)
+        testScheduler.advanceUntilIdle()
+
+        fakeHealthRepo.pauseResult = Result.failure(Exception("Box rejected the pause"))
+
+        viewModel.pauseProtection(30)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isFilteringEnabled)
+        assertNull(state.filteringPausedUntil)
+        assertFalse(state.isPausingFiltering)
+        assertEquals("Box rejected the pause", state.errorMessage)
+    }
+
+    @Test
+    fun `resumeProtection clears the pause window and restores protection`() = runTest(testDispatcher) {
+        viewModel = createHomeViewModel()
+        testScheduler.advanceUntilIdle()
+        fakeAppSettingsRepo.emitBoxBaseUrl(TEST_BOX_URL)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.pauseProtection(15)
+        testScheduler.advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isFilteringEnabled)
+
+        viewModel.resumeProtection()
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isFilteringEnabled)
+        assertNull(state.filteringPausedUntil)
+        assertFalse(state.isPausingFiltering)
+        assertEquals(BoxProtectionStatus.PROTECTED, state.protectionStatus)
+    }
+
+    @Test
+    fun `pauseProtection is ignored while the box is unreachable`() = runTest(testDispatcher) {
+        viewModel = createHomeViewModel()
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isBoxReachable)
+
+        viewModel.pauseProtection(30)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isFilteringEnabled)
+        assertNull(state.filteringPausedUntil)
+        assertFalse(state.isPausingFiltering)
+    }
+
+    @Test
+    fun `toggling filtering back on clears the server pause window`() = runTest(testDispatcher) {
+        viewModel = createHomeViewModel()
+        testScheduler.advanceUntilIdle()
+        fakeAppSettingsRepo.emitBoxBaseUrl(TEST_BOX_URL)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.pauseProtection(30)
+        testScheduler.advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.filteringPausedUntil)
+
+        viewModel.toggleGlobalFiltering(true)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isFilteringEnabled)
+        assertNull(state.filteringPausedUntil)
+        assertEquals(BoxProtectionStatus.PROTECTED, state.protectionStatus)
+    }
+
+    @Test
+    fun `active schedules expose only schedules in effect right now`() = runTest(testDispatcher) {
+        fakeScheduleRepo.emitSchedules(
+            listOf(
+                Schedule(
+                    id = 1,
+                    name = "Bedtime",
+                    policyId = 1,
+                    days = "0,1,2,3,4,5,6",
+                    startTime = "00:00",
+                    endTime = "23:59",
+                    timezone = "UTC",
+                    enabled = true
+                ),
+                Schedule(
+                    id = 2,
+                    name = "Homework",
+                    policyId = 2,
+                    days = "0,1,2,3,4,5,6",
+                    startTime = "00:00",
+                    endTime = "23:59",
+                    timezone = "Asia/Dhaka",
+                    enabled = false
+                )
+            )
+        )
+
+        viewModel = createHomeViewModel()
+        testScheduler.advanceUntilIdle()
+
+        val active = viewModel.uiState.value.activeSchedules
+        assertEquals(1, active.size)
+        assertEquals("Bedtime", active.first().name)
+        assertEquals("00:00 – 23:59", active.first().windowLabel)
+    }
+
+    private fun trafficSeries(
+        range: TrafficRange,
+        total: Int,
+        blocked: Int
+    ) = TrafficSeries(
+        range = range,
+        bucket = range.defaultBucket,
+        timezone = "Asia/Dhaka",
+        generatedAtMillis = System.currentTimeMillis(),
+        totals = TrafficTotals(total = total, blocked = blocked, allowed = total - blocked),
+        buckets = listOf(
+            TrafficBucket(
+                startLocal = "2026-10-27T00:00:00+06:00",
+                startEpochMillis = 1_793_000_000_000L,
+                total = total,
+                blocked = blocked,
+                allowed = total - blocked
+            )
+        )
+    )
+
+    private companion object {
+        const val TEST_BOX_URL = "http://192.168.0.171:8000"
+    }
+
     private class FakeUserProfileRepository : UserProfileRepository {
         val profiles = mutableMapOf<String, UserProfile>()
         var getProfileFailure: Throwable? = null
@@ -837,6 +1083,9 @@ class DashboardViewModelTest {
         var lastProbedUrl: String? = null
         var filteringEnabled: Boolean = true
         var setFilteringResult: Result<Boolean>? = null
+        var pausedUntil: String? = null
+        var pauseResult: Result<FilteringState>? = null
+        var resumeResult: Result<FilteringState>? = null
 
         override suspend fun probeHealth(candidateBaseUrl: String): Result<BoxHealth> {
             lastProbedUrl = candidateBaseUrl
@@ -848,8 +1097,38 @@ class DashboardViewModelTest {
         override suspend fun setFilteringStatus(enabled: Boolean): Result<Boolean> {
             setFilteringResult?.let { return it }
             filteringEnabled = enabled
+            // Mirrors the box: enabling filtering clears any pending pause.
+            if (enabled) pausedUntil = null
             return Result.success(enabled)
         }
+
+        override suspend fun getFilteringState(): Result<FilteringState> =
+            Result.success(FilteringState(filteringEnabled, pausedUntil))
+
+        override suspend fun pauseFiltering(durationMinutes: Int): Result<FilteringState> {
+            pauseResult?.let { return it }
+            filteringEnabled = false
+            pausedUntil = "2026-10-27T11:30:00Z"
+            return Result.success(FilteringState(false, pausedUntil))
+        }
+
+        override suspend fun resumeFiltering(): Result<FilteringState> {
+            resumeResult?.let { return it }
+            filteringEnabled = true
+            pausedUntil = null
+            return Result.success(FilteringState(true, null))
+        }
+
+        override suspend fun getSystemInfo(): Result<BoxSystemInfo> = Result.success(
+            BoxSystemInfo(
+                boxName = "NetNest Box",
+                lanIp = "192.168.0.10",
+                dnsPort = 53,
+                dnsEngineVersion = "0.107.52",
+                dnsLatencyMs = 7,
+                filtering = FilteringState(filteringEnabled, pausedUntil)
+            )
+        )
     }
 
     private class FakeCloudAuthRepository : CloudAuthRepository {
@@ -1011,6 +1290,84 @@ class DashboardViewModelTest {
             profileId: Long?,
             action: QueryAction?
         ): Result<Int> = Result.success(0)
+
+        private val trafficFlow = MutableStateFlow<TrafficSeries?>(null)
+        var refreshResult: Result<TrafficSeries>? = null
+        var refreshCallCount = 0
+        var lastRefreshRange: TrafficRange? = null
+        var lastRefreshTimezone: String? = null
+
+        fun emitTraffic(series: TrafficSeries?) {
+            trafficFlow.value = series
+        }
+
+        override fun observeTrafficSeries(range: TrafficRange): Flow<TrafficSeries?> =
+            trafficFlow.asStateFlow()
+
+        override suspend fun refreshTrafficSeries(
+            range: TrafficRange,
+            timezone: String
+        ): Result<TrafficSeries> {
+            refreshCallCount++
+            lastRefreshRange = range
+            lastRefreshTimezone = timezone
+            refreshResult?.let { return it }
+            // A healthy box with no queries yet is a success, not an error.
+            val current = trafficFlow.value ?: emptySeries(range)
+            emitTraffic(current)
+            return Result.success(current)
+        }
+
+        private fun emptySeries(range: TrafficRange) = TrafficSeries(
+            range = range,
+            bucket = range.defaultBucket,
+            timezone = "Asia/Dhaka",
+            generatedAtMillis = System.currentTimeMillis(),
+            totals = TrafficTotals(),
+            buckets = emptyList()
+        )
+    }
+
+    private class FakePolicyRepository : PolicyRepository {
+        private val _policiesFlow = MutableStateFlow<List<Policy>>(emptyList())
+        override fun observePolicies(): Flow<List<Policy>> = _policiesFlow.asStateFlow()
+        override fun observePolicy(id: Int): Flow<Policy?> =
+            _policiesFlow.map { policies -> policies.find { it.id == id } }
+
+        fun emitPolicies(policies: List<Policy>) {
+            _policiesFlow.value = policies
+        }
+
+        override suspend fun syncPolicies(): Result<Unit> = Result.success(Unit)
+
+        override suspend fun createPolicy(
+            name: String,
+            safeSearch: Boolean,
+            safeBrowsing: Boolean,
+            parentalControl: Boolean,
+            rules: List<com.vibedevs3.netnest.domain.policy.model.PolicyRule>
+        ): Result<Policy> = Result.failure(NotImplementedError())
+
+        override suspend fun updatePolicy(
+            id: Int,
+            name: String?,
+            safeSearch: Boolean?,
+            safeBrowsing: Boolean?,
+            parentalControl: Boolean?,
+            enabled: Boolean?
+        ): Result<Policy> = Result.failure(NotImplementedError())
+
+        override suspend fun deletePolicy(id: Int): Result<Unit> = Result.success(Unit)
+
+        override suspend fun addRule(
+            policyId: Int,
+            type: String,
+            target: String,
+            action: String
+        ): Result<com.vibedevs3.netnest.domain.policy.model.PolicyRule> =
+            Result.failure(NotImplementedError())
+
+        override suspend fun deleteRule(ruleId: Int): Result<Unit> = Result.success(Unit)
     }
 
     private class FakeChildProfileRepository : ProfileRepository {

@@ -11,6 +11,15 @@ android {
     defaultConfig {
         minSdk = 26
     }
+    buildFeatures {
+        // Required for the debug-only destructive fallback gate.
+        buildConfig = true
+    }
+    // Room reads the exported schema JSON from instrumentation assets so
+    // MigrationTestHelper can prove each migration against the real DDL.
+    sourceSets {
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
@@ -23,6 +32,8 @@ ksp {
 
 dependencies {
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.room.testing)
     implementation(libs.androidx.core.ktx)
     
     // Room

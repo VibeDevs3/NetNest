@@ -4,6 +4,8 @@ import app.cash.turbine.test
 import com.vibedevs3.netnest.domain.activity.model.ActivityEvent
 import com.vibedevs3.netnest.domain.activity.model.ActivitySummary
 import com.vibedevs3.netnest.domain.activity.model.QueryAction
+import com.vibedevs3.netnest.domain.activity.model.TrafficRange
+import com.vibedevs3.netnest.domain.activity.model.TrafficSeries
 import com.vibedevs3.netnest.domain.activity.repository.ActivityRepository
 import com.vibedevs3.netnest.domain.activity.usecase.ClearActivityUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivityEventsUseCase
@@ -159,6 +161,15 @@ class ActivityViewModelTest {
             lastClearedProfileId = profileId
             return clearResult
         }
+
+        // The activity screen reads paged events, not the dashboard chart cache.
+        override fun observeTrafficSeries(range: TrafficRange): Flow<TrafficSeries?> =
+            MutableStateFlow(null)
+
+        override suspend fun refreshTrafficSeries(
+            range: TrafficRange,
+            timezone: String
+        ): Result<TrafficSeries> = Result.failure(UnsupportedOperationException("Not used here"))
     }
 
     private class FakeProfileRepository : ProfileRepository {

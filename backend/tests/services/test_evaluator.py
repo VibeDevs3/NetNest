@@ -64,3 +64,37 @@ def test_evaluate_request_disabled_policy(db):
     db.commit()
 
     assert evaluate_request(db, "mac_4", "example.com", []) == "ALLOW"
+
+def test_evaluate_request_parental_control_shield(db):
+    policy = Policy(name="Parental Shield Policy", parental_control_enabled=True, enabled=True)
+    db.add(policy)
+    db.commit()
+
+    device = Device(name="Kid iPad", network_identifier="mac_parental", override_policy_id=policy.id)
+    db.add(device)
+    db.commit()
+
+    # Domain category "adult" should be blocked
+    assert evaluate_request(db, "mac_parental", "random-adult-site.com", ["adult"]) == "BLOCK"
+    # Adult domain should be blocked by domain name even without category tags
+    assert evaluate_request(db, "mac_parental", "pornhub.com", []) == "BLOCK"
+    # Allowed education site should be allowed
+    assert evaluate_request(db, "mac_parental", "khanacademy.org", ["education"]) == "ALLOW"
+
+def test_evaluate_request_safe_browsing_shield(db):
+    policy = Policy(name="Threat Defense Policy", safe_browsing_enabled=True, enabled=True)
+    db.add(policy)
+    db.commit()
+
+    device = Device(name="Work Laptop", network_identifier="mac_threat", override_policy_id=policy.id)
+    db.add(device)
+    db.commit()
+
+    # Threat categories should be blocked
+    assert evaluate_request(db, "mac_threat", "suspicious-link.net", ["malware"]) == "BLOCK"
+    assert evaluate_request(db, "mac_threat", "login-fake.com", ["phishing"]) == "BLOCK"
+    # Threat domains should be blocked
+    assert evaluate_request(db, "mac_threat", "openphish.com", []) == "BLOCK"
+    # Normal site should be allowed
+    assert evaluate_request(db, "mac_threat", "google.com", ["search"]) == "ALLOW"
+

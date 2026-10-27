@@ -1,6 +1,7 @@
 package com.vibedevs3.netnest.data.profile.repository
 
 import app.cash.turbine.test
+import com.vibedevs3.netnest.core.database.DeviceDao
 import com.vibedevs3.netnest.core.database.ProfileDao
 import com.vibedevs3.netnest.core.database.entity.ProfileEntity
 import com.vibedevs3.netnest.data.profile.remote.ProfileApi
@@ -26,6 +27,7 @@ class ProfileRepositoryImplTest {
 
     private lateinit var profileApi: ProfileApi
     private lateinit var profileDao: ProfileDao
+    private lateinit var deviceDao: DeviceDao
     private lateinit var repository: ProfileRepositoryImpl
 
     private val testEntity1 = ProfileEntity(
@@ -52,7 +54,8 @@ class ProfileRepositoryImplTest {
     fun setUp() {
         profileApi = mockk(relaxed = true)
         profileDao = mockk(relaxed = true)
-        repository = ProfileRepositoryImpl(profileApi, profileDao)
+        deviceDao = mockk(relaxed = true)
+        repository = ProfileRepositoryImpl(profileApi, profileDao, deviceDao)
     }
 
     @Test
@@ -164,6 +167,7 @@ class ProfileRepositoryImplTest {
 
         assertTrue(result.isSuccess)
         verify(exactly = 1) { profileDao.deleteById(1) }
+        verify(exactly = 1) { deviceDao.unassignProfile(1) }
     }
 
     @Test
@@ -174,5 +178,6 @@ class ProfileRepositoryImplTest {
 
         assertTrue(result.isFailure)
         verify(exactly = 0) { profileDao.deleteById(any()) }
+        verify(exactly = 0) { deviceDao.unassignProfile(any()) }
     }
 }

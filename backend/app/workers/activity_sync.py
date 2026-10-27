@@ -7,6 +7,7 @@ from app.core.config import settings
 from app.integrations.adguard.client import AdGuardClient, AdGuardError
 from app.services.activity_sync_service import run_activity_sync
 from app.services.policy_reconciliation_service import reconcile_policies
+from app.services.system_service import enforce_pause_expiry
 import app.models.profile
 import app.models.policy
 import app.models.schedule
@@ -45,6 +46,7 @@ def main():
             f"truncated={result.truncated}"
         )
         reconcile_policies(db, client)
+        enforce_pause_expiry(db)
     except AdGuardError as e:
         logger.error(f"AdGuard integration error: {e}")
         sys.exit(1)

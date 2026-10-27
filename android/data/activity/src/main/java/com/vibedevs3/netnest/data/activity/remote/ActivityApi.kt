@@ -25,6 +25,13 @@ interface ActivityApi {
         @Query("end_time") endTime: String? = null
     ): ActivitySummaryResponseDto
 
+    @GET("activity/timeseries")
+    suspend fun getActivityTimeseries(
+        @Query("range") range: String,
+        @Query("bucket") bucket: String,
+        @Query("tz") timezone: String
+    ): ActivityTimeseriesResponseDto
+
     @DELETE("activity")
     suspend fun clearActivity(
         @Query("device_id") deviceId: Long? = null,

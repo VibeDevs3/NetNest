@@ -7,6 +7,8 @@ import com.vibedevs3.netnest.core.database.entity.PolicyEntity
 import com.vibedevs3.netnest.core.database.entity.PolicyRuleEntity
 import com.vibedevs3.netnest.core.database.entity.ProfileEntity
 import com.vibedevs3.netnest.core.database.entity.ScheduleEntity
+import com.vibedevs3.netnest.core.database.entity.TrafficBucketEntity
+import com.vibedevs3.netnest.core.database.entity.TrafficSeriesMetaEntity
 
 @Database(
     entities = [
@@ -14,9 +16,11 @@ import com.vibedevs3.netnest.core.database.entity.ScheduleEntity
         ProfileEntity::class,
         PolicyEntity::class,
         PolicyRuleEntity::class,
-        ScheduleEntity::class
+        ScheduleEntity::class,
+        TrafficBucketEntity::class,
+        TrafficSeriesMetaEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 abstract class NetNestDatabase : RoomDatabase() {
@@ -25,5 +29,5 @@ abstract class NetNestDatabase : RoomDatabase() {
     abstract fun policyDao(): PolicyDao
     abstract fun policyRuleDao(): PolicyRuleDao
     abstract fun scheduleDao(): ScheduleDao
+    abstract fun trafficDao(): TrafficDao
 }
-

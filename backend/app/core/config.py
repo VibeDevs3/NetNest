@@ -15,6 +15,12 @@ class Settings(BaseSettings):
     ADGUARD_USERNAME: str = ""
     ADGUARD_PASSWORD: SecretStr | None = None
     ADGUARD_TIMEOUT_SECONDS: int = 5
+
+    # Appliance identity and DNS probe target (diagnostics only)
+    BOX_NAME: str = "NetNest Box"
+    DNS_PROBE_HOST: str = "127.0.0.1"
+    DNS_PROBE_PORT: int = 53
+    DEFAULT_TIMEZONE: str = "Asia/Dhaka"
     ACTIVITY_SYNC_PAGE_SIZE: int = 500
     ACTIVITY_SYNC_MAX_PAGES: int = 20
     ACTIVITY_SYNC_INITIAL_LOOKBACK_HOURS: int = 24

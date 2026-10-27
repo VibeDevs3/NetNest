@@ -16,6 +16,11 @@ def test_get_activity_feed_and_filters(client, test_admin, db):
     headers = {"Authorization": f"Bearer {token}"}
 
     # Seed events
+    from app.models.device import Device
+    d5 = Device(id=5, name="Device 5", network_identifier="dev_5", ip_address="192.168.1.15", enabled=True)
+    db.add(d5)
+    db.commit()
+
     now = datetime.now(timezone.utc)
     e1 = ActivityEvent(
         timestamp=now - timedelta(minutes=15),
@@ -72,6 +77,11 @@ def test_get_activity_summary(client, test_admin, db):
     headers = {"Authorization": f"Bearer {token}"}
 
     # Seed events for device 99
+    from app.models.device import Device
+    d99 = Device(id=99, name="Device 99", network_identifier="dev_99", ip_address="192.168.1.99", enabled=True)
+    db.add(d99)
+    db.commit()
+
     now = datetime.now(timezone.utc)
     events = [
         ActivityEvent(

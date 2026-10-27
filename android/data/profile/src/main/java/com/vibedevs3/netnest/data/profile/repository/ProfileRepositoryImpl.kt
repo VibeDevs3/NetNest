@@ -1,5 +1,6 @@
 package com.vibedevs3.netnest.data.profile.repository
 
+import com.vibedevs3.netnest.core.database.DeviceDao
 import com.vibedevs3.netnest.core.database.ProfileDao
 import com.vibedevs3.netnest.core.database.entity.ProfileEntity
 import com.vibedevs3.netnest.data.profile.remote.ProfileApi
@@ -18,7 +19,8 @@ import javax.inject.Singleton
 @Singleton
 class ProfileRepositoryImpl @Inject constructor(
     private val profileApi: ProfileApi,
-    private val profileDao: ProfileDao
+    private val profileDao: ProfileDao,
+    private val deviceDao: DeviceDao
 ) : ProfileRepository {
 
     override fun observeProfiles(): Flow<List<Profile>> {
@@ -94,6 +96,7 @@ class ProfileRepositoryImpl @Inject constructor(
             val response = profileApi.deleteProfile(id)
             if (response.isSuccessful) {
                 profileDao.deleteById(id)
+                deviceDao.unassignProfile(id)
                 Result.success(Unit)
             } else {
                 Result.failure(Exception("Failed to delete profile: ${response.code()}"))

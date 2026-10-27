@@ -18,12 +18,12 @@ def test_get_system_filtering_status(client, test_admin):
     with patch("app.services.system_service.get_global_filtering_status", return_value=True):
         res = client.get("/api/v1/system/filtering", headers=headers)
         assert res.status_code == 200
-        assert res.json() == {"filtering_enabled": True}
+        assert res.json()["filtering_enabled"] is True
 
     with patch("app.services.system_service.get_global_filtering_status", return_value=False):
         res = client.get("/api/v1/system/filtering", headers=headers)
         assert res.status_code == 200
-        assert res.json() == {"filtering_enabled": False}
+        assert res.json()["filtering_enabled"] is False
 
 def test_put_system_filtering_status_success(client, test_admin):
     login_data = {"username": "testadmin", "password": "testpassword"}
@@ -34,13 +34,13 @@ def test_put_system_filtering_status_success(client, test_admin):
     with patch("app.services.system_service.set_global_filtering_status", return_value=False) as mock_set:
         res = client.put("/api/v1/system/filtering", json={"enabled": False}, headers=headers)
         assert res.status_code == 200
-        assert res.json() == {"filtering_enabled": False}
+        assert res.json()["filtering_enabled"] is False
         mock_set.assert_called_once_with(False)
 
     with patch("app.services.system_service.set_global_filtering_status", return_value=True) as mock_set:
         res = client.put("/api/v1/system/filtering", json={"enabled": True}, headers=headers)
         assert res.status_code == 200
-        assert res.json() == {"filtering_enabled": True}
+        assert res.json()["filtering_enabled"] is True
         mock_set.assert_called_once_with(True)
 
 def test_put_system_filtering_status_adguard_error(client, test_admin):

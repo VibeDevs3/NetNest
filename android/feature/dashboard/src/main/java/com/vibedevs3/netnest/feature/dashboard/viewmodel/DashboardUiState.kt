@@ -1,6 +1,10 @@
 package com.vibedevs3.netnest.feature.dashboard.viewmodel
 
+import com.vibedevs3.netnest.domain.activity.model.TrafficRange
+import com.vibedevs3.netnest.domain.activity.model.TrafficSeries
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
+import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
+import com.vibedevs3.netnest.feature.dashboard.model.ActiveScheduleUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
 import com.vibedevs3.netnest.feature.dashboard.model.FamilyGlanceUiModel
@@ -21,6 +25,12 @@ data class DashboardUiState(
     val protectionStatus: BoxProtectionStatus = BoxProtectionStatus.UNAVAILABLE,
     val isFilteringEnabled: Boolean = true,
     val isTogglingFiltering: Boolean = false,
+    /**
+     * Instant at which a server-authoritative filtering pause expires, as returned
+     * by the box. Non-null means protection is currently paused.
+     */
+    val filteringPausedUntil: String? = null,
+    val isPausingFiltering: Boolean = false,
     val errorMessage: String? = null,
     val profileSyncState: ProfileSyncState = ProfileSyncState.NotStarted,
     val selectedTab: DashboardTab = DashboardTab.HOME,
@@ -32,7 +42,8 @@ data class DashboardUiState(
     val isSchedulePaused: Boolean = false,
     val schedulePausedUntil: String? = null,
     val activeScheduleId: Int? = null,
-    val isPausingSchedule: Boolean = false,
+    /** Schedules in effect right now, for the Home "Active schedules" section. */
+    val activeSchedules: List<ActiveScheduleUiModel> = emptyList(),
     // Network Activity & Device Metrics (Layer 1-2-3 telemetry)
     val totalQueriesToday: Long = 0,
     val blockedQueriesToday: Long = 0,
@@ -40,6 +51,15 @@ data class DashboardUiState(
     val totalDevicesCount: Int = 0,
     val protectedDevicesCount: Int = 0,
     val unassignedDevicesCount: Int = 0,
+    // Layer 2 Policy summary
+    val totalPoliciesCount: Int = 0,
+    val activePoliciesCount: Int = 0,
+    // Appliance identity and DNS diagnostics
+    val systemInfo: BoxSystemInfo? = null,
+    // Cached query-volume series for the Home chart
+    val trafficSeries: TrafficSeries? = null,
+    val trafficRange: TrafficRange = TrafficRange.TODAY,
+    val isLoadingTraffic: Boolean = false,
     // Family & Security Glance (Parents-First)
     val familyGlance: List<FamilyGlanceUiModel> = emptyList(),
     val recentBlockedThreats: List<RecentBlockedThreatUiModel> = emptyList()

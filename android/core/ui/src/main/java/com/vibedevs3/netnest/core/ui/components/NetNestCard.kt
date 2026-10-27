@@ -21,6 +21,9 @@ import com.vibedevs3.netnest.core.ui.theme.NetNestHeroShape
  * - 0dp elevation with zero drop shadows.
  * - Generous rounded corners (20dp standard).
  * - Depth achieved purely through surfaceContainer tonal coloring.
+ *
+ * @param onClick Non-null makes the whole card a single tappable target, which is
+ * the accessible pattern for "this card opens a screen". Null keeps it static.
  */
 @Composable
 fun NetNestCard(
@@ -31,23 +34,38 @@ fun NetNestCard(
         contentColor = MaterialTheme.colorScheme.onSurface
     ),
     border: BorderStroke? = null,
+    onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Card(
-        modifier = modifier,
-        shape = shape,
-        colors = colors,
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 0.dp,
-            pressedElevation = 0.dp,
-            focusedElevation = 0.dp,
-            hoveredElevation = 0.dp,
-            draggedElevation = 0.dp,
-            disabledElevation = 0.dp
-        ),
-        border = border,
-        content = content
+    val elevation = CardDefaults.cardElevation(
+        defaultElevation = 0.dp,
+        pressedElevation = 0.dp,
+        focusedElevation = 0.dp,
+        hoveredElevation = 0.dp,
+        draggedElevation = 0.dp,
+        disabledElevation = 0.dp
     )
+
+    if (onClick != null) {
+        Card(
+            onClick = onClick,
+            modifier = modifier,
+            shape = shape,
+            colors = colors,
+            elevation = elevation,
+            border = border,
+            content = content
+        )
+    } else {
+        Card(
+            modifier = modifier,
+            shape = shape,
+            colors = colors,
+            elevation = elevation,
+            border = border,
+            content = content
+        )
+    }
 }
 
 /**

@@ -6,6 +6,7 @@ from app.api.v1.api import api_router
 from app.core.config import settings
 from app.core.database import SessionLocal
 from app.services.policy_reconciliation_service import reconcile_policies
+from app.services.system_service import enforce_pause_expiry
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,7 @@ async def lifespan(app: FastAPI):
                 db = SessionLocal()
                 try:
                     reconcile_policies(db)
+                    enforce_pause_expiry(db)
                 finally:
                     db.close()
             except asyncio.CancelledError:

@@ -1,9 +1,22 @@
 from typing import List, Optional, Literal
+from zoneinfo import ZoneInfoNotFoundError
+
 from fastapi import APIRouter, Query, HTTPException
 from datetime import datetime
 from app.api.deps import SessionDep, AdminDep
-from app.schemas.activity import ActivityEventResponse, ActivitySummaryResponse, ActivityClearResponse
-from app.services.activity_service import get_recent_activity, get_summary, clear_activity
+from app.core.config import settings
+from app.schemas.activity import (
+    ActivityEventResponse,
+    ActivitySummaryResponse,
+    ActivityClearResponse,
+    ActivityTimeseriesResponse,
+)
+from app.services.activity_service import (
+    get_recent_activity,
+    get_summary,
+    get_timeseries,
+    clear_activity,
+)
 
 router = APIRouter()
 
@@ -34,6 +47,26 @@ def read_activity(
         start_time=start_time, 
         end_time=end_time
     )
+
+@router.get("/timeseries", response_model=ActivityTimeseriesResponse)
+def read_activity_timeseries(
+    db: SessionDep,
+    current_admin: AdminDep,
+    range: Literal["today", "7d"] = Query("today"),
+    bucket: Literal["hour", "day"] = Query("hour"),
+    tz: str = Query(default=settings.DEFAULT_TIMEZONE),
+):
+    """
+    Retrieve bucketed query volume aligned to local midnight in ``tz``.
+
+    Every bucket in the window is returned, including empty ones, so clients
+    never have to infer missing periods.
+    """
+    try:
+        return get_timeseries(db, range_key=range, bucket=bucket, tz_name=tz)
+    except ZoneInfoNotFoundError:
+        raise HTTPException(status_code=400, detail=f"Unknown timezone: {tz}")
+
 
 @router.get("/summary", response_model=ActivitySummaryResponse)
 def read_activity_summary(

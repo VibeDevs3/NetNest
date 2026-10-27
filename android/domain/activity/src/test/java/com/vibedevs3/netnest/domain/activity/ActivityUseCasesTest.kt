@@ -3,10 +3,19 @@ package com.vibedevs3.netnest.domain.activity
 import com.vibedevs3.netnest.domain.activity.model.ActivityEvent
 import com.vibedevs3.netnest.domain.activity.model.ActivitySummary
 import com.vibedevs3.netnest.domain.activity.model.QueryAction
+import com.vibedevs3.netnest.domain.activity.model.TrafficBucket
+import com.vibedevs3.netnest.domain.activity.model.TrafficRange
+import com.vibedevs3.netnest.domain.activity.model.TrafficSeries
+import com.vibedevs3.netnest.domain.activity.model.TrafficTotals
 import com.vibedevs3.netnest.domain.activity.repository.ActivityRepository
 import com.vibedevs3.netnest.domain.activity.usecase.ClearActivityUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivityEventsUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivitySummaryUseCase
+import com.vibedevs3.netnest.domain.activity.usecase.ObserveTrafficSeriesUseCase
+import com.vibedevs3.netnest.domain.activity.usecase.RefreshTrafficSeriesUseCase
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -49,6 +58,24 @@ class ActivityUseCasesTest {
             lastClearProfileId = profileId
             return clearResult
         }
+
+        override fun observeTrafficSeries(range: TrafficRange): Flow<TrafficSeries?> =
+            MutableStateFlow(trafficSeries)
+
+        override suspend fun refreshTrafficSeries(
+            range: TrafficRange,
+            timezone: String
+        ): Result<TrafficSeries> {
+            lastTrafficRange = range
+            lastTrafficTimezone = timezone
+            return trafficResult
+        }
+
+        var trafficSeries: TrafficSeries? = null
+        var trafficResult: Result<TrafficSeries> =
+            Result.failure(IllegalStateException("not configured"))
+        var lastTrafficRange: TrafficRange? = null
+        var lastTrafficTimezone: String? = null
     }
 
     @Test
@@ -108,6 +135,46 @@ class ActivityUseCasesTest {
         assertTrue(result.isSuccess)
         assertEquals(42, result.getOrNull())
         assertEquals(5L, repo.lastClearProfileId)
+    }
+
+    @Test
+    fun `ObserveTrafficSeriesUseCase streams the persisted series`() = runTest {
+        val repo = FakeActivityRepository()
+        val series = TrafficSeries(
+            range = TrafficRange.TODAY,
+            bucket = "hour",
+            timezone = "Asia/Dhaka",
+            generatedAtMillis = 1_700_000_000_000L,
+            totals = TrafficTotals(total = 10, blocked = 2, allowed = 8),
+            buckets = listOf(
+                TrafficBucket("2026-10-27T00:00:00+06:00", 1_700_000_000_000L, 10, 2, 8)
+            )
+        )
+        repo.trafficSeries = series
+
+        val emitted = ObserveTrafficSeriesUseCase(repo)(TrafficRange.TODAY).first()
+
+        assertEquals(series, emitted)
+    }
+
+    @Test
+    fun `RefreshTrafficSeriesUseCase passes range and timezone`() = runTest {
+        val repo = FakeActivityRepository()
+        val series = TrafficSeries(
+            range = TrafficRange.SEVEN_DAYS,
+            bucket = "day",
+            timezone = "Asia/Dhaka",
+            generatedAtMillis = 1_700_000_000_000L,
+            totals = TrafficTotals(total = 0, blocked = 0, allowed = 0),
+            buckets = emptyList()
+        )
+        repo.trafficResult = Result.success(series)
+
+        val result = RefreshTrafficSeriesUseCase(repo)(TrafficRange.SEVEN_DAYS, "Asia/Dhaka")
+
+        assertTrue(result.isSuccess)
+        assertEquals(TrafficRange.SEVEN_DAYS, repo.lastTrafficRange)
+        assertEquals("Asia/Dhaka", repo.lastTrafficTimezone)
     }
 }
 

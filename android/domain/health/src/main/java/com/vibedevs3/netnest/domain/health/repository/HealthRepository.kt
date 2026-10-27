@@ -1,6 +1,8 @@
 package com.vibedevs3.netnest.domain.health.repository
 
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
+import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
+import com.vibedevs3.netnest.domain.health.model.FilteringState
 
 /**
  * Repository interface for probing and observing NetNest Box system health.
@@ -21,4 +23,25 @@ interface HealthRepository {
      * Updates the global DNS filtering protection status on the Box.
      */
     suspend fun setFilteringStatus(enabled: Boolean): Result<Boolean>
+
+    /**
+     * Retrieves filtering state including any server-authoritative pause.
+     */
+    suspend fun getFilteringState(): Result<FilteringState>
+
+    /**
+     * Temporarily pauses filtering for [durationMinutes]. The box persists the
+     * expiry and restores protection automatically.
+     */
+    suspend fun pauseFiltering(durationMinutes: Int): Result<FilteringState>
+
+    /**
+     * Restores filtering immediately and clears any pending pause.
+     */
+    suspend fun resumeFiltering(): Result<FilteringState>
+
+    /**
+     * Retrieves appliance identity and DNS diagnostics.
+     */
+    suspend fun getSystemInfo(): Result<BoxSystemInfo>
 }

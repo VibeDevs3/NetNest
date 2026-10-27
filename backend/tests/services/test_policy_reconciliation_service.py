@@ -6,7 +6,9 @@ from app.models.device import Device
 from app.services.policy_reconciliation_service import (
     compile_adguard_rules,
     reconcile_policies,
-    CATEGORY_DOMAINS
+    CATEGORY_DOMAINS,
+    SAFE_SEARCH_REWRITES,
+    SAFE_BROWSING_DOMAINS
 )
 from app.integrations.adguard.client import AdGuardUnavailableError
 
@@ -290,4 +292,68 @@ def test_child_schedule_cross_midnight_activation(db):
     daytime_dt = datetime(2026, 10, 20, 14, 0, tzinfo=timezone.utc)
     rules_daytime = compile_adguard_rules(db, current_time_utc=daytime_dt)
     assert "||nightgames.com^$client=192.168.0.70" not in rules_daytime
+
+def test_compile_rules_safe_search_enforcement(db):
+    policy = Policy(name="SafeSearch Policy", safe_search_enabled=True, enabled=True)
+    db.add(policy)
+    db.commit()
+
+    device = Device(
+        name="Study Laptop",
+        network_identifier="FF:00:00:00:00:01",
+        ip_address="192.168.0.88",
+        override_policy_id=policy.id,
+        enabled=True
+    )
+    db.add(device)
+    db.commit()
+
+    compiled = compile_adguard_rules(db)
+
+    # SafeSearch rewrites should be compiled for the client IP
+    assert "||google.com^$dnsrewrite=forcesafesearch.google.com,client=192.168.0.88" in compiled
+    assert "||bing.com^$dnsrewrite=strict.bing.com,client=192.168.0.88" in compiled
+    assert "||duckduckgo.com^$dnsrewrite=safe.duckduckgo.com,client=192.168.0.88" in compiled
+    assert "||youtube.com^$dnsrewrite=restrict.youtube.com,client=192.168.0.88" in compiled
+
+def test_compile_rules_safe_browsing_enforcement(db):
+    policy = Policy(name="SafeBrowsing Policy", safe_browsing_enabled=True, enabled=True)
+    db.add(policy)
+    db.commit()
+
+    device = Device(
+        name="Family PC",
+        network_identifier="FF:00:00:00:00:02",
+        ip_address="192.168.0.89",
+        override_policy_id=policy.id,
+        enabled=True
+    )
+    db.add(device)
+    db.commit()
+
+    compiled = compile_adguard_rules(db)
+
+    for threat_domain in SAFE_BROWSING_DOMAINS:
+        assert f"||{threat_domain}^$client=192.168.0.89" in compiled
+
+def test_compile_rules_parental_control_enforcement(db):
+    policy = Policy(name="Parental Control Policy", parental_control_enabled=True, enabled=True)
+    db.add(policy)
+    db.commit()
+
+    device = Device(
+        name="Kid Tablet",
+        network_identifier="FF:00:00:00:00:03",
+        ip_address="192.168.0.90",
+        override_policy_id=policy.id,
+        enabled=True
+    )
+    db.add(device)
+    db.commit()
+
+    compiled = compile_adguard_rules(db)
+
+    for adult_domain in CATEGORY_DOMAINS["adult"]:
+        assert f"||{adult_domain}^$client=192.168.0.90" in compiled
+
 

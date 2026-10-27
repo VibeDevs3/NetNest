@@ -115,14 +115,8 @@ class HealthRepositoryImplTest {
 
     @Test
     fun `getFilteringStatus returns success when SystemApi responds`() = runTest {
-        val fakeSystemApi = object : com.vibedevs3.netnest.data.health.remote.SystemApi {
-            override suspend fun getFilteringStatus(): com.vibedevs3.netnest.data.health.remote.FilteringStatusDto =
-                com.vibedevs3.netnest.data.health.remote.FilteringStatusDto(filteringEnabled = true)
-
-            override suspend fun setFilteringStatus(request: com.vibedevs3.netnest.data.health.remote.FilteringUpdateDto): com.vibedevs3.netnest.data.health.remote.FilteringStatusDto =
-                com.vibedevs3.netnest.data.health.remote.FilteringStatusDto(filteringEnabled = request.enabled)
-        }
-        val repoWithApi = HealthRepositoryImpl(json, null) { fakeSystemApi }
+        val fakeSystemApi = FakeSystemApi()
+        val repoWithApi = HealthRepositoryImpl(json, null, dagger.Lazy { fakeSystemApi })
 
         val result = repoWithApi.getFilteringStatus()
         assertTrue(result.isSuccess)
@@ -131,17 +125,111 @@ class HealthRepositoryImplTest {
 
     @Test
     fun `setFilteringStatus returns updated status when SystemApi responds`() = runTest {
-        val fakeSystemApi = object : com.vibedevs3.netnest.data.health.remote.SystemApi {
-            override suspend fun getFilteringStatus(): com.vibedevs3.netnest.data.health.remote.FilteringStatusDto =
-                com.vibedevs3.netnest.data.health.remote.FilteringStatusDto(filteringEnabled = true)
-
-            override suspend fun setFilteringStatus(request: com.vibedevs3.netnest.data.health.remote.FilteringUpdateDto): com.vibedevs3.netnest.data.health.remote.FilteringStatusDto =
-                com.vibedevs3.netnest.data.health.remote.FilteringStatusDto(filteringEnabled = request.enabled)
-        }
-        val repoWithApi = HealthRepositoryImpl(json, null) { fakeSystemApi }
+        val fakeSystemApi = FakeSystemApi()
+        val repoWithApi = HealthRepositoryImpl(json, null, dagger.Lazy { fakeSystemApi })
 
         val result = repoWithApi.setFilteringStatus(false)
         assertTrue(result.isSuccess)
         assertEquals(false, result.getOrNull())
+    }
+
+    @Test
+    fun `pauseFiltering sends duration and returns server pause window`() = runTest {
+        val fakeSystemApi = FakeSystemApi()
+        val repoWithApi = HealthRepositoryImpl(json, null, dagger.Lazy { fakeSystemApi })
+
+        val result = repoWithApi.pauseFiltering(30)
+
+        assertTrue(result.isSuccess)
+        val state = result.getOrNull()!!
+        assertEquals(false, state.enabled)
+        assertEquals("2026-10-27T11:30:00Z", state.pausedUntil)
+        assertTrue(state.hasScheduledPause)
+        assertEquals(30, fakeSystemApi.lastPauseMinutes)
+    }
+
+    @Test
+    fun `resumeFiltering clears the pause`() = runTest {
+        val fakeSystemApi = FakeSystemApi()
+        val repoWithApi = HealthRepositoryImpl(json, null, dagger.Lazy { fakeSystemApi })
+
+        val result = repoWithApi.resumeFiltering()
+
+        assertTrue(result.isSuccess)
+        val state = result.getOrNull()!!
+        assertEquals(true, state.enabled)
+        assertEquals(null, state.pausedUntil)
+    }
+
+    @Test
+    fun `getSystemInfo maps diagnostics without zero-filling latency`() = runTest {
+        val fakeSystemApi = FakeSystemApi()
+        val repoWithApi = HealthRepositoryImpl(json, null, dagger.Lazy { fakeSystemApi })
+
+        val result = repoWithApi.getSystemInfo()
+
+        assertTrue(result.isSuccess)
+        val info = result.getOrNull()!!
+        assertEquals("NetNest Box", info.boxName)
+        assertEquals(6, info.dnsLatencyMs)
+        assertEquals("0.107.52", info.dnsEngineVersion)
+    }
+
+    @Test
+    fun `pauseFiltering propagates transport failure`() = runTest {
+        val fakeSystemApi = FakeSystemApi().apply { throwOnPause = true }
+        val repoWithApi = HealthRepositoryImpl(json, null, dagger.Lazy { fakeSystemApi })
+
+        val result = repoWithApi.pauseFiltering(15)
+
+        assertTrue(result.isFailure)
+        assertEquals("pause failed", result.exceptionOrNull()?.message)
+    }
+
+    private class FakeSystemApi : com.vibedevs3.netnest.data.health.remote.SystemApi {
+        var lastPauseMinutes: Int? = null
+        var throwOnPause = false
+
+        override suspend fun getFilteringStatus(): com.vibedevs3.netnest.data.health.remote.FilteringStatusDto =
+            com.vibedevs3.netnest.data.health.remote.FilteringStatusDto(
+                filteringEnabled = true,
+                pausedUntil = null
+            )
+
+        override suspend fun setFilteringStatus(
+            request: com.vibedevs3.netnest.data.health.remote.FilteringUpdateDto
+        ): com.vibedevs3.netnest.data.health.remote.FilteringStatusDto =
+            com.vibedevs3.netnest.data.health.remote.FilteringStatusDto(
+                filteringEnabled = request.enabled
+            )
+
+        override suspend fun pauseFiltering(
+            request: com.vibedevs3.netnest.data.health.remote.FilteringPauseRequestDto
+        ): com.vibedevs3.netnest.data.health.remote.FilteringStatusDto {
+            if (throwOnPause) throw java.io.IOException("pause failed")
+            lastPauseMinutes = request.durationMinutes
+            return com.vibedevs3.netnest.data.health.remote.FilteringStatusDto(
+                filteringEnabled = false,
+                pausedUntil = "2026-10-27T11:30:00Z"
+            )
+        }
+
+        override suspend fun resumeFiltering(): com.vibedevs3.netnest.data.health.remote.FilteringStatusDto =
+            com.vibedevs3.netnest.data.health.remote.FilteringStatusDto(
+                filteringEnabled = true,
+                pausedUntil = null
+            )
+
+        override suspend fun getSystemInfo(): com.vibedevs3.netnest.data.health.remote.SystemInfoDto =
+            com.vibedevs3.netnest.data.health.remote.SystemInfoDto(
+                boxName = "NetNest Box",
+                lanIp = "192.168.0.10",
+                dnsPort = 53,
+                dnsEngineVersion = "0.107.52",
+                dnsLatencyMs = 6,
+                filteringEnabled = true,
+                filteringPausedUntil = null,
+                lastActivitySyncAt = "2026-10-27T10:00:00Z"
+            )
     }
 }

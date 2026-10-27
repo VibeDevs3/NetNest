@@ -35,6 +35,9 @@ interface DeviceDao {
     @Query("DELETE FROM devices WHERE id NOT IN (:ids)")
     fun deleteNotIn(ids: List<Int>)
 
+    @Query("UPDATE devices SET profileId = NULL WHERE profileId = :profileId")
+    fun unassignProfile(profileId: Int)
+
     @Query("DELETE FROM devices")
     fun clearAll()
 }

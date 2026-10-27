@@ -65,6 +65,21 @@ def evaluate_request(
     # BLOCK category takes precedence over ALLOW category (a blocked category means block, even if another category is allowed)
     if any(r.action == "BLOCK" for r in category_rules):
         return "BLOCK"
+
+    # 3. Policy-level Safety Shields evaluation (Parental Control & Safe Browsing)
+    from app.services.policy_reconciliation_service import CATEGORY_DOMAINS, SAFE_BROWSING_DOMAINS
+
+    domain_lower = domain.strip().lower()
+    cat_lower = [c.strip().lower() for c in categories]
+
+    if policy.parental_control_enabled:
+        if "adult" in cat_lower or any(domain_lower == d or domain_lower.endswith("." + d) for d in CATEGORY_DOMAINS.get("adult", [])):
+            return "BLOCK"
+
+    if policy.safe_browsing_enabled:
+        threat_categories = {"malware", "phishing", "security", "threat"}
+        if any(cat in threat_categories for cat in cat_lower) or any(domain_lower == d or domain_lower.endswith("." + d) for d in SAFE_BROWSING_DOMAINS):
+            return "BLOCK"
         
     # Default to ALLOW
     return "ALLOW"

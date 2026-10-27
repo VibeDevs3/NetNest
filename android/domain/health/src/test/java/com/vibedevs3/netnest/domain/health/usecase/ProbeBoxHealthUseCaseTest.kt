@@ -1,6 +1,8 @@
 package com.vibedevs3.netnest.domain.health.usecase
 
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
+import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
+import com.vibedevs3.netnest.domain.health.model.FilteringState
 import com.vibedevs3.netnest.domain.health.repository.HealthRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -26,6 +28,14 @@ class ProbeBoxHealthUseCaseTest {
             }
             override suspend fun getFilteringStatus(): Result<Boolean> = Result.success(true)
             override suspend fun setFilteringStatus(enabled: Boolean): Result<Boolean> = Result.success(enabled)
+            override suspend fun getFilteringState(): Result<FilteringState> =
+                Result.success(FilteringState(enabled = true))
+            override suspend fun pauseFiltering(durationMinutes: Int): Result<FilteringState> =
+                Result.success(FilteringState(enabled = false, pausedUntil = "2026-10-27T11:30:00Z"))
+            override suspend fun resumeFiltering(): Result<FilteringState> =
+                Result.success(FilteringState(enabled = true))
+            override suspend fun getSystemInfo(): Result<BoxSystemInfo> =
+                Result.failure(UnsupportedOperationException("Not used in this test"))
         }
         val useCase = ProbeBoxHealthUseCase(fakeRepo)
         val result = useCase("http://192.168.0.171:8000/api/v1/")
@@ -44,6 +54,14 @@ class ProbeBoxHealthUseCaseTest {
             }
             override suspend fun getFilteringStatus(): Result<Boolean> = Result.failure(java.net.ConnectException("Connection refused"))
             override suspend fun setFilteringStatus(enabled: Boolean): Result<Boolean> = Result.failure(java.net.ConnectException("Connection refused"))
+            override suspend fun getFilteringState(): Result<FilteringState> =
+                Result.failure(java.net.ConnectException("Connection refused"))
+            override suspend fun pauseFiltering(durationMinutes: Int): Result<FilteringState> =
+                Result.failure(java.net.ConnectException("Connection refused"))
+            override suspend fun resumeFiltering(): Result<FilteringState> =
+                Result.failure(java.net.ConnectException("Connection refused"))
+            override suspend fun getSystemInfo(): Result<BoxSystemInfo> =
+                Result.failure(java.net.ConnectException("Connection refused"))
         }
         val useCase = ProbeBoxHealthUseCase(fakeRepo)
         val result = useCase("http://192.168.0.171:8000/api/v1/")

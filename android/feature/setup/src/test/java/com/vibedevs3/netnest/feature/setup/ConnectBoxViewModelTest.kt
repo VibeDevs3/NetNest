@@ -99,6 +99,25 @@ class ConnectBoxViewModelTest {
         override suspend fun getFilteringStatus(): Result<Boolean> = Result.success(true)
 
         override suspend fun setFilteringStatus(enabled: Boolean): Result<Boolean> = Result.success(enabled)
+
+        override suspend fun getFilteringState(): Result<com.vibedevs3.netnest.domain.health.model.FilteringState> =
+            Result.success(com.vibedevs3.netnest.domain.health.model.FilteringState(enabled = true))
+
+        override suspend fun pauseFiltering(
+            durationMinutes: Int
+        ): Result<com.vibedevs3.netnest.domain.health.model.FilteringState> =
+            Result.success(
+                com.vibedevs3.netnest.domain.health.model.FilteringState(
+                    enabled = false,
+                    pausedUntil = "2026-10-27T11:30:00Z"
+                )
+            )
+
+        override suspend fun resumeFiltering(): Result<com.vibedevs3.netnest.domain.health.model.FilteringState> =
+            Result.success(com.vibedevs3.netnest.domain.health.model.FilteringState(enabled = true))
+
+        override suspend fun getSystemInfo(): Result<com.vibedevs3.netnest.domain.health.model.BoxSystemInfo> =
+            Result.failure(UnsupportedOperationException("Not used in this test"))
     }
 
     private class FakeBoxDiscoveryRepository : BoxDiscoveryRepository {

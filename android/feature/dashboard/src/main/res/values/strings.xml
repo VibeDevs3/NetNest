@@ -196,5 +196,54 @@
     <string name="dashboard_home_unreachable_check_cable">Check Ethernet cable is firmly connected to your router</string>
     <string name="dashboard_home_unreachable_check_wifi">Ensure this phone is connected to your home Wi-Fi network</string>
     <string name="dashboard_home_checking_connection">Checking…</string>
+
+    <!-- Home dashboard: box strip, live pause, protection layers -->
+    <string name="dashboard_home_box_meta">LAN %1$s · DNS port %2$d</string>
+    <string name="dashboard_home_box_meta_no_ip">DNS port %1$d</string>
+    <string name="dashboard_home_latency">%1$d ms</string>
+    <string name="dashboard_pause_desc">Pause filtering for every device on this network</string>
+    <string name="dashboard_pause_active">Filtering paused until %1$s</string>
+
+    <string name="dashboard_attention_filtering_off_title">DNS filtering is off</string>
+    <string name="dashboard_attention_filtering_off_desc">No site is being blocked for any device right now.</string>
+    <string name="dashboard_attention_turn_on">Turn on</string>
+
+    <string name="dashboard_layers_title">Protection layers</string>
+    <string name="dashboard_layer1_title">DNS filtering</string>
+    <string name="dashboard_layer1_detail_on">%1$s queries blocked today</string>
+    <string name="dashboard_layer1_detail_paused">Paused until %1$s</string>
+    <string name="dashboard_layer1_detail_off">Off, nothing is being blocked</string>
+    <string name="dashboard_layer2_title">Family policies</string>
+    <string name="dashboard_layer2_detail_none">No policies yet</string>
+    <string name="dashboard_layer2_detail_count">Active policies: %1$d of %2$d</string>
+    <string name="dashboard_layer3_title">Schedules</string>
+    <string name="dashboard_layer3_detail_none">No schedule running now</string>
+    <string name="dashboard_layer3_detail_active">%1$s · %2$s</string>
+    <string name="dashboard_layer_status_active">Active</string>
+    <string name="dashboard_layer_status_paused">Paused</string>
+    <string name="dashboard_layer_status_off">Off</string>
+    <string name="dashboard_layer_status_none">None</string>
+
+    <!-- Home dashboard: query volume for today -->
+    <string name="dashboard_network_today_title">Network today</string>
+    <string name="dashboard_network_stat_queries">Queries</string>
+    <string name="dashboard_network_stat_blocked">Blocked</string>
+    <string name="dashboard_network_stat_devices">Protected devices</string>
+    <string name="dashboard_network_stat_schedules">Active schedules</string>
+    <string name="dashboard_network_updated">Updated %1$s</string>
+    <string name="dashboard_network_cached">Cached · as of %1$s</string>
+    <string name="dashboard_network_empty">No DNS queries recorded yet today</string>
+    <string name="dashboard_network_legend_total">All queries</string>
+    <string name="dashboard_network_legend_blocked">Blocked</string>
+    <string name="dashboard_network_chart_desc">Query volume today. Total: %1$d. Blocked: %2$d.</string>
+
+    <!-- Home dashboard: active schedules, recent blocks, DNS boundary -->
+    <string name="dashboard_active_schedules_title">Active schedules</string>
+    <string name="dashboard_active_schedules_manage">Manage</string>
+    <string name="dashboard_active_schedules_empty">No schedule is running right now</string>
+    <string name="dashboard_recent_requests_title">Recently blocked</string>
+    <string name="dashboard_recent_requests_empty">Nothing has been blocked recently</string>
+    <string name="dashboard_dns_note_title">What this protects</string>
+    <string name="dashboard_dns_note_body">NetNest filters DNS requests. Apps that bypass your router\'s DNS are not covered, and NetNest never disconnects the internet: schedules only use DNS filtering.</string>
 </resources>
 

@@ -1,10 +1,13 @@
 package com.vibedevs3.netnest.data.health.repository
 
 import com.vibedevs3.netnest.core.network.BoxUrlValidator
+import com.vibedevs3.netnest.data.health.remote.FilteringPauseRequestDto
 import com.vibedevs3.netnest.data.health.remote.FilteringUpdateDto
 import com.vibedevs3.netnest.data.health.remote.SystemApi
 import com.vibedevs3.netnest.data.health.remote.dto.HealthResponseDto
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
+import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
+import com.vibedevs3.netnest.domain.health.model.FilteringState
 import com.vibedevs3.netnest.domain.health.repository.HealthRepository
 import dagger.Lazy
 import kotlinx.coroutines.Dispatchers
@@ -86,6 +89,50 @@ class HealthRepositoryImpl internal constructor(
                 ?: return@withContext Result.failure(IllegalStateException("SystemApi not available"))
             val response = api.setFilteringStatus(FilteringUpdateDto(enabled = enabled))
             Result.success(response.filteringEnabled)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun getFilteringState(): Result<FilteringState> = withContext(Dispatchers.IO) {
+        try {
+            val api = systemApiLazy?.get()
+                ?: return@withContext Result.failure(IllegalStateException("SystemApi not available"))
+            Result.success(api.getFilteringStatus().toDomain())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun pauseFiltering(durationMinutes: Int): Result<FilteringState> =
+        withContext(Dispatchers.IO) {
+            try {
+                val api = systemApiLazy?.get()
+                    ?: return@withContext Result.failure(IllegalStateException("SystemApi not available"))
+                val response = api.pauseFiltering(
+                    FilteringPauseRequestDto(durationMinutes = durationMinutes)
+                )
+                Result.success(response.toDomain())
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    override suspend fun resumeFiltering(): Result<FilteringState> = withContext(Dispatchers.IO) {
+        try {
+            val api = systemApiLazy?.get()
+                ?: return@withContext Result.failure(IllegalStateException("SystemApi not available"))
+            Result.success(api.resumeFiltering().toDomain())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun getSystemInfo(): Result<BoxSystemInfo> = withContext(Dispatchers.IO) {
+        try {
+            val api = systemApiLazy?.get()
+                ?: return@withContext Result.failure(IllegalStateException("SystemApi not available"))
+            Result.success(api.getSystemInfo().toDomain())
         } catch (e: Exception) {
             Result.failure(e)
         }

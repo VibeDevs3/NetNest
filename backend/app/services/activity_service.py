@@ -3,9 +3,16 @@ from sqlalchemy import func, select, delete
 from sqlalchemy.dialects.sqlite import insert
 from app.models.activity import ActivityEvent
 from app.models.device import Device
-from app.schemas.activity import ActivityEventCreate, ActivitySummaryResponse
+from app.schemas.activity import (
+    ActivityBucketResponse,
+    ActivityEventCreate,
+    ActivitySummaryResponse,
+    ActivityTimeseriesResponse,
+    ActivityTotalsResponse,
+)
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
+from zoneinfo import ZoneInfo
 
 def ingest_batch(db: Session, events_in: list[ActivityEventCreate]) -> int:
     if not events_in:
@@ -138,4 +145,107 @@ def get_summary(
         allowed_queries=allowed,
         blocked_queries=blocked,
         blocked_by_category=blocked_by_cat
+    )
+
+
+_TIMESERIES_STEPS = {
+    "hour": timedelta(hours=1),
+    "day": timedelta(days=1),
+}
+
+
+def get_timeseries(
+    db: Session,
+    range_key: str = "today",
+    bucket: str = "hour",
+    tz_name: str = "Asia/Dhaka",
+    now: Optional[datetime] = None,
+) -> ActivityTimeseriesResponse:
+    """Bucketed query volume for the dashboard chart.
+
+    Buckets are aligned to local midnight in ``tz_name``, not to UTC, so a
+    "today" chart starts when the parent's day starts. Aggregation runs in two
+    passes: SQLite groups by UTC hour (cheap, indexed on timestamp), then each
+    hourly label is shifted into the target zone and folded into the requested
+    bucket. This keeps the scan bounded and avoids trusting SQLite's timezone
+    handling.
+    """
+    if range_key not in ("today", "7d"):
+        raise ValueError(f"Unsupported range: {range_key}")
+    if bucket not in _TIMESERIES_STEPS:
+        raise ValueError(f"Unsupported bucket: {bucket}")
+
+    tz = ZoneInfo(tz_name)
+    now_utc = now or datetime.now(timezone.utc)
+    now_local = now_utc.astimezone(tz)
+
+    window_days = 1 if range_key == "today" else 7
+    start_local = now_local.replace(hour=0, minute=0, second=0, microsecond=0)
+    start_local -= timedelta(days=window_days - 1)
+    end_local = start_local + timedelta(days=window_days)
+
+    step = _TIMESERIES_STEPS[bucket]
+    bucket_count = window_days * 24 if bucket == "hour" else window_days
+    bucket_starts = [start_local + (step * index) for index in range(bucket_count)]
+
+    rows = (
+        db.query(
+            func.strftime("%Y-%m-%d %H", ActivityEvent.timestamp).label("hour_key"),
+            ActivityEvent.action,
+            func.count(ActivityEvent.id),
+        )
+        .filter(ActivityEvent.timestamp >= start_local.astimezone(timezone.utc))
+        .filter(ActivityEvent.timestamp < end_local.astimezone(timezone.utc))
+        .group_by("hour_key", ActivityEvent.action)
+        .all()
+    )
+
+    accumulator = [{"total": 0, "blocked": 0, "allowed": 0} for _ in range(bucket_count)]
+
+    for hour_key, action, count in rows:
+        if not hour_key:
+            continue
+        try:
+            hour_utc = datetime.strptime(hour_key, "%Y-%m-%d %H").replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+
+        local_hour = hour_utc.astimezone(tz).replace(minute=0, second=0, microsecond=0)
+        if bucket == "hour":
+            # Wall-clock offset keeps the index stable across a repeated hour.
+            index = int((local_hour - start_local).total_seconds() // 3600)
+        else:
+            index = (local_hour.date() - start_local.date()).days
+
+        if index < 0 or index >= bucket_count:
+            continue
+
+        entry = accumulator[index]
+        entry["total"] += count
+        if action == "BLOCK":
+            entry["blocked"] += count
+        elif action == "ALLOW":
+            entry["allowed"] += count
+
+    buckets = [
+        ActivityBucketResponse(
+            start=bucket_starts[index],
+            total=entry["total"],
+            blocked=entry["blocked"],
+            allowed=entry["allowed"],
+        )
+        for index, entry in enumerate(accumulator)
+    ]
+
+    return ActivityTimeseriesResponse(
+        range=range_key,
+        bucket=bucket,
+        tz=tz_name,
+        generated_at=now_utc,
+        totals=ActivityTotalsResponse(
+            total=sum(entry["total"] for entry in accumulator),
+            blocked=sum(entry["blocked"] for entry in accumulator),
+            allowed=sum(entry["allowed"] for entry in accumulator),
+        ),
+        buckets=buckets,
     )

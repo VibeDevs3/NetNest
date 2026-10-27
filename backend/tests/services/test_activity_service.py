@@ -97,6 +97,14 @@ def test_get_recent_activity_filters(db):
     db.query(ActivityEvent).delete()
     db.commit()
 
+    from app.models.device import Device
+    d1 = Device(name="Dev 101", network_identifier="act_svc_dev_101", ip_address="192.168.1.10", enabled=True)
+    d2 = Device(name="Dev 102", network_identifier="act_svc_dev_102", ip_address="192.168.1.20", enabled=True)
+    db.add_all([d1, d2])
+    db.commit()
+    db.refresh(d1)
+    db.refresh(d2)
+
     now = datetime.now(timezone.utc)
     e1 = ActivityEvent(
         timestamp=now - timedelta(minutes=10),
@@ -104,7 +112,7 @@ def test_get_recent_activity_filters(db):
         domain="gaming.com",
         action="BLOCK",
         category="gaming",
-        device_id=101,
+        device_id=d1.id,
         source_fingerprint="filter_1",
     )
     e2 = ActivityEvent(
@@ -113,7 +121,7 @@ def test_get_recent_activity_filters(db):
         domain="school.edu",
         action="ALLOW",
         category=None,
-        device_id=101,
+        device_id=d1.id,
         source_fingerprint="filter_2",
     )
     e3 = ActivityEvent(
@@ -122,14 +130,14 @@ def test_get_recent_activity_filters(db):
         domain="casino.com",
         action="BLOCK",
         category="gambling",
-        device_id=102,
+        device_id=d2.id,
         source_fingerprint="filter_3",
     )
     db.add_all([e1, e2, e3])
     db.commit()
 
     # Filter by device_id
-    res_dev = get_recent_activity(db, device_id=101)
+    res_dev = get_recent_activity(db, device_id=d1.id)
     assert len(res_dev) == 2
     assert res_dev[0].domain == "school.edu" # Ordered descending
 
@@ -155,6 +163,12 @@ def test_get_recent_activity_filters(db):
     assert "gaming.com" not in domains
 
 def test_get_summary(db):
+    from app.models.device import Device
+    d201 = Device(name="Dev 201", network_identifier="act_svc_dev_201", ip_address="192.168.1.30", enabled=True)
+    db.add(d201)
+    db.commit()
+    db.refresh(d201)
+
     now = datetime.now(timezone.utc)
     events = [
         ActivityEvent(
@@ -162,7 +176,7 @@ def test_get_summary(db):
             client_ip="192.168.1.30",
             domain="a.com",
             action="ALLOW",
-            device_id=201,
+            device_id=d201.id,
             source_fingerprint="sum_1",
         ),
         ActivityEvent(
@@ -170,7 +184,7 @@ def test_get_summary(db):
             client_ip="192.168.1.30",
             domain="b.com",
             action="ALLOW",
-            device_id=201,
+            device_id=d201.id,
             source_fingerprint="sum_2",
         ),
         ActivityEvent(
@@ -179,7 +193,7 @@ def test_get_summary(db):
             domain="adult.xxx",
             action="BLOCK",
             category="adult",
-            device_id=201,
+            device_id=d201.id,
             source_fingerprint="sum_3",
         ),
         ActivityEvent(
@@ -188,14 +202,14 @@ def test_get_summary(db):
             domain="gamble.com",
             action="BLOCK",
             category="gambling",
-            device_id=201,
+            device_id=d201.id,
             source_fingerprint="sum_4",
         ),
     ]
     db.add_all(events)
     db.commit()
 
-    summary = get_summary(db, device_id=201)
+    summary = get_summary(db, device_id=d201.id)
     assert summary.total_queries == 4
     assert summary.allowed_queries == 2
     assert summary.blocked_queries == 2

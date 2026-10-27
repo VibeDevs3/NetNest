@@ -28,7 +28,7 @@ This file tracks verified outstanding work.
 - [x] Implement schedule engine.
 - [x] Implement activity logging and health check layer.
 - [x] Implement AdGuard adapter.
-- [ ] Implement reconciliation.
+- [x] Implement policy reconciliation & safety shields (SafeSearch, SafeBrowsing, Parental Controls, and dynamic AdGuard push).
 
 ## Cloud Identity & Pairing (Future Phase)
 
@@ -62,6 +62,21 @@ This file tracks verified outstanding work.
   - [x] Workstream 12: Feature 1 (Policy-Based Filtering per Child/Device) & Feature 2 (Schedule-Based Filtering per Child/Device) (Client-targeted rule isolation, device override precedence, automatic policy cloning on schedule assignment, 30s DNS rule sync, bilingual UI and 100% unit tests).
   - [x] Workstream 13: Schedule Pause / Temporary Overrides (`FR-SCH-02`) & Dashboard Layer 3 Live Schedule Status Card & Telemetry Metrics Grid (`FR-ACT-02`) (Pause duration dialog, amber paused state, instant resume, active downtime card, queries/blocked threats/protected devices telemetry grid, 100% bilingual i18n and tests).
   - [x] Workstream 14: Parents-First Material 3 Expressive UI/UX Redesign across all 11 In-Scope Screens (Flat 0dp elevation architecture, zero drop shadows, 20dp/24dp corner radii, centered NetNestSecondaryTopAppBar with NO subtitle on screens 06–11, 100% bilingual parity in English and Bengali, Quick Pause protection, device filter chips, live metrics, assembleDebug and all unit tests 100% green).
+  - [x] Workstream 15: Home Dashboard Redesign — Prototype-Driven (`FR-ACT-02`, `FR-FLT-02`) (Backend `/activity/timeseries`, `/system/info`, server-authoritative pause/resume with 30s auto-resume; Room v7 traffic cache with real `MIGRATION_6_7`; `:domain:activity` + `:data:activity`; new `:core:ui` chart/layer/stat/banner/feed components; rebuilt Home composition — box strip, single attention banner, 3 protection layers, Network today with 8×3h chart, Family, Active schedules, Recently blocked, DNS boundary note; 46 new EN/BN keys with full parity; 509 unit tests and `assembleDebug` green).
+  - [ ] Physical-Device Acceptance Testing — Home Redesign (Phase 12):
+    - [ ] Step A: Pair/connect a Box, then verify the box strip shows real LAN IP, DNS port, filtering switch and latency (latency omitted, not `0 ms`, when the probe fails).
+    - [ ] Step B: Verify the 6 UI states on Home — First-run/Idle (no Box), Loading (pre-probe), Content (reachable), Empty (no queries yet today), Error (Box unreachable card), Offline/Stale (chart labelled "Cached · as of HH:mm").
+    - [ ] Step C: Toggle the global filtering switch off and confirm exactly one "DNS filtering is off" attention banner with a working "Turn on" action; confirm the banner disappears when filtering is on.
+    - [ ] Step D: Pause protection for 15m, confirm the strip switches to "Filtering paused until HH:mm" and Layer 1 shows Paused; kill and relaunch the app to prove the pause is server-authoritative and still shown; then Resume and confirm protection returns.
+    - [ ] Step E: Verify Layer 1/2/3 rows reflect real state (Active / Paused / Off / None) and each row deep-links to Policies or Schedules.
+    - [ ] Step F: Verify Network today metrics (Queries, Blocked, Protected devices, Active schedules) against the box and confirm the 8-bar chart sums to the reported total.
+    - [ ] Step G: Verify Family rows show child name + device count + live policy/schedule state with no invented age field; verify Active schedules and Recently blocked (max 4) lists.
+    - [ ] Step H: Switch the device locale to Bengali and re-verify every Home string for truncation and correct numerals/plurals.
+    - [x] Step I: Run `:core:database:connectedDebugAndroidTest` to execute `Migration6To7Test` — completed 2026-10-27 on `Pixel 9 - 17`: 2/2 tests passed, so the v6 → v7 upgrade preserves existing profiles/devices/policies/schedules.
+  - [ ] Home Redesign Follow-ups (deferred, backend already supports both):
+    - [ ] 7-day chart toggle on Network today (`range=7d&bucket=day`); the 24h view ships first, so `selectTrafficRange` was removed rather than left as dead code.
+    - [ ] On-device TalkBack sweep of the new Home sections (chart summary, layer rows, attention banner, feed rows).
+    - [ ] Attention-banner edge cases: unassigned-devices priority when filtering is off but devices are also unassigned.
   - [ ] Physical-Device Acceptance Testing (Debian Box `192.168.0.171:8000`):
     - [ ] Step 1: Connect Box via IP `192.168.0.171:8000` & Admin Auth (Setup / Login with Keystore persistence).
     - [ ] Step 2: Home Tab — Verify Layer 1 Global Filtering toggle, Layer 3 Live Downtime/Schedule Status Card, and Protection & Network Telemetry Metrics Grid (Queries Today, Blocked Threats, Protected Devices count).
