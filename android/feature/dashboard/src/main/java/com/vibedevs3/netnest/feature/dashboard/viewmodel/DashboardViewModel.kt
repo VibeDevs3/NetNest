@@ -17,6 +17,7 @@ import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
+import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
 import com.vibedevs3.netnest.domain.health.usecase.GetFilteringStateUseCase
 import com.vibedevs3.netnest.domain.health.usecase.GetSystemInfoUseCase
@@ -26,10 +27,12 @@ import com.vibedevs3.netnest.domain.health.usecase.ResumeFilteringUseCase
 import com.vibedevs3.netnest.domain.health.usecase.SetFilteringStatusUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
+import com.vibedevs3.netnest.domain.profile.usecase.CreateProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase
 import com.vibedevs3.netnest.feature.dashboard.model.ActiveScheduleUiModel
+import com.vibedevs3.netnest.feature.dashboard.model.AssignableDeviceUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.FamilyGlanceUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.RecentBlockedThreatUiModel
@@ -69,7 +72,9 @@ class DashboardViewModel @Inject constructor(
     private val pauseFilteringUseCase: PauseFilteringUseCase? = null,
     private val resumeFilteringUseCase: ResumeFilteringUseCase? = null,
     private val observePoliciesUseCase: ObservePoliciesUseCase? = null,
-    private val toggleScheduleUseCase: ToggleScheduleUseCase? = null
+    private val toggleScheduleUseCase: ToggleScheduleUseCase? = null,
+    private val createProfileUseCase: CreateProfileUseCase? = null,
+    private val updateDeviceUseCase: UpdateDeviceUseCase? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState(isLoading = true))
@@ -243,6 +248,95 @@ class DashboardViewModel @Inject constructor(
 
     fun selectFamilySegment(segment: com.vibedevs3.netnest.feature.dashboard.model.FamilySegment) {
         _uiState.update { it.copy(familySegment = segment) }
+    }
+
+    fun onOpenAddChildProfile() {
+        val profileMap = cachedProfiles.associateBy { it.id }
+        val assignable = cachedDevices.map { device ->
+            AssignableDeviceUiModel(
+                id = device.id,
+                name = device.customName?.ifBlank { null } ?: device.name,
+                ipAddress = device.ipAddress ?: device.networkIdentifier,
+                category = device.deviceCategory,
+                currentProfileName = device.profileId?.let { profileMap[it]?.name },
+                isSelected = false
+            )
+        }
+        _uiState.update {
+            it.copy(
+                showAddChildProfileSheet = true,
+                isCreatingProfile = false,
+                assignableDevices = assignable
+            )
+        }
+    }
+
+    fun onDismissAddChildProfile() {
+        _uiState.update {
+            it.copy(
+                showAddChildProfileSheet = false,
+                isCreatingProfile = false,
+                assignableDevices = it.assignableDevices.map { dev -> dev.copy(isSelected = false) }
+            )
+        }
+    }
+
+    fun toggleDeviceAssignment(deviceId: Int) {
+        _uiState.update { state ->
+            val updated = state.assignableDevices.map { dev ->
+                if (dev.id == deviceId) dev.copy(isSelected = !dev.isSelected) else dev
+            }
+            state.copy(assignableDevices = updated)
+        }
+    }
+
+    fun createChildProfile(
+        name: String,
+        ageStage: String,
+        selectedDeviceIds: List<Int>,
+        onSuccess: () -> Unit = {}
+    ) {
+        val trimmedName = name.trim()
+        if (trimmedName.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Please enter a child's name") }
+            return
+        }
+
+        val createUseCase = createProfileUseCase
+        if (createUseCase == null) {
+            _uiState.update { it.copy(errorMessage = "Profile creation service unavailable") }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCreatingProfile = true) }
+            val result = createUseCase(name = trimmedName, description = ageStage)
+            if (result.isSuccess) {
+                val createdProfile = result.getOrNull()
+                if (createdProfile != null && selectedDeviceIds.isNotEmpty()) {
+                    val updateDev = updateDeviceUseCase
+                    if (updateDev != null) {
+                        for (deviceId in selectedDeviceIds) {
+                            updateDev(id = deviceId, profileId = createdProfile.id)
+                        }
+                    }
+                }
+                _uiState.update {
+                    it.copy(
+                        isCreatingProfile = false,
+                        showAddChildProfileSheet = false
+                    )
+                }
+                onSuccess()
+            } else {
+                _uiState.update {
+                    it.copy(
+                        isCreatingProfile = false,
+                        errorMessage = result.exceptionOrNull()?.message ?: "Failed to create profile"
+                    )
+                }
+            }
+        }
     }
 
     private fun observeConfiguredBox() {

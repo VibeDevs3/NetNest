@@ -66,12 +66,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -143,6 +146,7 @@ fun DashboardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner) {
@@ -239,6 +243,7 @@ fun DashboardScreen(
                     onPauseProtection = { minutes -> viewModel.pauseProtection(minutes) },
                     onResumeProtection = { viewModel.resumeProtection() },
                     onToggleSchedule = { id, enabled -> viewModel.toggleSchedule(id, enabled) },
+                    onAddChildProfile = { viewModel.onOpenAddChildProfile() },
                     modifier = Modifier.padding(innerPadding)
                 )
                 DashboardTab.FAMILY -> Column(
@@ -312,6 +317,30 @@ fun DashboardScreen(
                 )
             }
         }
+
+        if (uiState.showAddChildProfileSheet) {
+            val context = LocalContext.current
+            AddChildProfileBottomSheet(
+                assignableDevices = uiState.assignableDevices,
+                isSubmitting = uiState.isCreatingProfile,
+                onToggleDevice = { deviceId -> viewModel.toggleDeviceAssignment(deviceId) },
+                onSubmit = { name, ageStage, selectedDeviceIds ->
+                    viewModel.createChildProfile(
+                        name = name,
+                        ageStage = ageStage,
+                        selectedDeviceIds = selectedDeviceIds,
+                        onSuccess = {
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar(
+                                    context.getString(R.string.dashboard_add_child_success, name)
+                                )
+                            }
+                        }
+                    )
+                },
+                onDismiss = { viewModel.onDismissAddChildProfile() }
+            )
+        }
     }
 }
 
@@ -360,6 +389,7 @@ private fun HomeTabContent(
     onPauseProtection: (Int) -> Unit,
     onResumeProtection: () -> Unit,
     onToggleSchedule: (Int, Boolean) -> Unit = { _, _ -> },
+    onAddChildProfile: () -> Unit = onNavigateToChildren,
     modifier: Modifier = Modifier
 ) {
     PullToRefreshBox(
@@ -449,7 +479,8 @@ private fun HomeTabContent(
                     HomeFamilyProfilesSection(
                         uiState = uiState,
                         onNavigateToChildren = onNavigateToChildren,
-                        onEditRules = onNavigateToPolicies
+                        onEditRules = onNavigateToPolicies,
+                        onAddChildProfile = onAddChildProfile
                     )
 
                     // Section 2: DNS Traffic Today
@@ -1049,7 +1080,8 @@ private fun HomeNetworkToday(
 private fun HomeFamilyProfilesSection(
     uiState: DashboardUiState,
     onNavigateToChildren: () -> Unit,
-    onEditRules: () -> Unit
+    onEditRules: () -> Unit,
+    onAddChildProfile: () -> Unit = onNavigateToChildren
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1229,7 +1261,7 @@ private fun HomeFamilyProfilesSection(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = onNavigateToChildren)
+                    .clickable(onClick = onAddChildProfile)
             ) {
                 Row(
                     modifier = Modifier
@@ -1289,7 +1321,7 @@ private fun HomeFamilyProfilesSection(
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
-                        onClick = onNavigateToChildren,
+                        onClick = onAddChildProfile,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.height(44.dp)
                     ) {

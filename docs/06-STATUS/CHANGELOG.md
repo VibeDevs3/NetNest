@@ -1005,6 +1005,24 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
 - **Affected Tests:** Updated `DashboardConnectedStateStringsTest` and `DashboardViewModelTest` (61 tests passing in `:feature:dashboard:testDebugUnitTest`). Full application `assembleDebug` completed with 0 errors.
 
+## 1.13 — Add Child Profile Bottom Sheet / Modal
+
+- **Date:** 2026-10-28
+- **Decision/Reference:** User-approved technical plan (`add_child_profile_plan.md`), Material 3 Expressive styling, zero hardcoded colors, zero card borders, 100% bilingual parity.
+- **What Changed:**
+  1. **AddChildProfileBottomSheet:** Created a new M3 `ModalBottomSheet` with drag handle and 28.dp rounded top corners, perfectly mirroring the Dashboard visual hierarchy.
+  2. **Profile Picture / Avatar:** 76.dp interactive avatar preview with initial letter generation, color palette swatches, and integration with Android's system photo picker (`PickVisualMedia`).
+  3. **Name & Validation:** Name text field with `ic_person` leading icon and validation preventing empty submissions.
+  4. **Age Stage Selector:** 3 selectable age stage cards (Toddler 0-5, Kid 6-12, Teen 13-17) with animated background/text color transitions.
+  5. **Device Assignment:** Live household device assignment list with device category icons, IP addresses, assignment status badges, and interactive checkboxes.
+  6. **ViewModel & Domain Integration:** Extended `DashboardViewModel` with `onOpenAddChildProfile`, `onDismissAddChildProfile`, `toggleDeviceAssignment`, and `createChildProfile`, injecting `CreateProfileUseCase` and `UpdateDeviceUseCase`. Device assignments are persisted automatically upon profile creation.
+  7. **Screen Wiring:** Wired the "Add Child Profile" button in `HomeFamilyProfilesSection` to launch the sheet without altering dashboard scroll state or navigation tabs. Success snackbar displayed upon completion.
+  8. **Localization:** Added 28 localized string resources in both English (`values/strings.xml`) and Bengali (`values-bn/strings.xml`).
+  9. **Testing:** Updated `DashboardConnectedStateStringsTest` and added 5 new unit tests in `DashboardViewModelTest` (66/66 tests passing).
+- **Why It Changed:** The "Add Child Profile" button on the Dashboard now provides an intuitive, in-place workflow for parents to create child profiles and assign household devices without navigating away from the dashboard.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
+- **Affected Tests:** `DashboardConnectedStateStringsTest`, `DashboardViewModelTest` (66 tests passing in `:feature:dashboard:testDebugUnitTest`). App `assembleDebug` clean.
+
 ## Change Log Rule
 
 

@@ -267,5 +267,35 @@
     <string name="dashboard_home_status_allowed">অনুমোদিত</string>
     <string name="dashboard_dns_boundary_card_text">ডিএনএস সীমানা: গৃহস্থালি ডিভাইসগুলো যখন নেটনেস্ট ডিএনএসের মাধ্যমে ট্রাফিক পাঠায় তখন সুরক্ষা প্রযোজ্য হয়। এটি ওয়াই-ফাই বিচ্ছিন্ন করে না বা রাউটারের ব্যাকহল ব্যাহত করে না।</string>
     <string name="dashboard_home_add_child_profile_button">সন্তানের প্রোফাইল যোগ করুন</string>
+
+    <!-- Add Child Profile Bottom Sheet Strings (Bengali) -->
+    <string name="dashboard_add_child_title">সন্তানের প্রোফাইল যোগ করুন</string>
+    <string name="dashboard_add_child_subtitle">সুরক্ষা সেট আপ করুন এবং পারিবারিক ডিভাইস বরাদ্দ করুন</string>
+    <string name="dashboard_add_child_profile_picture_title">প্রোফাইল ছবি</string>
+    <string name="dashboard_add_child_choose_photo">ছবি বাছাই করুন</string>
+    <string name="dashboard_add_child_name_label">সন্তানের নাম</string>
+    <string name="dashboard_add_child_name_placeholder">যেমন: মায়া বা রহিম</string>
+    <string name="dashboard_add_child_name_error_required">অনুগ্রহ করে সন্তানের নাম লিখুন</string>
+    <string name="dashboard_add_child_age_stage_title">বয়সের স্তর</string>
+    <string name="dashboard_add_child_age_stage_subtitle">প্রস্তাবিত সুরক্ষা সীমা নির্ধারণ করে</string>
+    <string name="dashboard_add_child_age_toddler">শিশু</string>
+    <string name="dashboard_add_child_age_toddler_range">০–৫ বছর</string>
+    <string name="dashboard_add_child_age_toddler_desc">কঠোর নিরাপদ তালিকা ও দ্রুত ঘুমানোর সময়</string>
+    <string name="dashboard_add_child_age_kid">কিশোর</string>
+    <string name="dashboard_add_child_age_kid_range">৬–১২ বছর</string>
+    <string name="dashboard_add_child_age_kid_desc">নিরাপদ অনুসন্ধান ও পড়াশোনার সময়</string>
+    <string name="dashboard_add_child_age_teen">তরুণ</string>
+    <string name="dashboard_add_child_age_teen_range">১৩–১৭ বছর</string>
+    <string name="dashboard_add_child_age_teen_desc">প্রাপ্তবয়স্ক বিষয়বস্তু ফিল্টার ও সোশ্যাল সীমা</string>
+    <string name="dashboard_add_child_devices_title">ডিভাইস বরাদ্দ করুন</string>
+    <string name="dashboard_add_child_devices_subtitle">এই সন্তানের ডিভাইসগুলো নির্বাচন করুন</string>
+    <string name="dashboard_add_child_devices_count">%1$dটি নির্বাচিত</string>
+    <string name="dashboard_add_child_no_devices_title">কোনো ডিভাইস পাওয়া যায়নি</string>
+    <string name="dashboard_add_child_no_devices_desc">হোম নেটওয়ার্কে যুক্ত ডিভাইসগুলো এখানে স্বয়ংক্রিয়ভাবে দৃশ্যমান হবে</string>
+    <string name="dashboard_add_child_unassigned_badge">অনির্ধারিত</string>
+    <string name="dashboard_add_child_create_cta">প্রোফাইল তৈরি করুন</string>
+    <string name="dashboard_add_child_cancel">বাতিল</string>
+    <string name="dashboard_add_child_success">%1$s-এর প্রোফাইল সফলভাবে তৈরি হয়েছে</string>
+    <string name="dashboard_add_child_error_create">প্রোফাইল তৈরি করতে ব্যর্থ হয়েছে। সংযোগ পরীক্ষা করুন।</string>
 </resources>
 

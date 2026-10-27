@@ -654,6 +654,28 @@ This documentation structure adds:
 - **DNS Request Row Ellipsis:** Configured `modifier = Modifier.weight(1f)` with `maxLines = 1` and `overflow = TextOverflow.Ellipsis` for domain names in `HomeRecentDnsRequestsSection` so lengthy URLs gracefully truncate without crowding status badges.
 - **Data & Testing:** 100% bilingual parity across English and Bengali (`values/strings.xml` and `values-bn/strings.xml`). 61/61 unit tests in `:feature:dashboard` passing; `assembleDebug` passing with 0 errors.
 
+## Add Child Profile Bottom Sheet / Modal (Phase 12.3)
+
+- **Completed Feature:** Implemented the "Add Child Profile" bottom sheet modal triggered by the "Add Child Profile" button on the Dashboard.
+- **Visual Design Contract (Material 3 Expressive):**
+  - Designed as an M3 `ModalBottomSheet` with `surfaceContainerLow` container, standard top drag handle, and 28.dp rounded upper corners.
+  - Zero `BorderStroke` borders across all cards, chips, and input fields.
+  - 100% tokenized color hierarchy: `surfaceContainerLow`, `surfaceContainer`, `surface`, `primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`, `onSurface`, `onSurfaceVariant`.
+- **Feature Sections:**
+  1. **Profile Picture / Avatar:** 76.dp interactive avatar preview showing real-time initial letter or photo, 4 avatar preset color chips (Amber, Mint, Violet, Sky), and a "Choose Photo" button launching the Android Photo Picker (`ActivityResultContracts.PickVisualMedia`).
+  2. **Child Name:** Outlined text field with `ic_person` leading icon, clear button, and real-time blank validation.
+  3. **Age Stage Selector:** 3 selectable age stage cards (Toddler 0–5 yrs, Kid 6–12 yrs, Teen 13–17 yrs) with recommended safety descriptions, smooth animated selection indicator, and container color morphing.
+  4. **Assign Devices Section:** Live household device assignment list sourced from Room cache via `ObserveDevicesUseCase` (`AssignableDeviceUiModel`). Shows device name, IP/MAC, category icon, and assignment status badge (Unassigned or current profile name) with interactive checkboxes.
+  5. **Actions:** Full-width "Create Child Profile" button (`RoundedCornerShape(20.dp)`, 52.dp height) with loading spinner during submission, and "Cancel" tonal button.
+- **Backend & Domain Integration:**
+  - Injected `CreateProfileUseCase` and `UpdateDeviceUseCase` into `DashboardViewModel`.
+  - Automatically associates selected devices to the newly created profile via `UpdateDeviceUseCase(id = deviceId, profileId = createdProfile.id)`.
+  - Displays localized success snackbar on the dashboard upon creation.
+- **i18n & Verification:**
+  - 28 localized string resources added with 100% bilingual parity in English (`values/strings.xml`) and Bengali (`values-bn/strings.xml`).
+  - 66/66 unit tests passing in `:feature:dashboard:testDebugUnitTest` (including new tests in `DashboardConnectedStateStringsTest` and `DashboardViewModelTest`).
+  - `:app:assembleDebug` completed successfully with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

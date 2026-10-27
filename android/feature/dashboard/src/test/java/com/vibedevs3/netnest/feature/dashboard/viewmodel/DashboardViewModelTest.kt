@@ -18,6 +18,7 @@ import com.vibedevs3.netnest.domain.policy.repository.PolicyRepository
 import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
+import com.vibedevs3.netnest.domain.profile.usecase.CreateProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.model.LocalAdminCredentials
@@ -35,6 +36,7 @@ import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
+import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
 import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
 import com.vibedevs3.netnest.domain.health.model.FilteringState
@@ -133,7 +135,9 @@ class DashboardViewModelTest {
     private fun createViewModel(
         observeProfilesUseCase: ObserveProfilesUseCase? = null,
         getActivityEventsUseCase: GetActivityEventsUseCase? = null,
-        toggleScheduleUseCase: com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase? = null
+        toggleScheduleUseCase: com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase? = null,
+        createProfileUseCase: CreateProfileUseCase? = null,
+        updateDeviceUseCase: UpdateDeviceUseCase? = null
     ): DashboardViewModel {
         return DashboardViewModel(
             cloudAuthRepository = fakeAuthRepo,
@@ -148,7 +152,9 @@ class DashboardViewModelTest {
             getActivitySummaryUseCase = getActivitySummaryUseCase,
             observeProfilesUseCase = observeProfilesUseCase,
             getActivityEventsUseCase = getActivityEventsUseCase,
-            toggleScheduleUseCase = toggleScheduleUseCase
+            toggleScheduleUseCase = toggleScheduleUseCase,
+            createProfileUseCase = createProfileUseCase,
+            updateDeviceUseCase = updateDeviceUseCase
         )
     }
 
@@ -1265,6 +1271,7 @@ class DashboardViewModelTest {
 
     private class FakeDeviceRepository : DeviceRepository {
         private val _devicesFlow = MutableStateFlow<List<Device>>(emptyList())
+        val updatedDeviceCalls = mutableListOf<Pair<Int, Int?>>()
         override fun observeDevices(): Flow<List<Device>> = _devicesFlow.asStateFlow()
         fun emitDevices(list: List<Device>) {
             _devicesFlow.value = list
@@ -1278,7 +1285,16 @@ class DashboardViewModelTest {
             profileId: Int?,
             overridePolicyId: Int?,
             enabled: Boolean?
-        ): Result<Device> = Result.failure(NotImplementedError())
+        ): Result<Device> {
+            updatedDeviceCalls.add(id to profileId)
+            val existing = _devicesFlow.value.find { it.id == id }
+            return if (existing != null) {
+                val updated = existing.copy(profileId = profileId)
+                Result.success(updated)
+            } else {
+                Result.failure(NoSuchElementException("Device $id not found"))
+            }
+        }
         override suspend fun deleteDevice(id: Int): Result<Unit> = Result.success(Unit)
     }
 
@@ -1397,6 +1413,8 @@ class DashboardViewModelTest {
 
     private class FakeChildProfileRepository : ProfileRepository {
         private val _profilesFlow = MutableStateFlow<List<Profile>>(emptyList())
+        val createdProfiles = mutableListOf<Profile>()
+        var createProfileResult: Result<Profile>? = null
         override fun observeProfiles(): Flow<List<Profile>> = _profilesFlow.asStateFlow()
         override fun observeProfile(id: Int): Flow<Profile?> = _profilesFlow.map { it.find { p -> p.id == id } }
         fun emitProfiles(list: List<Profile>) {
@@ -1408,7 +1426,25 @@ class DashboardViewModelTest {
             description: String?,
             enabled: Boolean,
             policyId: Int?
-        ): Result<Profile> = Result.failure(NotImplementedError())
+        ): Result<Profile> {
+            val res = createProfileResult ?: Result.success(
+                Profile(
+                    id = createdProfiles.size + 1,
+                    name = name,
+                    description = description,
+                    enabled = enabled,
+                    policyId = policyId,
+                    createdAt = "2026-10-28T00:00:00Z",
+                    updatedAt = "2026-10-28T00:00:00Z"
+                )
+            )
+            if (res.isSuccess) {
+                val created = res.getOrThrow()
+                createdProfiles.add(created)
+                _profilesFlow.value = _profilesFlow.value + created
+            }
+            return res
+        }
 
         override suspend fun updateProfile(
             id: Int,
@@ -1729,6 +1765,153 @@ class DashboardViewModelTest {
             assertEquals(2000L, state.totalQueriesToday)
             assertEquals(40L, state.blockedQueriesToday)
             assertEquals("98.0%", state.filteringEfficacyText)
+        }
+    }
+
+    @Test
+    fun `onOpenAddChildProfile populates assignable devices and opens bottom sheet`() = runTest(testDispatcher) {
+        val devices = listOf(
+            Device(id = 1, name = "iPad Mini", ipAddress = "192.168.1.10", networkIdentifier = "00:11:22:33:44:01", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = ""),
+            Device(id = 2, name = "Galaxy Tab", ipAddress = "192.168.1.11", networkIdentifier = "00:11:22:33:44:02", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = "")
+        )
+        fakeDeviceRepo.emitDevices(devices)
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onOpenAddChildProfile()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertTrue(state.showAddChildProfileSheet)
+            assertEquals(2, state.assignableDevices.size)
+            assertEquals("iPad Mini", state.assignableDevices[0].name)
+            assertFalse(state.assignableDevices[0].isSelected)
+            assertEquals("Galaxy Tab", state.assignableDevices[1].name)
+            assertFalse(state.assignableDevices[1].isSelected)
+        }
+    }
+
+    @Test
+    fun `toggleDeviceAssignment toggles selection for specified device`() = runTest(testDispatcher) {
+        val devices = listOf(
+            Device(id = 10, name = "Nintendo Switch", ipAddress = "192.168.1.20", networkIdentifier = "00:11:22:33:44:10", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = "")
+        )
+        fakeDeviceRepo.emitDevices(devices)
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onOpenAddChildProfile()
+        viewModel.toggleDeviceAssignment(10)
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertTrue(state.assignableDevices.first { it.id == 10 }.isSelected)
+        }
+
+        viewModel.toggleDeviceAssignment(10)
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertFalse(state.assignableDevices.first { it.id == 10 }.isSelected)
+        }
+    }
+
+    @Test
+    fun `onDismissAddChildProfile closes sheet and resets device selections`() = runTest(testDispatcher) {
+        val devices = listOf(
+            Device(id = 5, name = "Pixel 8", ipAddress = "192.168.1.30", networkIdentifier = "00:11:22:33:44:05", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = "")
+        )
+        fakeDeviceRepo.emitDevices(devices)
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onOpenAddChildProfile()
+        viewModel.toggleDeviceAssignment(5)
+        viewModel.onDismissAddChildProfile()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertFalse(state.showAddChildProfileSheet)
+            assertFalse(state.assignableDevices.first { it.id == 5 }.isSelected)
+        }
+    }
+
+    @Test
+    fun `createChildProfile creates profile and updates assigned devices on success`() = runTest(testDispatcher) {
+        val fakeChildRepo = FakeChildProfileRepository()
+        val createProfileUseCase = CreateProfileUseCase(fakeChildRepo)
+        val updateDeviceUseCase = UpdateDeviceUseCase(fakeDeviceRepo)
+
+        val devices = listOf(
+            Device(id = 101, name = "Child Laptop", ipAddress = "192.168.1.40", networkIdentifier = "00:11:22:33:44:40", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = ""),
+            Device(id = 102, name = "Child Tablet", ipAddress = "192.168.1.41", networkIdentifier = "00:11:22:33:44:41", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = "")
+        )
+        fakeDeviceRepo.emitDevices(devices)
+
+        viewModel = createViewModel(
+            createProfileUseCase = createProfileUseCase,
+            updateDeviceUseCase = updateDeviceUseCase
+        )
+        testScheduler.advanceUntilIdle()
+
+        var successCallbackCalled = false
+        viewModel.onOpenAddChildProfile()
+        viewModel.createChildProfile(
+            name = "Maya",
+            ageStage = "Kid (6-12)",
+            selectedDeviceIds = listOf(101, 102),
+            onSuccess = { successCallbackCalled = true }
+        )
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(successCallbackCalled)
+        assertEquals(1, fakeChildRepo.createdProfiles.size)
+        val created = fakeChildRepo.createdProfiles[0]
+        assertEquals("Maya", created.name)
+        assertTrue(created.description?.contains("Kid (6-12)") == true)
+
+        assertEquals(2, fakeDeviceRepo.updatedDeviceCalls.size)
+        assertEquals(101 to created.id, fakeDeviceRepo.updatedDeviceCalls[0])
+        assertEquals(102 to created.id, fakeDeviceRepo.updatedDeviceCalls[1])
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertFalse(state.showAddChildProfileSheet)
+            assertFalse(state.isCreatingProfile)
+        }
+    }
+
+    @Test
+    fun `createChildProfile sets errorMessage when profile creation fails`() = runTest(testDispatcher) {
+        val fakeChildRepo = FakeChildProfileRepository()
+        fakeChildRepo.createProfileResult = Result.failure(RuntimeException("Server connection timeout"))
+        val createProfileUseCase = CreateProfileUseCase(fakeChildRepo)
+        val updateDeviceUseCase = UpdateDeviceUseCase(fakeDeviceRepo)
+
+        viewModel = createViewModel(
+            createProfileUseCase = createProfileUseCase,
+            updateDeviceUseCase = updateDeviceUseCase
+        )
+        testScheduler.advanceUntilIdle()
+
+        var successCallbackCalled = false
+        viewModel.onOpenAddChildProfile()
+        viewModel.createChildProfile(
+            name = "Liam",
+            ageStage = "Toddler (0-5)",
+            selectedDeviceIds = emptyList(),
+            onSuccess = { successCallbackCalled = true }
+        )
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(successCallbackCalled)
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertFalse(state.isCreatingProfile)
+            assertNotNull(state.errorMessage)
+            assertTrue(state.errorMessage?.contains("Server connection timeout") == true)
         }
     }
 }

@@ -66,6 +66,36 @@ class DashboardConnectedStateStringsTest {
         assertNotNull(R.string.dashboard_home_status_allowed)
         assertNotNull(R.string.dashboard_dns_boundary_card_text)
         assertNotNull(R.string.dashboard_home_add_child_profile_button)
+
+        // Add Child Profile Bottom Sheet Strings
+        assertNotNull(R.string.dashboard_add_child_title)
+        assertNotNull(R.string.dashboard_add_child_subtitle)
+        assertNotNull(R.string.dashboard_add_child_profile_picture_title)
+        assertNotNull(R.string.dashboard_add_child_choose_photo)
+        assertNotNull(R.string.dashboard_add_child_name_label)
+        assertNotNull(R.string.dashboard_add_child_name_placeholder)
+        assertNotNull(R.string.dashboard_add_child_name_error_required)
+        assertNotNull(R.string.dashboard_add_child_age_stage_title)
+        assertNotNull(R.string.dashboard_add_child_age_stage_subtitle)
+        assertNotNull(R.string.dashboard_add_child_age_toddler)
+        assertNotNull(R.string.dashboard_add_child_age_toddler_range)
+        assertNotNull(R.string.dashboard_add_child_age_toddler_desc)
+        assertNotNull(R.string.dashboard_add_child_age_kid)
+        assertNotNull(R.string.dashboard_add_child_age_kid_range)
+        assertNotNull(R.string.dashboard_add_child_age_kid_desc)
+        assertNotNull(R.string.dashboard_add_child_age_teen)
+        assertNotNull(R.string.dashboard_add_child_age_teen_range)
+        assertNotNull(R.string.dashboard_add_child_age_teen_desc)
+        assertNotNull(R.string.dashboard_add_child_devices_title)
+        assertNotNull(R.string.dashboard_add_child_devices_subtitle)
+        assertNotNull(R.string.dashboard_add_child_devices_count)
+        assertNotNull(R.string.dashboard_add_child_no_devices_title)
+        assertNotNull(R.string.dashboard_add_child_no_devices_desc)
+        assertNotNull(R.string.dashboard_add_child_unassigned_badge)
+        assertNotNull(R.string.dashboard_add_child_create_cta)
+        assertNotNull(R.string.dashboard_add_child_cancel)
+        assertNotNull(R.string.dashboard_add_child_success)
+        assertNotNull(R.string.dashboard_add_child_error_create)
     }
 
     @Test
@@ -161,6 +191,24 @@ class DashboardConnectedStateStringsTest {
         assertEquals("অনুমোদিত", bengaliMap["dashboard_home_status_allowed"])
         assertEquals("Add Child Profile", englishMap["dashboard_home_add_child_profile_button"])
         assertEquals("সন্তানের প্রোফাইল যোগ করুন", bengaliMap["dashboard_home_add_child_profile_button"])
+
+        // Verify Add Child Profile Bottom Sheet Strings
+        assertEquals("Add Child Profile", englishMap["dashboard_add_child_title"])
+        assertEquals("সন্তানের প্রোফাইল যোগ করুন", bengaliMap["dashboard_add_child_title"])
+        assertEquals("Set up protection and assign household devices", englishMap["dashboard_add_child_subtitle"])
+        assertEquals("সুরক্ষা সেট আপ করুন এবং পারিবারিক ডিভাইস বরাদ্দ করুন", bengaliMap["dashboard_add_child_subtitle"])
+        assertEquals("Child\\'s Name", englishMap["dashboard_add_child_name_label"])
+        assertEquals("সন্তানের নাম", bengaliMap["dashboard_add_child_name_label"])
+        assertEquals("Toddler", englishMap["dashboard_add_child_age_toddler"])
+        assertEquals("শিশু", bengaliMap["dashboard_add_child_age_toddler"])
+        assertEquals("Kid", englishMap["dashboard_add_child_age_kid"])
+        assertEquals("কিশোর", bengaliMap["dashboard_add_child_age_kid"])
+        assertEquals("Teen", englishMap["dashboard_add_child_age_teen"])
+        assertEquals("তরুণ", bengaliMap["dashboard_add_child_age_teen"])
+        assertEquals("Assign Devices", englishMap["dashboard_add_child_devices_title"])
+        assertEquals("ডিভাইস বরাদ্দ করুন", bengaliMap["dashboard_add_child_devices_title"])
+        assertEquals("Create Child Profile", englishMap["dashboard_add_child_create_cta"])
+        assertEquals("প্রোফাইল তৈরি করুন", bengaliMap["dashboard_add_child_create_cta"])
     }
 
     @Test

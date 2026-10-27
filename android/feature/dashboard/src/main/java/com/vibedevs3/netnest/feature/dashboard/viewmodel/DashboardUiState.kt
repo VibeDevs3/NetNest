@@ -67,7 +67,11 @@ data class DashboardUiState(
     val recentDnsRequests: List<RecentDnsRequestUiModel> = emptyList(),
     val peakProtectionTime: String? = null,
     val peakProtectionSubtitle: String? = null,
-    val filteringEfficacyText: String = "100%"
+    val filteringEfficacyText: String = "100%",
+    // Add Child Profile Sheet State
+    val showAddChildProfileSheet: Boolean = false,
+    val isCreatingProfile: Boolean = false,
+    val assignableDevices: List<com.vibedevs3.netnest.feature.dashboard.model.AssignableDeviceUiModel> = emptyList()
 )
 
 sealed interface DashboardNavigationEvent {

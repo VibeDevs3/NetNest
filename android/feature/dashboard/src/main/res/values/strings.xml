@@ -268,5 +268,35 @@
     <string name="dashboard_home_status_allowed">Allowed</string>
     <string name="dashboard_dns_boundary_card_text">DNS Boundary: Protection applies when household devices route traffic via NetNest DNS. This does not disconnect Wi-Fi or disrupt router backhaul.</string>
     <string name="dashboard_home_add_child_profile_button">Add Child Profile</string>
+
+    <!-- Add Child Profile Bottom Sheet Strings -->
+    <string name="dashboard_add_child_title">Add Child Profile</string>
+    <string name="dashboard_add_child_subtitle">Set up protection and assign household devices</string>
+    <string name="dashboard_add_child_profile_picture_title">Profile Picture</string>
+    <string name="dashboard_add_child_choose_photo">Choose Photo</string>
+    <string name="dashboard_add_child_name_label">Child\'s Name</string>
+    <string name="dashboard_add_child_name_placeholder">e.g. Maya or Rahim</string>
+    <string name="dashboard_add_child_name_error_required">Please enter child\'s name</string>
+    <string name="dashboard_add_child_age_stage_title">Age Stage</string>
+    <string name="dashboard_add_child_age_stage_subtitle">Selects recommended safety limits</string>
+    <string name="dashboard_add_child_age_toddler">Toddler</string>
+    <string name="dashboard_add_child_age_toddler_range">0–5 yrs</string>
+    <string name="dashboard_add_child_age_toddler_desc">Strict safe lists &amp; early bedtime</string>
+    <string name="dashboard_add_child_age_kid">Kid</string>
+    <string name="dashboard_add_child_age_kid_range">6–12 yrs</string>
+    <string name="dashboard_add_child_age_kid_desc">SafeSearch, homework &amp; study hours</string>
+    <string name="dashboard_add_child_age_teen">Teen</string>
+    <string name="dashboard_add_child_age_teen_range">13–17 yrs</string>
+    <string name="dashboard_add_child_age_teen_desc">Mature content filter &amp; social limits</string>
+    <string name="dashboard_add_child_devices_title">Assign Devices</string>
+    <string name="dashboard_add_child_devices_subtitle">Select which devices belong to this child</string>
+    <string name="dashboard_add_child_devices_count">%1$d selected</string>
+    <string name="dashboard_add_child_no_devices_title">No Devices Discovered</string>
+    <string name="dashboard_add_child_no_devices_desc">Devices connected to your home network will appear here automatically</string>
+    <string name="dashboard_add_child_unassigned_badge">Unassigned</string>
+    <string name="dashboard_add_child_create_cta">Create Child Profile</string>
+    <string name="dashboard_add_child_cancel">Cancel</string>
+    <string name="dashboard_add_child_success">%1$s\'s profile created successfully</string>
+    <string name="dashboard_add_child_error_create">Failed to create profile. Please check connection.</string>
 </resources>
 
