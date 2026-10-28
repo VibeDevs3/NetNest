@@ -676,6 +676,17 @@ This documentation structure adds:
   - 66/66 unit tests passing in `:feature:dashboard:testDebugUnitTest` (including new tests in `DashboardConnectedStateStringsTest` and `DashboardViewModelTest`).
   - `:app:assembleDebug` completed successfully with 0 errors.
 
+## Add Child Profile Device Sync & Creation Fix (Phase 12.4)
+
+- **Completed Fixes:**
+  - Integrated `SyncDevicesUseCase` into `DashboardViewModel` so device lists are synchronized from backend into Room when the box is reachable and upon opening the Add Child Profile modal.
+  - Dynamically updates `assignableDevices` whenever Room emits device updates while the sheet is visible, preserving existing checkbox selections.
+  - Resolved Hilt dependency injection for `createProfileUseCase` and `updateDeviceUseCase` by defining them as standard non-nullable `@Inject constructor` dependencies.
+  - Added inline M3 error banner feedback directly inside `AddChildProfileBottomSheet` so server/network errors are immediately visible.
+- **Verification:**
+  - 68/68 unit tests passing in `:feature:dashboard:testDebugUnitTest`.
+  - `:app:assembleDebug` completed with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

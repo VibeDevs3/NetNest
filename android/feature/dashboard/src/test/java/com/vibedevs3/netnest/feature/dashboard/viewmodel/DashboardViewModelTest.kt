@@ -36,6 +36,7 @@ import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
+import com.vibedevs3.netnest.domain.device.usecase.SyncDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
 import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
@@ -149,12 +150,13 @@ class DashboardViewModelTest {
             setFilteringStatusUseCase = setFilteringStatusUseCase,
             observeSchedulesUseCase = observeSchedulesUseCase,
             observeDevicesUseCase = observeDevicesUseCase,
+            syncDevicesUseCase = SyncDevicesUseCase(fakeDeviceRepo),
             getActivitySummaryUseCase = getActivitySummaryUseCase,
+            createProfileUseCase = createProfileUseCase ?: CreateProfileUseCase(FakeChildProfileRepository()),
+            updateDeviceUseCase = updateDeviceUseCase ?: UpdateDeviceUseCase(fakeDeviceRepo),
             observeProfilesUseCase = observeProfilesUseCase,
             getActivityEventsUseCase = getActivityEventsUseCase,
-            toggleScheduleUseCase = toggleScheduleUseCase,
-            createProfileUseCase = createProfileUseCase,
-            updateDeviceUseCase = updateDeviceUseCase
+            toggleScheduleUseCase = toggleScheduleUseCase
         )
     }
 
@@ -172,7 +174,10 @@ class DashboardViewModelTest {
         setFilteringStatusUseCase = setFilteringStatusUseCase,
         observeSchedulesUseCase = observeSchedulesUseCase,
         observeDevicesUseCase = observeDevicesUseCase,
+        syncDevicesUseCase = SyncDevicesUseCase(fakeDeviceRepo),
         getActivitySummaryUseCase = getActivitySummaryUseCase,
+        createProfileUseCase = CreateProfileUseCase(FakeChildProfileRepository()),
+        updateDeviceUseCase = UpdateDeviceUseCase(fakeDeviceRepo),
         observeTrafficSeriesUseCase = ObserveTrafficSeriesUseCase(fakeActivityRepo),
         refreshTrafficSeriesUseCase = RefreshTrafficSeriesUseCase(fakeActivityRepo),
         getSystemInfoUseCase = GetSystemInfoUseCase(fakeHealthRepo),
@@ -1272,11 +1277,15 @@ class DashboardViewModelTest {
     private class FakeDeviceRepository : DeviceRepository {
         private val _devicesFlow = MutableStateFlow<List<Device>>(emptyList())
         val updatedDeviceCalls = mutableListOf<Pair<Int, Int?>>()
+        var syncCallCount = 0
         override fun observeDevices(): Flow<List<Device>> = _devicesFlow.asStateFlow()
         fun emitDevices(list: List<Device>) {
             _devicesFlow.value = list
         }
-        override suspend fun syncDevices(): Result<Unit> = Result.success(Unit)
+        override suspend fun syncDevices(): Result<Unit> {
+            syncCallCount++
+            return Result.success(Unit)
+        }
         override suspend fun addDevice(device: Device): Result<Unit> = Result.success(Unit)
         override suspend fun updateDevice(
             id: Int,
@@ -1765,6 +1774,73 @@ class DashboardViewModelTest {
             assertEquals(2000L, state.totalQueriesToday)
             assertEquals(40L, state.blockedQueriesToday)
             assertEquals("98.0%", state.filteringEfficacyText)
+        }
+    }
+
+    // ──────────────────────────────────────────────────────────────────────
+    // Regression tests: Bug 1 – Device sync & live update; Bug 2 – Profile creation & device assignment
+    // ──────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `onOpenAddChildProfile triggers device sync and populates assignable devices`() = runTest(testDispatcher) {
+        val devices = listOf(
+            Device(
+                id = 99, name = "Living Room TV", ipAddress = "192.168.1.99",
+                networkIdentifier = "FF:FF:FF:FF:FF:FF",
+                profileId = null, overridePolicyId = null, enabled = true,
+                deviceCategory = "tv",
+                lastSeen = null, createdAt = "", updatedAt = ""
+            )
+        )
+        fakeDeviceRepo.emitDevices(devices)
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onOpenAddChildProfile()
+        testScheduler.advanceUntilIdle()
+
+        // Verifies sync was triggered
+        assertTrue(fakeDeviceRepo.syncCallCount > 0)
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertTrue(state.showAddChildProfileSheet)
+            assertEquals(1, state.assignableDevices.size)
+            assertEquals("Living Room TV", state.assignableDevices[0].name)
+            assertEquals("tv", state.assignableDevices[0].category)
+        }
+    }
+
+    @Test
+    fun `observeDevices dynamically updates assignableDevices when bottom sheet is open`() = runTest(testDispatcher) {
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        // User opens bottom sheet before devices are loaded
+        viewModel.onOpenAddChildProfile()
+        testScheduler.advanceUntilIdle()
+        assertEquals(0, viewModel.uiState.value.assignableDevices.size)
+
+        // Device sync arrives from Room
+        val devices = listOf(
+            Device(
+                id = 10, name = "Child Phone", ipAddress = "192.168.1.10",
+                networkIdentifier = "AA:BB:CC:DD:EE:10",
+                profileId = null, overridePolicyId = null, enabled = true,
+                deviceCategory = "phone",
+                lastSeen = null, createdAt = "", updatedAt = ""
+            )
+        )
+        fakeDeviceRepo.emitDevices(devices)
+        testScheduler.advanceUntilIdle()
+
+        // Devices dynamically appear in the open bottom sheet
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertTrue(state.showAddChildProfileSheet)
+            assertEquals(1, state.assignableDevices.size)
+            assertEquals("Child Phone", state.assignableDevices[0].name)
         }
     }
 

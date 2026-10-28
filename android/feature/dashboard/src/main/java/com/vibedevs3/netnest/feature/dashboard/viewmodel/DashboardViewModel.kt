@@ -17,6 +17,7 @@ import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
+import com.vibedevs3.netnest.domain.device.usecase.SyncDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
 import com.vibedevs3.netnest.domain.health.usecase.GetFilteringStateUseCase
@@ -62,7 +63,10 @@ class DashboardViewModel @Inject constructor(
     private val setFilteringStatusUseCase: SetFilteringStatusUseCase,
     private val observeSchedulesUseCase: ObserveSchedulesUseCase,
     private val observeDevicesUseCase: ObserveDevicesUseCase,
+    private val syncDevicesUseCase: SyncDevicesUseCase,
     private val getActivitySummaryUseCase: GetActivitySummaryUseCase,
+    private val createProfileUseCase: CreateProfileUseCase,
+    private val updateDeviceUseCase: UpdateDeviceUseCase,
     private val observeProfilesUseCase: ObserveProfilesUseCase? = null,
     private val getActivityEventsUseCase: GetActivityEventsUseCase? = null,
     private val observeTrafficSeriesUseCase: ObserveTrafficSeriesUseCase? = null,
@@ -72,9 +76,7 @@ class DashboardViewModel @Inject constructor(
     private val pauseFilteringUseCase: PauseFilteringUseCase? = null,
     private val resumeFilteringUseCase: ResumeFilteringUseCase? = null,
     private val observePoliciesUseCase: ObservePoliciesUseCase? = null,
-    private val toggleScheduleUseCase: ToggleScheduleUseCase? = null,
-    private val createProfileUseCase: CreateProfileUseCase? = null,
-    private val updateDeviceUseCase: UpdateDeviceUseCase? = null
+    private val toggleScheduleUseCase: ToggleScheduleUseCase? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState(isLoading = true))
@@ -269,6 +271,7 @@ class DashboardViewModel @Inject constructor(
                 assignableDevices = assignable
             )
         }
+        syncDevices()
     }
 
     fun onDismissAddChildProfile() {
@@ -302,23 +305,14 @@ class DashboardViewModel @Inject constructor(
             return
         }
 
-        val createUseCase = createProfileUseCase
-        if (createUseCase == null) {
-            _uiState.update { it.copy(errorMessage = "Profile creation service unavailable") }
-            return
-        }
-
         viewModelScope.launch {
             _uiState.update { it.copy(isCreatingProfile = true) }
-            val result = createUseCase(name = trimmedName, description = ageStage)
+            val result = createProfileUseCase(name = trimmedName, description = ageStage)
             if (result.isSuccess) {
                 val createdProfile = result.getOrNull()
                 if (createdProfile != null && selectedDeviceIds.isNotEmpty()) {
-                    val updateDev = updateDeviceUseCase
-                    if (updateDev != null) {
-                        for (deviceId in selectedDeviceIds) {
-                            updateDev(id = deviceId, profileId = createdProfile.id)
-                        }
+                    for (deviceId in selectedDeviceIds) {
+                        updateDeviceUseCase(id = deviceId, profileId = createdProfile.id)
                     }
                 }
                 _uiState.update {
@@ -427,6 +421,7 @@ class DashboardViewModel @Inject constructor(
                 refreshSystemInfo()
                 refreshFilteringState()
                 refreshTraffic()
+                syncDevices()
             }
         }
     }
@@ -705,12 +700,29 @@ class DashboardViewModel @Inject constructor(
                 isBedtimeActive = isBedtime
             )
         }
+        val profileMap = cachedProfiles.associateBy { it.id }
         _uiState.update { current ->
+            val updatedAssignable = if (current.showAddChildProfileSheet) {
+                val currentSelections = current.assignableDevices.filter { it.isSelected }.map { it.id }.toSet()
+                cachedDevices.map { device ->
+                    AssignableDeviceUiModel(
+                        id = device.id,
+                        name = device.customName?.ifBlank { null } ?: device.name,
+                        ipAddress = device.ipAddress ?: device.networkIdentifier,
+                        category = device.deviceCategory,
+                        currentProfileName = device.profileId?.let { profileMap[it]?.name },
+                        isSelected = currentSelections.contains(device.id)
+                    )
+                }
+            } else {
+                current.assignableDevices
+            }
             current.copy(
                 totalDevicesCount = total,
                 protectedDevicesCount = protectedCount,
                 unassignedDevicesCount = unassigned,
-                familyGlance = glanceList
+                familyGlance = glanceList,
+                assignableDevices = updatedAssignable
             )
         }
     }
@@ -721,6 +733,19 @@ class DashboardViewModel @Inject constructor(
                 cachedDevices = devices
                 updateFamilyAndDeviceState()
             }
+        }
+    }
+
+    /**
+     * Pulls the latest device list from the backend and persists it in Room.
+     * Called automatically when the box becomes reachable so the Assign Devices
+     * sheet always reflects current network state.
+     */
+    private fun syncDevices() {
+        viewModelScope.launch {
+            // Silently ignore sync errors — the UI observes Room which already
+            // holds whatever was last successfully synced.
+            syncDevicesUseCase()
         }
     }
 

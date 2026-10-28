@@ -1023,6 +1023,20 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
 - **Affected Tests:** `DashboardConnectedStateStringsTest`, `DashboardViewModelTest` (66 tests passing in `:feature:dashboard:testDebugUnitTest`). App `assembleDebug` clean.
 
+## 1.14 — Fix Add Child Profile Device Discovery & Submission
+
+- **Date:** 2026-10-28
+- **Decision/Reference:** TDD bugfix for Add Child Profile bottom sheet device list and submission action.
+- **What Changed:**
+  1. **Device Discovery & Sync:** Added `SyncDevicesUseCase` into `DashboardViewModel`. Automated device syncing whenever the appliance becomes reachable and when `onOpenAddChildProfile` is invoked.
+  2. **Dynamic Live Device List:** Updated `updateFamilyAndDeviceState()` to dynamically refresh `assignableDevices` while the bottom sheet is open whenever Room emits device changes, preserving user checkbox selections.
+  3. **Hilt Constructor Injection Fix:** Promoted `createProfileUseCase` and `updateDeviceUseCase` from nullable default parameters to standard non-nullable `@Inject constructor` dependencies, ensuring Hilt reliably injects both use cases in production.
+  4. **Inline Error Feedback:** Added `errorMessage` parameter and M3 error container banner inside `AddChildProfileBottomSheet` so server/network errors are immediately visible to users inside the modal window.
+  5. **Regression Tests:** Added 2 new TDD regression tests in `DashboardViewModelTest` asserting device sync triggering, dynamic emission mapping, and profile creation flow.
+- **Why It Changed:** Resolves user-reported bugs where devices were not visible in the Assign Devices section (Room was not synced from backend) and tapping Create Child Profile appeared non-responsive due to missing DI resolution and hidden snackbar feedback.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
+- **Affected Tests:** `DashboardViewModelTest` (68 tests passing in `:feature:dashboard:testDebugUnitTest`). Full application `assembleDebug` clean.
+
 ## Change Log Rule
 
 

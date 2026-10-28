@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -89,7 +90,6 @@ enum class ChildAgeStage(
 }
 
 private data class AvatarPresetOption(
-    val id: Int,
     val containerColor: Color,
     val contentColor: Color
 )
@@ -102,6 +102,7 @@ fun AddChildProfileBottomSheet(
     onToggleDevice: (Int) -> Unit,
     onSubmit: (name: String, ageStage: String, selectedDeviceIds: List<Int>) -> Unit,
     onDismiss: () -> Unit,
+    errorMessage: String? = null,
     modifier: Modifier = Modifier
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -124,10 +125,10 @@ fun AddChildProfileBottomSheet(
 
     val presetColors = remember {
         listOf(
-            AvatarPresetOption(0, Color(0xFFFDE8E1), Color(0xFFC84B2F)), // Warm Amber/Coral (Rahim style)
-            AvatarPresetOption(1, Color(0xFFE2F3EC), Color(0xFF1E7E5A)), // Soft Mint/Teal (Maya style)
-            AvatarPresetOption(2, Color(0xFFEBE5F8), Color(0xFF673AB7)), // Lavender/Violet (Leo style)
-            AvatarPresetOption(3, Color(0xFFE3F2FD), Color(0xFF1976D2))  // Sky Blue (Emma style)
+            AvatarPresetOption(Color(0xFFFDE8E1), Color(0xFFC84B2F)), // Warm Amber/Coral (Rahim style)
+            AvatarPresetOption(Color(0xFFE2F3EC), Color(0xFF1E7E5A)), // Soft Mint/Teal (Maya style)
+            AvatarPresetOption(Color(0xFFEBE5F8), Color(0xFF673AB7)), // Lavender/Violet (Leo style)
+            AvatarPresetOption(Color(0xFFE3F2FD), Color(0xFF1976D2))  // Sky Blue (Emma style)
         )
     }
 
@@ -220,7 +221,7 @@ fun AddChildProfileBottomSheet(
                                     .clip(CircleShape)
                             )
                         } else {
-                            val initial = nameInput.trim().take(1).uppercase().ifBlank { "" }
+                            val initial = nameInput.trim().take(1).uppercase()
                             if (initial.isNotBlank()) {
                                 Text(
                                     text = initial,
@@ -578,6 +579,32 @@ fun AddChildProfileBottomSheet(
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            if (!errorMessage.isNullOrBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = errorMessage,
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
                     }
                 }
             }

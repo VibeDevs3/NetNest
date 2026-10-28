@@ -323,6 +323,7 @@ fun DashboardScreen(
             AddChildProfileBottomSheet(
                 assignableDevices = uiState.assignableDevices,
                 isSubmitting = uiState.isCreatingProfile,
+                errorMessage = uiState.errorMessage,
                 onToggleDevice = { deviceId -> viewModel.toggleDeviceAssignment(deviceId) },
                 onSubmit = { name, ageStage, selectedDeviceIds ->
                     viewModel.createChildProfile(
