@@ -726,6 +726,7 @@ This documentation structure adds:
   - Added clear affordance on `ProfileCard` with an explicit `[ 🛡 Manage Rules & Schedules ─────── > ]` action row and dropdown menu item, making it obvious how to configure per-child rules.
   - Integrated in-list `+ Add Child Profile` button at the bottom of the profile cards list and wired it to `DashboardViewModel.onOpenAddChildProfile()` to open the rich `AddChildProfileBottomSheet` (avatar selection, age stage, device assignment).
   - Cleaned up tab bar labels to use "Child" (`dashboard_tab_children`).
+  - Resolved huge empty space below TopAppBar on Child and Devices screens caused by nested `Scaffold` re-applying `ScaffoldDefaults.contentWindowInsets` (status bar and navigation bar insets) when embedded in `DashboardScreen`. Set `contentWindowInsets = if (showTopBar) ScaffoldDefaults.contentWindowInsets else WindowInsets(0, 0, 0, 0)` and adjusted trailing list padding to `24.dp`.
 - **Verification:**
   - Unit test suites passing: `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
   - `:app:assembleDebug` completed with 0 errors.
