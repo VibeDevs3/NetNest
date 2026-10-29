@@ -233,7 +233,7 @@ fun DashboardScreen(
                 DashboardTab.CHILD -> Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(bottom = innerPadding.calculateBottomPadding())
+                        .padding(innerPadding)
                 ) {
                     if (childrenTabContent != null) {
                         childrenTabContent()
@@ -250,7 +250,7 @@ fun DashboardScreen(
                 DashboardTab.DEVICES -> Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(bottom = innerPadding.calculateBottomPadding())
+                        .padding(innerPadding)
                 ) {
                     if (devicesTabContent != null) {
                         devicesTabContent()

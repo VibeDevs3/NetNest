@@ -706,6 +706,17 @@ This documentation structure adds:
   - All unit test suites passing: `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`.
   - `:app:assembleDebug` completed with 0 errors.
 
+## UI Layout & Clipping Fixes (Phase 12.6)
+
+- **Completed Fixes:**
+  - Resolved TopAppBar clipping on both Child Profiles and Devices screens by passing `innerPadding` (including top bar inset) to the tab content wrapper boxes in `DashboardScreen.kt`.
+  - Resolved vertical character squishing of "No devices assigned" in `ProfileCard` (`ProfilesScreen.kt`) by elevating status pills and linked device badges into a full-width `FlowRow` below the avatar and name row.
+  - Resolved vertical character squishing of the 4th filter chip ("Paused (10)") on Devices screen by making the filter chip row horizontally scrollable with `Modifier.horizontalScroll(rememberScrollState())`.
+  - Hardened `DeviceCard` layout in `DevicesScreen.kt` with `Modifier.weight(1f)` on device info column, text ellipsis on IP/MAC string, and `FlowRow` on device badges.
+- **Verification:**
+  - Unit test suites passing: `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
+  - `:app:assembleDebug` completed with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

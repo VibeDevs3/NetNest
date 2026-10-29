@@ -1057,6 +1057,22 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
 - **Affected Tests:** `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:settings:testDebugUnitTest` passing. `:app:assembleDebug` completed with 0 errors.
 
+## 1.16 — Fix UI Layout & Clipping on Child Profiles and Devices Screens
+
+- **Date:** 2026-10-29
+- **Decision/Reference:** User-reported UI bugs with evidence screenshots (`media_1793263518051_5b029237.png`, `media_1793263522390_7ee4b648.png`), Material 3 Expressive layout rules, Ponytail review.
+- **What Changed:**
+  1. **Fixed TopAppBar Padding in `DashboardScreen`:** Applied `Modifier.fillMaxSize().padding(innerPadding)` to container boxes for `DashboardTab.CHILD` and `DashboardTab.DEVICES` instead of only bottom padding, eliminating top banner clipping underneath `NetNestTopAppBar`.
+  2. **Restructured `ProfileCard` in `ProfilesScreen`:** Resolved vertical letter-by-letter squishing of "No devices assigned" by restructuring the card:
+     - Top row: Avatar (48dp), Name & Description (`weight(1f)`), Protection Switch (48dp target), and More menu.
+     - Full-width `FlowRow`: Spans entire card width (~350dp) to house `NetNestStatusPill`, Policy pill, and Linked Devices badge with plenty of horizontal space.
+     - Device names chips wrapped in secondary `FlowRow`.
+  3. **Scrollable Filter Chips in `DevicesScreen`:** Added `.horizontalScroll(rememberScrollState())` to the filter chips `Row`, preventing the 4th chip ("Paused (10)") from being crushed into a 1-character vertical strip on the right edge.
+  4. **DeviceCard Layout Hardening:** Assigned `Modifier.weight(1f)` to device metadata `Column`, applied `maxLines = 1` and `TextOverflow.Ellipsis` to IP/MAC strings, and migrated device badges to `FlowRow`.
+- **Why It Changed:** Fixes critical visual defects where top overview cards were partially hidden behind the top bar and narrow row layouts crushed multi-word labels vertically into single-character columns.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
+- **Affected Tests:** `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` passing. `:app:assembleDebug` completed with 0 errors.
+
 ## Change Log Rule
 
 
