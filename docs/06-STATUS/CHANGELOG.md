@@ -1089,6 +1089,19 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
 - **Affected Tests:** `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` passing. `:app:assembleDebug` completed with 0 errors.
 
+## 1.18 — 30% TopAppBar Height Reduction Across Secondary and Non-Home Main Screens
+
+- **Date:** 2026-10-29
+- **Decision/Reference:** User request to reduce top bar height by 30% across all secondary full-screen screens and non-Home main screens (`NetNestTopAppBar` and `NetNestSecondaryTopAppBar`), leaving `HomeTopAppBar` at standard height.
+- **What Changed:**
+  1. **Compact TopAppBar Height:** Defined `val CompactTopAppBarHeight: Dp = 45.dp` in `NetNestTopAppBar.kt` (30% reduction from M3 default 64.dp: `64.dp * 0.70 = 44.8.dp` -> rounded to `45.dp`).
+  2. **NetNestTopAppBar Component:** Applied `expandedHeight = CompactTopAppBarHeight` and adjusted vertical layout with centered arrangement and adaptive title/subtitle typography (`titleMedium` bold when subtitle is present; `labelSmall` for subtitle) to eliminate vertical clipping while maximizing usable viewport.
+  3. **NetNestSecondaryTopAppBar Component:** Applied `expandedHeight = CompactTopAppBarHeight` and adjusted navigation icon button size to `40.dp` for clean vertical centering within 45dp.
+  4. **Home Screen Exception:** Left `HomeTopAppBar` untouched at standard Material 3 height (64.dp) as requested.
+- **Why It Changed:** Reduces visual top-heaviness and unnecessary empty whitespace above content across primary destinations (Child, Devices, More) and all secondary screens (Activity, Child Profile, Box Profile, Diagnostics, Router Guide, Connect Box) while preserving full visual hierarchy on the primary Home dashboard.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
+- **Affected Tests:** `:core:ui:compileDebugKotlin`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:app:assembleDebug` completed with 0 errors.
+
 ## Change Log Rule
 
 

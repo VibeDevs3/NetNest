@@ -1,7 +1,9 @@
 package com.vibedevs3.netnest.core.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -14,16 +16,22 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.vibedevs3.netnest.core.ui.R
 
 /**
+ * Compact height for secondary and non-home primary TopAppBars (30% reduction from M3 default 64.dp).
+ */
+val CompactTopAppBarHeight: Dp = 45.dp
+
+/**
  * Standard primary NetNest TopAppBar with left-aligned title, optional subtitle, and actions.
- * Conforms to Material 3 Expressive guidelines.
+ * Conforms to Material 3 Expressive guidelines with compact 45.dp height.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,10 +48,14 @@ fun NetNestTopAppBar(
 ) {
     TopAppBar(
         title = {
-            Column {
+            Column(verticalArrangement = Arrangement.Center) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    style = if (subtitle.isNullOrBlank()) {
+                        MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                    } else {
+                        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    },
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -51,7 +63,7 @@ fun NetNestTopAppBar(
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -62,6 +74,7 @@ fun NetNestTopAppBar(
         navigationIcon = navigationIcon,
         actions = actions,
         colors = colors,
+        expandedHeight = CompactTopAppBarHeight,
         modifier = modifier
     )
 }
@@ -69,7 +82,7 @@ fun NetNestTopAppBar(
 /**
  * Secondary / full-screen TopAppBar with centered title, back navigation arrow, and optional actions.
  * Strictly adheres to secondary screen rules: centered title, back arrow on the left, optional
- * action on the right, and NO subtitle beneath the title.
+ * action on the right, and NO subtitle beneath the title. Reduced by 30% to 45.dp height.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,7 +107,10 @@ fun NetNestSecondaryTopAppBar(
             )
         },
         navigationIcon = {
-            IconButton(onClick = onNavigateBack) {
+            IconButton(
+                onClick = onNavigateBack,
+                modifier = Modifier.size(40.dp)
+            ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.top_bar_back),
@@ -104,7 +120,7 @@ fun NetNestSecondaryTopAppBar(
         },
         actions = actions,
         colors = colors,
+        expandedHeight = CompactTopAppBarHeight,
         modifier = modifier
     )
 }
-

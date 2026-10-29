@@ -731,6 +731,16 @@ This documentation structure adds:
   - Unit test suites passing: `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
   - `:app:assembleDebug` completed with 0 errors.
 
+## TopAppBar Height Reduction (Phase 12.8)
+
+- **Completed Implementation:**
+  - Reduced top app bar height by 30% (`expandedHeight = 45.dp`, down from M3 default 64.dp) across all secondary full-screen screens and non-Home main screens (`NetNestTopAppBar` and `NetNestSecondaryTopAppBar`).
+  - Home screen (`HomeTopAppBar`) preserved at standard full height (64.dp).
+  - Centered navigation icon button (`40.dp`) and adapted title/subtitle typography (`titleMedium` bold + `labelSmall`) to ensure clean alignment and zero vertical clipping.
+- **Verification:**
+  - Unit tests passing: `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
+  - `:app:assembleDebug` completed with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.
