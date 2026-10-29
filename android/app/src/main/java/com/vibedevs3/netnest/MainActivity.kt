@@ -43,10 +43,11 @@ import com.vibedevs3.netnest.feature.auth.ui.OnboardingScreen
 import com.vibedevs3.netnest.feature.auth.ui.ProfileSetupScreen
 import com.vibedevs3.netnest.feature.dashboard.navigation.DashboardRoute
 import com.vibedevs3.netnest.feature.dashboard.ui.DashboardScreen
+import androidx.navigation.toRoute
 import com.vibedevs3.netnest.feature.devices.DevicesScreen
-import com.vibedevs3.netnest.feature.policies.PoliciesScreen
+import com.vibedevs3.netnest.feature.profiles.ChildProfileScreen
 import com.vibedevs3.netnest.feature.profiles.ProfilesScreen
-import com.vibedevs3.netnest.feature.schedules.SchedulesScreen
+import com.vibedevs3.netnest.feature.profiles.navigation.ChildProfileDetailRoute
 import com.vibedevs3.netnest.feature.settings.BoxProfileRoute
 import com.vibedevs3.netnest.feature.settings.DiagnosticsRoute
 import com.vibedevs3.netnest.feature.settings.RouterDnsGuideRoute
@@ -260,22 +261,14 @@ class MainActivity : ComponentActivity() {
                                                 showTopBar = false,
                                                 onNavigateToConnectBox = {
                                                     navController.navigate(ConnectBoxRoute)
+                                                },
+                                                onNavigateToChildDetail = { profileId ->
+                                                    navController.navigate(ChildProfileDetailRoute(profileId))
                                                 }
                                             )
                                         },
-                                        policiesTabContent = {
-                                            PoliciesScreen(
-                                                onNavigateToConnectBox = {
-                                                    navController.navigate(ConnectBoxRoute)
-                                                }
-                                            )
-                                        },
-                                        schedulesTabContent = {
-                                            SchedulesScreen(
-                                                onNavigateToConnectBox = {
-                                                    navController.navigate(ConnectBoxRoute)
-                                                }
-                                            )
+                                        onNavigateToChildDetail = { profileId ->
+                                            navController.navigate(ChildProfileDetailRoute(profileId))
                                         },
                                         onNavigateToActivity = {
                                             navController.navigate(ActivityRoute)
@@ -289,6 +282,14 @@ class MainActivity : ComponentActivity() {
                                         onManageBoxProfile = {
                                             navController.navigate(BoxProfileRoute)
                                         }
+                                    )
+                                }
+                                composable<ChildProfileDetailRoute> { backStackEntry ->
+                                    val route = backStackEntry.toRoute<ChildProfileDetailRoute>()
+                                    ChildProfileScreen(
+                                        profileId = route.profileId,
+                                        onNavigateBack = { navController.popBackStack() },
+                                        onNavigateToConnectBox = { navController.navigate(ConnectBoxRoute) }
                                     )
                                 }
                                 composable<BoxProfileRoute> {

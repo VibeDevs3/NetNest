@@ -66,6 +66,8 @@
 
     <!-- Screen-Specific Top Bar Titles and Subtitles -->
     <string name="dashboard_topbar_family_title">Family</string>
+    <string name="dashboard_topbar_child_title">Child Profiles</string>
+    <string name="dashboard_topbar_devices_title">Devices</string>
     <string name="dashboard_topbar_policies_title">Policies</string>
     <string name="dashboard_topbar_schedules_title">Schedules</string>
     <string name="dashboard_topbar_more_title">Settings &amp; More</string>

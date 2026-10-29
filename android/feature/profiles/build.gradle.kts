@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.library)
 
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
 }
@@ -31,6 +32,8 @@ dependencies {
     implementation(project(":domain:policy"))
     implementation(project(":domain:device"))
     implementation(project(":domain:auth"))
+    implementation(project(":domain:schedule"))
+    implementation(libs.kotlinx.serialization.json)
     implementation(project(":core:ui"))
     
     implementation(platform(libs.androidx.compose.bom))

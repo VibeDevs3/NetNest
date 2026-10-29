@@ -1037,6 +1037,26 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
 - **Affected Tests:** `DashboardViewModelTest` (68 tests passing in `:feature:dashboard:testDebugUnitTest`). Full application `assembleDebug` clean.
 
+## 1.15 — 4-Tab Navigation Restructure & Child-Specific Policy/Schedule Architecture
+
+- **Date:** 2026-10-29
+- **Decision/Reference:** User-approved technical plan (`nav-restructure-plan.md`), removal of global policy/schedule screens, separation of Children and Devices tabs, child-profile-specific policy and schedule blocking.
+- **What Changed:**
+  1. **Bottom Navigation Restructure:** Replaced 5-tab enum with 4 tabs (`HOME`, `CHILD`, `DEVICES`, `MORE`). Removed global `POLICIES` and `SCHEDULES` destinations from bottom navigation.
+  2. **Decoupled Children & Devices:** Removed `FamilySegment` switcher and segmented state; Children (`ProfilesScreen`) and Devices (`DevicesScreen`) are now top-level destinations mapped to `CHILD` and `DEVICES` bottom bar tabs.
+  3. **Dedicated Child Profile Screen (`ChildProfileScreen`):** Created full-screen M3 Expressive destination (`ChildProfileDetailRoute(profileId: Int)`) in `:feature:profiles`:
+     - Header card with child identity, protection switch, and profile stats.
+     - Assigned devices list with IP address and hardware category icons.
+     - Per-child content filtering rules with category block toggles (Adult, Social, Gaming) and custom domain rules list (add/remove custom domain blocks).
+     - Per-child downtime schedules list (create, toggle, delete) scoped to the child's assigned policy.
+  4. **Child Card Click-Through:** Tapping a child profile card on `ProfilesScreen` now navigates directly to `ChildProfileScreen`.
+  5. **Navigation Wiring:** Updated `MainActivity.kt` and `DashboardScreen.kt` to assemble the new 4-tab bar and register `composable<ChildProfileDetailRoute>` in the Navigation 3 graph.
+  6. **Localization:** Added bilingual strings in both `values/strings.xml` and `values-bn/strings.xml` for all new screens, tabs, category toggles, domain dialogs, and schedule dialogs.
+  7. **Testing:** Added comprehensive unit test suite in `ChildProfileViewModelTest` (testing profile observation, category rules, domain rules, schedule actions) and updated `DashboardViewModelTest` and `DashboardTabTopBarTest`.
+- **Why It Changed:** Content policies and downtime schedules are naturally child-specific parent controls rather than global household settings. Separating Children and Devices into dedicated primary tabs simplifies navigation and eliminates nested sub-segment friction.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
+- **Affected Tests:** `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:settings:testDebugUnitTest` passing. `:app:assembleDebug` completed with 0 errors.
+
 ## Change Log Rule
 
 

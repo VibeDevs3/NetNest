@@ -9,15 +9,14 @@ import org.junit.jupiter.api.Test
 class DashboardTabTopBarTest {
 
     @Test
-    fun `verify exactly five primary destinations exist in locked navigation order`() {
+    fun `verify exactly four primary destinations exist in locked navigation order`() {
         val tabs = DashboardTab.entries
-        assertEquals(5, tabs.size)
+        assertEquals(4, tabs.size)
         assertEquals(
             listOf(
                 DashboardTab.HOME,
-                DashboardTab.FAMILY,
-                DashboardTab.POLICIES,
-                DashboardTab.SCHEDULES,
+                DashboardTab.CHILD,
+                DashboardTab.DEVICES,
                 DashboardTab.MORE
             ),
             tabs.toList()
@@ -35,33 +34,23 @@ class DashboardTabTopBarTest {
     }
 
     @Test
-    fun `family destination provides family title and distinct icon pair`() {
-        val family = DashboardTab.FAMILY
-        assertEquals(R.string.dashboard_topbar_family_title, family.topBarTitleResId)
-        assertNull(family.topBarSubtitleResId)
-        assertEquals(R.string.dashboard_tab_family, family.labelResId)
-        assertEquals(R.drawable.ic_nav_family_filled, family.selectedIconResId)
-        assertEquals(R.drawable.ic_nav_family_outlined, family.unselectedIconResId)
+    fun `child destination provides child title and distinct icon pair`() {
+        val child = DashboardTab.CHILD
+        assertEquals(R.string.dashboard_topbar_child_title, child.topBarTitleResId)
+        assertNull(child.topBarSubtitleResId)
+        assertEquals(R.string.dashboard_tab_children, child.labelResId)
+        assertEquals(R.drawable.ic_nav_children_filled, child.selectedIconResId)
+        assertEquals(R.drawable.ic_nav_children_outlined, child.unselectedIconResId)
     }
 
     @Test
-    fun `policies destination provides policies title and distinct icon pair`() {
-        val policies = DashboardTab.POLICIES
-        assertEquals(R.string.dashboard_topbar_policies_title, policies.topBarTitleResId)
-        assertNull(policies.topBarSubtitleResId)
-        assertEquals(R.string.dashboard_tab_policies, policies.labelResId)
-        assertEquals(R.drawable.ic_nav_policies_filled, policies.selectedIconResId)
-        assertEquals(R.drawable.ic_nav_policies_outlined, policies.unselectedIconResId)
-    }
-
-    @Test
-    fun `schedules destination provides schedules title and distinct icon pair`() {
-        val schedules = DashboardTab.SCHEDULES
-        assertEquals(R.string.dashboard_topbar_schedules_title, schedules.topBarTitleResId)
-        assertNull(schedules.topBarSubtitleResId)
-        assertEquals(R.string.dashboard_tab_schedules, schedules.labelResId)
-        assertEquals(R.drawable.ic_nav_schedules_filled, schedules.selectedIconResId)
-        assertEquals(R.drawable.ic_nav_schedules_outlined, schedules.unselectedIconResId)
+    fun `devices destination provides devices title and distinct icon pair`() {
+        val devices = DashboardTab.DEVICES
+        assertEquals(R.string.dashboard_topbar_devices_title, devices.topBarTitleResId)
+        assertNull(devices.topBarSubtitleResId)
+        assertEquals(R.string.dashboard_tab_devices, devices.labelResId)
+        assertEquals(R.drawable.ic_nav_devices_filled, devices.selectedIconResId)
+        assertEquals(R.drawable.ic_nav_devices_outlined, devices.unselectedIconResId)
     }
 
     @Test
@@ -80,9 +69,9 @@ class DashboardTabTopBarTest {
         val selectedIcons = DashboardTab.entries.map { it.selectedIcon }
         val unselectedIcons = DashboardTab.entries.map { it.unselectedIcon }
 
-        assertEquals(5, titles.toSet().size, "Each tab must have a unique top bar title resource")
-        assertEquals(5, selectedIcons.toSet().size, "Each tab must have a unique selected icon")
-        assertEquals(5, unselectedIcons.toSet().size, "Each tab must have a unique unselected icon")
+        assertEquals(4, titles.toSet().size, "Each tab must have a unique top bar title resource")
+        assertEquals(4, selectedIcons.toSet().size, "Each tab must have a unique selected icon")
+        assertEquals(4, unselectedIcons.toSet().size, "Each tab must have a unique unselected icon")
     }
 
     @Test

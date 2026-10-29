@@ -1,0 +1,415 @@
+package com.vibedevs3.netnest.feature.profiles
+
+import androidx.lifecycle.SavedStateHandle
+import com.vibedevs3.netnest.domain.device.model.Device
+import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
+import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
+import com.vibedevs3.netnest.domain.policy.model.Policy
+import com.vibedevs3.netnest.domain.policy.model.PolicyRule
+import com.vibedevs3.netnest.domain.policy.repository.PolicyRepository
+import com.vibedevs3.netnest.domain.policy.usecase.AddPolicyRuleUseCase
+import com.vibedevs3.netnest.domain.policy.usecase.CreatePolicyUseCase
+import com.vibedevs3.netnest.domain.policy.usecase.DeletePolicyRuleUseCase
+import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
+import com.vibedevs3.netnest.domain.policy.usecase.UpdatePolicyUseCase
+import com.vibedevs3.netnest.domain.profile.model.Profile
+import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
+import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfileUseCase
+import com.vibedevs3.netnest.domain.profile.usecase.UpdateProfileUseCase
+import com.vibedevs3.netnest.domain.schedule.model.Schedule
+import com.vibedevs3.netnest.domain.schedule.repository.ScheduleRepository
+import com.vibedevs3.netnest.domain.schedule.usecase.CreateScheduleUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.DeleteScheduleUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ChildProfileViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+
+    private class FakeProfileRepository : ProfileRepository {
+        val profilesFlow = MutableStateFlow<List<Profile>>(emptyList())
+        var lastUpdatedEnabled: Boolean? = null
+
+        override fun observeProfiles(): Flow<List<Profile>> = profilesFlow.asStateFlow()
+
+        override fun observeProfile(id: Int): Flow<Profile?> =
+            profilesFlow.asStateFlow().map { list -> list.find { it.id == id } }
+
+        override suspend fun syncProfiles(): Result<Unit> = Result.success(Unit)
+
+        override suspend fun createProfile(
+            name: String,
+            description: String?,
+            enabled: Boolean,
+            policyId: Int?
+        ): Result<Profile> {
+            val p = Profile(1, name, description, enabled, policyId, "", "")
+            profilesFlow.value = profilesFlow.value + p
+            return Result.success(p)
+        }
+
+        override suspend fun updateProfile(
+            id: Int,
+            name: String?,
+            description: String?,
+            enabled: Boolean?,
+            policyId: Int?
+        ): Result<Profile> {
+            lastUpdatedEnabled = enabled
+            val existing = profilesFlow.value.find { it.id == id }
+                ?: Profile(id, name ?: "Child", description, enabled ?: true, policyId, "", "")
+            val updated = existing.copy(
+                name = name ?: existing.name,
+                description = description ?: existing.description,
+                enabled = enabled ?: existing.enabled,
+                policyId = policyId ?: existing.policyId
+            )
+            profilesFlow.value = profilesFlow.value.map { if (it.id == id) updated else it }
+            return Result.success(updated)
+        }
+
+        override suspend fun deleteProfile(id: Int): Result<Unit> {
+            profilesFlow.value = profilesFlow.value.filter { it.id != id }
+            return Result.success(Unit)
+        }
+    }
+
+    private class FakeDeviceRepository : DeviceRepository {
+        val devicesFlow = MutableStateFlow<List<Device>>(emptyList())
+        override fun observeDevices(): Flow<List<Device>> = devicesFlow.asStateFlow()
+        override suspend fun syncDevices(): Result<Unit> = Result.success(Unit)
+        override suspend fun addDevice(device: Device): Result<Unit> {
+            devicesFlow.value = devicesFlow.value + device
+            return Result.success(Unit)
+        }
+        override suspend fun updateDevice(
+            id: Int,
+            name: String?,
+            customName: String?,
+            profileId: Int?,
+            overridePolicyId: Int?,
+            enabled: Boolean?
+        ): Result<Device> = Result.success(devicesFlow.value.first())
+        override suspend fun deleteDevice(id: Int): Result<Unit> = Result.success(Unit)
+    }
+
+    private class FakePolicyRepository : PolicyRepository {
+        val policiesFlow = MutableStateFlow<List<Policy>>(emptyList())
+        var lastAddedRuleTarget: String? = null
+        var lastDeletedRuleId: Int? = null
+
+        override fun observePolicies(): Flow<List<Policy>> = policiesFlow.asStateFlow()
+        override fun observePolicy(id: Int): Flow<Policy?> =
+            policiesFlow.asStateFlow().map { it.find { p -> p.id == id } }
+        override suspend fun syncPolicies(): Result<Unit> = Result.success(Unit)
+        override suspend fun createPolicy(
+            name: String,
+            safeSearch: Boolean,
+            safeBrowsing: Boolean,
+            parentalControl: Boolean,
+            rules: List<PolicyRule>
+        ): Result<Policy> {
+            val p = Policy(10, name, safeSearch, safeBrowsing, parentalControl, true, rules)
+            policiesFlow.value = policiesFlow.value + p
+            return Result.success(p)
+        }
+        override suspend fun updatePolicy(
+            id: Int,
+            name: String?,
+            safeSearch: Boolean?,
+            safeBrowsing: Boolean?,
+            parentalControl: Boolean?,
+            enabled: Boolean?
+        ): Result<Policy> = Result.success(policiesFlow.value.first())
+        override suspend fun deletePolicy(id: Int): Result<Unit> = Result.success(Unit)
+
+        override suspend fun addRule(
+            policyId: Int,
+            type: String,
+            target: String,
+            action: String
+        ): Result<PolicyRule> {
+            lastAddedRuleTarget = target
+            val newRule = PolicyRule(100, policyId, type, target, action, true)
+            policiesFlow.value = policiesFlow.value.map { pol ->
+                if (pol.id == policyId) pol.copy(rules = pol.rules + newRule) else pol
+            }
+            return Result.success(newRule)
+        }
+
+        override suspend fun deleteRule(ruleId: Int): Result<Unit> {
+            lastDeletedRuleId = ruleId
+            policiesFlow.value = policiesFlow.value.map { pol ->
+                pol.copy(rules = pol.rules.filter { it.id != ruleId })
+            }
+            return Result.success(Unit)
+        }
+    }
+
+    private class FakeScheduleRepository : ScheduleRepository {
+        val schedulesFlow = MutableStateFlow<List<Schedule>>(emptyList())
+        var lastCreatedName: String? = null
+        var lastDeletedId: Int? = null
+        var lastToggledEnabled: Boolean? = null
+
+        override fun observeSchedules(): Flow<List<Schedule>> = schedulesFlow.asStateFlow()
+        override fun observeSchedule(id: Int): Flow<Schedule?> =
+            schedulesFlow.asStateFlow().map { it.find { s -> s.id == id } }
+        override suspend fun syncSchedules(): Result<Unit> = Result.success(Unit)
+
+        override suspend fun createSchedule(
+            name: String,
+            policyId: Int,
+            days: String,
+            startTime: String,
+            endTime: String,
+            timezone: String,
+            enabled: Boolean,
+            targetProfileId: Int?,
+            targetDeviceId: Int?
+        ): Result<Schedule> {
+            lastCreatedName = name
+            val s = Schedule(200, name, policyId, days, startTime, endTime, timezone, enabled)
+            schedulesFlow.value = schedulesFlow.value + s
+            return Result.success(s)
+        }
+
+        override suspend fun updateSchedule(
+            id: Int,
+            name: String?,
+            policyId: Int?,
+            days: String?,
+            startTime: String?,
+            endTime: String?,
+            timezone: String?,
+            enabled: Boolean?,
+            targetProfileId: Int?,
+            targetDeviceId: Int?
+        ): Result<Schedule> = Result.success(schedulesFlow.value.first())
+
+        override suspend fun deleteSchedule(id: Int): Result<Unit> {
+            lastDeletedId = id
+            schedulesFlow.value = schedulesFlow.value.filter { it.id != id }
+            return Result.success(Unit)
+        }
+
+        override suspend fun toggleSchedule(id: Int, enabled: Boolean): Result<Schedule> {
+            lastToggledEnabled = enabled
+            val existing = schedulesFlow.value.first { it.id == id }
+            val updated = existing.copy(enabled = enabled)
+            schedulesFlow.value = schedulesFlow.value.map { if (it.id == id) updated else it }
+            return Result.success(updated)
+        }
+
+        override suspend fun pauseSchedule(id: Int, durationMinutes: Int): Result<Schedule> =
+            Result.success(schedulesFlow.value.first { it.id == id })
+        override suspend fun resumeSchedule(id: Int): Result<Schedule> =
+            Result.success(schedulesFlow.value.first { it.id == id })
+    }
+
+    private lateinit var profileRepo: FakeProfileRepository
+    private lateinit var deviceRepo: FakeDeviceRepository
+    private lateinit var policyRepo: FakePolicyRepository
+    private lateinit var scheduleRepo: FakeScheduleRepository
+
+    @BeforeEach
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+        profileRepo = FakeProfileRepository()
+        deviceRepo = FakeDeviceRepository()
+        policyRepo = FakePolicyRepository()
+        scheduleRepo = FakeScheduleRepository()
+
+        val testProfile = Profile(1, "Alice", "Age 10", true, 10, "", "")
+        profileRepo.profilesFlow.value = listOf(testProfile)
+
+        val testDevice = Device(
+            id = 5,
+            name = "Alice Tablet",
+            customName = null,
+            brand = "Apple",
+            model = "iPad",
+            deviceCategory = "tablet",
+            confidenceScore = 1.0f,
+            ipAddress = "192.168.1.50",
+            networkIdentifier = "AA:BB:CC",
+            profileId = 1,
+            overridePolicyId = null,
+            enabled = true,
+            lastSeen = "2026-10-29T10:00:00Z",
+            createdAt = "2026-10-29T10:00:00Z",
+            updatedAt = "2026-10-29T10:00:00Z"
+        )
+        deviceRepo.devicesFlow.value = listOf(testDevice)
+
+        val testPolicy = Policy(
+            id = 10,
+            name = "Alice Policy",
+            rules = listOf(
+                PolicyRule(101, 10, "CATEGORY", "adult", "BLOCK", true)
+            )
+        )
+        policyRepo.policiesFlow.value = listOf(testPolicy)
+
+        val testSchedule = Schedule(
+            id = 20,
+            name = "Bedtime",
+            policyId = 10,
+            days = "0,1,2,3,4,5,6",
+            startTime = "21:00",
+            endTime = "07:00",
+            enabled = true
+        )
+        scheduleRepo.schedulesFlow.value = listOf(testSchedule)
+    }
+
+    @AfterEach
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun createViewModel(profileId: Int = 1): ChildProfileViewModel {
+        val handle = SavedStateHandle(mapOf("profileId" to profileId))
+        return ChildProfileViewModel(
+            observeProfileUseCase = ObserveProfileUseCase(profileRepo),
+            observeDevicesUseCase = ObserveDevicesUseCase(deviceRepo),
+            observePoliciesUseCase = ObservePoliciesUseCase(policyRepo),
+            observeSchedulesUseCase = ObserveSchedulesUseCase(scheduleRepo),
+            updateProfileUseCase = UpdateProfileUseCase(profileRepo),
+            updatePolicyUseCase = UpdatePolicyUseCase(policyRepo),
+            createPolicyUseCase = CreatePolicyUseCase(policyRepo),
+            addPolicyRuleUseCase = AddPolicyRuleUseCase(policyRepo),
+            deletePolicyRuleUseCase = DeletePolicyRuleUseCase(policyRepo),
+            createScheduleUseCase = CreateScheduleUseCase(scheduleRepo),
+            deleteScheduleUseCase = DeleteScheduleUseCase(scheduleRepo),
+            toggleScheduleUseCase = ToggleScheduleUseCase(scheduleRepo),
+            savedStateHandle = handle
+        )
+    }
+
+    @Test
+    fun `initial state observes child profile, assigned devices, policy and schedules`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isLoading)
+        assertEquals("Alice", state.childName)
+        assertTrue(state.isProtected)
+        assertEquals(1, state.assignedDevices.size)
+        assertEquals("Alice Tablet", state.assignedDevices[0].name)
+        assertNotNull(state.policy)
+        assertEquals(1, state.schedules.size)
+        assertEquals("Bedtime", state.schedules[0].name)
+        assertTrue(state.isCategoryBlocked("adult"))
+        assertFalse(state.isCategoryBlocked("gambling"))
+    }
+
+    @Test
+    fun `toggleProtection updates child profile enabled state`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.toggleProtection(false)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(false, profileRepo.lastUpdatedEnabled)
+    }
+
+    @Test
+    fun `toggleCategory adds category BLOCK rule when blocked`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.toggleCategory("gambling", true)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("gambling", policyRepo.lastAddedRuleTarget)
+    }
+
+    @Test
+    fun `toggleCategory deletes existing rule when unblocked`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.toggleCategory("adult", false)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(101, policyRepo.lastDeletedRuleId)
+    }
+
+    @Test
+    fun `addDomainRule adds custom DOMAIN BLOCK rule`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.addDomainRule("tiktok.com", true)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("tiktok.com", policyRepo.lastAddedRuleTarget)
+    }
+
+    @Test
+    fun `deleteRule deletes policy rule`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.deleteRule(101)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(101, policyRepo.lastDeletedRuleId)
+    }
+
+    @Test
+    fun `addSchedule creates downtime schedule for child`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.addSchedule("Study Time", "17:00", "19:00", "1,2,3")
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("Study Time", scheduleRepo.lastCreatedName)
+    }
+
+    @Test
+    fun `toggleSchedule toggles schedule state`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.toggleSchedule(20, false)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(false, scheduleRepo.lastToggledEnabled)
+    }
+
+    @Test
+    fun `deleteSchedule deletes schedule`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.deleteSchedule(20)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(20, scheduleRepo.lastDeletedId)
+    }
+}

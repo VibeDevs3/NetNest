@@ -687,6 +687,25 @@ This documentation structure adds:
   - 68/68 unit tests passing in `:feature:dashboard:testDebugUnitTest`.
   - `:app:assembleDebug` completed with 0 errors.
 
+## 4-Tab Navigation Restructure & Per-Child Policy/Schedule Blocking (Phase 12.5)
+
+- **Completed Feature & Architectural Realignment:**
+  - Replaced the 5-tab bottom navigation with a clean 4-tab destination layout: **Dashboard/Home | Child | Devices | More/Settings**.
+  - Completely decommissioned global/universal Policy and Schedule screens from bottom navigation.
+  - Separated the previously merged Children + Devices screens into two independent primary tabs on the bottom navigation bar (`DashboardTab.CHILD` and `DashboardTab.DEVICES`).
+  - Implemented child-profile-specific policy blocking (category block toggles and custom domain rules) and downtime schedules (schedules bound directly to the child's `policyId`).
+  - Added dedicated full-screen `ChildProfileScreen` (`ChildProfileDetailRoute(profileId: Int)`) in `:feature:profiles` with M3 Expressive layout:
+    1. Child identity header with protection toggle switch.
+    2. Assigned devices list for the child.
+    3. Category and custom domain blocking management for the child.
+    4. Downtime schedule management (create, delete, toggle) scoped to the child's assigned policy.
+  - Tapping a child profile card in `ProfilesScreen` navigates directly to `ChildProfileScreen`.
+  - Removed `FamilySegment` switcher and obsolete tabs (`POLICIES`, `SCHEDULES`).
+- **i18n & Verification:**
+  - 100% bilingual parity across English and Bengali (`values/strings.xml` and `values-bn/strings.xml`).
+  - All unit test suites passing: `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`.
+  - `:app:assembleDebug` completed with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

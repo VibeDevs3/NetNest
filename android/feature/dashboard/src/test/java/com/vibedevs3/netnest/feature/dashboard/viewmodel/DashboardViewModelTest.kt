@@ -53,7 +53,6 @@ import com.vibedevs3.netnest.domain.schedule.repository.ScheduleRepository
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
-import com.vibedevs3.netnest.feature.dashboard.model.FamilySegment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -377,31 +376,14 @@ class DashboardViewModelTest {
 
         assertEquals(DashboardTab.HOME, viewModel.uiState.value.selectedTab)
 
-        viewModel.selectTab(DashboardTab.FAMILY)
-        assertEquals(DashboardTab.FAMILY, viewModel.uiState.value.selectedTab)
+        viewModel.selectTab(DashboardTab.CHILD)
+        assertEquals(DashboardTab.CHILD, viewModel.uiState.value.selectedTab)
 
-        viewModel.selectTab(DashboardTab.POLICIES)
-        assertEquals(DashboardTab.POLICIES, viewModel.uiState.value.selectedTab)
-
-        viewModel.selectTab(DashboardTab.SCHEDULES)
-        assertEquals(DashboardTab.SCHEDULES, viewModel.uiState.value.selectedTab)
+        viewModel.selectTab(DashboardTab.DEVICES)
+        assertEquals(DashboardTab.DEVICES, viewModel.uiState.value.selectedTab)
 
         viewModel.selectTab(DashboardTab.MORE)
         assertEquals(DashboardTab.MORE, viewModel.uiState.value.selectedTab)
-    }
-
-    @Test
-    fun `initial familySegment is CHILDREN and selectFamilySegment updates state`() = runTest(testDispatcher) {
-        viewModel = createViewModel()
-        testScheduler.advanceUntilIdle()
-
-        assertEquals(FamilySegment.CHILDREN, viewModel.uiState.value.familySegment)
-
-        viewModel.selectFamilySegment(FamilySegment.DEVICES)
-        assertEquals(FamilySegment.DEVICES, viewModel.uiState.value.familySegment)
-
-        viewModel.selectFamilySegment(FamilySegment.CHILDREN)
-        assertEquals(FamilySegment.CHILDREN, viewModel.uiState.value.familySegment)
     }
 
     @Test

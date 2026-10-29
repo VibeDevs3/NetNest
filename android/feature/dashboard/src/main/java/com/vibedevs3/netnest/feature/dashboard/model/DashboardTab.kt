@@ -5,13 +5,14 @@ import androidx.annotation.StringRes
 import com.vibedevs3.netnest.feature.dashboard.R
 
 /**
- * The five top-level navigation destinations of the locked navigation information
- * architecture (owner-approved 2026-10-17): Home | Family | Policies | Schedules | More.
+ * The four top-level navigation destinations of the bottom navigation bar
+ * (owner-approved 2026-10-29): Home | Child | Devices | More.
  *
- * Activity is a secondary destination (ActivityRoute), reachable from More, Home recent
- * events, and child/device detail surfaces. Supports distinct outlined and filled icon
- * drawables for active and inactive navigation states, and screen-specific TopAppBar
- * title string resources.
+ * Policy and Schedule management are per-child and accessed from the child profile
+ * detail screen — they are not top-level destinations. Activity is a secondary
+ * destination (ActivityRoute) reachable from More, Home recent events, and child
+ * detail surfaces. Supports distinct outlined and filled icon drawables for active
+ * and inactive navigation states, and screen-specific TopAppBar title string resources.
  */
 enum class DashboardTab(
     @param:StringRes val labelResId: Int,
@@ -27,25 +28,18 @@ enum class DashboardTab(
         topBarTitleResId = R.string.dashboard_title,
         topBarSubtitleResId = null
     ),
-    FAMILY(
-        labelResId = R.string.dashboard_tab_family,
-        selectedIcon = R.drawable.ic_nav_family_filled,
-        unselectedIcon = R.drawable.ic_nav_family_outlined,
-        topBarTitleResId = R.string.dashboard_topbar_family_title,
+    CHILD(
+        labelResId = R.string.dashboard_tab_children,
+        selectedIcon = R.drawable.ic_nav_children_filled,
+        unselectedIcon = R.drawable.ic_nav_children_outlined,
+        topBarTitleResId = R.string.dashboard_topbar_child_title,
         topBarSubtitleResId = null
     ),
-    POLICIES(
-        labelResId = R.string.dashboard_tab_policies,
-        selectedIcon = R.drawable.ic_nav_policies_filled,
-        unselectedIcon = R.drawable.ic_nav_policies_outlined,
-        topBarTitleResId = R.string.dashboard_topbar_policies_title,
-        topBarSubtitleResId = null
-    ),
-    SCHEDULES(
-        labelResId = R.string.dashboard_tab_schedules,
-        selectedIcon = R.drawable.ic_nav_schedules_filled,
-        unselectedIcon = R.drawable.ic_nav_schedules_outlined,
-        topBarTitleResId = R.string.dashboard_topbar_schedules_title,
+    DEVICES(
+        labelResId = R.string.dashboard_tab_devices,
+        selectedIcon = R.drawable.ic_nav_devices_filled,
+        unselectedIcon = R.drawable.ic_nav_devices_outlined,
+        topBarTitleResId = R.string.dashboard_topbar_devices_title,
         topBarSubtitleResId = null
     ),
     MORE(

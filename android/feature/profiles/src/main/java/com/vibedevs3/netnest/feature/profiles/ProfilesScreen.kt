@@ -79,6 +79,7 @@ fun ProfilesScreen(
     onNavigateToConnectBox: () -> Unit,
     modifier: Modifier = Modifier,
     showTopBar: Boolean = true,
+    onNavigateToChildDetail: ((Int) -> Unit)? = null,
     viewModel: ProfilesViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -141,7 +142,13 @@ fun ProfilesScreen(
                 onRefresh = { viewModel.refreshProfiles(isInitial = false) },
                 onConnectBox = viewModel::onConnectBoxClicked,
                 onShowCreate = viewModel::onShowCreateClicked,
-                onProfileClicked = viewModel::onProfileClicked,
+                onProfileClicked = { profile ->
+                    if (onNavigateToChildDetail != null) {
+                        onNavigateToChildDetail(profile.id)
+                    } else {
+                        viewModel.onProfileClicked(profile)
+                    }
+                },
                 onEditClicked = viewModel::onEditClicked,
                 onToggleProtection = viewModel::onToggleProtection,
                 onDeleteClicked = viewModel::onDeleteClicked,

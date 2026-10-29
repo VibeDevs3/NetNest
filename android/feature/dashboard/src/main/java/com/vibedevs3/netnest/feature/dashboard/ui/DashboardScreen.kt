@@ -115,7 +115,6 @@ import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
-import com.vibedevs3.netnest.feature.dashboard.model.FamilySegment
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeTopAppBar
 import com.vibedevs3.netnest.feature.dashboard.ui.components.NetNestBottomNavigationBar
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardNavigationEvent
@@ -137,8 +136,7 @@ fun DashboardScreen(
     onManageBoxProfile: () -> Unit = onConnectBox,
     devicesTabContent: (@Composable () -> Unit)? = null,
     childrenTabContent: (@Composable () -> Unit)? = null,
-    policiesTabContent: (@Composable () -> Unit)? = null,
-    schedulesTabContent: (@Composable () -> Unit)? = null,
+    onNavigateToChildDetail: (Int) -> Unit = {},
     onNavigateToActivity: () -> Unit = {},
     onNavigateToDiagnostics: () -> Unit = {},
     onNavigateToRouterGuide: () -> Unit = {},
@@ -183,19 +181,12 @@ fun DashboardScreen(
                     user = uiState.user,
                     onAddBox = onConnectBox
                 )
-                DashboardTab.FAMILY -> NetNestTopAppBar(
-                    title = stringResource(DashboardTab.FAMILY.topBarTitleResId)
+                DashboardTab.CHILD -> NetNestTopAppBar(
+                    title = stringResource(DashboardTab.CHILD.topBarTitleResId)
                 )
-                DashboardTab.POLICIES -> if (policiesTabContent == null) {
-                    NetNestTopAppBar(
-                        title = stringResource(DashboardTab.POLICIES.topBarTitleResId)
-                    )
-                }
-                DashboardTab.SCHEDULES -> if (schedulesTabContent == null) {
-                    NetNestTopAppBar(
-                        title = stringResource(DashboardTab.SCHEDULES.topBarTitleResId)
-                    )
-                }
+                DashboardTab.DEVICES -> NetNestTopAppBar(
+                    title = stringResource(DashboardTab.DEVICES.topBarTitleResId)
+                )
                 DashboardTab.MORE -> NetNestTopAppBar(
                     title = stringResource(DashboardTab.MORE.topBarTitleResId)
                 )
@@ -229,16 +220,9 @@ fun DashboardScreen(
                     onToggleFiltering = { enabled -> viewModel.toggleGlobalFiltering(enabled) },
                     onRetryBoxConnection = { viewModel.retryBoxConnection() },
                     onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
-                    onNavigateToSchedules = { viewModel.selectTab(DashboardTab.SCHEDULES) },
-                    onNavigateToPolicies = { viewModel.selectTab(DashboardTab.POLICIES) },
-                    onNavigateToChildren = {
-                        viewModel.selectFamilySegment(FamilySegment.CHILDREN)
-                        viewModel.selectTab(DashboardTab.FAMILY)
-                    },
-                    onNavigateToDevices = {
-                        viewModel.selectFamilySegment(FamilySegment.DEVICES)
-                        viewModel.selectTab(DashboardTab.FAMILY)
-                    },
+                    onNavigateToChildren = { viewModel.selectTab(DashboardTab.CHILD) },
+                    onNavigateToDevices = { viewModel.selectTab(DashboardTab.DEVICES) },
+                    onNavigateToChildDetail = onNavigateToChildDetail,
                     onNavigateToActivity = onNavigateToActivity,
                     onPauseProtection = { minutes -> viewModel.pauseProtection(minutes) },
                     onResumeProtection = { viewModel.resumeProtection() },
@@ -246,70 +230,48 @@ fun DashboardScreen(
                     onAddChildProfile = { viewModel.onOpenAddChildProfile() },
                     modifier = Modifier.padding(innerPadding)
                 )
-                DashboardTab.FAMILY -> Column(
+                DashboardTab.CHILD -> Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(bottom = innerPadding.calculateBottomPadding())
                 ) {
-                    FamilySegmentSwitcher(
-                        selectedSegment = uiState.familySegment,
-                        onSegmentSelected = { segment -> viewModel.selectFamilySegment(segment) }
-                    )
-                    Box(modifier = Modifier.weight(1f)) {
-                        when (uiState.familySegment) {
-                            FamilySegment.CHILDREN -> if (childrenTabContent != null) {
-                                childrenTabContent()
-                            } else {
-                                ChildrenTabContent(
-                                    uiState = uiState,
-                                    onConnectBox = onConnectBox,
-                                    onRetryBoxConnection = { viewModel.retryBoxConnection() },
-                                    onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                            FamilySegment.DEVICES -> if (devicesTabContent != null) {
-                                devicesTabContent()
-                            } else {
-                                NetNestEmptyState(
-                                    illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_devices,
-                                    title = stringResource(R.string.dashboard_devices_title),
-                                    subtitle = stringResource(R.string.dashboard_devices_unconnected_desc),
-                                    action = {
-                                        Button(onClick = onConnectBox) {
-                                            Text(stringResource(R.string.dashboard_connect_box_button))
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        }
+                    if (childrenTabContent != null) {
+                        childrenTabContent()
+                    } else {
+                        ChildrenTabContent(
+                            uiState = uiState,
+                            onConnectBox = onConnectBox,
+                            onRetryBoxConnection = { viewModel.retryBoxConnection() },
+                            onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
                 }
-                DashboardTab.POLICIES -> if (policiesTabContent != null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(bottom = innerPadding.calculateBottomPadding())
-                    ) {
-                        policiesTabContent()
-                    }
-                }
-                DashboardTab.SCHEDULES -> if (schedulesTabContent != null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(bottom = innerPadding.calculateBottomPadding())
-                    ) {
-                        schedulesTabContent()
+                DashboardTab.DEVICES -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = innerPadding.calculateBottomPadding())
+                ) {
+                    if (devicesTabContent != null) {
+                        devicesTabContent()
+                    } else {
+                        NetNestEmptyState(
+                            illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_devices,
+                            title = stringResource(R.string.dashboard_devices_title),
+                            subtitle = stringResource(R.string.dashboard_devices_unconnected_desc),
+                            action = {
+                                Button(onClick = onConnectBox) {
+                                    Text(stringResource(R.string.dashboard_connect_box_button))
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
                 }
                 DashboardTab.MORE -> MoreTabContent(
                     isLoading = uiState.isLoading,
                     onSignOut = { viewModel.signOut() },
                     onManageBoxProfile = onManageBoxProfile,
-                    onNavigateToPolicies = { viewModel.selectTab(DashboardTab.POLICIES) },
-                    onNavigateToSchedules = { viewModel.selectTab(DashboardTab.SCHEDULES) },
                     onNavigateToActivity = onNavigateToActivity,
                     onNavigateToDiagnostics = onNavigateToDiagnostics,
                     onNavigateToRouterGuide = onNavigateToRouterGuide,
@@ -347,33 +309,6 @@ fun DashboardScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FamilySegmentSwitcher(
-    selectedSegment: FamilySegment,
-    onSegmentSelected: (FamilySegment) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    SingleChoiceSegmentedButtonRow(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
-        FamilySegment.entries.forEachIndexed { index, segment ->
-            SegmentedButton(
-                selected = selectedSegment == segment,
-                onClick = { onSegmentSelected(segment) },
-                shape = SegmentedButtonDefaults.itemShape(
-                    index = index,
-                    count = FamilySegment.entries.size
-                )
-            ) {
-                Text(text = stringResource(segment.labelResId))
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 private fun HomeTabContent(
     uiState: DashboardUiState,
     onRetrySync: () -> Unit,
@@ -382,10 +317,9 @@ private fun HomeTabContent(
     onToggleFiltering: (Boolean) -> Unit,
     onRetryBoxConnection: () -> Unit,
     onRefresh: () -> Unit,
-    onNavigateToSchedules: () -> Unit,
-    onNavigateToPolicies: () -> Unit,
     onNavigateToChildren: () -> Unit,
     onNavigateToDevices: () -> Unit,
+    onNavigateToChildDetail: (Int) -> Unit = {},
     onNavigateToActivity: () -> Unit,
     onPauseProtection: (Int) -> Unit,
     onResumeProtection: () -> Unit,
@@ -480,7 +414,7 @@ private fun HomeTabContent(
                     HomeFamilyProfilesSection(
                         uiState = uiState,
                         onNavigateToChildren = onNavigateToChildren,
-                        onEditRules = onNavigateToPolicies,
+                        onNavigateToChildDetail = onNavigateToChildDetail,
                         onAddChildProfile = onAddChildProfile
                     )
 
@@ -493,15 +427,14 @@ private fun HomeTabContent(
                     // Section 3: Active Schedules
                     HomeActiveSchedulesSection(
                         uiState = uiState,
-                        onNavigateToSchedules = onNavigateToSchedules,
+                        onNavigateToSchedules = onNavigateToChildren,
                         onToggleSchedule = onToggleSchedule
                     )
 
                     // Section 4: Recent DNS Requests
                     HomeRecentDnsRequestsSection(
                         uiState = uiState,
-                        onNavigateToActivity = onNavigateToActivity,
-                        onNavigateToPolicies = onNavigateToPolicies
+                        onNavigateToActivity = onNavigateToActivity
                     )
 
                     // Section 5: DNS Boundary Disclaimer Card
@@ -827,8 +760,7 @@ private fun HomeAttentionBanner(
 @Composable
 private fun HomeProtectionLayers(
     uiState: DashboardUiState,
-    onNavigateToPolicies: () -> Unit,
-    onNavigateToSchedules: () -> Unit
+    onNavigateToChildren: () -> Unit = {}
 ) {
     val isPaused = uiState.filteringPausedUntil != null && !uiState.isFilteringEnabled
     val pausedLabel = uiState.filteringPausedUntil?.let { NetNestTimeFormat.formatIsoClock(it) }
@@ -891,7 +823,7 @@ private fun HomeProtectionLayers(
                 detail = layerOneDetail,
                 statusLabel = layerOneStatus.first,
                 statusLevel = layerOneStatus.second,
-                onClick = onNavigateToPolicies
+                onClick = onNavigateToChildren
             )
             HorizontalDivider(
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
@@ -903,7 +835,7 @@ private fun HomeProtectionLayers(
                 detail = layerTwoDetail,
                 statusLabel = layerTwoStatus.first,
                 statusLevel = layerTwoStatus.second,
-                onClick = onNavigateToPolicies
+                onClick = onNavigateToChildren
             )
             HorizontalDivider(
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
@@ -915,7 +847,7 @@ private fun HomeProtectionLayers(
                 detail = layerThreeDetail,
                 statusLabel = layerThreeStatus.first,
                 statusLevel = layerThreeStatus.second,
-                onClick = onNavigateToSchedules
+                onClick = onNavigateToChildren
             )
         }
     }
@@ -1081,7 +1013,7 @@ private fun HomeNetworkToday(
 private fun HomeFamilyProfilesSection(
     uiState: DashboardUiState,
     onNavigateToChildren: () -> Unit,
-    onEditRules: () -> Unit,
+    onNavigateToChildDetail: (Int) -> Unit = {},
     onAddChildProfile: () -> Unit = onNavigateToChildren
 ) {
     Column(
@@ -1144,7 +1076,9 @@ private fun HomeFamilyProfilesSection(
                     Surface(
                         shape = RoundedCornerShape(26.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.width(172.dp)
+                        modifier = Modifier
+                            .width(172.dp)
+                            .clickable { onNavigateToChildDetail(member.id) }
                     ) {
                         Column(
                             modifier = Modifier
@@ -1236,7 +1170,7 @@ private fun HomeFamilyProfilesSection(
 
                             // Edit Rules Tonal Button
                             Button(
-                                onClick = onEditRules,
+                                onClick = { onNavigateToChildDetail(member.id) },
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.filledTonalButtonColors(
                                     containerColor = if (index % 2 == 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer,
@@ -1715,8 +1649,7 @@ private fun HomeActiveSchedulesSection(
 @Composable
 private fun HomeRecentDnsRequestsSection(
     uiState: DashboardUiState,
-    onNavigateToActivity: () -> Unit,
-    onNavigateToPolicies: () -> Unit
+    onNavigateToActivity: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1819,7 +1752,7 @@ private fun HomeRecentDnsRequestsSection(
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surface,
-                            modifier = Modifier.clickable(onClick = if (request.isBlocked) onNavigateToPolicies else onNavigateToActivity)
+                            modifier = Modifier.clickable(onClick = onNavigateToActivity)
                         ) {
                             Text(
                                 text = if (request.isBlocked) stringResource(R.string.dashboard_home_action_rule) else stringResource(R.string.dashboard_home_action_info),
@@ -1937,8 +1870,6 @@ private fun MoreTabContent(
     isLoading: Boolean,
     onSignOut: () -> Unit,
     onManageBoxProfile: () -> Unit,
-    onNavigateToPolicies: () -> Unit,
-    onNavigateToSchedules: () -> Unit,
     onNavigateToActivity: () -> Unit,
     onNavigateToDiagnostics: () -> Unit,
     onNavigateToRouterGuide: () -> Unit,

@@ -1,0 +1,48 @@
+package com.vibedevs3.netnest.feature.profiles
+
+import androidx.compose.runtime.Immutable
+import com.vibedevs3.netnest.core.ui.text.UiText
+import com.vibedevs3.netnest.domain.device.model.Device
+import com.vibedevs3.netnest.domain.policy.model.Policy
+import com.vibedevs3.netnest.domain.policy.model.PolicyRule
+import com.vibedevs3.netnest.domain.profile.model.Profile
+import com.vibedevs3.netnest.domain.schedule.model.Schedule
+
+@Immutable
+data class ChildProfileUiState(
+    val profileId: Int = 0,
+    val profile: Profile? = null,
+    val assignedDevices: List<Device> = emptyList(),
+    val policy: Policy? = null,
+    val schedules: List<Schedule> = emptyList(),
+    val isLoading: Boolean = true,
+    val isUpdatingProtection: Boolean = false,
+    val isTogglingScheduleId: Int? = null,
+    val isSavingRule: Boolean = false,
+    val isSavingSchedule: Boolean = false,
+    val errorMessage: UiText? = null,
+    val showAddDomainRuleDialog: Boolean = false,
+    val showAddScheduleDialog: Boolean = false
+) {
+    val isProtected: Boolean get() = profile?.enabled == true
+    val childName: String get() = profile?.name.orEmpty()
+    val childDescription: String? get() = profile?.description
+
+    fun isCategoryBlocked(category: String): Boolean {
+        val target = category.lowercase()
+        return policy?.rules?.any {
+            it.type.equals("CATEGORY", ignoreCase = true) &&
+                    it.target.equals(target, ignoreCase = true) &&
+                    it.action.equals("BLOCK", ignoreCase = true) &&
+                    it.enabled
+        } == true
+    }
+
+    val customDomainRules: List<PolicyRule>
+        get() = policy?.rules?.filter { it.type.equals("DOMAIN", ignoreCase = true) }.orEmpty()
+}
+
+sealed interface ChildProfileEvent {
+    data class ShowMessage(val message: UiText) : ChildProfileEvent
+    data object NavigateBack : ChildProfileEvent
+}

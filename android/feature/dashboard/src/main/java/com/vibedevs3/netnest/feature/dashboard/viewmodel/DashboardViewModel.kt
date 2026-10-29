@@ -248,10 +248,6 @@ class DashboardViewModel @Inject constructor(
         _uiState.update { it.copy(selectedTab = tab) }
     }
 
-    fun selectFamilySegment(segment: com.vibedevs3.netnest.feature.dashboard.model.FamilySegment) {
-        _uiState.update { it.copy(familySegment = segment) }
-    }
-
     fun onOpenAddChildProfile() {
         val profileMap = cachedProfiles.associateBy { it.id }
         val assignable = cachedDevices.map { device ->

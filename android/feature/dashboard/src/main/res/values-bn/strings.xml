@@ -66,6 +66,8 @@
 
     <!-- Screen-Specific Top Bar Titles and Subtitles -->
     <string name="dashboard_topbar_family_title">পরিবার</string>
+    <string name="dashboard_topbar_child_title">সন্তানদের প্রোফাইল</string>
+    <string name="dashboard_topbar_devices_title">ডিভাইসসমূহ</string>
     <string name="dashboard_topbar_policies_title">নীতিমালা</string>
     <string name="dashboard_topbar_schedules_title">সময়সূচি</string>
     <string name="dashboard_topbar_more_title">সেটিংস ও অন্যান্য</string>
