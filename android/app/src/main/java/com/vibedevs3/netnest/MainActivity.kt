@@ -256,9 +256,10 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             )
                                         },
-                                        childrenTabContent = {
+                                        childrenTabContent = { onAddChild ->
                                             ProfilesScreen(
                                                 showTopBar = false,
+                                                onAddChildProfile = onAddChild,
                                                 onNavigateToConnectBox = {
                                                     navController.navigate(ConnectBoxRoute)
                                                 },

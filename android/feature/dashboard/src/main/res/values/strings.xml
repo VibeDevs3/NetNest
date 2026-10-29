@@ -47,7 +47,7 @@
     <string name="dashboard_tab_family">Family</string>
     <string name="dashboard_tab_policies">Policies</string>
     <string name="dashboard_tab_schedules">Schedules</string>
-    <string name="dashboard_tab_children">Children</string>
+    <string name="dashboard_tab_children">Child</string>
     <string name="dashboard_tab_devices">Devices</string>
     <string name="dashboard_tab_more">More</string>
 

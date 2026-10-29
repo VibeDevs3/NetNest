@@ -100,4 +100,6 @@
     <string name="child_profile_schedule_end_time">End Time</string>
     <string name="child_profile_schedule_active_days">Active Days</string>
     <string name="child_profile_schedule_create_title">New Child Downtime Schedule</string>
+    <string name="profiles_card_manage_rules_schedules">Manage Rules &amp; Schedules</string>
+    <string name="profiles_add_child_profile_button">Add Child Profile</string>
 </resources>

@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
@@ -37,6 +38,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -82,6 +84,7 @@ fun ProfilesScreen(
     modifier: Modifier = Modifier,
     showTopBar: Boolean = true,
     onNavigateToChildDetail: ((Int) -> Unit)? = null,
+    onAddChildProfile: (() -> Unit)? = null,
     viewModel: ProfilesViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -120,9 +123,9 @@ fun ProfilesScreen(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         floatingActionButton = {
-            if (uiState.isBoxConnected && uiState.profiles.isNotEmpty()) {
+            if (showTopBar && uiState.isBoxConnected && uiState.profiles.isNotEmpty()) {
                 ExtendedFloatingActionButton(
-                    onClick = viewModel::onShowCreateClicked,
+                    onClick = { onAddChildProfile?.invoke() ?: viewModel.onShowCreateClicked() },
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     text = { Text(stringResource(R.string.profiles_add_profile)) },
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -144,6 +147,7 @@ fun ProfilesScreen(
                 onRefresh = { viewModel.refreshProfiles(isInitial = false) },
                 onConnectBox = viewModel::onConnectBoxClicked,
                 onShowCreate = viewModel::onShowCreateClicked,
+                onAddChildProfile = onAddChildProfile,
                 onProfileClicked = { profile ->
                     if (onNavigateToChildDetail != null) {
                         onNavigateToChildDetail(profile.id)
@@ -222,6 +226,7 @@ private fun ProfilesContent(
     onRefresh: () -> Unit,
     onConnectBox: () -> Unit,
     onShowCreate: () -> Unit,
+    onAddChildProfile: (() -> Unit)?,
     onProfileClicked: (ProfileUiModel) -> Unit,
     onEditClicked: (ProfileUiModel) -> Unit,
     onToggleProtection: (ProfileUiModel, Boolean) -> Unit,
@@ -275,7 +280,7 @@ private fun ProfilesContent(
                 title = stringResource(R.string.profiles_empty_no_profiles_title),
                 subtitle = stringResource(R.string.profiles_empty_no_profiles_desc),
                 action = {
-                    Button(onClick = onShowCreate) {
+                    Button(onClick = { onAddChildProfile?.invoke() ?: onShowCreate() }) {
                         Text(stringResource(R.string.profiles_empty_no_profiles_action))
                     }
                 },
@@ -340,6 +345,32 @@ private fun ProfilesContent(
                         onEditClicked = { onEditClicked(profile) },
                         onDeleteClicked = { onDeleteClicked(profile) }
                     )
+                }
+
+                item {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Button(
+                        onClick = { onAddChildProfile?.invoke() ?: onShowCreate() },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ),
+                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.profiles_add_child_profile_button),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                        )
+                    }
                 }
             }
         }
@@ -467,6 +498,21 @@ private fun ProfileCard(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false }
                     ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.profiles_card_manage_rules_schedules)) },
+                            leadingIcon = {
+                                Icon(
+                                    painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_shield),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onProfileClicked()
+                            }
+                        )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.profiles_action_edit)) },
                             leadingIcon = {
@@ -607,6 +653,40 @@ private fun ProfileCard(
                         )
                     }
                 }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onProfileClicked)
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_shield),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.profiles_card_manage_rules_schedules),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }

@@ -135,7 +135,7 @@ fun DashboardScreen(
     onConnectBox: () -> Unit = {},
     onManageBoxProfile: () -> Unit = onConnectBox,
     devicesTabContent: (@Composable () -> Unit)? = null,
-    childrenTabContent: (@Composable () -> Unit)? = null,
+    childrenTabContent: (@Composable (onAddChild: () -> Unit) -> Unit)? = null,
     onNavigateToChildDetail: (Int) -> Unit = {},
     onNavigateToActivity: () -> Unit = {},
     onNavigateToDiagnostics: () -> Unit = {},
@@ -236,7 +236,7 @@ fun DashboardScreen(
                         .padding(innerPadding)
                 ) {
                     if (childrenTabContent != null) {
-                        childrenTabContent()
+                        childrenTabContent { viewModel.onOpenAddChildProfile() }
                     } else {
                         ChildrenTabContent(
                             uiState = uiState,

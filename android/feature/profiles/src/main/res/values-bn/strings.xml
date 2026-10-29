@@ -100,4 +100,6 @@
     <string name="child_profile_schedule_end_time">শেষের সময়</string>
     <string name="child_profile_schedule_active_days">সক্রিয় দিনসমূহ</string>
     <string name="child_profile_schedule_create_title">নতুন শিডিউল তৈরি করুন</string>
+    <string name="profiles_card_manage_rules_schedules">নিয়ম ও সময়সূচী পরিচালনা করুন</string>
+    <string name="profiles_add_child_profile_button">সন্তানের প্রোফাইল যোগ করুন</string>
 </resources>

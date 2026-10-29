@@ -717,6 +717,19 @@ This documentation structure adds:
   - Unit test suites passing: `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
   - `:app:assembleDebug` completed with 0 errors.
 
+## UI Refinement & Polish on Child Profiles and Devices Screens (Phase 12.7)
+
+- **Completed Fixes:**
+  - Resolved `%1$d` literal formatting bug in `DevicesScreen` unassigned devices banner by passing `unassignedCount` into `stringResource(R.string.devices_unassigned_banner_desc, unassignedCount)`.
+  - Resolved filter chip carousel abrupt clipping on the right edge by moving horizontal padding from `LazyColumn` to individual card items and padding the scrollable `Row` content with `padding(horizontal = 16.dp)`, allowing chips to scroll smoothly edge-to-edge.
+  - Relaxed device headline, secondary model, and IP/MAC text fields to `maxLines = 2` to prevent aggressive truncation on narrow screens.
+  - Added clear affordance on `ProfileCard` with an explicit `[ 🛡 Manage Rules & Schedules ─────── > ]` action row and dropdown menu item, making it obvious how to configure per-child rules.
+  - Integrated in-list `+ Add Child Profile` button at the bottom of the profile cards list and wired it to `DashboardViewModel.onOpenAddChildProfile()` to open the rich `AddChildProfileBottomSheet` (avatar selection, age stage, device assignment).
+  - Cleaned up tab bar labels to use "Child" (`dashboard_tab_children`).
+- **Verification:**
+  - Unit test suites passing: `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
+  - `:app:assembleDebug` completed with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

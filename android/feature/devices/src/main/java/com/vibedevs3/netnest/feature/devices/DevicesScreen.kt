@@ -308,7 +308,7 @@ fun DevicesContent(
 
             LazyColumn(
                 modifier = modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (uiState.errorMessage != null) {
@@ -320,7 +320,9 @@ fun DevicesContent(
                             ),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
                         ) {
                             Row(
                                 modifier = Modifier.padding(12.dp),
@@ -345,7 +347,9 @@ fun DevicesContent(
                 if (unassignedCount > 0) {
                     item {
                         Card(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
                             shape = RoundedCornerShape(20.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
@@ -374,7 +378,7 @@ fun DevicesContent(
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = stringResource(R.string.devices_unassigned_banner_desc),
+                                        text = stringResource(R.string.devices_unassigned_banner_desc, unassignedCount),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
                                     )
@@ -404,7 +408,8 @@ fun DevicesContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         FilterChip(
@@ -439,7 +444,8 @@ fun DevicesContent(
                         onAssignProfileClicked = { onAssignProfileClicked(device) },
                         onAssignPolicyOverrideClicked = { onAssignPolicyOverrideClicked(device) },
                         onToggleProtection = { enabled -> onToggleProtection(device, enabled) },
-                        onDeleteClicked = { onDeleteClicked(device) }
+                        onDeleteClicked = { onDeleteClicked(device) },
+                        modifier = Modifier.padding(horizontal = 16.dp)
                     )
                 }
             }
@@ -539,7 +545,7 @@ private fun DeviceCard(
                         text = device.headline.ifBlank { stringResource(R.string.devices_fallback_name) },
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
 
@@ -550,7 +556,7 @@ private fun DeviceCard(
                             text = stringResource(R.string.devices_model_label, modelName),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                             color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -566,7 +572,7 @@ private fun DeviceCard(
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
 

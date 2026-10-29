@@ -1073,6 +1073,21 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
 - **Affected Tests:** `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` passing. `:app:assembleDebug` completed with 0 errors.
 
+## 1.17 — Fix Broken UI Issues on Child Profiles and Devices Screens
+
+- **Date:** 2026-10-29
+- **Decision/Reference:** Evidence screenshots (`media_1793273285472_455d078e.png`, `media_1793273288592_6d7ee92f.png`), Material 3 Expressive guidelines, clean architecture, DoR/DoD standards.
+- **What Changed:**
+  1. **DevicesScreen String Formatting Fix:** Fixed `%1$d` literal text display in the unassigned devices banner by passing `unassignedCount` into `stringResource(R.string.devices_unassigned_banner_desc, unassignedCount)`.
+  2. **Edge-to-Edge Filter Chips Carousel:** Removed horizontal padding from `LazyColumn` and applied horizontal padding directly to cards, allowing the filter chips carousel to span edge-to-edge with `padding(horizontal = 16.dp)` on inner row content so the 4th chip ("Paused (10)") no longer clips abruptly at 16dp.
+  3. **DeviceCard Text Wrapping:** Increased `maxLines` from 1 to 2 on device headline, hardware secondary model, and IP/MAC text lines, preventing aggressive truncation on narrow screens.
+  4. **Child Card Action Affordance:** Added an explicit, full-width `[ 🛡 Manage Rules & Schedules ─────── > ]` action row inside `ProfileCard` (below badges) and in the 3-dots dropdown menu, providing clear visual guidance on navigating to the per-child policy and schedule screen.
+  5. **In-List Add Child Profile Button & Navigation Wiring:** Replaced the floating Extended FAB with a full-width `+ Add Child Profile` button (`RoundedCornerShape(24.dp)`, 52dp height) directly below the profile cards list. Wired `onAddChildProfile` from `DashboardScreen` through `MainActivity` to open `AddChildProfileBottomSheet` with avatar customization, age stages, and device assignment.
+  6. **Bottom Nav Tab Label:** Fixed tab label to "Child" (`dashboard_tab_children`) across English and Bengali string resources.
+- **Why It Changed:** Resolves critical visual defects, fixes string formatting bugs, eliminates abrupt horizontal clipping, and provides clear discovery and direct navigation to per-child rules and the rich profile creation bottom sheet.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
+- **Affected Tests:** `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` passing. `:app:assembleDebug` completed with 0 errors.
+
 ## Change Log Rule
 
 
