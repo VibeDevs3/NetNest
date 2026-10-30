@@ -68,7 +68,7 @@ class DevicesViewModel @Inject constructor(
                 val profileMap = domainProfiles.associateBy { it.id }
                 val policyMap = domainPolicies.associateBy { it.id }
                 val profileOptions = domainProfiles.map {
-                    ProfileOptionUiModel(id = it.id, name = it.name)
+                    ProfileOptionUiModel(id = it.id, name = it.name, description = it.description)
                 }
                 val policyOptions = domainPolicies.map {
                     PolicyOptionUiModel(id = it.id, name = it.name)

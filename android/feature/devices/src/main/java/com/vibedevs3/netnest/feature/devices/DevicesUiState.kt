@@ -7,7 +7,8 @@ import com.vibedevs3.netnest.core.ui.text.UiText
  */
 data class ProfileOptionUiModel(
     val id: Int,
-    val name: String
+    val name: String,
+    val description: String? = null
 )
 
 /**

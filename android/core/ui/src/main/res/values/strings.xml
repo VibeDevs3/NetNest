@@ -15,4 +15,8 @@
     <string name="profile_role_sister">Sister</string>
     <string name="profile_role_other">Other</string>
     <string name="profile_setup_error_role_required">Please select your relationship to the family.</string>
+
+    <!-- Kids Avatar Picker -->
+    <string name="avatar_picker_title">Choose Avatar</string>
+    <string name="avatar_picker_subtitle">%1$d colorful kid characters</string>
 </resources>

@@ -89,6 +89,7 @@ import com.vibedevs3.netnest.feature.dashboard.model.ActiveScheduleUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.RecentDnsRequestUiModel
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
+import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.components.NetNestAttentionBanner
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestChartBar
@@ -287,11 +288,14 @@ fun DashboardScreen(
                 isSubmitting = uiState.isCreatingProfile,
                 errorMessage = uiState.errorMessage,
                 onToggleDevice = { deviceId -> viewModel.toggleDeviceAssignment(deviceId) },
-                onSubmit = { name, ageStage, selectedDeviceIds ->
+                onSelectAllUnassigned = { viewModel.selectAllUnassignedDevices() },
+                onClearAllDevices = { viewModel.clearDeviceAssignments() },
+                onSubmit = { name, ageStage, selectedDeviceIds, avatarKey ->
                     viewModel.createChildProfile(
                         name = name,
                         ageStage = ageStage,
                         selectedDeviceIds = selectedDeviceIds,
+                        avatarKey = avatarKey,
                         onSuccess = {
                             coroutineScope.launch {
                                 snackbarHostState.showSnackbar(
@@ -1091,19 +1095,15 @@ private fun HomeFamilyProfilesSection(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = avatarBg,
-                                    modifier = Modifier.size(42.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = member.initials,
-                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = avatarOnBg
-                                        )
-                                    }
-                                }
+                                val memberAvatar = KidAvatarHelper.getAvatarForProfile(member.id, member.avatarUrl)
+                                Image(
+                                    painter = painterResource(memberAvatar.drawableResId),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .clip(CircleShape)
+                                )
 
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(

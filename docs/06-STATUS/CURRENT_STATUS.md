@@ -741,6 +741,21 @@ This documentation structure adds:
   - Unit tests passing: `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
   - `:app:assembleDebug` completed with 0 errors.
 
+## Kids Avatars, Dedicated Device Assignment Sheet & Bottom Sheet Patterns (Phase 12.9)
+
+- **Completed Implementation:**
+  - Integrated 145 WebP kid avatar assets into `:core:ui` (`res/drawable-nodpi/ic_avatar_kid_1.webp` through `ic_avatar_kid_145.webp`).
+  - Implemented `KidAvatarHelper` with full unit test coverage (deterministic fallback, encoding/decoding `avatar:N|AgeStage`, and curated featured list).
+  - Implemented `KidAvatarPickerBottomSheet` adhering to **Bottom Sheet Pattern 2 (Action Menus & Pickers: Single-Tap Action)**: 5-column grid with selection badges, auto-dismissing immediately on avatar tap.
+  - Implemented `AssignDevicesBottomSheet` adhering to **Bottom Sheet Pattern 1 (Forms & Multi-input: Fixed Header + Sticky CTA)**: Fixed header with filter chips (`All`, `Unassigned`), scrollable device selection list with transfer warnings, and sticky `[ Assign N Devices ]` CTA container.
+  - Re-architected `AddChildProfileBottomSheet` to Pattern 1: Fixed header, scrollable body (hero preview, 10-avatar featured carousel, "Browse All 145" picker action, photo upload, name input, age stages, and device summary card), and sticky `[ Create Child Profile ]` CTA anchored above `navigationBarsPadding()`.
+  - Updated profile display surfaces to render kid avatars across `ProfilesScreen` (`ProfileCard`), `ChildProfileScreen` (`ChildHeaderCard`), `ChildDetailBottomSheet`, and `DashboardScreen` (`HomeFamilyProfilesSection`).
+  - Audited and conformed `ProfileFormBottomSheet` (`CreateProfileBottomSheet` & `EditProfileBottomSheet`) to Pattern 1 (Fixed Header + Sticky CTA) and `AssignProfileBottomSheet` to Pattern 2 (Single-Tap Action without redundant bottom button).
+  - Eliminated nested `Scaffold` when `ProfilesScreen` and `DevicesScreen` are rendered in embedded mode (`showTopBar = false`), resolving phantom padding, double insets, and layout voids under the topbar.
+- **Verification:**
+  - Automated unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
+  - `:app:assembleDebug` completed with 0 errors in 1m 6s.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

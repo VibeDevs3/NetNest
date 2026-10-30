@@ -300,5 +300,24 @@
     <string name="dashboard_add_child_cancel">Cancel</string>
     <string name="dashboard_add_child_success">%1$s\'s profile created successfully</string>
     <string name="dashboard_add_child_error_create">Failed to create profile. Please check connection.</string>
+
+    <!-- Assign Devices Sheet & Avatars -->
+    <string name="dashboard_assign_devices_sheet_title">Assign Devices</string>
+    <string name="dashboard_assign_devices_sheet_subtitle">Select devices used by this child for protection</string>
+    <string name="dashboard_assign_devices_filter_all">All (%1$d)</string>
+    <string name="dashboard_assign_devices_filter_unassigned">Unassigned (%1$d)</string>
+    <string name="dashboard_assign_devices_action_select_unassigned">Select All Unassigned</string>
+    <string name="dashboard_assign_devices_action_clear_all">Clear Selection</string>
+    <string name="dashboard_assign_devices_assigned_to_other">Assigned to %1$s • Will be reassigned</string>
+    <string name="dashboard_assign_devices_cta_with_count">Assign %1$d Devices</string>
+    <string name="dashboard_assign_devices_cta_none">Continue Without Devices</string>
+    <string name="dashboard_assign_devices_summary_title">Assign Devices</string>
+    <string name="dashboard_assign_devices_summary_subtitle_none">No devices linked yet (Optional)</string>
+    <string name="dashboard_assign_devices_summary_subtitle_selected">%1$d devices selected</string>
+    <string name="dashboard_assign_devices_summary_cta_select">Select Devices</string>
+    <string name="dashboard_assign_devices_summary_cta_change">Change</string>
+    <string name="dashboard_add_child_browse_avatars">Browse All (%1$d)</string>
+    <string name="dashboard_add_child_upload_photo">Upload Photo</string>
+    <string name="dashboard_add_child_remove_photo">Remove Photo</string>
 </resources>
 

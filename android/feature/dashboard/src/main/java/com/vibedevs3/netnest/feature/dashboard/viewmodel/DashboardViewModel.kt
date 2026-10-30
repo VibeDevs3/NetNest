@@ -3,6 +3,7 @@ package com.vibedevs3.netnest.feature.dashboard.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
+import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.domain.activity.model.QueryAction
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivityEventsUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivitySummaryUseCase
@@ -256,7 +257,7 @@ class DashboardViewModel @Inject constructor(
                 name = device.customName?.ifBlank { null } ?: device.name,
                 ipAddress = device.ipAddress ?: device.networkIdentifier,
                 category = device.deviceCategory,
-                currentProfileName = device.profileId?.let { profileMap[it]?.name },
+                currentProfileName = device.profileId?.let { profileMap[it]?.name ?: "Assigned" },
                 isSelected = false
             )
         }
@@ -289,10 +290,27 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
+    fun selectAllUnassignedDevices() {
+        _uiState.update { state ->
+            val updated = state.assignableDevices.map { dev ->
+                if (dev.currentProfileName == null) dev.copy(isSelected = true) else dev
+            }
+            state.copy(assignableDevices = updated)
+        }
+    }
+
+    fun clearDeviceAssignments() {
+        _uiState.update { state ->
+            val updated = state.assignableDevices.map { dev -> dev.copy(isSelected = false) }
+            state.copy(assignableDevices = updated)
+        }
+    }
+
     fun createChildProfile(
         name: String,
         ageStage: String,
         selectedDeviceIds: List<Int>,
+        avatarKey: String? = null,
         onSuccess: () -> Unit = {}
     ) {
         val trimmedName = name.trim()
@@ -303,7 +321,8 @@ class DashboardViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isCreatingProfile = true) }
-            val result = createProfileUseCase(name = trimmedName, description = ageStage)
+            val descriptionWithAvatar = KidAvatarHelper.buildDescription(avatarKey, ageStage)
+            val result = createProfileUseCase(name = trimmedName, description = descriptionWithAvatar)
             if (result.isSuccess) {
                 val createdProfile = result.getOrNull()
                 if (createdProfile != null && selectedDeviceIds.isNotEmpty()) {
@@ -692,7 +711,7 @@ class DashboardViewModel @Inject constructor(
                 assignedDeviceCount = assignedCount,
                 isProtected = p.enabled,
                 statusText = statusText,
-                avatarUrl = null,
+                avatarUrl = p.description,
                 isBedtimeActive = isBedtime
             )
         }
@@ -706,7 +725,7 @@ class DashboardViewModel @Inject constructor(
                         name = device.customName?.ifBlank { null } ?: device.name,
                         ipAddress = device.ipAddress ?: device.networkIdentifier,
                         category = device.deviceCategory,
-                        currentProfileName = device.profileId?.let { profileMap[it]?.name },
+                        currentProfileName = device.profileId?.let { profileMap[it]?.name ?: "Assigned" },
                         isSelected = currentSelections.contains(device.id)
                     )
                 }

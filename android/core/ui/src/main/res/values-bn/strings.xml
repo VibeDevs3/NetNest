@@ -15,4 +15,8 @@
     <string name="profile_role_sister">বোন</string>
     <string name="profile_role_other">অন্যান্য</string>
     <string name="profile_setup_error_role_required">পরিবারের সাথে আপনার ভূমিকা নির্বাচন করুন।</string>
+
+    <!-- Kids Avatar Picker -->
+    <string name="avatar_picker_title">অ্যাভাটার নির্বাচন করুন</string>
+    <string name="avatar_picker_subtitle">%1$dটি রঙিন বাচ্চাদের চরিত্র</string>
 </resources>

@@ -102,29 +102,7 @@ fun DevicesScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            if (showTopBar) {
-                NetNestTopAppBar(
-                    title = stringResource(R.string.devices_title),
-                    actions = {
-                        IconButton(
-                            onClick = { viewModel.refreshDevices(isInitial = false) },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = stringResource(R.string.devices_refresh)
-                            )
-                        }
-                    }
-                )
-            }
-        },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        contentWindowInsets = if (showTopBar) ScaffoldDefaults.contentWindowInsets else WindowInsets(0, 0, 0, 0),
-        modifier = modifier.fillMaxSize()
-    ) { innerPadding ->
+    val devicesContent: @Composable (PaddingValues) -> Unit = { innerPadding ->
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = { viewModel.refreshDevices(isInitial = false) },
@@ -145,6 +123,41 @@ fun DevicesScreen(
                 modifier = Modifier.fillMaxSize()
             )
         }
+    }
+
+    if (showTopBar) {
+        Scaffold(
+            topBar = {
+                NetNestTopAppBar(
+                    title = stringResource(R.string.devices_title),
+                    actions = {
+                        IconButton(
+                            onClick = { viewModel.refreshDevices(isInitial = false) },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = stringResource(R.string.devices_refresh)
+                            )
+                        }
+                    }
+                )
+            },
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
+            modifier = modifier.fillMaxSize()
+        ) { innerPadding ->
+            devicesContent(innerPadding)
+        }
+    } else {
+        Box(modifier = modifier.fillMaxSize()) {
+            devicesContent(PaddingValues(0.dp))
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
+    }
 
         // Device Detail Bottom Sheet
         uiState.selectedDeviceForDetail?.let { device ->
@@ -203,7 +216,6 @@ fun DevicesScreen(
             )
         }
     }
-}
 
 enum class DeviceFilter {
     ALL, UNASSIGNED, ONLINE, PAUSED
@@ -311,7 +323,7 @@ fun DevicesContent(
 
             LazyColumn(
                 modifier = modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (uiState.errorMessage != null) {

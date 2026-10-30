@@ -1,6 +1,10 @@
 package com.vibedevs3.netnest.feature.profiles
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,20 +99,15 @@ fun ChildDetailBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
+                val avatar = KidAvatarHelper.getAvatarForProfile(profile.id, profile.description)
+                Image(
+                    painter = painterResource(avatar.drawableResId),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(56.dp)
                         .clip(CircleShape)
-                        .background(avatarContainerColor),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = profile.avatarInitial,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = avatarContentColor
-                    )
-                }
+                )
 
                 Spacer(modifier = Modifier.width(16.dp))
 
@@ -119,10 +118,11 @@ fun ChildDetailBottomSheet(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    if (!profile.description.isNullOrBlank()) {
+                    val displayDesc = KidAvatarHelper.parseAgeStage(profile.description) ?: profile.description
+                    if (!displayDesc.isNullOrBlank()) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = profile.description,
+                            text = displayDesc,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

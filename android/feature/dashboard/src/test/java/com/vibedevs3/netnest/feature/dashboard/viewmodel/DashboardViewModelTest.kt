@@ -1972,4 +1972,58 @@ class DashboardViewModelTest {
             assertTrue(state.errorMessage?.contains("Server connection timeout") == true)
         }
     }
+
+    @Test
+    fun `createChildProfile encodes avatarKey into description`() = runTest(testDispatcher) {
+        val fakeChildRepo = FakeChildProfileRepository()
+        val createProfileUseCase = CreateProfileUseCase(fakeChildRepo)
+        val viewModel = createViewModel(createProfileUseCase = createProfileUseCase)
+        testScheduler.advanceUntilIdle()
+
+        var successCalled = false
+        viewModel.createChildProfile(
+            name = "Eshan",
+            ageStage = "Teen (13-17)",
+            selectedDeviceIds = emptyList(),
+            avatarKey = "avatar:42",
+            onSuccess = { successCalled = true }
+        )
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(successCalled)
+        val created = fakeChildRepo.createdProfiles.last()
+        assertEquals("avatar:42|Teen (13-17)", created.description)
+    }
+
+    @Test
+    fun `selectAllUnassignedDevices and clearDeviceAssignments modify assignableDevices accurately`() = runTest(testDispatcher) {
+        val fakeChildRepo = FakeChildProfileRepository()
+        val observeProfiles = ObserveProfilesUseCase(fakeChildRepo)
+        val profileList = listOf(
+            Profile(id = 10, name = "Sibling", description = null, enabled = true, policyId = null, createdAt = "", updatedAt = "")
+        )
+        fakeChildRepo.emitProfiles(profileList)
+
+        val devices = listOf(
+            Device(id = 1, name = "Unassigned 1", ipAddress = "192.168.1.51", networkIdentifier = "00:11:22:33:44:51", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = ""),
+            Device(id = 2, name = "Assigned 2", ipAddress = "192.168.1.52", networkIdentifier = "00:11:22:33:44:52", profileId = 10, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = ""),
+            Device(id = 3, name = "Unassigned 3", ipAddress = "192.168.1.53", networkIdentifier = "00:11:22:33:44:53", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = "")
+        )
+        fakeDeviceRepo.emitDevices(devices)
+        val viewModel = createViewModel(observeProfilesUseCase = observeProfiles)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onOpenAddChildProfile()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.selectAllUnassignedDevices()
+        val selectedState = viewModel.uiState.value.assignableDevices
+        assertTrue(selectedState.first { it.id == 1 }.isSelected)
+        assertFalse(selectedState.first { it.id == 2 }.isSelected)
+        assertTrue(selectedState.first { it.id == 3 }.isSelected)
+
+        viewModel.clearDeviceAssignments()
+        val clearedState = viewModel.uiState.value.assignableDevices
+        assertFalse(clearedState.any { it.isSelected })
+    }
 }

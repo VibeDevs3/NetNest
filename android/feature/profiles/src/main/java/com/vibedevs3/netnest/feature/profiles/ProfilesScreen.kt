@@ -1,7 +1,10 @@
 package com.vibedevs3.netnest.feature.profiles
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.layout.ContentScale
+import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -104,40 +107,7 @@ fun ProfilesScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            if (showTopBar) {
-                NetNestTopAppBar(
-                    title = stringResource(R.string.profiles_title),
-                    actions = {
-                        IconButton(
-                            onClick = { viewModel.refreshProfiles(isInitial = false) },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = stringResource(R.string.profiles_refresh)
-                            )
-                        }
-                    }
-                )
-            }
-        },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        floatingActionButton = {
-            if (showTopBar && uiState.isBoxConnected && uiState.profiles.isNotEmpty()) {
-                ExtendedFloatingActionButton(
-                    onClick = { onAddChildProfile?.invoke() ?: viewModel.onShowCreateClicked() },
-                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    text = { Text(stringResource(R.string.profiles_add_profile)) },
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-        },
-        contentWindowInsets = if (showTopBar) ScaffoldDefaults.contentWindowInsets else WindowInsets(0, 0, 0, 0),
-        modifier = modifier.fillMaxSize()
-    ) { innerPadding ->
+    val profilesContent: @Composable (PaddingValues) -> Unit = { innerPadding ->
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = { viewModel.refreshProfiles(isInitial = false) },
@@ -164,6 +134,52 @@ fun ProfilesScreen(
                 modifier = Modifier.fillMaxSize()
             )
         }
+    }
+
+    if (showTopBar) {
+        Scaffold(
+            topBar = {
+                NetNestTopAppBar(
+                    title = stringResource(R.string.profiles_title),
+                    actions = {
+                        IconButton(
+                            onClick = { viewModel.refreshProfiles(isInitial = false) },
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = stringResource(R.string.profiles_refresh)
+                            )
+                        }
+                    }
+                )
+            },
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            floatingActionButton = {
+                if (uiState.isBoxConnected && uiState.profiles.isNotEmpty()) {
+                    ExtendedFloatingActionButton(
+                        onClick = { onAddChildProfile?.invoke() ?: viewModel.onShowCreateClicked() },
+                        icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                        text = { Text(stringResource(R.string.profiles_add_profile)) },
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            },
+            contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
+            modifier = modifier.fillMaxSize()
+        ) { innerPadding ->
+            profilesContent(innerPadding)
+        }
+    } else {
+        Box(modifier = modifier.fillMaxSize()) {
+            profilesContent(PaddingValues(0.dp))
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
+    }
 
         // Child Detail Bottom Sheet
         uiState.selectedProfileForDetail?.let { profile ->
@@ -221,7 +237,6 @@ fun ProfilesScreen(
             )
         }
     }
-}
 
 @Composable
 private fun ProfilesContent(
@@ -294,7 +309,7 @@ private fun ProfilesContent(
         // State 4: Content with child profiles list
         else -> {
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = modifier.fillMaxSize()
             ) {
@@ -419,21 +434,16 @@ private fun ProfileCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Child Avatar with colorful pastel background
-                Box(
+                // Child Avatar: kid avatar resource
+                val kidAvatar = KidAvatarHelper.getAvatarForProfile(profile.id, profile.description)
+                Image(
+                    painter = painterResource(kidAvatar.drawableResId),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(avatarContainerColor),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = profile.avatarInitial,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = avatarContentColor
-                    )
-                }
+                )
 
                 Spacer(modifier = Modifier.width(14.dp))
 
@@ -448,10 +458,11 @@ private fun ProfileCard(
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    if (!profile.description.isNullOrBlank()) {
+                    val displayAgeStage = KidAvatarHelper.parseAgeStage(profile.description) ?: profile.description
+                    if (!displayAgeStage.isNullOrBlank()) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = profile.description,
+                            text = displayAgeStage,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

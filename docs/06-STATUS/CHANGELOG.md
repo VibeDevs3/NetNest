@@ -1102,6 +1102,25 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
 - **Affected Tests:** `:core:ui:compileDebugKotlin`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:app:assembleDebug` completed with 0 errors.
 
+## 1.19 — Kids Avatars, Dedicated Device Assignment Sheet & Bottom Sheet Patterns
+
+- **Date:** 2026-10-30
+- **Decision/Reference:** User request to replace color selection with 145 kids avatars in Add Child Profile, provide dedicated full-screen bottom sheet for device assignment, render kids avatars on profile cards, and conform all modal bottom sheets to the 3-pattern intent framework (Pattern 1: Forms & Multi-input, Pattern 2: Action Menus & Pickers, Pattern 3: Previews & Exploratory Views).
+- **What Changed:**
+  1. **145 Kids Avatar Assets:** Integrated all 145 `.webp` kid avatar illustrations into `:core:ui` under `res/drawable-nodpi/ic_avatar_kid_1.webp` through `ic_avatar_kid_145.webp`.
+  2. **KidAvatarHelper & Tests:** Built `KidAvatarHelper` with full JUnit test coverage in `:core:ui`, offering deterministic avatar resolution based on `profileId`, backwards-compatible parsing of `avatar:N|AgeStage` encoding, and 10 featured carousel picks.
+  3. **KidAvatarPickerBottomSheet (Pattern 2):** Implemented single-tap avatar picker with a 5-column grid of 145 avatars and selection rings that dismisses immediately upon avatar tap.
+  4. **AssignDevicesBottomSheet (Pattern 1):** Built full-screen device assignment modal bottom sheet with fixed header, filter chips (`All`, `Unassigned`), scrollable `LazyColumn` of assignable devices with category icons and reassignment warning chips, and sticky bottom `[ Assign N Devices ]` CTA container.
+  5. **AddChildProfileBottomSheet Redesign (Pattern 1):** Conformed to fixed header, scrollable body (84dp hero preview, 10-avatar featured carousel, "Browse All 145" picker button, photo upload via `PickVisualMedia`, name input, age stages, and device assignment summary card), and sticky CTA container anchored above `navigationBarsPadding()`.
+  6. **Avatar Display Across App Surfaces:** Updated `ProfileCard` (Child Profiles tab), `ChildHeaderCard` (Child Profile detail), `ChildDetailBottomSheet`, and `HomeFamilyProfilesSection` (Home tab) to render kid avatars and cleanly parse age stage subtitles.
+  7. **Audit & Conform Existing Sheets:**
+     - `CreateProfileBottomSheet` & `EditProfileBottomSheet`: Conformed to Pattern 1 with fixed header + close button, scrollable body with avatar preview, and sticky footer CTAs.
+     - `AssignProfileBottomSheet`: Conformed to Pattern 2 with fixed header + close button, single-tap profile selection, and removed redundant bottom cancel button.
+  8. **TopAppBar Spacing Fix:** Completely eliminated nested `Scaffold` when `ProfilesScreen` and `DevicesScreen` are rendered in embedded mode (`showTopBar = false`), avoiding double window insets and phantom whitespace below the TopAppBar.
+- **Why It Changed:** Delivers a senior-grade parental control UX with delightful avatars, clear device assignment workflows, and standardized bottom sheet patterns.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
+- **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). `:app:assembleDebug` completed with 0 errors.
+
 ## Change Log Rule
 
 

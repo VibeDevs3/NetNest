@@ -1,7 +1,10 @@
 package com.vibedevs3.netnest.feature.profiles
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.layout.ContentScale
+import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -133,6 +136,7 @@ fun ChildProfileScreen(
             ) {
                 // Header Profile & Protection Status Card
                 ChildHeaderCard(
+                    profileId = uiState.profileId,
                     childName = uiState.childName,
                     childDescription = uiState.childDescription,
                     isProtected = uiState.isProtected,
@@ -201,6 +205,7 @@ fun ChildProfileScreen(
 
 @Composable
 private fun ChildHeaderCard(
+    profileId: Int,
     childName: String,
     childDescription: String?,
     isProtected: Boolean,
@@ -223,20 +228,15 @@ private fun ChildHeaderCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(54.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = childName.firstOrNull()?.uppercase() ?: "?",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
+                val avatar = KidAvatarHelper.getAvatarForProfile(profileId, childDescription)
+                Image(
+                    painter = painterResource(avatar.drawableResId),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(54.dp)
+                        .clip(CircleShape)
+                )
 
                 Spacer(modifier = Modifier.width(14.dp))
 
@@ -248,10 +248,11 @@ private fun ChildHeaderCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (!childDescription.isNullOrBlank()) {
+                    val displayAgeStage = KidAvatarHelper.parseAgeStage(childDescription) ?: childDescription
+                    if (!displayAgeStage.isNullOrBlank()) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = childDescription,
+                            text = displayAgeStage,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
