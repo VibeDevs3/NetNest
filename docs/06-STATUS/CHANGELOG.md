@@ -1121,6 +1121,23 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `docs/06-STATUS/TODO.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). `:app:assembleDebug` completed with 0 errors.
 
+## 1.20 — Full-Screen Add Child Profile & Single-Container Sub-View Navigation (Zero Nested Sheets)
+
+- **Date:** 2026-10-30
+- **Decision/Reference:** User feedback addressing bottom sheet UX: Add Child Profile was constrained in height instead of expanding full-screen, and launching avatar selection and device assignment as secondary modal bottom sheets created jarring nested bottom sheets with stacked scrims.
+- **What Changed:**
+  1. **Single Full-Height Modal Container:** Conformed `AddChildProfileBottomSheet` to a full-screen sheet container (`Modifier.fillMaxWidth().fillMaxHeight()`, `sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)`). Removed artificial clamping (`heightIn(max = 480.dp)`) so the scrollable middle content expands to fill available height naturally with fixed header and sticky CTA footer.
+  2. **Eliminated Nested Bottom Sheets via In-Sheet Sub-Views:**
+     - Introduced `private enum class AddChildSubView { FORM, AVATAR_PICKER, ASSIGN_DEVICES }`.
+     - Replaced child `ModalBottomSheet` calls with `AnimatedContent` horizontal slide transitions inside the single sheet.
+     - `AVATAR_PICKER`: Renders `KidAvatarPickerContent` with a back arrow, title "Choose Avatar", and 5-column grid of 145 avatars. Tapping any avatar immediately selects it and smoothly navigates back to `FORM` (Pattern 2: Single-tap action).
+     - `ASSIGN_DEVICES`: Renders `AssignDevicesContent` with a back arrow, filter chips (`All`, `Unassigned`), scrollable devices list with selection checkboxes, and sticky `[ Done ]` button returning to `FORM` (Pattern 1: Fixed header + Sticky CTA).
+  3. **Native Back Navigation (`BackHandler`):** Integrated `BackHandler(enabled = currentSubView != AddChildSubView.FORM) { currentSubView = AddChildSubView.FORM }`. Pressing the Android back gesture/button while browsing avatars or assigning devices returns to the main form without dismissing the sheet.
+  4. **Modular Reusable Content Composables:** Extracted `KidAvatarPickerContent` in `:core:ui` and `AssignDevicesContent` in `:feature:dashboard`, enabling clean reuse in embedded wizard flows as well as standalone sheets.
+- **Why It Changed:** Completely eliminates nested bottom sheet anti-patterns, stacked scrims, and gesture conflicts, providing a fluid, immersive, production-grade flow for creating child profiles.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). `:app:assembleDebug` completed with 0 errors.
+
 ## Change Log Rule
 
 

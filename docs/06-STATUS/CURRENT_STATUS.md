@@ -756,6 +756,18 @@ This documentation structure adds:
   - Automated unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
   - `:app:assembleDebug` completed with 0 errors in 1m 6s.
 
+## Full-Screen Add Child Profile & Single-Container Sub-View Navigation (Phase 12.10)
+
+- **Completed Implementation:**
+  - Expanded `AddChildProfileBottomSheet` to a full-screen sheet container (`Modifier.fillMaxWidth().fillMaxHeight()`, `sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)`).
+  - Eliminated nested `ModalBottomSheet` anti-patterns by embedding sub-flows directly inside the single sheet using state-driven sub-views (`AddChildSubView.FORM`, `AVATAR_PICKER`, `ASSIGN_DEVICES`) with smooth `AnimatedContent` slide/fade transitions.
+  - Implemented `BackHandler(enabled = currentSubView != AddChildSubView.FORM)` so pressing the system back button/gesture inside the avatar picker or device assignment views navigates back to the main form without closing the sheet.
+  - Extracted modular `KidAvatarPickerContent` in `:core:ui` (Pattern 2: single-tap action with 5-column grid) and `AssignDevicesContent` in `:feature:dashboard` (Pattern 1: filter chips, device list, and sticky Done button).
+  - Maintained state persistence across all sub-views: name, age stage, selected avatar, custom photo URI, and device selections remain synchronized throughout the flow.
+- **Verification:**
+  - Automated unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
+  - `:app:assembleDebug` completed with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.
