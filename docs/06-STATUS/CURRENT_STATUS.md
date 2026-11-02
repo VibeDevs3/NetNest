@@ -822,6 +822,20 @@ This documentation structure adds:
   - Automated unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
   - `:app:assembleDebug` completed with 0 errors.
 
+## Clean Device Card Selection Redesign (Phase 12.16)
+
+- **Completed Implementation:**
+  - **Single-State Available Devices Filtering:** Screen exclusively filters and displays unassigned/available devices (`currentProfileName == null`), completely removing clutter and unnecessary filter tabs.
+  - **Border-Free & Subtitle-Free Device Cards:** Implemented sleek 16dp rounded device cards with `border = null` and zero secondary subtitles, putting pure focus on the device hardware icon and name.
+  - **Dynamic Toggle States:**
+    - *Unselected:* Clean dark `surfaceContainer` card with hardware icon, white/onSurface device name, and trailing circular `(+)` button.
+    - *Selected:* Solid vibrant blue (`primary`) card with white icon, white device name, and trailing circular `(✓)` checkmark button.
+  - **Streamlined Selection Counter & Deselect Pill:** Replaced "Select All" with a prominent dynamic counter ("X Devices Selected") and a compact soft-coral "✕ Deselect" pill when devices are chosen.
+  - **Dual Action Bottom Bar:** Embedded balanced pill-shaped "Cancel" (`OutlinedButton`) and "Add X Devices" (`Button`) buttons seamlessly above navigation bars.
+- **Verification:**
+  - Multi-module unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (0 failures).
+  - Clean `assembleDebug` compilation.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

@@ -304,6 +304,12 @@
     <!-- Assign Devices Sheet & Avatars -->
     <string name="dashboard_assign_devices_sheet_title">Assign Devices</string>
     <string name="dashboard_assign_devices_sheet_subtitle">Select devices used by this child for protection</string>
+    <string name="dashboard_assign_devices_selected_singular">1 Device Selected</string>
+    <string name="dashboard_assign_devices_selected_plural">%1$d Devices Selected</string>
+    <string name="dashboard_assign_devices_selected_none">0 Devices Selected</string>
+    <string name="dashboard_assign_devices_action_deselect">Deselect</string>
+    <string name="dashboard_assign_devices_cta_add_with_count">Add %1$d Devices</string>
+    <string name="dashboard_assign_devices_cta_add_singular">Add 1 Device</string>
     <string name="dashboard_assign_devices_filter_all">All (%1$d)</string>
     <string name="dashboard_assign_devices_filter_unassigned">Unassigned (%1$d)</string>
     <string name="dashboard_assign_devices_action_select_unassigned">Select All Unassigned</string>

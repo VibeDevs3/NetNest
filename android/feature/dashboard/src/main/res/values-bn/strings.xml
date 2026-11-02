@@ -303,6 +303,12 @@
     <!-- Assign Devices Sheet & Avatars (Bengali) -->
     <string name="dashboard_assign_devices_sheet_title">ডিভাইস বরাদ্দ করুন</string>
     <string name="dashboard_assign_devices_sheet_subtitle">সুরক্ষার জন্য এই সন্তানের ব্যবহৃত ডিভাইসগুলো নির্বাচন করুন</string>
+    <string name="dashboard_assign_devices_selected_singular">১টি ডিভাইস নির্বাচিত</string>
+    <string name="dashboard_assign_devices_selected_plural">%1$dটি ডিভাইস নির্বাচিত</string>
+    <string name="dashboard_assign_devices_selected_none">০টি ডিভাইস নির্বাচিত</string>
+    <string name="dashboard_assign_devices_action_deselect">বাতিল</string>
+    <string name="dashboard_assign_devices_cta_add_with_count">%1$dটি ডিভাইস যুক্ত করুন</string>
+    <string name="dashboard_assign_devices_cta_add_singular">১টি ডিভাইস যুক্ত করুন</string>
     <string name="dashboard_assign_devices_filter_all">সব (%1$d)</string>
     <string name="dashboard_assign_devices_filter_unassigned">অনির্ধারিত (%1$d)</string>
     <string name="dashboard_assign_devices_action_select_unassigned">সব অনির্ধারিত নির্বাচন করুন</string>

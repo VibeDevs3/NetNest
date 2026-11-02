@@ -1200,6 +1200,19 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). `:app:assembleDebug` completed with 0 errors.
 
+## 1.25 — Clean Available Devices Card Selection Dialog
+
+- **Date:** 2026-11-02
+- **Decision/Reference:** Redesigned Assign Devices selection screen based on reference design pattern with clean borderless/subtitle-less cards, available devices filtering, and deselect pill action.
+- **What Changed:**
+  1. **Strict Available Devices Filter:** Filtered list to solely present available unassigned devices (`currentProfileName == null`), eliminating confusing filter chips and reassignments.
+  2. **Device Card Design:** 16dp rounded card with zero border and zero subtitle. Shows category hardware icon and device name. In unselected state: dark `surfaceContainer` background with circular `(+)` button. In selected state: solid vibrant `primary` blue background with white text and circular `(✓)` checkmark button.
+  3. **Subheader Selection Counter & Deselect Action:** Replaced "Select All" with clean dynamic counter ("X Devices Selected") and a soft-coral "✕ Deselect" chip.
+  4. **Dual Pill Bottom Action Bar:** Added balanced pill "Cancel" (`OutlinedButton`) and "Add X Devices" (`Button`) buttons above navigation bars.
+- **Why It Changed:** Delivers a focused, aesthetic, and uncluttered device assignment experience matching the user-provided design reference.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). `:app:assembleDebug` completed with 0 errors.
+
 ## Change Log Rule
 
 
