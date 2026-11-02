@@ -1151,6 +1151,18 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). `:app:assembleDebug` completed with 0 errors.
 
+## 1.22 — Add Child Profile Dialog UI Polish & Hardware-Accelerated Animations
+
+- **Date:** 2026-11-02
+- **Decision/Reference:** User feedback to reposition dismiss button to top right, remove redundant bottom Cancel button, and add smooth enter/exit slide animations to the full-screen dialog.
+- **What Changed:**
+  1. **Top-Right Dismiss Button:** Repositioned the close `(X)` icon button to the top-right corner of the full-screen dialog header (`Arrangement.SpaceBetween`, 48dp touch target) while title and subtitle remain on the start side.
+  2. **Removed Redundant Bottom Cancel Button:** Removed the "Cancel" text button from the sticky bottom CTA container, leaving a clean, prominent full-width `[ Create Child Profile ]` action button.
+  3. **Smooth Hardware-Accelerated Animations:** Created `slide_up_in.xml` (320ms, `fast_out_slow_in` interpolator, alpha fade) and `slide_down_out.xml` (280ms, `fast_out_linear_in` interpolator, alpha fade) with `DialogAnimation_SlideUp` style in `:feature:dashboard`. Attached to `DialogWindowProvider.window.setWindowAnimations` via `SideEffect`.
+- **Why It Changed:** Improves visual balance and modal usability, removes redundant click targets, and provides a polished 120Hz native slide transition when opening and closing the dialog.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). `:app:assembleDebug` completed with 0 errors.
+
 ## Change Log Rule
 
 

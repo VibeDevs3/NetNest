@@ -779,6 +779,16 @@ This documentation structure adds:
   - Automated unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
   - `:app:assembleDebug` completed with 0 errors.
 
+## Add Child Profile Dialog UI Polish & Hardware-Accelerated Animations (Phase 12.12)
+
+- **Completed Implementation:**
+  - **Top-Right Dismiss Button:** Repositioned the close `(X)` icon button to the top-right corner of the full-screen dialog header (`Arrangement.SpaceBetween`) with 40dp button size (48dp touch target), keeping Title and Subtitle cleanly aligned on the left.
+  - **Removed Redundant Bottom Cancel Button:** Removed the "Cancel" text button from the sticky bottom CTA container, leaving a single, prominent, full-width `[ Create Child Profile ]` action button.
+  - **Smooth Hardware-Accelerated Animations:** Added native slide-up entrance (`slide_up_in.xml` with `fast_out_slow_in` interpolator, 320ms, alpha fade) and slide-down exit (`slide_down_out.xml` with `fast_out_linear_in` interpolator, 280ms, alpha fade) window transitions using `DialogAnimation_SlideUp` applied via `DialogWindowProvider`.
+- **Verification:**
+  - Automated unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
+  - `:app:assembleDebug` completed with 0 errors in 56s.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.
