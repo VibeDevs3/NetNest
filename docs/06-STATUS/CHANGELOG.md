@@ -1287,6 +1287,19 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). Clean `assembleDebug` build.
 
+## 1.31 — More Rounded Pill Button Corners across Full Screen Dialogs and Bottom Sheets
+
+- **Date:** 2026-11-02
+- **Decision/Reference:** Standardized all action, confirmation, and navigation buttons across full-screen dialogs and modal bottom sheets to use `RoundedCornerShape(50)` (100% capsule/pill).
+- **What Changed:**
+  1. Updated `AddChildProfileDialog` submit CTA and photo upload buttons to `RoundedCornerShape(50)`.
+  2. Updated `AssignDevicesBottomSheet` footer action buttons ("Cancel" and "Assign X Devices") to `RoundedCornerShape(50)`.
+  3. Standardized all modal bottom sheet action buttons (`ParentUserGuideSheet`, `AddRuleBottomSheet`, `ProfileFormBottomSheet`, `ScheduleFormBottomSheet`, `DeviceDetailBottomSheet`, `ChildDetailBottomSheet`, `NetNestHelpSheet`, `AdminAuthBottomSheet`) to `RoundedCornerShape(50)`.
+  4. Standardized all confirmation/alert dialog buttons across `DashboardScreen`, `DevicesScreen`, `ProfilesScreen`, `ChildProfileScreen`, `PoliciesScreen`, `SchedulesScreen`, and `BoxProfileScreen` to `RoundedCornerShape(50)`.
+- **Why It Changed:** User requirement for softer, more rounded pill button shapes across all full-screen dialogs and sheets.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:policies:testDebugUnitTest`, `:feature:schedules:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`, `:feature:setup:testDebugUnitTest` (all passing). Clean `assembleDebug` build.
+
 ## Change Log Rule
 
 

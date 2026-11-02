@@ -152,7 +152,7 @@ fun ParentUserGuideSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(50)
             ) {
                 Text(
                     text = stringResource(R.string.user_guide_dismiss_button),

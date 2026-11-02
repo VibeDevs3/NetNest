@@ -357,7 +357,7 @@ fun ChildDetailBottomSheet(
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(50)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Edit,
@@ -382,7 +382,7 @@ fun ChildDetailBottomSheet(
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(50)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
@@ -410,7 +410,7 @@ fun ChildDetailBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(50)
             ) {
                 Text(
                     text = stringResource(R.string.child_detail_close),

@@ -819,7 +819,8 @@ private fun DeviceRenameDialog(
         confirmButton = {
             Button(
                 onClick = onConfirm,
-                enabled = currentName.isNotBlank() && !isRenaming
+                enabled = currentName.isNotBlank() && !isRenaming,
+                shape = RoundedCornerShape(50)
             ) {
                 if (isRenaming) {
                     CircularProgressIndicator(
@@ -835,7 +836,8 @@ private fun DeviceRenameDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                enabled = !isRenaming
+                enabled = !isRenaming,
+                shape = RoundedCornerShape(50)
             ) {
                 Text(stringResource(R.string.devices_rename_dialog_cancel))
             }
@@ -871,7 +873,8 @@ private fun DeviceDeleteDialog(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError
-                )
+                ),
+                shape = RoundedCornerShape(50)
             ) {
                 if (isDeleting) {
                     CircularProgressIndicator(
@@ -887,7 +890,8 @@ private fun DeviceDeleteDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                enabled = !isDeleting
+                enabled = !isDeleting,
+                shape = RoundedCornerShape(50)
             ) {
                 Text(stringResource(R.string.devices_delete_dialog_cancel))
             }

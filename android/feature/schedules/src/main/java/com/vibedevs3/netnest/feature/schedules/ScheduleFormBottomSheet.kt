@@ -466,7 +466,7 @@ fun ScheduleFormBottomSheet(
                 Button(
                     onClick = onSubmit,
                     enabled = !isSubmitting,
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
@@ -492,6 +492,7 @@ fun ScheduleFormBottomSheet(
                 TextButton(
                     onClick = onDismiss,
                     enabled = !isSubmitting,
+                    shape = RoundedCornerShape(50),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
@@ -621,13 +622,16 @@ private fun NetNestTimePickerDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirm(state.hour, state.minute) },
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(50)
             ) {
                 Text(stringResource(R.string.schedules_dialog_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(50)
+            ) {
                 Text(stringResource(R.string.schedules_dialog_cancel))
             }
         },

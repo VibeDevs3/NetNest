@@ -642,7 +642,7 @@ private fun AddChildFormContent(
                     } else {
                         OutlinedButton(
                             onClick = onUploadPhoto,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(50),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 contentColor = MaterialTheme.colorScheme.onSurface
@@ -984,7 +984,7 @@ private fun AddChildFormContent(
                 Button(
                     onClick = onSubmit,
                     enabled = !isSubmitting,
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary

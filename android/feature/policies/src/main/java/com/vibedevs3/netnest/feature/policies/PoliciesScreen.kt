@@ -318,7 +318,7 @@ fun PoliciesScreen(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
                     ),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(50),
                     modifier = Modifier
                         .height(48.dp)
                         .testTag("policies_delete_rule_confirm")
@@ -340,6 +340,7 @@ fun PoliciesScreen(
             dismissButton = {
                 TextButton(
                     onClick = { viewModel.dismissDeleteRule() },
+                    shape = RoundedCornerShape(50),
                     modifier = Modifier
                         .height(48.dp)
                         .testTag("policies_delete_rule_cancel")

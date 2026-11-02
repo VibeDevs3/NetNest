@@ -378,7 +378,7 @@ fun SchedulesScreen(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
                     ),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(50),
                     modifier = Modifier.height(48.dp)
                 ) {
                     Text(stringResource(R.string.schedules_dialog_delete_confirm))
@@ -387,6 +387,7 @@ fun SchedulesScreen(
             dismissButton = {
                 TextButton(
                     onClick = { viewModel.dismissDeleteSchedule() },
+                    shape = RoundedCornerShape(50),
                     modifier = Modifier.height(48.dp)
                 ) {
                     Text(stringResource(R.string.schedules_dialog_cancel))
@@ -946,7 +947,7 @@ private fun PauseScheduleDialog(
             Button(
                 onClick = { onConfirm(selectedMinutes) },
                 enabled = !isSubmitting,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(50),
                 modifier = Modifier.height(48.dp)
             ) {
                 if (isSubmitting) {
@@ -964,6 +965,7 @@ private fun PauseScheduleDialog(
             TextButton(
                 onClick = onDismiss,
                 enabled = !isSubmitting,
+                shape = RoundedCornerShape(50),
                 modifier = Modifier.height(48.dp)
             ) {
                 Text(stringResource(R.string.schedules_dialog_cancel))

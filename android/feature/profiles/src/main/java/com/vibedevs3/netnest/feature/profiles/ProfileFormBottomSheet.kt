@@ -412,7 +412,7 @@ private fun ProfileFormContent(
             Button(
                 onClick = onConfirm,
                 enabled = !isSubmitting,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(50),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
@@ -436,7 +436,7 @@ private fun ProfileFormContent(
             TextButton(
                 onClick = onDismiss,
                 enabled = !isSubmitting,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(50),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(40.dp)

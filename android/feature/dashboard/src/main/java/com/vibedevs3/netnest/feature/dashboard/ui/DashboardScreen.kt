@@ -2155,7 +2155,7 @@ private fun SignOutConfirmDialog(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError
                 ),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(50),
                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
                 Text(
@@ -2167,7 +2167,7 @@ private fun SignOutConfirmDialog(
         dismissButton = {
             OutlinedButton(
                 onClick = onDismiss,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(50),
                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
                 Text(

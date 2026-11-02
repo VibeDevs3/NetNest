@@ -740,6 +740,7 @@ private fun ProfileDeleteDialog(
             Button(
                 onClick = onConfirm,
                 enabled = !isDeleting,
+                shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError
@@ -759,7 +760,8 @@ private fun ProfileDeleteDialog(
         dismissButton = {
             OutlinedButton(
                 onClick = onDismiss,
-                enabled = !isDeleting
+                enabled = !isDeleting,
+                shape = RoundedCornerShape(50)
             ) {
                 Text(stringResource(R.string.profiles_delete_dialog_cancel))
             }

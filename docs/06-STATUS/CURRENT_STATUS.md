@@ -851,7 +851,7 @@ This documentation structure adds:
   - Gradle `assembleDebug` completed with 0 errors.
   - Fresh debug APK delivered to Google Drive (SHA-256: `395ce9e5d6d5a92bbd1af222fec8f55b33d980a1f06f560682a13779405fb117`).
 
-## Exact CourseOfferingCard & Selection Sheet Design Replication (Phase 12.19 - 12.23)
+## Exact CourseOfferingCard & Selection Sheet Design Replication (Phase 12.19 - 12.24)
 
 - **Completed Implementation:**
   - **100% Fidelity Card Parity (`DeviceOfferingCard`):**
@@ -866,14 +866,19 @@ This documentation structure adds:
   - **Subheader & Action Chip Parity:**
     - Persistent subheader row: displays `"Select Your Device"` when 0 selected, or `"$selectedCount Device(s) Selected"` when > 0.
     - Deselect pill matching screenshot: `Icons.Default.Close`, `RoundedCornerShape(50)`, soft coral background (`Color(0xFFFF8A80)`), and dark red text (`Color(0xFF881337)`).
-  - **Header & Footer Alignment with Reference:**
-    - Top bar features bold title with vibrant primary blue close `'X'` icon button.
-    - Footer features side-by-side action buttons: Outlined "Cancel" button and Solid Blue "Assign X Devices" button (48dp height, 24dp corner radius).
+  - **More Rounded Pill Button Corners across Full Screen Dialogs & Sheets:**
+    - Standardized button corner shape to `RoundedCornerShape(50)` (100% pill/capsule) across all full screen dialogs, modal sheets, and alert confirmation dialogs:
+      - `AddChildProfileDialog` (Primary CTA submit button, Outlined upload photo button).
+      - `AssignDevicesBottomSheet` (Outlined Cancel button and Solid Blue Assign button).
+      - `ParentUserGuideSheet` (Dismiss action button).
+      - `AddRuleBottomSheet`, `ProfileFormBottomSheet`, `ScheduleFormBottomSheet` (Submit & Cancel action buttons).
+      - `DeviceDetailBottomSheet`, `ChildDetailBottomSheet` (Rename, Delete, and Close action buttons).
+      - Confirmation dialogs across `DashboardScreen`, `DevicesScreen`, `ProfilesScreen`, `ChildProfileScreen`, `PoliciesScreen`, `SchedulesScreen`, `BoxProfileScreen`, `AdminAuthBottomSheet`.
   - **Centralized Grouped Corner Radii (`Shape.kt`):**
     - Centralized `GroupedCornerRadii`, `getGroupedCornerRadii`, and `groupedCornerShape` in `:core:ui:theme` with default `largeCorner = 24.dp` and `smallCorner = 6.dp`.
     - Applied grouped shape logic across all full-screen dialogs and modal bottom sheet card lists (`AddChildProfileDialog`, `AssignDevicesBottomSheet`, `ParentUserGuideSheet`, `AssignProfileBottomSheet`, `AssignPolicyOverrideBottomSheet`, `ChildDetailBottomSheet`).
 - **Verification:**
-  - Multi-module unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing).
+  - Multi-module unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:policies:testDebugUnitTest`, `:feature:schedules:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`, `:feature:setup:testDebugUnitTest` (265 tasks, 0 failures).
   - Gradle `assembleDebug` completed with 0 errors.
 
 ## Phase 8 Feature-by-Feature Implementation Rule

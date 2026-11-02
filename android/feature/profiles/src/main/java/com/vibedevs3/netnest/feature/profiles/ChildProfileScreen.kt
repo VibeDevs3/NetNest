@@ -716,13 +716,17 @@ private fun AddDomainRuleDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirm(domainInput, isBlock) },
-                enabled = domainInput.isNotBlank() && !isSubmitting
+                enabled = domainInput.isNotBlank() && !isSubmitting,
+                shape = RoundedCornerShape(50)
             ) {
                 Text(stringResource(R.string.profiles_create_dialog_confirm))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(50)
+            ) {
                 Text(stringResource(R.string.profiles_create_dialog_cancel))
             }
         }
@@ -777,13 +781,17 @@ private fun AddChildScheduleDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirm(scheduleName, startTime, endTime, "0,1,2,3,4,5,6") },
-                enabled = scheduleName.isNotBlank() && !isSubmitting
+                enabled = scheduleName.isNotBlank() && !isSubmitting,
+                shape = RoundedCornerShape(50)
             ) {
                 Text(stringResource(R.string.profiles_create_dialog_confirm))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(50)
+            ) {
                 Text(stringResource(R.string.profiles_create_dialog_cancel))
             }
         }

@@ -231,7 +231,7 @@ fun AddRuleBottomSheet(
             Button(
                 onClick = onConfirm,
                 enabled = !isSubmitting,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(50),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
@@ -258,7 +258,7 @@ fun AddRuleBottomSheet(
             TextButton(
                 onClick = onDismiss,
                 enabled = !isSubmitting,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(50),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)

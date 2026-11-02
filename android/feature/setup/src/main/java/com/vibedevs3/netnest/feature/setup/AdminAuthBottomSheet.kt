@@ -301,7 +301,7 @@ fun AdminAuthBottomSheet(
             Button(
                 onClick = onSubmit,
                 enabled = !uiState.isAdminAuthenticating && uiState.adminPasswordInput.isNotBlank(),
-                shape = RoundedCornerShape(26.dp),
+                shape = RoundedCornerShape(50),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)

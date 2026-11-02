@@ -163,7 +163,7 @@ fun NetNestHelpSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(50)
             ) {
                 Text(
                     text = dismissButtonText,

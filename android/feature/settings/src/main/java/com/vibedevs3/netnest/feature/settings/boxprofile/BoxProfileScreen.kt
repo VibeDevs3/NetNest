@@ -756,7 +756,7 @@ private fun ChangePasscodeDialog(
             Button(
                 onClick = { onSubmit(currentPassword, newPassword, confirmPassword) },
                 enabled = !isChanging && currentPassword.isNotBlank() && newPassword.isNotBlank() && confirmPassword.isNotBlank(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(50),
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 if (isChanging) {
@@ -773,6 +773,7 @@ private fun ChangePasscodeDialog(
             TextButton(
                 onClick = onDismiss,
                 enabled = !isChanging,
+                shape = RoundedCornerShape(50),
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text(stringResource(R.string.box_profile_passcode_cancel_button))
@@ -818,7 +819,7 @@ private fun UnpairConfirmationDialog(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError
                 ),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(50),
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 if (isUnpairing) {
@@ -836,6 +837,7 @@ private fun UnpairConfirmationDialog(
             TextButton(
                 onClick = onDismiss,
                 enabled = !isUnpairing,
+                shape = RoundedCornerShape(50),
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text(stringResource(R.string.box_profile_unpair_cancel_button))
