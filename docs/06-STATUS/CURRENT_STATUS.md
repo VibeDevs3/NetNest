@@ -768,6 +768,17 @@ This documentation structure adds:
   - Automated unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
   - `:app:assembleDebug` completed with 0 errors.
 
+## Material 3 Full-Screen Dialog for Add Child Profile (Phase 12.11)
+
+- **Completed Implementation:**
+  - Transitioned the profile creation workflow from a bottom sheet to a Material 3 Full-Screen Dialog (`Dialog` with `DialogProperties(usePlatformDefaultWidth = false)`).
+  - Designed the dialog container with `Surface(modifier = Modifier.fillMaxSize().statusBarsPadding())` to provide full display focus, immersive vertical space, and eliminate sheet dragging jitter and scrims.
+  - Implemented standard M3 Full-Screen Dialog Top App Bar with a start-aligned Close `(X)` icon button (48dp touch target), bold title, and subtitle, creating consistent left-aligned navigation affordances across all sub-views (`FORM` Close `X`, `AVATAR_PICKER` Back `<-`, `ASSIGN_DEVICES` Back `<-`).
+  - Added backward-compatible `AddChildProfileBottomSheet` wrapper and wired `DashboardScreen.kt` to use `AddChildProfileDialog`.
+- **Verification:**
+  - Automated unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
+  - `:app:assembleDebug` completed with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

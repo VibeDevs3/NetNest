@@ -283,7 +283,7 @@ fun DashboardScreen(
 
         if (uiState.showAddChildProfileSheet) {
             val context = LocalContext.current
-            AddChildProfileBottomSheet(
+            AddChildProfileDialog(
                 assignableDevices = uiState.assignableDevices,
                 isSubmitting = uiState.isCreatingProfile,
                 errorMessage = uiState.errorMessage,

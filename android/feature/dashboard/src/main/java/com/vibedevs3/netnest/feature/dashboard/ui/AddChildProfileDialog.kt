@@ -24,13 +24,13 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -44,19 +44,16 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,6 +70,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarPickerContent
@@ -106,8 +105,8 @@ enum class ChildAgeStage(
 }
 
 /**
- * Sub-views within the Add Child Profile full-screen sheet container.
- * Eliminates nested ModalBottomSheet anti-pattern by smoothly transitioning sub-flows in-place.
+ * Sub-views within the Add Child Profile full-screen dialog container.
+ * Smoothly transitions sub-flows (avatar picker, device assignment) in-place without nesting dialogs or sheets.
  */
 private enum class AddChildSubView {
     FORM,
@@ -116,19 +115,19 @@ private enum class AddChildSubView {
 }
 
 /**
- * Redesigned Full-Screen Add Child Profile Bottom Sheet.
+ * Material 3 Full-Screen Dialog for Add Child Profile.
  *
- * Implements Pattern 1: Forms & Multi-input (Fixed Header + Sticky CTA).
- * 1. Immersive Full-Screen Container: Fills the screen height with smooth 28dp top radius.
- * 2. Zero Nested Bottom Sheets: "Browse All 145 Avatars" and "Assign Devices" transition
- *    fluidly inside this sheet as sub-views with native back navigation.
- * 3. Fixed Header: Pinned top bar with title, subtitle, and close/back affordance.
- * 4. Scrollable Middle: Flexible full-height middle content that never cramps.
- * 5. Sticky Footer / CTA: Anchored above navigation bars.
+ * Implements Full-Screen Dialog pattern per Material Design and Apple HIG guidelines:
+ * 1. Task Focus & Mental Clarity: Takes over the entire display for complex, multi-decision workflows
+ *    (age stages, rules, 145 kids avatars, device filtering & assignment).
+ * 2. Zero Sheet Conflicts: Eliminates bottom sheet drag gestures, scrim stacking, and nested sheet anti-patterns.
+ * 3. In-Place Sub-View Navigation: Seamlessly transitions between FORM, AVATAR_PICKER, and ASSIGN_DEVICES
+ *    using animated horizontal slides while preserving all user-entered state.
+ * 4. Native Back Handling: Intercepts system back gestures/buttons to step back to FORM from sub-views,
+ *    and dismisses the dialog when already on the main form.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddChildProfileBottomSheet(
+fun AddChildProfileDialog(
     assignableDevices: List<AssignableDeviceUiModel>,
     isSubmitting: Boolean,
     onToggleDevice: (Int) -> Unit,
@@ -139,7 +138,6 @@ fun AddChildProfileBottomSheet(
     errorMessage: String? = null,
     modifier: Modifier = Modifier
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var currentSubView by remember { mutableStateOf(AddChildSubView.FORM) }
     var nameInput by remember { mutableStateOf("") }
     var selectedAgeStage by remember { mutableStateOf(ChildAgeStage.KID) }
@@ -162,105 +160,144 @@ fun AddChildProfileBottomSheet(
         }
     }
 
-    ModalBottomSheet(
+    Dialog(
         onDismissRequest = { if (!isSubmitting) onDismiss() },
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 0.dp,
-        modifier = modifier
-            .fillMaxWidth()
-            .fillMaxHeight()
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = false
+        )
     ) {
-        AnimatedContent(
-            targetState = currentSubView,
-            transitionSpec = {
-                if (targetState == AddChildSubView.FORM) {
-                    (slideInHorizontally { -it } + fadeIn()) togetherWith (slideOutHorizontally { it } + fadeOut())
-                } else {
-                    (slideInHorizontally { it } + fadeIn()) togetherWith (slideOutHorizontally { -it } + fadeOut())
-                }
-            },
-            label = "AddChildSubViewTransition",
-            modifier = Modifier.fillMaxSize()
-        ) { subView ->
-            when (subView) {
-                AddChildSubView.FORM -> {
-                    AddChildFormContent(
-                        nameInput = nameInput,
-                        onNameChange = { nameInput = it },
-                        isNameError = isNameError,
-                        selectedAgeStage = selectedAgeStage,
-                        onSelectAgeStage = { selectedAgeStage = it },
-                        selectedAvatarKey = selectedAvatarKey,
-                        selectedPhotoUri = selectedPhotoUri,
-                        onSelectFeaturedAvatar = { key ->
-                            selectedAvatarKey = key
-                            selectedPhotoUri = null
-                        },
-                        onBrowseAllAvatars = { currentSubView = AddChildSubView.AVATAR_PICKER },
-                        onUploadPhoto = {
-                            photoPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        },
-                        onRemovePhoto = { selectedPhotoUri = null },
-                        assignableDevices = assignableDevices,
-                        onOpenAssignDevices = { currentSubView = AddChildSubView.ASSIGN_DEVICES },
-                        onToggleDevice = onToggleDevice,
-                        isSubmitting = isSubmitting,
-                        errorMessage = errorMessage,
-                        onSubmit = {
-                            hasAttemptedSubmit = true
-                            if (nameInput.trim().isNotBlank()) {
-                                val finalAvatarKey = if (selectedPhotoUri != null) {
-                                    "uri:${selectedPhotoUri}"
-                                } else {
-                                    selectedAvatarKey
-                                }
-                                val selectedDeviceIds = assignableDevices.filter { it.isSelected }.map { it.id }
-                                onSubmit(
-                                    nameInput.trim(),
-                                    selectedAgeStage.identifier,
-                                    selectedDeviceIds,
-                                    finalAvatarKey
+        Surface(
+            modifier = modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            AnimatedContent(
+                targetState = currentSubView,
+                transitionSpec = {
+                    if (targetState == AddChildSubView.FORM) {
+                        (slideInHorizontally { -it } + fadeIn()) togetherWith (slideOutHorizontally { it } + fadeOut())
+                    } else {
+                        (slideInHorizontally { it } + fadeIn()) togetherWith (slideOutHorizontally { -it } + fadeOut())
+                    }
+                },
+                label = "AddChildDialogSubViewTransition",
+                modifier = Modifier.fillMaxSize()
+            ) { subView ->
+                when (subView) {
+                    AddChildSubView.FORM -> {
+                        AddChildFormContent(
+                            nameInput = nameInput,
+                            onNameChange = { nameInput = it },
+                            isNameError = isNameError,
+                            selectedAgeStage = selectedAgeStage,
+                            onSelectAgeStage = { selectedAgeStage = it },
+                            selectedAvatarKey = selectedAvatarKey,
+                            selectedPhotoUri = selectedPhotoUri,
+                            onSelectFeaturedAvatar = { key ->
+                                selectedAvatarKey = key
+                                selectedPhotoUri = null
+                            },
+                            onBrowseAllAvatars = { currentSubView = AddChildSubView.AVATAR_PICKER },
+                            onUploadPhoto = {
+                                photoPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                 )
-                            }
-                        },
-                        onDismiss = onDismiss,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
+                            },
+                            onRemovePhoto = { selectedPhotoUri = null },
+                            assignableDevices = assignableDevices,
+                            onOpenAssignDevices = { currentSubView = AddChildSubView.ASSIGN_DEVICES },
+                            onToggleDevice = onToggleDevice,
+                            isSubmitting = isSubmitting,
+                            errorMessage = errorMessage,
+                            onSubmit = {
+                                hasAttemptedSubmit = true
+                                if (nameInput.trim().isNotBlank()) {
+                                    val finalAvatarKey = if (selectedPhotoUri != null) {
+                                        "uri:${selectedPhotoUri}"
+                                    } else {
+                                        selectedAvatarKey
+                                    }
+                                    val selectedDeviceIds = assignableDevices.filter { it.isSelected }.map { it.id }
+                                    onSubmit(
+                                        nameInput.trim(),
+                                        selectedAgeStage.identifier,
+                                        selectedDeviceIds,
+                                        finalAvatarKey
+                                    )
+                                }
+                            },
+                            onDismiss = onDismiss,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
 
-                AddChildSubView.AVATAR_PICKER -> {
-                    KidAvatarPickerContent(
-                        selectedAvatarKey = selectedAvatarKey,
-                        onAvatarSelected = { key ->
-                            selectedAvatarKey = key
-                            selectedPhotoUri = null
-                            currentSubView = AddChildSubView.FORM
-                        },
-                        onBack = { currentSubView = AddChildSubView.FORM },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .navigationBarsPadding()
-                    )
-                }
+                    AddChildSubView.AVATAR_PICKER -> {
+                        KidAvatarPickerContent(
+                            selectedAvatarKey = selectedAvatarKey,
+                            onAvatarSelected = { key ->
+                                selectedAvatarKey = key
+                                selectedPhotoUri = null
+                                currentSubView = AddChildSubView.FORM
+                            },
+                            onBack = { currentSubView = AddChildSubView.FORM },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .navigationBarsPadding()
+                        )
+                    }
 
-                AddChildSubView.ASSIGN_DEVICES -> {
-                    AssignDevicesContent(
-                        devices = assignableDevices,
-                        onToggleDevice = onToggleDevice,
-                        onSelectAllUnassigned = onSelectAllUnassigned,
-                        onClearAll = onClearAllDevices,
-                        onConfirm = { currentSubView = AddChildSubView.FORM },
-                        onBack = { currentSubView = AddChildSubView.FORM },
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    AddChildSubView.ASSIGN_DEVICES -> {
+                        AssignDevicesContent(
+                            devices = assignableDevices,
+                            onToggleDevice = onToggleDevice,
+                            onSelectAllUnassigned = onSelectAllUnassigned,
+                            onClearAll = onClearAllDevices,
+                            onConfirm = { currentSubView = AddChildSubView.FORM },
+                            onBack = { currentSubView = AddChildSubView.FORM },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+/**
+ * Backward-compatible alias forwarding to [AddChildProfileDialog].
+ */
+@Deprecated(
+    message = "Use AddChildProfileDialog instead",
+    replaceWith = ReplaceWith(
+        "AddChildProfileDialog(assignableDevices, isSubmitting, onToggleDevice, onSelectAllUnassigned, onClearAllDevices, onSubmit, onDismiss, errorMessage, modifier)"
+    )
+)
+@Composable
+fun AddChildProfileBottomSheet(
+    assignableDevices: List<AssignableDeviceUiModel>,
+    isSubmitting: Boolean,
+    onToggleDevice: (Int) -> Unit,
+    onSelectAllUnassigned: () -> Unit,
+    onClearAllDevices: () -> Unit,
+    onSubmit: (name: String, ageStage: String, selectedDeviceIds: List<Int>, avatarKey: String?) -> Unit,
+    onDismiss: () -> Unit,
+    errorMessage: String? = null,
+    modifier: Modifier = Modifier
+) {
+    AddChildProfileDialog(
+        assignableDevices = assignableDevices,
+        isSubmitting = isSubmitting,
+        onToggleDevice = onToggleDevice,
+        onSelectAllUnassigned = onSelectAllUnassigned,
+        onClearAllDevices = onClearAllDevices,
+        onSubmit = onSubmit,
+        onDismiss = onDismiss,
+        errorMessage = errorMessage,
+        modifier = modifier
+    )
 }
 
 /**
@@ -307,14 +344,26 @@ private fun AddChildFormContent(
             .fillMaxWidth()
             .navigationBarsPadding()
     ) {
-        // 1. FIXED HEADER
+        // 1. FIXED TOP APP BAR (Standard M3 Full-Screen Dialog Header)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            IconButton(
+                onClick = { if (!isSubmitting) onDismiss() },
+                modifier = Modifier.size(40.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.dashboard_add_child_cancel),
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            Spacer(modifier = Modifier.width(6.dp))
+
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.dashboard_add_child_title),
@@ -326,17 +375,6 @@ private fun AddChildFormContent(
                     text = stringResource(R.string.dashboard_add_child_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            IconButton(
-                onClick = { if (!isSubmitting) onDismiss() },
-                modifier = Modifier.size(36.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(R.string.dashboard_add_child_cancel),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -352,7 +390,7 @@ private fun AddChildFormContent(
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Section 1: Kids Avatar & Photo Upload

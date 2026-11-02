@@ -1,13 +1,10 @@
-# Todo: Kids Avatars, Dedicated Device Assignment Sheet & Bottom Sheet Patterns
+# Todo: Full-Screen Dialog for Add Child Profile
 
-- [x] Task 1: Verify 145 avatar assets in `:core:ui` and implement `KidAvatarHelper` with full unit test coverage.
-- [x] Task 2: Implement `KidAvatarPickerBottomSheet` (Pattern 2: Single-tap action grid with 145 avatars).
-- [x] Task 3: Implement `AssignDevicesBottomSheet` (Pattern 1: Fixed header with filters + scrollable device list + sticky CTA).
-- [x] Checkpoint 1: Foundation and picker components pass unit tests and compile cleanly.
-- [x] Task 4: Re-architect `AddChildProfileBottomSheet` to conform to Pattern 1 with kid avatars, photo upload, and device assignment summary card.
-- [x] Task 5: Wire `DashboardScreen` and `DashboardViewModel` with the new avatar and device selection flow.
-- [x] Checkpoint 2: Profile creation flow with avatars and devices works end-to-end.
-- [x] Task 6: Update `ProfileCard`, `ChildHeaderCard`, and `ChildDetailBottomSheet` to display the selected kid avatar.
-- [x] Task 7: Audit and conform `ProfileFormBottomSheet` (edit profile) and `AssignProfileBottomSheet` to the Bottom Sheet pattern rules.
-- [x] Checkpoint 3: All affected bottom sheets adhere to the pattern rules; unit tests pass.
-- [x] Task 8: Run full unit test suite, assemble debug APK, perform Ponytail review, update documentation (`CURRENT_STATUS.md`, `CHANGELOG.md`), and commit.
+- [x] Task 1: Implement `AddChildProfileDialog.kt` as a Material 3 full-screen dialog (`DialogProperties(usePlatformDefaultWidth = false)`) with in-place sub-view navigation and `BackHandler`.
+- [x] Task 2: Provide backward-compatible `AddChildProfileBottomSheet` wrapper in `AddChildProfileDialog.kt`.
+- [x] Task 3: Update `DashboardScreen.kt` to invoke `AddChildProfileDialog`.
+- [x] Checkpoint 1: Code compiles cleanly and all 4 module unit test suites pass (`:core:ui`, `:feature:dashboard`, `:feature:profiles`, `:feature:devices`).
+- [x] Task 4: Run full `assembleDebug` APK build.
+- [x] Task 5: Ponytail audit for over-engineering and complexity.
+- [x] Task 6: Update documentation (`CURRENT_STATUS.md`, `CHANGELOG.md`).
+- [x] Task 7: Commit and push changes.

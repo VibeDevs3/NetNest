@@ -1138,6 +1138,19 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). `:app:assembleDebug` completed with 0 errors.
 
+## 1.21 — Material 3 Full-Screen Dialog for Add Child Profile Flow
+
+- **Date:** 2026-11-02
+- **Decision/Reference:** Replaced bottom sheet with Material 3 Full-Screen Dialog per mobile UX guidelines (Material Design & Apple HIG). Complex flows involving multi-step configuration (kid avatar browsing, age stage rules, device filtering and assignment) demand full task focus, mental clarity, and immersive vertical space.
+- **What Changed:**
+  1. **Full-Screen Dialog Container (`AddChildProfileDialog.kt`):** Replaced `ModalBottomSheet` with `Dialog(properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = true, dismissOnClickOutside = false))` and `Surface(modifier = Modifier.fillMaxSize().statusBarsPadding())`. Eliminates sheet drag handle, partial peek heights, sheet scrims, and sheet dragging gesture conflicts.
+  2. **Standard M3 Full-Screen Dialog Top App Bar:** Configured a consistent navigation header with Close `(X)` icon on the start (left) with 48dp touch target, bold title "Add Child Profile", subtitle, and divider. Matches the start-aligned Back arrow `(<-)` navigation of the avatar picker and device assignment sub-views.
+  3. **Backward Compatibility:** Provided a deprecated `AddChildProfileBottomSheet` wrapper in `AddChildProfileDialog.kt` forwarding all arguments to `AddChildProfileDialog` to ensure zero breaking changes for existing callers.
+  4. **Integration:** Updated `DashboardScreen.kt` to invoke `AddChildProfileDialog` directly.
+- **Why It Changed:** Enhances UX by granting the user dedicated task focus and complete viewport space for profile creation without sheet jitter or accidental swipe dismissals.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). `:app:assembleDebug` completed with 0 errors.
+
 ## Change Log Rule
 
 
