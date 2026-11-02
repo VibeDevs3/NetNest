@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
+import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -261,11 +262,11 @@ fun ChildDetailBottomSheet(
             } else {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    profile.linkedDeviceNames.forEach { deviceName ->
+                    profile.linkedDeviceNames.forEachIndexed { index, deviceName ->
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = groupedCornerShape(index, profile.linkedDeviceNames.size),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth()
                         ) {

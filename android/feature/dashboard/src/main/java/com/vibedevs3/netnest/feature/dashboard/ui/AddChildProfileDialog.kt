@@ -85,6 +85,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import coil.compose.AsyncImage
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarPickerContent
+import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.model.AssignableDeviceUiModel
 
@@ -410,11 +411,11 @@ private fun AddChildFormContent(
                 .weight(1f)
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             // Section 1: Kids Avatar & Photo Upload
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = groupedCornerShape(index = 0, totalCount = 4),
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -668,7 +669,7 @@ private fun AddChildFormContent(
 
             // Section 2: Child Name Input Section
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = groupedCornerShape(index = 1, totalCount = 4),
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -725,7 +726,7 @@ private fun AddChildFormContent(
 
             // Section 3: Age Stage Selector Section
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = groupedCornerShape(index = 2, totalCount = 4),
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -800,7 +801,7 @@ private fun AddChildFormContent(
 
             // Section 4: Assign Devices Section (Clean Google/Facebook-Style Minimal Selector)
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = groupedCornerShape(index = 3, totalCount = 4),
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -855,10 +856,10 @@ private fun AddChildFormContent(
                     } else {
                         // Compact, clean list of assigned devices
                         Column(
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            selectedDevices.forEach { device ->
+                            selectedDevices.forEachIndexed { devIndex, device ->
                                 val deviceIconRes = when (device.category.lowercase()) {
                                     "phone", "mobile", "smartphone" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone
                                     "pc", "laptop", "desktop", "computer" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_pc
@@ -868,7 +869,12 @@ private fun AddChildFormContent(
                                 }
 
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = groupedCornerShape(
+                                        index = devIndex,
+                                        totalCount = selectedDevices.size,
+                                        largeCorner = 14.dp,
+                                        smallCorner = 4.dp
+                                    ),
                                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {

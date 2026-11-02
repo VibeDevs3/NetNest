@@ -49,9 +49,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.tooling.preview.Preview
+import com.vibedevs3.netnest.core.ui.theme.NetNestTheme
+import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.model.AssignableDeviceUiModel
 
@@ -166,7 +168,7 @@ fun AssignDevicesContent(
                 text = if (selectedCount > 0) {
                     if (selectedCount == 1) "1 Device Selected" else "$selectedCount Devices Selected"
                 } else {
-                    stringResource(R.string.dashboard_assign_devices_sheet_title)
+                    "Select Your Device"
                 },
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
@@ -177,7 +179,7 @@ fun AssignDevicesContent(
 
             if (selectedCount > 0) {
                 DeviceActionChip(
-                    text = "Deselect",
+                    text = if (selectedCount == 1) "Deselect" else "Deselect all",
                     icon = Icons.Rounded.Clear,
                     onClick = onClearAll,
                     containerColor = Color(0xFFFF8A80).copy(alpha = 0.35f),
@@ -239,9 +241,7 @@ fun AssignDevicesContent(
                             isSelected = device.isSelected,
                             shape = groupedCornerShape(
                                 index = index,
-                                totalCount = availableDevices.size,
-                                largeCorner = 24.dp,
-                                smallCorner = 4.dp
+                                totalCount = availableDevices.size
                             ),
                             onClick = { onToggleDevice(device.id) }
                         )
@@ -327,12 +327,16 @@ private fun DeviceActionChip(
 
 /**
  * Concrete device card matching CourseOfferingCard reference design:
- * - Grouped corner shape (24dp on edges, 4dp in middle)
- * - primaryContainer (alpha 0.8) on selected, surfaceContainerLowest on unselected
- * - Leading hardware device category icon (24dp)
+ * - Grouped corner shape (24dp large outer corners, 6dp small inner corners)
+ * - Exact color contrast from course card reference:
+ *     - Selected: Deep royal blue (#133A84) container, crisp white text & hardware icon,
+ *       vibrant primary blue (#1A56DB) trailing button with white checkmark.
+ *     - Unselected: Dark surface (#13151B) container, onSurface text,
+ *       dark button (#242831) with grey plus icon.
+ * - Hardware device category icon preserved on the left (24dp)
  * - Category pill badge (Blue) and IP / status pill badge (Teal)
- * - Trailing action button (36dp x 30dp) with containerColor = primary (selected) / surface (unselected),
- *   icon = Icons.Rounded.Check (selected) / Icons.Rounded.Add (unselected).
+ * - Multi-line wrapping with lineHeight = 20.sp (no premature single-line truncation)
+ * - Trailing button matching CourseOfferingCard dimensions (36dp height, 30dp width)
  */
 @Composable
 fun DeviceOfferingCard(
@@ -357,9 +361,9 @@ fun DeviceOfferingCard(
             .padding(vertical = 1.5.dp),
         shape = shape,
         color = if (isSelected) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
+            Color(0xFF133A84)
         } else {
-            MaterialTheme.colorScheme.surfaceContainerLowest
+            Color(0xFF13151B)
         }
     ) {
         Row(
@@ -372,7 +376,7 @@ fun DeviceOfferingCard(
             Icon(
                 painter = painterResource(deviceIconRes),
                 contentDescription = null,
-                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp)
             )
 
@@ -383,9 +387,8 @@ fun DeviceOfferingCard(
                     text = device.name,
                     style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp),
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 1
+                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
+                    overflow = TextOverflow.Ellipsis
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -397,12 +400,12 @@ fun DeviceOfferingCard(
                     // Category Badge (Blue Pill)
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFF1E88E5).copy(alpha = 0.15f)
+                        color = if (isSelected) Color(0xFF1E88E5).copy(alpha = 0.35f) else Color(0xFF1E88E5).copy(alpha = 0.15f)
                     ) {
                         Text(
                             text = device.category.replaceFirstChar { it.uppercase() },
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF1565C0),
+                            color = if (isSelected) Color(0xFF90CAF9) else Color(0xFF1E88E5),
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         )
@@ -411,12 +414,12 @@ fun DeviceOfferingCard(
                     // IP Address / Available Badge (Teal Pill)
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFF26A69A).copy(alpha = 0.15f)
+                        color = if (isSelected) Color(0xFF26A69A).copy(alpha = 0.35f) else Color(0xFF26A69A).copy(alpha = 0.15f)
                     ) {
                         Text(
                             text = if (device.ipAddress.isNotBlank()) device.ipAddress else "Available",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF00796B),
+                            color = if (isSelected) Color(0xFF80CBC4) else Color(0xFF26A69A),
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         )
@@ -430,8 +433,8 @@ fun DeviceOfferingCard(
                     .height(36.dp)
                     .width(30.dp),
                 colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                    contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                    containerColor = if (isSelected) Color(0xFF1A56DB) else Color(0xFF242831),
+                    contentColor = if (isSelected) Color.White else Color(0xFF969AA4)
                 )
             ) {
                 Icon(
@@ -482,34 +485,50 @@ fun AssignDevicesBottomSheet(
     }
 }
 
-/**
- * Computes a grouped corner shape based on item index and total count:
- * - Single item: Rounded on all corners (24.dp).
- * - First item: Top corners rounded (24.dp), bottom corners subtle (4.dp).
- * - Last item: Top corners subtle (4.dp), bottom corners rounded (24.dp).
- * - Middle items: Subtle corners (4.dp) all around.
- */
-private fun groupedCornerShape(
-    index: Int,
-    totalCount: Int,
-    largeCorner: Dp = 24.dp,
-    smallCorner: Dp = 4.dp
-): Shape {
-    return when {
-        totalCount <= 1 -> RoundedCornerShape(largeCorner)
-        index == 0 -> RoundedCornerShape(
-            topStart = largeCorner,
-            topEnd = largeCorner,
-            bottomStart = smallCorner,
-            bottomEnd = smallCorner
+@Preview(name = "Assign Devices Content Preview", showBackground = true)
+@Composable
+private fun AssignDevicesContentPreview() {
+    val sampleDevices = listOf(
+        AssignableDeviceUiModel(
+            id = 1,
+            name = "MacBook Pro M3 Max",
+            category = "laptop",
+            ipAddress = "192.168.1.105",
+            isSelected = true,
+            currentProfileName = null
+        ),
+        AssignableDeviceUiModel(
+            id = 2,
+            name = "iPhone 15 Pro",
+            category = "phone",
+            ipAddress = "192.168.1.106",
+            isSelected = false,
+            currentProfileName = null
+        ),
+        AssignableDeviceUiModel(
+            id = 3,
+            name = "Samsung Smart TV",
+            category = "tv",
+            ipAddress = "192.168.1.107",
+            isSelected = false,
+            currentProfileName = null
         )
-        index == totalCount - 1 -> RoundedCornerShape(
-            topStart = smallCorner,
-            topEnd = smallCorner,
-            bottomStart = largeCorner,
-            bottomEnd = largeCorner
-        )
-        else -> RoundedCornerShape(smallCorner)
+    )
+
+    NetNestTheme(darkTheme = true) {
+        Surface(
+            color = MaterialTheme.colorScheme.background,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            AssignDevicesContent(
+                devices = sampleDevices,
+                onToggleDevice = {},
+                onSelectAllUnassigned = {},
+                onClearAll = {},
+                onConfirm = {},
+                onClose = {}
+            )
+        }
     }
 }
 

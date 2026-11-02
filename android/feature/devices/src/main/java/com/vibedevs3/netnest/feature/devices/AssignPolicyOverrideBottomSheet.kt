@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,11 +33,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -145,25 +147,28 @@ fun AssignPolicyOverrideBottomSheet(
                     }
                 }
             } else {
+                val totalCount = 1 + policies.size
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     // Option 1: Inherit Child Policy (No Override)
                     item {
                         PolicySelectionItem(
                             title = stringResource(R.string.devices_override_inherit),
                             isSelected = device.overridePolicyId == null,
-                            onClick = { onPolicySelected(null) }
+                            onClick = { onPolicySelected(null) },
+                            shape = groupedCornerShape(index = 0, totalCount = totalCount)
                         )
                     }
 
                     // Available policies for override
-                    items(policies, key = { it.id }) { policy ->
+                    itemsIndexed(policies, key = { _, it -> it.id }) { index, policy ->
                         PolicySelectionItem(
                             title = policy.name,
                             isSelected = device.overridePolicyId == policy.id,
-                            onClick = { onPolicySelected(policy.id) }
+                            onClick = { onPolicySelected(policy.id) },
+                            shape = groupedCornerShape(index = index + 1, totalCount = totalCount)
                         )
                     }
                 }
@@ -192,14 +197,15 @@ private fun PolicySelectionItem(
     title: String,
     isSelected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(16.dp)
 ) {
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(shape)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected) {
                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)

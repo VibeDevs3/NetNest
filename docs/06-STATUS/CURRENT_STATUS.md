@@ -851,21 +851,24 @@ This documentation structure adds:
   - Gradle `assembleDebug` completed with 0 errors.
   - Fresh debug APK delivered to Google Drive (SHA-256: `395ce9e5d6d5a92bbd1af222fec8f55b33d980a1f06f560682a13779405fb117`).
 
-## Exact CourseOfferingCard & Selection Sheet Design Replication (Phase 12.19 & 12.20)
+## Exact CourseOfferingCard & Selection Sheet Design Replication (Phase 12.19, 12.20 & 12.21)
 
 - **Completed Implementation:**
   - **100% Fidelity Card Parity (`DeviceOfferingCard`):**
-    - **Surface Container Styling:** Set card background to `MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)` when selected and `MaterialTheme.colorScheme.surfaceContainerLowest` when unselected (zero border, `vertical = 1.5.dp` padding, `groupedCornerShape`).
-    - **Typography & Layout:** Title uses `MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp)`, `FontWeight.Medium`, and `MaterialTheme.colorScheme.onSurface` across both states.
-    - **Constant Badge Colors:** Category pill (`Color(0xFF1E88E5).copy(alpha = 0.15f)` with `Color(0xFF1565C0)`) and IP pill (`Color(0xFF26A69A).copy(alpha = 0.15f)` with `Color(0xFF00796B)`) remain vibrant and intact regardless of selection state.
-    - **Hardware Category Icon:** 24dp leading hardware icon, tinted `primary` when selected and `onSurfaceVariant` when unselected.
-    - **Trailing Action Button:** Exact `height(36.dp).width(30.dp)` oval capsule button with `Icons.Rounded.Check` (`primary` container + `onPrimary` tint) when selected, and `Icons.Rounded.Add` (`surface` container + `onSurfaceVariant` tint) when unselected.
+    - **Surface Container Styling:** Set card background to deep royal blue (`Color(0xFF133A84)`) when selected and dark surface (`Color(0xFF13151B)`) when unselected (zero border, `vertical = 1.5.dp` padding, `groupedCornerShape`).
+    - **Typography & Layout:** Title uses `MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp)` with natural multi-line wrapping and `FontWeight.Medium` (`Color.White` on selected, `onSurface` on unselected).
+    - **High-Contrast Badges:** Category pill (`Color(0xFF1E88E5)` container) and IP pill (`Color(0xFF26A69A)` container) with crisp contrast across both selection states.
+    - **Hardware Category Icon:** 24dp leading hardware icon, tinted `Color.White` when selected and `onSurfaceVariant` when unselected.
+    - **Trailing Action Button:** Exact `height(36.dp).width(30.dp)` oval capsule button with `Icons.Rounded.Check` (vibrant blue `Color(0xFF1A56DB)` + white checkmark) when selected, and `Icons.Rounded.Add` (dark surface `Color(0xFF242831)` + grey tint `Color(0xFF969AA4)`) when unselected.
   - **Subheader & Action Chip Parity:**
-    - Persistent subheader row avoiding layout jitter: displays `"Select Devices"` when 0 selected, or `"$selectedCount Device(s) Selected"` when > 0.
+    - Persistent subheader row: displays `"Select Your Device"` when 0 selected, or `"$selectedCount Device(s) Selected"` when > 0.
     - `DeviceActionChip` matching `CourseActionChip`: `Icons.Rounded.Clear`, `RoundedCornerShape(50)`, soft coral background (`Color(0xFFFF8A80).copy(alpha = 0.35f)`), and dark red text (`Color(0xFFD32F2F)`).
-  - **Dialog Shell Preserved:** Full-screen dialog shell maintained with standard circular surface icon buttons for navigation/dismissal and sticky bottom single full-width CTA button.
+  - **Centralized Grouped Corner Radii (`Shape.kt`):**
+    - Centralized `GroupedCornerRadii`, `getGroupedCornerRadii`, and `groupedCornerShape` in `:core:ui:theme` with default `largeCorner = 24.dp` and `smallCorner = 6.dp`.
+    - Applied grouped shape logic across all full-screen dialogs and modal bottom sheet card lists (`AddChildProfileDialog`, `AssignDevicesBottomSheet`, `ParentUserGuideSheet`, `AssignProfileBottomSheet`, `AssignPolicyOverrideBottomSheet`, `ChildDetailBottomSheet`).
+  - **Dialog Shell Preserved:** Full-screen dialog shell maintained with standard circular surface icon buttons for navigation/dismissal and sticky bottom CTA button container.
 - **Verification:**
-  - Multi-module unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing).
+  - Multi-module unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (156 tasks, 0 failures).
   - Gradle `assembleDebug` completed with 0 errors.
 
 ## Phase 8 Feature-by-Feature Implementation Rule

@@ -1255,6 +1255,19 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). Clean `assembleDebug` build.
 
+## 1.29 — Centralized Grouped Corner Shape & High-Contrast Parity for Device Cards
+
+- **Date:** 2026-11-02
+- **Decision/Reference:** Centralized `groupedCornerShape` in `:core:ui:theme:Shape.kt` with user-specified `largeCorner = 24.dp` and `smallCorner = 6.dp`, and aligned `DeviceOfferingCard` with exact visual contrast and multi-line typography from the course card screenshot.
+- **What Changed:**
+  1. **Centralized Shape Token (`Shape.kt`):** Exported `GroupedCornerRadii`, `getGroupedCornerRadii`, and `groupedCornerShape` in `:core:ui:theme`, standardizing outer/inner radius transitions across all full-screen dialogs and modal bottom sheets (`AddChildProfileDialog`, `AssignDevicesBottomSheet`, `ParentUserGuideSheet`, `AssignProfileBottomSheet`, `AssignPolicyOverrideBottomSheet`, `ChildDetailBottomSheet`).
+  2. **High-Contrast Color Palette (`DeviceOfferingCard`):** Set card background to royal blue (`#133A84`) when selected and elevated dark container (`#13151B`) when unselected, with bright blue button (`#1A56DB`) and white checkmark on selected, dark button (`#242831`) with grey plus on unselected.
+  3. **Multi-Line Typography:** Removed premature `maxLines = 1` constraint, matching the course card's natural multi-line wrapping with `lineHeight = 20.sp`.
+  4. **Dynamic Subheader:** Displays `"Select Your Device"` when empty and `"$selectedCount Device(s) Selected"` with soft-coral `✕ Deselect` / `✕ Deselect all` chip when items are selected.
+- **Why It Changed:** Resolves visual contrast clashing and typography discrepancies, achieving exact UI/UX fidelity with the reference course card.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). Clean `assembleDebug` build.
+
 ## Change Log Rule
 
 

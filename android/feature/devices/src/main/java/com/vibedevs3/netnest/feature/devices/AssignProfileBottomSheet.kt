@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,12 +37,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
+import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -163,9 +165,10 @@ fun AssignProfileBottomSheet(
                     }
                 }
             } else {
+                val totalCount = 1 + profiles.size
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     // Option 1: Unassigned / No Profile
                     item {
@@ -173,18 +176,20 @@ fun AssignProfileBottomSheet(
                             title = stringResource(R.string.devices_assign_no_profile),
                             avatarRes = null,
                             isSelected = device.assignedProfileId == null,
-                            onClick = { onProfileSelected(null) }
+                            onClick = { onProfileSelected(null) },
+                            shape = groupedCornerShape(index = 0, totalCount = totalCount)
                         )
                     }
 
                     // Available profiles
-                    items(profiles, key = { it.id }) { profile ->
+                    itemsIndexed(profiles, key = { _, it -> it.id }) { index, profile ->
                         val avatar = KidAvatarHelper.getAvatarForProfile(profile.id, profile.description)
                         ProfileSelectionItem(
                             title = profile.name,
                             avatarRes = avatar.drawableResId,
                             isSelected = device.assignedProfileId == profile.id,
-                            onClick = { onProfileSelected(profile.id) }
+                            onClick = { onProfileSelected(profile.id) },
+                            shape = groupedCornerShape(index = index + 1, totalCount = totalCount)
                         )
                     }
                 }
@@ -199,14 +204,15 @@ private fun ProfileSelectionItem(
     avatarRes: Int?,
     isSelected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(16.dp)
 ) {
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(shape)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected) {
                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)

@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
+import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.feature.dashboard.R
 
 /**
@@ -61,12 +62,14 @@ fun ParentUserGuideSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 32.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             // Header
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp)
             ) {
                 Surface(
                     shape = CircleShape,
@@ -101,44 +104,47 @@ fun ParentUserGuideSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
-
             // Card 1: The 3 Protection Layers
             GuideTopicCard(
                 icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield),
                 title = stringResource(R.string.user_guide_layers_title),
-                description = stringResource(R.string.user_guide_layers_desc)
+                description = stringResource(R.string.user_guide_layers_desc),
+                shape = groupedCornerShape(index = 0, totalCount = 5)
             )
 
             // Card 2: Safety Shields & Categories
             GuideTopicCard(
                 icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield),
                 title = stringResource(R.string.user_guide_shields_title),
-                description = stringResource(R.string.user_guide_shields_desc)
+                description = stringResource(R.string.user_guide_shields_desc),
+                shape = groupedCornerShape(index = 1, totalCount = 5)
             )
 
             // Card 3: Bedtime Routines & Quick Pause
             GuideTopicCard(
                 icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule),
                 title = stringResource(R.string.user_guide_bedtime_title),
-                description = stringResource(R.string.user_guide_bedtime_desc)
+                description = stringResource(R.string.user_guide_bedtime_desc),
+                shape = groupedCornerShape(index = 2, totalCount = 5)
             )
 
             // Card 4: Router DNS & Bypass Prevention
             GuideTopicCard(
                 icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_dns),
                 title = stringResource(R.string.user_guide_router_title),
-                description = stringResource(R.string.user_guide_router_desc)
+                description = stringResource(R.string.user_guide_router_desc),
+                shape = groupedCornerShape(index = 3, totalCount = 5)
             )
 
             // Card 5: Appliance & Connection Help
             GuideTopicCard(
                 icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_health),
                 title = stringResource(R.string.user_guide_troubleshooting_title),
-                description = stringResource(R.string.user_guide_troubleshooting_desc)
+                description = stringResource(R.string.user_guide_troubleshooting_desc),
+                shape = groupedCornerShape(index = 4, totalCount = 5)
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             // Dismiss Button (>= 48dp target)
             Button(
@@ -163,10 +169,12 @@ private fun GuideTopicCard(
     icon: Painter,
     title: String,
     description: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    shape: androidx.compose.ui.graphics.Shape = com.vibedevs3.netnest.core.ui.theme.NetNestCardShape
 ) {
     NetNestCard(
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth(),
+        shape = shape
     ) {
         Column(
             modifier = Modifier
