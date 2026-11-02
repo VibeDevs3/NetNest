@@ -811,6 +811,17 @@ This documentation structure adds:
   - Automated unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing).
   - `:app:assembleDebug` completed with 0 errors.
 
+## Ultra-Clean Minimal Devices Selector (Zero Text Clutter, Google/Facebook Native Pattern) (Phase 12.14)
+
+- **Completed Implementation:**
+  - **Eliminated All Text Clutter:** Removed verbose paragraphs, descriptive essays, and secondary subtitles from the Devices section, cutting out visual noise and matching the clean, confident aesthetic of Google and Facebook forms.
+  - **Minimal Empty State Selector:** Single, sleek 48dp picker row (`RoundedCornerShape(14.dp)`, `surfaceContainerLow`) with a subtle 20dp device icon, clean placeholder text *"Select devices"*, and a soft chevron `>`. Tapping anywhere opens device selection.
+  - **Compact Device List:** Replaced bulky cards and raw IP addresses with compact 42dp item rows featuring hardware category icons, clean device names, and a single-tap `(X)` remove button, followed by a concise left-aligned `+ Add more devices` action.
+  - **Concise Bilingual Strings:** Updated string resources in English and Bengali to be short, natural, and direct.
+- **Verification:**
+  - Automated unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
+  - `:app:assembleDebug` completed with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

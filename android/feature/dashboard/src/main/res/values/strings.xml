@@ -311,10 +311,10 @@
     <string name="dashboard_assign_devices_assigned_to_other">Assigned to %1$s • Will be reassigned</string>
     <string name="dashboard_assign_devices_cta_with_count">Assign %1$d Devices</string>
     <string name="dashboard_assign_devices_cta_none">Continue Without Devices</string>
-    <string name="dashboard_assign_devices_summary_title">Assign Devices</string>
+    <string name="dashboard_assign_devices_summary_title">Devices (Optional)</string>
     <string name="dashboard_assign_devices_summary_subtitle_none">No devices linked yet (Optional)</string>
-    <string name="dashboard_assign_devices_summary_subtitle_selected">%1$d devices selected</string>
-    <string name="dashboard_assign_devices_summary_cta_select">Select Devices</string>
+    <string name="dashboard_assign_devices_summary_subtitle_selected">%1$d selected</string>
+    <string name="dashboard_assign_devices_summary_cta_select">Select devices</string>
     <string name="dashboard_assign_devices_summary_cta_change">Change</string>
     <string name="dashboard_add_child_browse_avatars">Browse All (%1$d)</string>
     <string name="dashboard_add_child_upload_photo">Upload Custom Photo</string>
@@ -322,7 +322,7 @@
     <string name="dashboard_add_child_change_photo">Change</string>
     <string name="dashboard_add_child_remove_photo">Remove Photo</string>
     <string name="dashboard_assign_devices_summary_desc">Link your child\'s phone, tablet, or PC to enforce bedtime rules and protection filters.</string>
-    <string name="dashboard_assign_devices_summary_add_more">Manage or Link More Devices</string>
+    <string name="dashboard_assign_devices_summary_add_more">Add more devices</string>
     <string name="dashboard_assign_devices_tap_to_select">Tap to choose from %1$d discovered devices</string>
 </resources>
 

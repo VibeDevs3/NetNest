@@ -1187,6 +1187,19 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). `:app:assembleDebug` completed with 0 errors.
 
+## 1.24 — Ultra-Clean Minimal Devices Selector (Zero Text Clutter, Google/Facebook Native Pattern)
+
+- **Date:** 2026-11-02
+- **Decision/Reference:** User feedback regarding text overload in the Assign Devices section. Simplified the design to match native Google/Facebook input selectors with zero extraneous paragraphs or subtitles.
+- **What Changed:**
+  1. **Zero Text Clutter:** Removed verbose paragraphs, descriptive essays, and secondary subtitles from the Devices section, cutting out visual noise and matching the clean, confident aesthetic of Google and Facebook forms.
+  2. **Minimal Empty State Selector:** Single, sleek 48dp picker row (`RoundedCornerShape(14.dp)`, `surfaceContainerLow`) with a subtle 20dp device icon, clean placeholder text *"Select devices"*, and a soft chevron `>`. Tapping anywhere opens device selection.
+  3. **Compact Device List:** Replaced bulky cards and raw IP addresses with compact 42dp item rows featuring hardware category icons, clean device names, and a single-tap `(X)` remove button, followed by a concise left-aligned `+ Add more devices` action.
+  4. **Concise Bilingual Strings:** Updated string resources in English and Bengali to be short, natural, and direct.
+- **Why It Changed:** Drastically reduces cognitive load and visual clutter, delivering a sleek, senior-grade form experience aligned with top-tier consumer apps.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). `:app:assembleDebug` completed with 0 errors.
+
 ## Change Log Rule
 
 
