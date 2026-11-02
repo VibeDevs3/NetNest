@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,20 +22,15 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,29 +88,8 @@ fun KidAvatarPickerContent(
             Text(
                 text = stringResource(R.string.avatar_picker_title),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
+                color = MaterialTheme.colorScheme.onSurface
             )
-
-            if (onClose != null) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    IconButton(
-                        onClick = onClose,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.top_bar_back),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            }
         }
 
         HorizontalDivider(
@@ -179,7 +152,7 @@ fun KidAvatarPickerContent(
                             color = MaterialTheme.colorScheme.primary,
                             border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
                             modifier = Modifier
-                                .size(18.dp)
+                                .size(24.dp)
                                 .align(Alignment.BottomEnd)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -187,7 +160,7 @@ fun KidAvatarPickerContent(
                                     imageVector = Icons.Default.Check,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(12.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
@@ -200,47 +173,3 @@ fun KidAvatarPickerContent(
     }
 }
 
-/**
- * Kid Avatar Picker Sheet implementing Pattern 2: Action Menus & Pickers (Single-Tap Action).
- *
- * Features:
- * 1. Fixed Header: Title, subtitle ("145 colorful kid characters"), and Close button.
- * 2. Responsive Grid: Displays avatars in a 5-column adaptive layout.
- * 3. Single-Tap Selection: Tapping an avatar selects it and immediately dismisses the sheet.
- *    No redundant bottom confirmation button needed.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun KidAvatarPickerBottomSheet(
-    selectedAvatarKey: String?,
-    onAvatarSelected: (String) -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.85f)
-        ) {
-            KidAvatarPickerContent(
-                selectedAvatarKey = selectedAvatarKey,
-                onAvatarSelected = { key ->
-                    onAvatarSelected(key)
-                    onDismiss()
-                },
-                onClose = onDismiss,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-    }
-}

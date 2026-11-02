@@ -1,17 +1,14 @@
 package com.vibedevs3.netnest.feature.dashboard.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,22 +17,19 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -45,10 +39,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vibedevs3.netnest.core.ui.theme.NetNestTheme
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.model.AssignableDeviceUiModel
@@ -66,13 +58,12 @@ import com.vibedevs3.netnest.feature.dashboard.model.AssignableDeviceUiModel
 @Composable
 fun AssignDevicesContent(
     devices: List<AssignableDeviceUiModel>,
+    inputedChildName: String,
     onToggleDevice: (Int) -> Unit,
-    onSelectAllUnassigned: () -> Unit,
     onClearAll: () -> Unit,
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
-    onBack: (() -> Unit)? = null,
-    onClose: (() -> Unit)? = null
+    onBack: (() -> Unit)? = null
 ) {
     // Show just available (unassigned) and connected devices per user specification
     val availableDevices = remember(devices) {
@@ -86,7 +77,6 @@ fun AssignDevicesContent(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
     ) {
         // 1. HEADER (Title with Blue Close 'X')
         Row(
@@ -95,24 +85,32 @@ fun AssignDevicesContent(
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (onBack != null) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(com.vibedevs3.netnest.core.ui.R.string.top_bar_back),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+            }
             Text(
                 text = stringResource(R.string.dashboard_assign_devices_sheet_title),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
-
-            val effectiveClose = onClose ?: onBack
-            if (effectiveClose != null) {
-                IconButton(onClick = effectiveClose) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.dashboard_add_child_cancel),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
         }
 
         HorizontalDivider(
@@ -135,8 +133,10 @@ fun AssignDevicesContent(
                     } else {
                         stringResource(R.string.dashboard_assign_devices_selected_plural, selectedCount)
                     }
+                } else if (inputedChildName.isNotBlank()) {
+                    stringResource(R.string.dashboard_assign_devices_sheet_select_devices_to_user, inputedChildName )
                 } else {
-                    "Select Your Device"
+                   stringResource(R.string.dashboard_assign_devices_sheet_select_devices_to_no_user)
                 },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
@@ -251,7 +251,6 @@ fun AssignDevicesContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
             ) {
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
@@ -271,9 +270,9 @@ fun AssignDevicesContent(
                     )
                 ) {
                     Text(
-                        text = when {
-                            selectedCount == 0 -> stringResource(R.string.dashboard_assign_devices_cta_none)
-                            selectedCount == 1 -> stringResource(R.string.dashboard_assign_devices_cta_add_singular)
+                        text = when (selectedCount) {
+                            0 -> stringResource(R.string.dashboard_assign_devices_cta_none)
+                            1 -> stringResource(R.string.dashboard_assign_devices_cta_add_singular)
                             else -> stringResource(R.string.dashboard_assign_devices_cta_add_with_count, selectedCount)
                         },
                         fontWeight = FontWeight.Bold,
@@ -386,7 +385,7 @@ fun DeviceOfferingCard(
                             MaterialTheme.colorScheme.primary
                         },
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
 
@@ -434,7 +433,7 @@ fun DeviceOfferingCard(
                     .height(36.dp)
                     .width(30.dp),
                 colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                     contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             ) {
@@ -444,101 +443,6 @@ fun DeviceOfferingCard(
                     modifier = Modifier.size(20.dp)
                 )
             }
-        }
-    }
-}
-
-/**
- * Dedicated modal sheet for assigning devices to a child profile.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun AssignDevicesBottomSheet(
-    devices: List<AssignableDeviceUiModel>,
-    onToggleDevice: (Int) -> Unit,
-    onSelectAllUnassigned: () -> Unit,
-    onClearAll: () -> Unit,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surface,
-        dragHandle = { BottomSheetDefaults.DragHandle() },
-        tonalElevation = 0.dp,
-        modifier = modifier
-    ) {
-        AssignDevicesContent(
-            devices = devices,
-            onToggleDevice = onToggleDevice,
-            onSelectAllUnassigned = onSelectAllUnassigned,
-            onClearAll = onClearAll,
-            onConfirm = onConfirm,
-            onClose = onDismiss,
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.85f)
-        )
-    }
-}
-
-@Preview(name = "Assign Devices Content Preview", showBackground = true)
-@Composable
-private fun AssignDevicesContentPreview() {
-    val sampleDevices = listOf(
-        AssignableDeviceUiModel(
-            id = 1,
-            name = "MacBook Pro M3 Max",
-            category = "laptop",
-            ipAddress = "192.168.1.105",
-            macAddress = "AA:BB:CC:DD:EE:01",
-            connectedTime = "Nov 2, 5:30 PM",
-            isConnected = true,
-            isSelected = true,
-            currentProfileName = null
-        ),
-        AssignableDeviceUiModel(
-            id = 2,
-            name = "iPhone 15 Pro",
-            category = "phone",
-            ipAddress = "192.168.1.106",
-            macAddress = "AA:BB:CC:DD:EE:02",
-            connectedTime = "Nov 2, 4:15 PM",
-            isConnected = true,
-            isSelected = false,
-            currentProfileName = null
-        ),
-        AssignableDeviceUiModel(
-            id = 3,
-            name = "Samsung Smart TV",
-            category = "tv",
-            ipAddress = "192.168.1.107",
-            macAddress = "AA:BB:CC:DD:EE:03",
-            connectedTime = "Nov 1, 2:00 PM",
-            isConnected = true,
-            isSelected = false,
-            currentProfileName = null
-        )
-    )
-
-    NetNestTheme(darkTheme = true) {
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            AssignDevicesContent(
-                devices = sampleDevices,
-                onToggleDevice = {},
-                onSelectAllUnassigned = {},
-                onClearAll = {},
-                onConfirm = {},
-                onClose = {}
-            )
         }
     }
 }

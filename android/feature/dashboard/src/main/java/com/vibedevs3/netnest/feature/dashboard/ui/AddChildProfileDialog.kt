@@ -22,14 +22,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -43,13 +42,10 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -139,15 +135,14 @@ private enum class AddChildSubView {
  */
 @Composable
 fun AddChildProfileDialog(
+    modifier: Modifier = Modifier,
     assignableDevices: List<AssignableDeviceUiModel>,
     isSubmitting: Boolean,
     onToggleDevice: (Int) -> Unit,
-    onSelectAllUnassigned: () -> Unit,
     onClearAllDevices: () -> Unit,
     onSubmit: (name: String, ageStage: String, selectedDeviceIds: List<Int>, avatarKey: String?) -> Unit,
     onDismiss: () -> Unit,
-    errorMessage: String? = null,
-    modifier: Modifier = Modifier
+    errorMessage: String? = null
 ) {
     var currentSubView by remember { mutableStateOf(AddChildSubView.FORM) }
     var nameInput by remember { mutableStateOf("") }
@@ -189,11 +184,11 @@ fun AddChildProfileDialog(
             (parent as? DialogWindowProvider)?.window?.setWindowAnimations(R.style.DialogAnimation_SlideUp)
         }
 
-        Surface(
+        Column(
             modifier = modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
-            color = MaterialTheme.colorScheme.surface
+                .statusBarsPadding()
+                .background(MaterialTheme.colorScheme.surface)
         ) {
             AnimatedContent(
                 targetState = currentSubView,
@@ -227,7 +222,6 @@ fun AddChildProfileDialog(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                 )
                             },
-                            onRemovePhoto = { selectedPhotoUri = null },
                             assignableDevices = assignableDevices,
                             onOpenAssignDevices = { currentSubView = AddChildSubView.ASSIGN_DEVICES },
                             onToggleDevice = onToggleDevice,
@@ -266,15 +260,14 @@ fun AddChildProfileDialog(
                             onBack = { currentSubView = AddChildSubView.FORM },
                             modifier = Modifier
                                 .fillMaxSize()
-                                .navigationBarsPadding()
                         )
                     }
 
                     AddChildSubView.ASSIGN_DEVICES -> {
                         AssignDevicesContent(
                             devices = assignableDevices,
+                            inputedChildName = nameInput,
                             onToggleDevice = onToggleDevice,
-                            onSelectAllUnassigned = onSelectAllUnassigned,
                             onClearAll = onClearAllDevices,
                             onConfirm = { currentSubView = AddChildSubView.FORM },
                             onBack = { currentSubView = AddChildSubView.FORM },
@@ -287,39 +280,6 @@ fun AddChildProfileDialog(
     }
 }
 
-/**
- * Backward-compatible alias forwarding to [AddChildProfileDialog].
- */
-@Deprecated(
-    message = "Use AddChildProfileDialog instead",
-    replaceWith = ReplaceWith(
-        "AddChildProfileDialog(assignableDevices, isSubmitting, onToggleDevice, onSelectAllUnassigned, onClearAllDevices, onSubmit, onDismiss, errorMessage, modifier)"
-    )
-)
-@Composable
-fun AddChildProfileBottomSheet(
-    assignableDevices: List<AssignableDeviceUiModel>,
-    isSubmitting: Boolean,
-    onToggleDevice: (Int) -> Unit,
-    onSelectAllUnassigned: () -> Unit,
-    onClearAllDevices: () -> Unit,
-    onSubmit: (name: String, ageStage: String, selectedDeviceIds: List<Int>, avatarKey: String?) -> Unit,
-    onDismiss: () -> Unit,
-    errorMessage: String? = null,
-    modifier: Modifier = Modifier
-) {
-    AddChildProfileDialog(
-        assignableDevices = assignableDevices,
-        isSubmitting = isSubmitting,
-        onToggleDevice = onToggleDevice,
-        onSelectAllUnassigned = onSelectAllUnassigned,
-        onClearAllDevices = onClearAllDevices,
-        onSubmit = onSubmit,
-        onDismiss = onDismiss,
-        errorMessage = errorMessage,
-        modifier = modifier
-    )
-}
 
 /**
  * Main form content for Add Child Profile.
@@ -337,7 +297,6 @@ private fun AddChildFormContent(
     onSelectFeaturedAvatar: (String) -> Unit,
     onBrowseAllAvatars: () -> Unit,
     onUploadPhoto: () -> Unit,
-    onRemovePhoto: () -> Unit,
     assignableDevices: List<AssignableDeviceUiModel>,
     onOpenAssignDevices: () -> Unit,
     onToggleDevice: (Int) -> Unit,
@@ -349,9 +308,6 @@ private fun AddChildFormContent(
 ) {
     val scrollState = rememberScrollState()
 
-    val selectedCount = remember(assignableDevices) {
-        assignableDevices.count { it.isSelected }
-    }
     val selectedDevices = remember(assignableDevices) {
         assignableDevices.filter { it.isSelected }
     }
@@ -363,7 +319,6 @@ private fun AddChildFormContent(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
     ) {
         // 1. FIXED TOP APP BAR (Standard M3 Full-Screen Dialog Header)
         Row(
@@ -410,7 +365,8 @@ private fun AddChildFormContent(
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp, vertical = 10.dp),
+                .padding(horizontal = 20.dp, vertical = 10.dp)
+                .imePadding(),
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             // Section 1: Kids Avatar & Photo Upload
@@ -427,7 +383,7 @@ private fun AddChildFormContent(
                 ) {
                     Text(
                         text = stringResource(R.string.dashboard_add_child_profile_picture_title),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
@@ -469,25 +425,6 @@ private fun AddChildFormContent(
                                     modifier = Modifier
                                         .size(84.dp)
                                         .clip(CircleShape)
-                                )
-                            }
-                        }
-
-                        // Camera/Edit badge on the hero avatar bottom-right
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
-                            modifier = Modifier
-                                .size(26.dp)
-                                .align(Alignment.BottomEnd)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_camera),
-                                    contentDescription = "Change photo",
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(14.dp)
                                 )
                             }
                         }
@@ -570,6 +507,7 @@ private fun AddChildFormContent(
                                 border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                                 modifier = Modifier
                                     .size(46.dp)
+                                    .clip(CircleShape)
                                     .clickable(onClick = onBrowseAllAvatars)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -588,81 +526,28 @@ private fun AddChildFormContent(
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
-
-                    // Redesigned Single Full-Width Action: Upload Custom Photo
-                    if (selectedPhotoUri != null) {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                AsyncImage(
-                                    model = selectedPhotoUri,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.dashboard_add_child_photo_selected),
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                                TextButton(onClick = onUploadPhoto) {
-                                    Text(
-                                        text = stringResource(R.string.dashboard_add_child_change_photo),
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                IconButton(
-                                    onClick = onRemovePhoto,
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = stringResource(R.string.dashboard_add_child_remove_photo),
-                                        tint = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        OutlinedButton(
-                            onClick = onUploadPhoto,
-                            shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(46.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_camera),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.dashboard_add_child_upload_photo),
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
-                            )
-                        }
+                    OutlinedButton(
+                        onClick = onUploadPhoto,
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_camera),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.dashboard_add_child_upload_photo),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+                        )
                     }
                 }
             }
@@ -676,7 +561,7 @@ private fun AddChildFormContent(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = stringResource(R.string.dashboard_add_child_name_label),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
@@ -694,7 +579,7 @@ private fun AddChildFormContent(
                         },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Default.Person,
+                                imageVector = Icons.Rounded.Person,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
@@ -733,7 +618,7 @@ private fun AddChildFormContent(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = stringResource(R.string.dashboard_add_child_age_stage_title),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(2.dp))
@@ -765,6 +650,7 @@ private fun AddChildFormContent(
                                 color = bgAnim,
                                 modifier = Modifier
                                     .weight(1f)
+                                    .clip(RoundedCornerShape(14.dp))
                                     .clickable { onSelectAgeStage(stage) }
                             ) {
                                 Column(
@@ -808,7 +694,7 @@ private fun AddChildFormContent(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = stringResource(R.string.dashboard_assign_devices_summary_title),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
@@ -818,9 +704,10 @@ private fun AddChildFormContent(
                         // Clean, minimal selector row (Google Form/Settings style)
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
                                 .clickable { onOpenAssignDevices() }
                         ) {
                             Row(

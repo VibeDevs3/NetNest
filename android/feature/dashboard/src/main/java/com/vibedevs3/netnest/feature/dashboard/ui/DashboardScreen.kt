@@ -4,13 +4,13 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -19,14 +19,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -35,13 +32,11 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -50,15 +45,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -70,61 +62,43 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
-import com.vibedevs3.netnest.feature.dashboard.model.ActiveScheduleUiModel
-import com.vibedevs3.netnest.feature.dashboard.model.RecentDnsRequestUiModel
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
-import com.vibedevs3.netnest.core.ui.components.NetNestAttentionBanner
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
-import com.vibedevs3.netnest.core.ui.components.NetNestChartBar
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
-import com.vibedevs3.netnest.core.ui.components.NetNestFeedBadge
-import com.vibedevs3.netnest.core.ui.components.NetNestFeedRow
 import com.vibedevs3.netnest.core.ui.components.NetNestGridCard
 import com.vibedevs3.netnest.core.ui.components.NetNestHeroCard
-import com.vibedevs3.netnest.core.ui.components.NetNestInfoDialog
-import com.vibedevs3.netnest.core.ui.components.NetNestLayerRow
-import com.vibedevs3.netnest.core.ui.components.NetNestStat
-import com.vibedevs3.netnest.core.ui.components.NetNestStatRow
-import com.vibedevs3.netnest.core.ui.components.NetNestTrafficChart
-import com.vibedevs3.netnest.core.ui.components.NetNestTrafficChartLegend
-import com.vibedevs3.netnest.feature.dashboard.ui.components.ParentUserGuideSheet
-
-import com.vibedevs3.netnest.core.ui.components.NetNestSectionHeader
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
+import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 import com.vibedevs3.netnest.domain.activity.model.TrafficRange
-import com.vibedevs3.netnest.domain.activity.model.TrafficSeries
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.feature.dashboard.R
-import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeTopAppBar
 import com.vibedevs3.netnest.feature.dashboard.ui.components.NetNestBottomNavigationBar
+import com.vibedevs3.netnest.feature.dashboard.ui.components.ParentUserGuideSheet
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardNavigationEvent
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardUiState
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardViewModel
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.time.OffsetDateTime
-import java.time.ZoneId
-import kotlinx.coroutines.delay
 
 private const val TERMS_OF_SERVICE_URL = "https://vibedevs3.github.io/NetNest-Legal/terms.html"
 private const val PRIVACY_POLICY_URL = "https://vibedevs3.github.io/NetNest-Legal/privacy.html"
@@ -222,7 +196,6 @@ fun DashboardScreen(
                     onRetryBoxConnection = { viewModel.retryBoxConnection() },
                     onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
                     onNavigateToChildren = { viewModel.selectTab(DashboardTab.CHILD) },
-                    onNavigateToDevices = { viewModel.selectTab(DashboardTab.DEVICES) },
                     onNavigateToChildDetail = onNavigateToChildDetail,
                     onNavigateToActivity = onNavigateToActivity,
                     onPauseProtection = { minutes -> viewModel.pauseProtection(minutes) },
@@ -288,7 +261,6 @@ fun DashboardScreen(
                 isSubmitting = uiState.isCreatingProfile,
                 errorMessage = uiState.errorMessage,
                 onToggleDevice = { deviceId -> viewModel.toggleDeviceAssignment(deviceId) },
-                onSelectAllUnassigned = { viewModel.selectAllUnassignedDevices() },
                 onClearAllDevices = { viewModel.clearDeviceAssignments() },
                 onSubmit = { name, ageStage, selectedDeviceIds, avatarKey ->
                     viewModel.createChildProfile(
@@ -314,6 +286,7 @@ fun DashboardScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeTabContent(
+    modifier: Modifier = Modifier,
     uiState: DashboardUiState,
     onRetrySync: () -> Unit,
     onConnectBox: () -> Unit,
@@ -322,14 +295,12 @@ private fun HomeTabContent(
     onRetryBoxConnection: () -> Unit,
     onRefresh: () -> Unit,
     onNavigateToChildren: () -> Unit,
-    onNavigateToDevices: () -> Unit,
     onNavigateToChildDetail: (Int) -> Unit = {},
     onNavigateToActivity: () -> Unit,
     onPauseProtection: (Int) -> Unit,
     onResumeProtection: () -> Unit,
     onToggleSchedule: (Int, Boolean) -> Unit = { _, _ -> },
-    onAddChildProfile: () -> Unit = onNavigateToChildren,
-    modifier: Modifier = Modifier
+    onAddChildProfile: () -> Unit = onNavigateToChildren
 ) {
     PullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
@@ -717,302 +688,6 @@ private fun HomeBoxProtectionStrip(
     }
 }
 
-/**
- * One inline banner for the highest-priority real problem, or nothing at all.
- *
- * Multiple stacked banners were rejected: they push the chart off-screen and make
- * every warning feel equally urgent. Paused protection is intentionally excluded
- * because the strip above already shows it with a resume action.
- */
-@Composable
-private fun HomeAttentionBanner(
-    uiState: DashboardUiState,
-    onToggleFiltering: (Boolean) -> Unit,
-    onNavigateToDevices: () -> Unit
-) {
-    if (!uiState.isFilteringEnabled && uiState.filteringPausedUntil == null) {
-        NetNestAttentionBanner(
-            title = stringResource(R.string.dashboard_attention_filtering_off_title),
-            detail = stringResource(R.string.dashboard_attention_filtering_off_desc),
-            actionLabel = stringResource(R.string.dashboard_attention_turn_on),
-            onAction = { onToggleFiltering(true) },
-            level = NetNestStatusLevel.OFFLINE
-        )
-        return
-    }
-
-    if (uiState.unassignedDevicesCount > 0) {
-        NetNestAttentionBanner(
-            title = stringResource(R.string.dashboard_home_unassigned_devices_alert),
-            detail = stringResource(
-                R.string.dashboard_home_unassigned_devices_desc,
-                uiState.unassignedDevicesCount
-            ),
-            actionLabel = stringResource(R.string.dashboard_home_assign_devices_cta),
-            onAction = onNavigateToDevices,
-            level = NetNestStatusLevel.WARNING
-        )
-    }
-}
-
-/**
- * The three protection layers, in the locked NetNest order.
- *
- * Layer 1 = WHAT is blocked (DNS), Layer 2 = WHO it applies to (policy),
- * Layer 3 = WHEN it applies (schedule). This is not a fourth layer.
- */
-@Composable
-private fun HomeProtectionLayers(
-    uiState: DashboardUiState,
-    onNavigateToChildren: () -> Unit = {}
-) {
-    val isPaused = uiState.filteringPausedUntil != null && !uiState.isFilteringEnabled
-    val pausedLabel = uiState.filteringPausedUntil?.let { NetNestTimeFormat.formatIsoClock(it) }
-    val numberFormatter = remember { NumberFormat.getIntegerInstance() }
-
-    val layerOneDetail = when {
-        isPaused -> stringResource(R.string.dashboard_layer1_detail_paused, pausedLabel ?: "")
-        !uiState.isFilteringEnabled -> stringResource(R.string.dashboard_layer1_detail_off)
-        else -> stringResource(
-            R.string.dashboard_layer1_detail_on,
-            numberFormatter.format(uiState.blockedQueriesToday)
-        )
-    }
-    val layerOneStatus = when {
-        isPaused -> stringResource(R.string.dashboard_layer_status_paused) to NetNestStatusLevel.WARNING
-        !uiState.isFilteringEnabled ->
-            stringResource(R.string.dashboard_layer_status_off) to NetNestStatusLevel.OFFLINE
-        else -> stringResource(R.string.dashboard_layer_status_active) to NetNestStatusLevel.PRIMARY
-    }
-
-    val layerTwoDetail = if (uiState.totalPoliciesCount == 0) {
-        stringResource(R.string.dashboard_layer2_detail_none)
-    } else {
-        stringResource(
-            R.string.dashboard_layer2_detail_count,
-            uiState.activePoliciesCount,
-            uiState.totalPoliciesCount
-        )
-    }
-    val layerTwoStatus = when {
-        uiState.activePoliciesCount > 0 ->
-            stringResource(R.string.dashboard_layer_status_active) to NetNestStatusLevel.PRIMARY
-        uiState.totalPoliciesCount > 0 ->
-            stringResource(R.string.dashboard_layer_status_off) to NetNestStatusLevel.OFFLINE
-        else -> stringResource(R.string.dashboard_layer_status_none) to NetNestStatusLevel.NEUTRAL
-    }
-
-    val activeSchedule = uiState.activeSchedules.firstOrNull()
-    val layerThreeDetail = if (activeSchedule == null) {
-        stringResource(R.string.dashboard_layer3_detail_none)
-    } else {
-        stringResource(R.string.dashboard_layer3_detail_active, activeSchedule.name, activeSchedule.windowLabel)
-    }
-    val layerThreeStatus = if (activeSchedule != null) {
-        stringResource(R.string.dashboard_layer_status_active) to NetNestStatusLevel.PRIMARY
-    } else {
-        stringResource(R.string.dashboard_layer_status_none) to NetNestStatusLevel.NEUTRAL
-    }
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        NetNestSectionHeader(title = stringResource(R.string.dashboard_layers_title))
-
-        NetNestCard(modifier = Modifier.fillMaxWidth()) {
-            NetNestLayerRow(
-                layerNumber = 1,
-                title = stringResource(R.string.dashboard_layer1_title),
-                detail = layerOneDetail,
-                statusLabel = layerOneStatus.first,
-                statusLevel = layerOneStatus.second,
-                onClick = onNavigateToChildren
-            )
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                modifier = Modifier.padding(start = 60.dp)
-            )
-            NetNestLayerRow(
-                layerNumber = 2,
-                title = stringResource(R.string.dashboard_layer2_title),
-                detail = layerTwoDetail,
-                statusLabel = layerTwoStatus.first,
-                statusLevel = layerTwoStatus.second,
-                onClick = onNavigateToChildren
-            )
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                modifier = Modifier.padding(start = 60.dp)
-            )
-            NetNestLayerRow(
-                layerNumber = 3,
-                title = stringResource(R.string.dashboard_layer3_title),
-                detail = layerThreeDetail,
-                statusLabel = layerThreeStatus.first,
-                statusLevel = layerThreeStatus.second,
-                onClick = onNavigateToChildren
-            )
-        }
-    }
-}
-
-/**
- * Query volume for today, plus the four headline numbers.
- *
- * Cached data is never presented as live: when the snapshot is older than the
- * domain freshness window the label switches to "Cached · as of 3:12 PM".
- */
-@Composable
-private fun HomeNetworkToday(
-    uiState: DashboardUiState,
-    onNavigateToActivity: () -> Unit
-) {
-    val series = uiState.trafficSeries
-
-    // Wall clock ticker so the freshness label flips from live to cached even if
-    // no new data arrives. Re-armed whenever the series changes.
-    var nowMillis by remember(series) { mutableStateOf(System.currentTimeMillis()) }
-    // The ticker only runs while a snapshot exists: an absent chart has no
-    // freshness label, so there is nothing to re-evaluate.
-    LaunchedEffect(series) {
-        if (series == null) return@LaunchedEffect
-        while (true) {
-            delay(FRESHNESS_TICK_MS)
-            nowMillis = System.currentTimeMillis()
-        }
-    }
-
-    val isStale = series?.isStale(nowMillis) == true
-    val totals = series?.totals
-    val queriesValue = totals?.total ?: uiState.totalQueriesToday.toInt()
-    val blockedValue = totals?.blocked ?: uiState.blockedQueriesToday.toInt()
-    val numberFormatter = remember { NumberFormat.getIntegerInstance() }
-
-    val bars = remember(series) {
-        series?.chartBuckets(
-            groupSize = if (series.range == TrafficRange.TODAY) {
-                TrafficSeries.DEFAULT_CHART_GROUP_SIZE
-            } else {
-                1
-            }
-        )?.map { bucket ->
-            NetNestChartBar(
-                label = trafficBarLabel(bucket.startLocal, series.range),
-                total = bucket.total,
-                blocked = bucket.blocked
-            )
-        }.orEmpty()
-    }
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        NetNestSectionHeader(
-            title = stringResource(R.string.dashboard_network_today_title),
-            actionLabel = stringResource(R.string.dashboard_home_view_activity_action),
-            onActionClick = onNavigateToActivity
-        )
-
-        NetNestCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp)
-            ) {
-                NetNestStatRow(
-                    stats = listOf(
-                        NetNestStat(
-                            value = numberFormatter.format(queriesValue),
-                            label = stringResource(R.string.dashboard_network_stat_queries)
-                        ),
-                        NetNestStat(
-                            value = numberFormatter.format(blockedValue),
-                            label = stringResource(R.string.dashboard_network_stat_blocked)
-                        ),
-                        NetNestStat(
-                            value = numberFormatter.format(uiState.protectedDevicesCount),
-                            label = stringResource(R.string.dashboard_network_stat_devices)
-                        ),
-                        NetNestStat(
-                            value = numberFormatter.format(uiState.activeSchedules.size),
-                            label = stringResource(R.string.dashboard_network_stat_schedules)
-                        )
-                    )
-                )
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                if (uiState.isLoadingTraffic && series == null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(132.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            strokeWidth = 2.dp
-                        )
-                    }
-                } else {
-                    NetNestTrafficChart(
-                        bars = bars,
-                        emptyLabel = stringResource(R.string.dashboard_network_empty),
-                        chartContentDescription = if (series != null) {
-                            stringResource(
-                                R.string.dashboard_network_chart_desc,
-                                queriesValue,
-                                blockedValue
-                            )
-                        } else {
-                            null
-                        }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    NetNestTrafficChartLegend(
-                        totalLabel = stringResource(R.string.dashboard_network_legend_total),
-                        blockedLabel = stringResource(R.string.dashboard_network_legend_blocked),
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    if (series != null) {
-                        Text(
-                            text = if (isStale) {
-                                stringResource(
-                                    R.string.dashboard_network_cached,
-                                    NetNestTimeFormat.formatClock(series.generatedAtMillis)
-                                )
-                            } else {
-                                stringResource(
-                                    R.string.dashboard_network_updated,
-                                    NetNestTimeFormat.formatClock(series.generatedAtMillis)
-                                )
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isStale) {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            } else {
-                                MaterialTheme.colorScheme.primary
-                            },
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun HomeFamilyProfilesSection(
     uiState: DashboardUiState,
@@ -1035,7 +710,7 @@ private fun HomeFamilyProfilesSection(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    painter = painterResource(com.vibedevs3.netnest.feature.dashboard.R.drawable.ic_nav_family_filled),
+                    painter = painterResource(R.drawable.ic_nav_family_filled),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp)
@@ -1074,8 +749,6 @@ private fun HomeFamilyProfilesSection(
             ) {
                 uiState.familyGlance.forEachIndexed { index, member ->
                     val isBedtime = member.isBedtimeActive
-                    val avatarBg = if (index % 2 == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
-                    val avatarOnBg = if (index % 2 == 0) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondary
 
                     Surface(
                         shape = RoundedCornerShape(26.dp),
@@ -1206,7 +879,7 @@ private fun HomeFamilyProfilesSection(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        painter = painterResource(com.vibedevs3.netnest.feature.dashboard.R.drawable.ic_person_add),
+                        painter = painterResource(R.drawable.ic_person_add),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
@@ -1235,7 +908,7 @@ private fun HomeFamilyProfilesSection(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        painter = painterResource(com.vibedevs3.netnest.feature.dashboard.R.drawable.ic_nav_children_outlined),
+                        painter = painterResource(R.drawable.ic_nav_children_outlined),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
@@ -1859,9 +1532,6 @@ private fun trafficBarLabel(startLocal: String, range: TrafficRange): String = t
 } catch (_: Exception) {
     ""
 }
-
-/** Freshness re-evaluation cadence for the chart label. */
-private const val FRESHNESS_TICK_MS = 60_000L
 
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -273,13 +273,12 @@
 
     <!-- Add Child Profile Bottom Sheet Strings -->
     <string name="dashboard_add_child_title">Add Child Profile</string>
-    <string name="dashboard_add_child_subtitle">Set up protection and assign household devices</string>
-    <string name="dashboard_add_child_profile_picture_title">Profile Picture</string>
+    <string name="dashboard_add_child_profile_picture_title">Add Profile Picture</string>
     <string name="dashboard_add_child_choose_photo">Choose Photo</string>
-    <string name="dashboard_add_child_name_label">Child\'s Name</string>
+    <string name="dashboard_add_child_name_label">Enter Child\'s Name</string>
     <string name="dashboard_add_child_name_placeholder">e.g. Maya or Rahim</string>
     <string name="dashboard_add_child_name_error_required">Please enter child\'s name</string>
-    <string name="dashboard_add_child_age_stage_title">Age Stage</string>
+    <string name="dashboard_add_child_age_stage_title">Select Age Stage</string>
     <string name="dashboard_add_child_age_stage_subtitle">Selects recommended safety limits</string>
     <string name="dashboard_add_child_age_toddler">Toddler</string>
     <string name="dashboard_add_child_age_toddler_range">0–5 yrs</string>
@@ -303,7 +302,8 @@
 
     <!-- Assign Devices Sheet & Avatars -->
     <string name="dashboard_assign_devices_sheet_title">Assign Devices</string>
-    <string name="dashboard_assign_devices_sheet_subtitle">Select devices used by this child for protection</string>
+    <string name="dashboard_assign_devices_sheet_select_devices_to_user" translatable="false">Select devices which %1$s uses</string>
+    <string name="dashboard_assign_devices_sheet_select_devices_to_no_user" translatable="false">Select devices which user uses</string>
     <string name="dashboard_assign_devices_selected_singular">1 Device Selected</string>
     <string name="dashboard_assign_devices_selected_plural">%1$d Devices Selected</string>
     <string name="dashboard_assign_devices_selected_none">0 Devices Selected</string>
@@ -317,7 +317,7 @@
     <string name="dashboard_assign_devices_assigned_to_other">Assigned to %1$s • Will be reassigned</string>
     <string name="dashboard_assign_devices_cta_with_count">Assign %1$d Devices</string>
     <string name="dashboard_assign_devices_cta_none">Continue Without Devices</string>
-    <string name="dashboard_assign_devices_summary_title">Devices (Optional)</string>
+    <string name="dashboard_assign_devices_summary_title">Select His/Her Devices</string>
     <string name="dashboard_assign_devices_summary_subtitle_none">No devices linked yet (Optional)</string>
     <string name="dashboard_assign_devices_summary_subtitle_selected">%1$d selected</string>
     <string name="dashboard_assign_devices_summary_cta_select">Select devices</string>
@@ -333,7 +333,7 @@
     <string name="dashboard_assign_device_connected_at">Connected %1$s</string>
     <string name="dashboard_assign_device_connected">Connected</string>
     <string name="dashboard_assign_device_ip_format">IP: %1$s</string>
-    <string name="dashboard_assign_device_mac_format">Mac Address: %1$s</string>
+    <string name="dashboard_assign_device_mac_format">Mac: %1$s</string>
     <string name="dashboard_assign_device_connected_format">Connected: %1$s</string>
     <string name="dashboard_assign_device_type_phone">Phone</string>
     <string name="dashboard_assign_device_type_laptop">Laptop</string>
