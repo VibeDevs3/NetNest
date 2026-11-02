@@ -73,7 +73,7 @@ fun AdminAuthBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
         modifier = modifier.testTag("admin_auth_bottom_sheet")
     ) {
@@ -124,7 +124,7 @@ fun AdminAuthBottomSheet(
             // Hardware Security Reassurance
             androidx.compose.material3.Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surface,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(

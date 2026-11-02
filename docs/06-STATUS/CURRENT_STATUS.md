@@ -874,6 +874,9 @@ This documentation structure adds:
       - `AddRuleBottomSheet`, `ProfileFormBottomSheet`, `ScheduleFormBottomSheet` (Submit & Cancel action buttons).
       - `DeviceDetailBottomSheet`, `ChildDetailBottomSheet` (Rename, Delete, and Close action buttons).
       - Confirmation dialogs across `DashboardScreen`, `DevicesScreen`, `ProfilesScreen`, `ChildProfileScreen`, `PoliciesScreen`, `SchedulesScreen`, `BoxProfileScreen`, `AdminAuthBottomSheet`.
+  - **Surface Background and SurfaceContainerLowest Container Colors across All Dialogs/Sheets:**
+    - Set root/sheet background color to `MaterialTheme.colorScheme.surface` across all full-screen dialogs and modal bottom sheets (`AddChildProfileDialog`, `AssignDevicesBottomSheet`, `ParentUserGuideSheet`, `DeviceDetailBottomSheet`, `ChildDetailBottomSheet`, `AssignPolicyOverrideBottomSheet`, `AssignProfileBottomSheet`, `ScheduleFormBottomSheet`, `AddRuleBottomSheet`, `ProfileFormBottomSheet`, `AdminAuthBottomSheet`, `NetNestHelpSheet`, `KidAvatarPickerBottomSheet`, `ConnectBoxScreen`).
+    - Set content card / item container color to `MaterialTheme.colorScheme.surfaceContainerLowest` for all content sections, device cards (unselected state), detail cards, and selection options, providing high-contrast visual parity matching the course card reference.
   - **Centralized Grouped Corner Radii (`Shape.kt`):**
     - Centralized `GroupedCornerRadii`, `getGroupedCornerRadii`, and `groupedCornerShape` in `:core:ui:theme` with default `largeCorner = 24.dp` and `smallCorner = 6.dp`.
     - Applied grouped shape logic across all full-screen dialogs and modal bottom sheet card lists (`AddChildProfileDialog`, `AssignDevicesBottomSheet`, `ParentUserGuideSheet`, `AssignProfileBottomSheet`, `AssignPolicyOverrideBottomSheet`, `ChildDetailBottomSheet`).

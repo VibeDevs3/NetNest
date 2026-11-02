@@ -1300,6 +1300,23 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:policies:testDebugUnitTest`, `:feature:schedules:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`, `:feature:setup:testDebugUnitTest` (all passing). Clean `assembleDebug` build.
 
+## 1.32 — Surface Background and SurfaceContainerLowest Content Cards in All Full Screen Dialogs and Sheets
+
+- **Date:** 2026-11-02
+- **Decision/Reference:** Aligned color token hierarchy in all full-screen dialogs and modal bottom sheets: root/sheet background uses `MaterialTheme.colorScheme.surface`, while inner content cards and list items use `MaterialTheme.colorScheme.surfaceContainerLowest`.
+- **What Changed:**
+  1. `AddChildProfileDialog`: Root `Surface` and sticky footer `Surface` set to `surface`; Sections 1–4 and device selector card set to `surfaceContainerLowest`.
+  2. `AssignDevicesBottomSheet`: `ModalBottomSheet` and sticky footer set to `surface`; unselected `DeviceOfferingCard` set to `surfaceContainerLowest`.
+  3. `ParentUserGuideSheet`: `ModalBottomSheet` set to `surface`; `GuideTopicCard` set to `surfaceContainerLowest`.
+  4. `DeviceDetailBottomSheet`: Inner detail cards (`NetNestCard`) set to `surfaceContainerLowest`.
+  5. `ChildDetailBottomSheet`: Protection toggle, policy card, and linked device item rows set to `surfaceContainerLowest`.
+  6. `AssignPolicyOverrideBottomSheet` & `AssignProfileBottomSheet`: Sheet containers set to `surface`; unselected option cards set to `surfaceContainerLowest`.
+  7. `ScheduleFormBottomSheet`: Sheet container set to `surface`; `TimeCard` and guidance cards set to `surfaceContainerLowest`.
+  8. `AddRuleBottomSheet`, `ProfileFormBottomSheet`, `AdminAuthBottomSheet`, `NetNestHelpSheet`, `KidAvatarPickerBottomSheet`, `ConnectBoxScreen`: Sheet containers set to `surface`; inner info cards set to `surfaceContainerLowest`.
+- **Why It Changed:** User requirement: "in all full screen dialogs, use bg color surface and container color surfaceContainerLowest" to achieve exact M3 Expressive contrast parity with the course card reference.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:policies:testDebugUnitTest`, `:feature:schedules:testDebugUnitTest`, `:feature:setup:testDebugUnitTest` (all passing). Clean `assembleDebug` build.
+
 ## Change Log Rule
 
 

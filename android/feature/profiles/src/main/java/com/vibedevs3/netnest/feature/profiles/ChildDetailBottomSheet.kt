@@ -146,7 +146,7 @@ fun ChildDetailBottomSheet(
             NetNestCard(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -202,7 +202,7 @@ fun ChildDetailBottomSheet(
             NetNestCard(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -249,7 +249,7 @@ fun ChildDetailBottomSheet(
             if (profile.linkedDeviceNames.isEmpty()) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -267,7 +267,7 @@ fun ChildDetailBottomSheet(
                     profile.linkedDeviceNames.forEachIndexed { index, deviceName ->
                         Surface(
                             shape = groupedCornerShape(index, profile.linkedDeviceNames.size),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(

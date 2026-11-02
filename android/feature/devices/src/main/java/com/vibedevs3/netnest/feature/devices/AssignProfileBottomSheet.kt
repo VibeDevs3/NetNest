@@ -62,7 +62,7 @@ fun AssignProfileBottomSheet(
         onDismissRequest = { if (!isAssigning) onDismiss() },
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
         modifier = modifier.testTag("assign_profile_bottom_sheet")
     ) {
@@ -217,7 +217,7 @@ private fun ProfileSelectionItem(
             containerColor = if (isSelected) {
                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
             } else {
-                MaterialTheme.colorScheme.surface
+                MaterialTheme.colorScheme.surfaceContainerLowest
             }
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)

@@ -73,7 +73,7 @@ fun CreateProfileBottomSheet(
         onDismissRequest = { if (!isCreating) onDismiss() },
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
         modifier = modifier.testTag("create_profile_bottom_sheet")
     ) {
@@ -124,7 +124,7 @@ fun EditProfileBottomSheet(
         onDismissRequest = { if (!isEditing) onDismiss() },
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
         modifier = modifier.testTag("edit_profile_bottom_sheet")
     ) {

@@ -193,7 +193,7 @@ fun AddChildProfileDialog(
             modifier = modifier
                 .fillMaxSize()
                 .statusBarsPadding(),
-            color = MaterialTheme.colorScheme.background
+            color = MaterialTheme.colorScheme.surface
         ) {
             AnimatedContent(
                 targetState = currentSubView,
@@ -416,7 +416,7 @@ private fun AddChildFormContent(
             // Section 1: Kids Avatar & Photo Upload
             Surface(
                 shape = groupedCornerShape(index = 0, totalCount = 4),
-                color = MaterialTheme.colorScheme.surface,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -670,7 +670,7 @@ private fun AddChildFormContent(
             // Section 2: Child Name Input Section
             Surface(
                 shape = groupedCornerShape(index = 1, totalCount = 4),
-                color = MaterialTheme.colorScheme.surface,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -727,7 +727,7 @@ private fun AddChildFormContent(
             // Section 3: Age Stage Selector Section
             Surface(
                 shape = groupedCornerShape(index = 2, totalCount = 4),
-                color = MaterialTheme.colorScheme.surface,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -802,7 +802,7 @@ private fun AddChildFormContent(
             // Section 4: Assign Devices Section (Clean Google/Facebook-Style Minimal Selector)
             Surface(
                 shape = groupedCornerShape(index = 3, totalCount = 4),
-                color = MaterialTheme.colorScheme.surface,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -818,7 +818,7 @@ private fun AddChildFormContent(
                         // Clean, minimal selector row (Google Form/Settings style)
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onOpenAssignDevices() }
@@ -975,7 +975,7 @@ private fun AddChildFormContent(
         )
 
         Surface(
-            color = MaterialTheme.colorScheme.background,
+            color = MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth()
         ) {
             Box(

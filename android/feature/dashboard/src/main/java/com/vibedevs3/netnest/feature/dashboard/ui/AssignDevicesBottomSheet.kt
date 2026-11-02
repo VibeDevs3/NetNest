@@ -273,7 +273,7 @@ fun AssignDevicesContent(
 
         // 4. FOOTER (Two Rounded Buttons: Outlined Cancel & Solid Blue Action)
         Surface(
-            color = MaterialTheme.colorScheme.background,
+            color = MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -379,7 +379,7 @@ fun DeviceOfferingCard(
         color = if (isSelected) {
             Color(0xFF1558D6)
         } else {
-            Color(0xFF14171F)
+            MaterialTheme.colorScheme.surfaceContainerLowest
         }
     ) {
         Row(
@@ -509,7 +509,7 @@ fun AssignDevicesBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.colorScheme.surface,
         dragHandle = { BottomSheetDefaults.DragHandle() },
         tonalElevation = 0.dp,
         modifier = modifier
