@@ -1200,6 +1200,22 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). `:app:assembleDebug` completed with 0 errors.
 
+## 1.25 — Material 3 Expressive Assign Devices Selection Dialog
+
+- **Date:** 2026-11-02
+- **Decision/Reference:** Redesigned the Assign Devices selection dialog using Material 3 Expressive design tokens, elevating device cards, selection indicators, status pills, and CTA actions.
+- **What Changed:**
+  1. **M3 Expressive Device Cards:** Elevated device items to 20dp rounded squircle cards with interactive color animations (`primaryContainer.copy(alpha = 0.28f)` and 2dp primary border when selected; clean surface with 1dp subtle border when unselected).
+  2. **Hero Squircle Icon Badges:** 46dp squircle (`RoundedCornerShape(14.dp)`) hardware category icons dynamically shifting from high-surface neutral to solid primary container when selected.
+  3. **Contextual Status Badges:** Replaced technical text with expressive status pills: amber `tertiaryContainer` pill for *"Reassign from {Profile}"*, and subtle container pill for *"Available"*.
+  4. **Expressive Circular Selection Indicator:** Replaced legacy checkboxes with a modern 28dp animated circular checkmark badge (`Icons.Default.Check` on primary background when active; subtle hollow ring when inactive).
+  5. **Expressive Filter Bar & Top Bar:** 16dp rounded filter chips with bold active typography, dynamic header count badge pill, and clear navigation actions.
+  6. **Prominent 56dp CTA Action:** Expressive 56dp primary button (`RoundedCornerShape(18.dp)`) with leading checkmark icon, bold 16sp typography, and sticky background color matching the dialog container.
+  7. **Expressive Empty State:** 72dp squircle aura container with clear messaging and tonal action button to reset filters.
+- **Why It Changed:** Transforms the device assignment sub-dialog into a modern, tactile, and expressive Material 3 experience with clear visual hierarchy and feedback.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). `:app:assembleDebug` completed with 0 errors.
+
 ## Change Log Rule
 
 
