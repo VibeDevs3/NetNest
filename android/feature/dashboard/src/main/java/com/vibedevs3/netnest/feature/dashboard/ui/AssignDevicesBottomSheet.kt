@@ -3,7 +3,6 @@ package com.vibedevs3.netnest.feature.dashboard.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,9 +35,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,14 +55,16 @@ import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.model.AssignableDeviceUiModel
 
 /**
- * Reusable Assign Devices Content matching the requested modern card selection pattern:
- * - Only available (unassigned) devices are shown.
- * - Device card has NO border and NO subtitle.
- * - Device category icon is preserved on the left.
- * - Unselected card: Dark surface container with circular (+) button on the right.
- * - Selected card: Solid primary blue with circular (✓) checkmark on the right.
- * - Subheader displays selection count and a "✕ Deselect" pill when devices are selected.
- * - Bottom action bar features "Cancel" and "Add / Assign" rounded pill buttons.
+ * Reusable Assign Devices Content implementing dialog flow:
+ * - Shows exclusively available (unassigned) devices.
+ * - Device card pattern:
+ *     - Border-free (`border = null`)
+ *     - Subtitle-free (device name only)
+ *     - Hardware category icon preserved on the left
+ *     - Unselected: Dark surface container with circular (+) button on the right
+ *     - Selected: Solid primary blue with circular (✓) checkmark on the right
+ * - Preserves dialog's standard Top Bar (title, back/close navigation, clear action)
+ *   and sticky bottom CTA container.
  */
 @Composable
 fun AssignDevicesContent(
@@ -90,101 +91,83 @@ fun AssignDevicesContent(
             .fillMaxWidth()
             .navigationBarsPadding()
     ) {
-        // 1. FIXED TOP APP BAR
-        Row(
+        // 1. FIXED DIALOG HEADER
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 20.dp, vertical = 8.dp)
         ) {
-            if (onBack != null) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.dashboard_add_child_cancel),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-
-            Text(
-                text = stringResource(R.string.dashboard_assign_devices_sheet_title),
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
-            )
-
-            val dismissAction = onClose ?: onBack
-            if (dismissAction != null) {
-                IconButton(
-                    onClick = dismissAction,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.dashboard_add_child_cancel),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
-        }
-
-        // 2. SUBHEADER: Selection Counter & Deselect Pill
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = when {
-                    selectedCount == 1 -> stringResource(R.string.dashboard_assign_devices_selected_singular)
-                    selectedCount > 1 -> stringResource(R.string.dashboard_assign_devices_selected_plural, selectedCount)
-                    else -> stringResource(R.string.dashboard_assign_devices_selected_none)
-                },
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            if (selectedCount > 0) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFFFD8D6),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable { onClearAll() }
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (onBack != null) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.size(36.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = null,
-                            tint = Color(0xFFBA1A1A),
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.dashboard_add_child_cancel),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                }
+
+                Text(
+                    text = stringResource(R.string.dashboard_assign_devices_sheet_title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+
+                if (selectedCount > 0) {
+                    TextButton(onClick = onClearAll) {
                         Text(
-                            text = stringResource(R.string.dashboard_assign_devices_action_deselect),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color(0xFFBA1A1A)
+                            text = stringResource(R.string.dashboard_assign_devices_action_clear_all),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
                         )
+                    }
+                }
+
+                if (onClose != null) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        IconButton(
+                            onClick = onClose,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.dashboard_add_child_cancel),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        HorizontalDivider(
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
+            modifier = Modifier.padding(bottom = 6.dp)
+        )
 
-        // 3. MIDDLE SCROLLABLE DEVICE LIST (Device Card Pattern with NO Border and NO Subtitle)
+        // 2. SCROLLABLE MIDDLE CONTENT (Device Card Pattern with NO Border and NO Subtitle)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -204,7 +187,7 @@ fun AssignDevicesContent(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             modifier = Modifier.size(40.dp)
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = stringResource(R.string.dashboard_add_child_no_devices_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -292,7 +275,7 @@ fun AssignDevicesContent(
                                     .padding(horizontal = 16.dp, vertical = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // Preserved Hardware Device Icon
+                                // Hardware Device Icon
                                 Icon(
                                     painter = painterResource(deviceIconRes),
                                     contentDescription = null,
@@ -345,7 +328,7 @@ fun AssignDevicesContent(
             }
         }
 
-        // 4. STICKY BOTTOM ACTION CONTAINER (Cancel & Add/Assign Buttons)
+        // 3. STICKY BOTTOM CTA CONTAINER
         Surface(
             color = MaterialTheme.colorScheme.background,
             modifier = Modifier.fillMaxWidth()
@@ -354,50 +337,25 @@ fun AssignDevicesContent(
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedButton(
-                        onClick = { onBack?.invoke() ?: onClose?.invoke() },
-                        shape = RoundedCornerShape(24.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_add_child_cancel),
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
-                        )
-                    }
-
+                Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
                     Button(
                         onClick = onConfirm,
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(20.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         ),
                         modifier = Modifier
-                            .weight(1.3f)
+                            .fillMaxWidth()
                             .height(52.dp)
                     ) {
                         Text(
-                            text = when {
-                                selectedCount == 1 -> stringResource(R.string.dashboard_assign_devices_cta_add_singular)
-                                selectedCount > 1 -> stringResource(R.string.dashboard_assign_devices_cta_add_with_count, selectedCount)
-                                else -> stringResource(R.string.dashboard_assign_devices_cta_none)
+                            text = if (selectedCount > 0) {
+                                stringResource(R.string.dashboard_assign_devices_cta_with_count, selectedCount)
+                            } else {
+                                stringResource(R.string.dashboard_assign_devices_cta_none)
                             },
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                         )
                     }
                 }
