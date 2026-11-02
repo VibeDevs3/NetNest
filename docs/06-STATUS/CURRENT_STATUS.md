@@ -879,6 +879,15 @@ This documentation structure adds:
     - Removed bottom "Cancel" button; primary action button spans full width (`Modifier.fillMaxWidth()`) with pill corners `RoundedCornerShape(50)`.
     - Enhanced the connected chip to display both date and time (e.g. "Connected Nov 2, 5:30 PM") using `NetNestTimeFormat.formatIsoDateTime` / `formatDateTime`.
     - Configured Add/Added toggle buttons to exact `height = 36.dp` and `width = 30.dp` matching the course schedule card reference.
+  - **MaterialTheme.colorScheme Full Adoption in Assign Devices Dialog:**
+    - Replaced all 14 hardcoded hex colors and `Color.White` with Compose `MaterialTheme.colorScheme` tokens in `AssignDevicesBottomSheet.kt`:
+      - Header close icon: `MaterialTheme.colorScheme.primary`.
+      - Deselect pill: `MaterialTheme.colorScheme.errorContainer` background and `MaterialTheme.colorScheme.onErrorContainer` icon/text.
+      - Footer action CTA button: `MaterialTheme.colorScheme.primary` container and `MaterialTheme.colorScheme.onPrimary` content.
+      - `DeviceOfferingCard` container: `primaryContainer.copy(alpha = 0.8f)` when selected, `surfaceContainerLowest` when unselected.
+      - Device icon & name: `onPrimaryContainer` when selected, `onSurfaceVariant` / `onSurface` when unselected.
+      - IP, MAC, Connected Time chips: semantic `primaryContainer`, `secondaryContainer`, `tertiaryContainer` tokens (with matching `primary`, `secondary`, `tertiary` text colors when unselected, and `onPrimaryContainer` on `surface.copy(alpha = 0.35f)` when selected).
+      - Add / Added button: `primary` / `onPrimary` when selected, `surfaceContainerHigh` / `onSurfaceVariant` when unselected.
   - **Surface Background and SurfaceContainerLowest Container Colors across All Dialogs/Sheets:**
     - Set root/sheet background color to `MaterialTheme.colorScheme.surface` across all full-screen dialogs and modal bottom sheets (`AddChildProfileDialog`, `AssignDevicesBottomSheet`, `ParentUserGuideSheet`, `DeviceDetailBottomSheet`, `ChildDetailBottomSheet`, `AssignPolicyOverrideBottomSheet`, `AssignProfileBottomSheet`, `ScheduleFormBottomSheet`, `AddRuleBottomSheet`, `ProfileFormBottomSheet`, `AdminAuthBottomSheet`, `NetNestHelpSheet`, `KidAvatarPickerBottomSheet`, `ConnectBoxScreen`).
     - Set content card / item container color to `MaterialTheme.colorScheme.surfaceContainerLowest` for all content sections, device cards (unselected state), detail cards, and selection options, providing high-contrast visual parity matching the course card reference.

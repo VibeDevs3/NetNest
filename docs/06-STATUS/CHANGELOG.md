@@ -1334,6 +1334,26 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:common:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:policies:testDebugUnitTest`, `:feature:schedules:testDebugUnitTest`, `:feature:setup:testDebugUnitTest` (all passing). Clean `assembleDebug` build.
 
+## 1.34 — MaterialTheme.colorScheme Full Adoption in Assign Devices Dialog
+
+- **Date:** 2026-11-02
+- **Decision/Reference:** Replaced all hardcoded hex color values (`Color(0x...)`, `Color.White`) in `AssignDevicesBottomSheet.kt` with canonical `MaterialTheme.colorScheme` tokens:
+  1. Close 'X' icon tint: `MaterialTheme.colorScheme.primary` (matching `CoursePickerHeader`).
+  2. Deselect pill: `MaterialTheme.colorScheme.errorContainer` container and `MaterialTheme.colorScheme.onErrorContainer` content/icon tint.
+  3. Footer submit button: `MaterialTheme.colorScheme.primary` container and `MaterialTheme.colorScheme.onPrimary` content.
+  4. Device card background: `MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)` when selected, `MaterialTheme.colorScheme.surfaceContainerLowest` when unselected.
+  5. Device icon & name: `MaterialTheme.colorScheme.onPrimaryContainer` when selected, `onSurfaceVariant` / `onSurface` when unselected.
+  6. Metadata chips:
+     - IP Address: `primaryContainer` / `primary` (unselected) and `surface.copy(alpha = 0.35f)` / `onPrimaryContainer` (selected).
+     - MAC Address: `secondaryContainer` / `secondary` (unselected) and `surface.copy(alpha = 0.35f)` / `onPrimaryContainer` (selected).
+     - Connected Time: `tertiaryContainer` / `tertiary` (unselected) and `surface.copy(alpha = 0.35f)` / `onPrimaryContainer` (selected).
+  7. Add / Added IconButton: `MaterialTheme.colorScheme.primary` / `onPrimary` when selected, `MaterialTheme.colorScheme.surfaceContainerHigh` / `onSurfaceVariant` when unselected.
+- **What Changed:**
+  - `AssignDevicesBottomSheet.kt`: Replaced all 14 hardcoded `Color(...)` calls and all `Color.White` calls with Material 3 Expressive theme tokens.
+- **Why It Changed:** User request: "dumb use material theme color into assign devices dialog".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:dashboard:testDebugUnitTest` passing, clean `assembleDebug` build.
+
 ## Change Log Rule
 
 

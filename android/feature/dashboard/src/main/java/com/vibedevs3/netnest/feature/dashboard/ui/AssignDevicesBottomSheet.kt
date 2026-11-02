@@ -41,7 +41,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -110,7 +109,7 @@ fun AssignDevicesContent(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = stringResource(R.string.dashboard_add_child_cancel),
-                        tint = Color(0xFF1A56DB),
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -151,7 +150,7 @@ fun AssignDevicesContent(
             if (selectedCount > 0) {
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = Color(0xFFFF8A80),
+                    color = MaterialTheme.colorScheme.errorContainer,
                     onClick = onClearAll,
                     modifier = Modifier.height(32.dp)
                 ) {
@@ -162,7 +161,7 @@ fun AssignDevicesContent(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = null,
-                            tint = Color(0xFF881337),
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -174,7 +173,7 @@ fun AssignDevicesContent(
                             },
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF881337)
+                            color = MaterialTheme.colorScheme.onErrorContainer
                         )
                     }
                 }
@@ -268,8 +267,8 @@ fun AssignDevicesContent(
                         .height(48.dp),
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF1558D6),
-                        contentColor = Color.White
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 ) {
                     Text(
@@ -292,18 +291,16 @@ fun AssignDevicesContent(
 /**
  * Concrete device card matching CourseOfferingCard reference design:
  * - Grouped corner shape (24dp large outer corners, 6dp small inner corners)
- * - Exact color contrast from course card reference:
- *     - Selected: Vibrant royal blue (#1558D6) container, crisp white text & hardware icon,
- *       electric blue (#2563EB) circular checkmark button.
- *     - Unselected: Dark surface (#14171F) container, white/onSurface text,
- *       dark circular button (#252932) with grey plus icon (#8C909D).
+ * - MaterialTheme.colorScheme tokens for selected and unselected states:
+ *     - Selected: primaryContainer background, onPrimaryContainer text & icon, primary button.
+ *     - Unselected: surfaceContainerLowest background, onSurface text, surfaceContainerHigh button.
  * - Hardware device category icon preserved on the left (24dp)
  * - 3 colored pill badges:
- *     - IP Address: Blue pill (#1E88E5)
- *     - MAC Address: Teal pill (#26A69A)
- *     - Connected Time: Green pill (#4CAF50)
+ *     - IP Address: primaryContainer / primary pill
+ *     - MAC Address: secondaryContainer / secondary pill
+ *     - Connected Time: tertiaryContainer / tertiary pill
  * - Multi-line wrapping with lineHeight = 20.sp (no premature single-line truncation)
- * - Trailing 36dp circular toggle button matching CourseOfferingCard
+ * - Trailing 36dp x 30dp toggle button matching CourseOfferingCard
  */
 @Composable
 fun DeviceOfferingCard(
@@ -328,7 +325,7 @@ fun DeviceOfferingCard(
             .padding(vertical = 1.5.dp),
         shape = shape,
         color = if (isSelected) {
-            Color(0xFF1558D6)
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
         } else {
             MaterialTheme.colorScheme.surfaceContainerLowest
         }
@@ -343,7 +340,7 @@ fun DeviceOfferingCard(
             Icon(
                 painter = painterResource(deviceIconRes),
                 contentDescription = null,
-                tint = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp)
             )
 
@@ -354,7 +351,7 @@ fun DeviceOfferingCard(
                     text = device.name,
                     style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp),
                     fontWeight = FontWeight.SemiBold,
-                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 2
                 )
@@ -365,39 +362,55 @@ fun DeviceOfferingCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    // 1. IP Address Badge (Blue Pill matching Course Card Badge 1)
+                    // 1. IP Address Badge
                     if (device.ipAddress.isNotBlank()) {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = if (isSelected) Color(0xFF0D47A1).copy(alpha = 0.55f) else Color(0xFF1E88E5).copy(alpha = 0.18f)
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.35f)
+                            } else {
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                            }
                         ) {
                             Text(
                                 text = device.ipAddress,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (isSelected) Color(0xFF90CAF9) else Color(0xFF42A5F5),
+                                color = if (isSelected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
                     }
 
-                    // 2. MAC Address Badge (Teal Pill matching Course Card Badge 2)
+                    // 2. MAC Address Badge
                     if (device.macAddress.isNotBlank()) {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = if (isSelected) Color(0xFF004D40).copy(alpha = 0.55f) else Color(0xFF26A69A).copy(alpha = 0.18f)
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.35f)
+                            } else {
+                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                            }
                         ) {
                             Text(
                                 text = device.macAddress,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (isSelected) Color(0xFF80CBC4) else Color(0xFF4DB6AC),
+                                color = if (isSelected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.secondary
+                                },
                                 fontWeight = FontWeight.Medium,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
                     }
 
-                    // 3. Connected Time Badge (Emerald/Green Pill)
+                    // 3. Connected Time Badge
                     val timeText = if (device.connectedTime.isNotBlank()) {
                         stringResource(R.string.dashboard_assign_device_connected_at, device.connectedTime)
                     } else {
@@ -405,12 +418,20 @@ fun DeviceOfferingCard(
                     }
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = if (isSelected) Color(0xFF1B5E20).copy(alpha = 0.55f) else Color(0xFF4CAF50).copy(alpha = 0.18f)
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.35f)
+                        } else {
+                            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f)
+                        }
                     ) {
                         Text(
                             text = timeText,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (isSelected) Color(0xFFA5D6A7) else Color(0xFF81C784),
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.tertiary
+                            },
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
@@ -427,8 +448,8 @@ fun DeviceOfferingCard(
                     .height(36.dp)
                     .width(30.dp),
                 colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = if (isSelected) Color(0xFF2563EB) else Color(0xFF252932),
-                    contentColor = if (isSelected) Color.White else Color(0xFF8C909D)
+                    containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             ) {
                 Icon(
