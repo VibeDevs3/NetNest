@@ -144,7 +144,10 @@ fun AddChildProfileDialog(
     onDismiss: () -> Unit,
     errorMessage: String? = null,
     isSyncingDevices: Boolean = false,
-    onRefreshDevices: () -> Unit = {}
+    onRefreshDevices: () -> Unit = {},
+    isBoxConfigured: Boolean = true,
+    isBoxReachable: Boolean = true,
+    onConnectBox: (() -> Unit)? = null
 ) {
     var currentSubView by remember { mutableStateOf(AddChildSubView.FORM) }
     var nameInput by remember { mutableStateOf("") }
@@ -279,6 +282,12 @@ fun AddChildProfileDialog(
                             onBack = { currentSubView = AddChildSubView.FORM },
                             isSyncing = isSyncingDevices,
                             onRefresh = onRefreshDevices,
+                            isBoxConfigured = isBoxConfigured,
+                            isBoxReachable = isBoxReachable,
+                            onConnectBox = {
+                                onDismiss()
+                                onConnectBox?.invoke()
+                            },
                             modifier = Modifier.fillMaxSize()
                         )
                     }

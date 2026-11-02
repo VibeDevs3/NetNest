@@ -345,5 +345,11 @@
     <string name="dashboard_assign_devices_syncing_desc">Discovering connected devices on your home network</string>
     <string name="dashboard_assign_devices_refresh_button">Scan for Devices</string>
     <string name="dashboard_assign_devices_refresh_desc">Scan connected devices from NetNest Box</string>
+    <string name="dashboard_assign_devices_unpaired_title">No NetNest Box Paired</string>
+    <string name="dashboard_assign_devices_unpaired_desc">Pair your NetNest Box to automatically discover and protect connected devices.</string>
+    <string name="dashboard_assign_devices_offline_title">NetNest Box Offline</string>
+    <string name="dashboard_assign_devices_offline_desc">Cannot connect to your NetNest Box. Make sure it is powered on and connected to your router.</string>
+    <string name="dashboard_assign_devices_offline_banner">NetNest Box is offline. Showing last known devices.</string>
+    <string name="dashboard_assign_devices_retry_button">Retry Connection</string>
 </resources>
 
