@@ -1154,12 +1154,14 @@
 ## 1.22 — Add Child Profile Dialog UI Polish & Hardware-Accelerated Animations
 
 - **Date:** 2026-11-02
-- **Decision/Reference:** User feedback to reposition dismiss button to top right, remove redundant bottom Cancel button, and add smooth enter/exit slide animations to the full-screen dialog.
+- **Decision/Reference:** User feedback to reposition dismiss button to top right with a visible container box, remove subtitle from topbar, unify bottom bar background color with dialog screen, remove redundant bottom Cancel button, and add smooth enter/exit slide animations to the full-screen dialog.
 - **What Changed:**
-  1. **Top-Right Dismiss Button:** Repositioned the close `(X)` icon button to the top-right corner of the full-screen dialog header (`Arrangement.SpaceBetween`, 48dp touch target) while title and subtitle remain on the start side.
-  2. **Removed Redundant Bottom Cancel Button:** Removed the "Cancel" text button from the sticky bottom CTA container, leaving a clean, prominent full-width `[ Create Child Profile ]` action button.
-  3. **Smooth Hardware-Accelerated Animations:** Created `slide_up_in.xml` (320ms, `fast_out_slow_in` interpolator, alpha fade) and `slide_down_out.xml` (280ms, `fast_out_linear_in` interpolator, alpha fade) with `DialogAnimation_SlideUp` style in `:feature:dashboard`. Attached to `DialogWindowProvider.window.setWindowAnimations` via `SideEffect`.
-- **Why It Changed:** Improves visual balance and modal usability, removes redundant click targets, and provides a polished 120Hz native slide transition when opening and closing the dialog.
+  1. **Top-Right Dismiss Button with Container Box:** Repositioned the close `(X)` icon button to the top-right corner of the full-screen dialog header (`Arrangement.SpaceBetween`) and enclosed it within a `Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.size(36.dp))` box, matching M3 picker and modal patterns.
+  2. **Removed Dialog Topbar Subtitles:** Removed subtitle text from dialog headers (`AddChildProfileDialog`, `AssignDevicesBottomSheet`, and `KidAvatarPickerBottomSheet`), creating clean, distraction-free `titleLarge` headers.
+  3. **Unified Bottom Bar Background Color:** Conformed sticky bottom CTA containers to `MaterialTheme.colorScheme.surface` (matching dialog background) instead of `surfaceContainerLow`, eliminating visible color breaks across bottom action bars.
+  4. **Removed Redundant Bottom Cancel Button:** Removed the "Cancel" text button from the sticky bottom CTA container, leaving a clean, prominent full-width `[ Create Child Profile ]` action button.
+  5. **Smooth Hardware-Accelerated Animations:** Created `slide_up_in.xml` (320ms, `fast_out_slow_in` interpolator, alpha fade) and `slide_down_out.xml` (280ms, `fast_out_linear_in` interpolator, alpha fade) with `DialogAnimation_SlideUp` style in `:feature:dashboard`. Attached to `DialogWindowProvider.window.setWindowAnimations` via `SideEffect`.
+- **Why It Changed:** Improves visual balance and modal usability, removes redundant click targets, ensures seamless color harmony, and provides a polished 120Hz native slide transition when opening and closing the dialog.
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). `:app:assembleDebug` completed with 0 errors.
 

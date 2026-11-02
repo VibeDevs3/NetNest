@@ -782,12 +782,14 @@ This documentation structure adds:
 ## Add Child Profile Dialog UI Polish & Hardware-Accelerated Animations (Phase 12.12)
 
 - **Completed Implementation:**
-  - **Top-Right Dismiss Button:** Repositioned the close `(X)` icon button to the top-right corner of the full-screen dialog header (`Arrangement.SpaceBetween`) with 40dp button size (48dp touch target), keeping Title and Subtitle cleanly aligned on the left.
+  - **Top-Right Dismiss Button with Container Box:** Repositioned the close `(X)` icon button to the top-right corner of the full-screen dialog header (`Arrangement.SpaceBetween`) and enclosed it within a distinct `Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.size(36.dp))` box, matching M3 picker and modal patterns.
+  - **Removed Dialog Topbar Subtitles:** Removed subtitle text from the dialog topbar (`AddChildProfileDialog`, `AssignDevicesBottomSheet`, and `KidAvatarPickerBottomSheet`), presenting a bold, clean `titleLarge` title that adheres to Material 3 Expressive guidelines.
+  - **Unified Bottom Bar Background Color:** Updated the sticky bottom CTA container background from `surfaceContainerLow` to `MaterialTheme.colorScheme.surface`, completely matching the dialog screen's background color and eliminating jarring horizontal color bands.
   - **Removed Redundant Bottom Cancel Button:** Removed the "Cancel" text button from the sticky bottom CTA container, leaving a single, prominent, full-width `[ Create Child Profile ]` action button.
   - **Smooth Hardware-Accelerated Animations:** Added native slide-up entrance (`slide_up_in.xml` with `fast_out_slow_in` interpolator, 320ms, alpha fade) and slide-down exit (`slide_down_out.xml` with `fast_out_linear_in` interpolator, 280ms, alpha fade) window transitions using `DialogAnimation_SlideUp` applied via `DialogWindowProvider`.
 - **Verification:**
   - Automated unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
-  - `:app:assembleDebug` completed with 0 errors in 56s.
+  - `:app:assembleDebug` completed with 0 errors.
 
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
