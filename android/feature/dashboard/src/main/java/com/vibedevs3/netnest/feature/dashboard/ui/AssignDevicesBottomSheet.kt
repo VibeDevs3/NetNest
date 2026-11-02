@@ -19,14 +19,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,12 +44,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.model.AssignableDeviceUiModel
@@ -204,13 +205,12 @@ fun AssignDevicesContent(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp)
                 ) {
-                    items(
+                    itemsIndexed(
                         items = availableDevices,
-                        key = { it.id }
-                    ) { device ->
+                        key = { _, device -> device.id }
+                    ) { index, device ->
                         val isSelected = device.isSelected
                         val deviceIconRes = when (device.category.lowercase()) {
                             "phone", "mobile", "smartphone" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone
@@ -260,19 +260,26 @@ fun AssignDevicesContent(
                             label = "deviceTrailingCircleBg"
                         )
 
+                        val cardShape = groupedCornerShape(
+                            index = index,
+                            totalCount = availableDevices.size,
+                            largeCorner = 24.dp,
+                            smallCorner = 4.dp
+                        )
+
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            onClick = { onToggleDevice(device.id) },
+                            shape = cardShape,
                             color = cardBg,
                             border = null,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .clickable { onToggleDevice(device.id) }
+                                .padding(vertical = 1.5.dp)
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 // Hardware Device Icon
@@ -288,7 +295,7 @@ fun AssignDevicesContent(
                                 // Device Name (strictly NO subtitle)
                                 Text(
                                     text = device.name,
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                                     color = contentColor,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -301,12 +308,12 @@ fun AssignDevicesContent(
                                 Surface(
                                     shape = CircleShape,
                                     color = trailingCircleBg,
-                                    modifier = Modifier.size(34.dp)
+                                    modifier = Modifier.size(36.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         if (isSelected) {
                                             Icon(
-                                                imageVector = Icons.Default.Check,
+                                                imageVector = Icons.Rounded.Check,
                                                 contentDescription = "Selected",
                                                 tint = MaterialTheme.colorScheme.onPrimary,
                                                 modifier = Modifier.size(18.dp)
@@ -399,5 +406,36 @@ fun AssignDevicesBottomSheet(
                 .fillMaxWidth()
                 .fillMaxHeight(0.85f)
         )
+    }
+}
+
+/**
+ * Computes a grouped corner shape based on item index and total count:
+ * - Single item: Rounded on all corners (24.dp).
+ * - First item: Top corners rounded (24.dp), bottom corners subtle (4.dp).
+ * - Last item: Top corners subtle (4.dp), bottom corners rounded (24.dp).
+ * - Middle items: Subtle corners (4.dp) all around.
+ */
+private fun groupedCornerShape(
+    index: Int,
+    totalCount: Int,
+    largeCorner: Dp = 24.dp,
+    smallCorner: Dp = 4.dp
+): Shape {
+    return when {
+        totalCount <= 1 -> RoundedCornerShape(largeCorner)
+        index == 0 -> RoundedCornerShape(
+            topStart = largeCorner,
+            topEnd = largeCorner,
+            bottomStart = smallCorner,
+            bottomEnd = smallCorner
+        )
+        index == totalCount - 1 -> RoundedCornerShape(
+            topStart = smallCorner,
+            topEnd = smallCorner,
+            bottomStart = largeCorner,
+            bottomEnd = largeCorner
+        )
+        else -> RoundedCornerShape(smallCorner)
     }
 }
