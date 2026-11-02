@@ -851,21 +851,22 @@ This documentation structure adds:
   - Gradle `assembleDebug` completed with 0 errors.
   - Fresh debug APK delivered to Google Drive (SHA-256: `395ce9e5d6d5a92bbd1af222fec8f55b33d980a1f06f560682a13779405fb117`).
 
-## Exact CourseOfferingCard & Selection Sheet Design Replication (Phase 12.19)
+## Exact CourseOfferingCard & Selection Sheet Design Replication (Phase 12.19 & 12.20)
 
 - **Completed Implementation:**
-  - **Exact Card Structure (`DeviceOfferingCard`):** Faithfully replicated `CourseOfferingCard` with leading 24dp hardware category icon, device name (`bodyLarge`, `FontWeight.Medium`), 8dp vertical spacer, and a row of two rounded badge pills:
-    - **Category Pill:** Blue container (`Color(0xFF1E88E5).copy(alpha = 0.15f)`) with semi-bold blue text (`Color(0xFF1565C0)`).
-    - **IP Address / Available Pill:** Teal container (`Color(0xFF26A69A).copy(alpha = 0.15f)`) with medium teal text (`Color(0xFF00796B)`).
-    - When selected, pills morph to clean semi-transparent white capsules (`Color.White.copy(alpha = 0.2f)`) with white text.
-  - **Trailing Action Button:** 36dp circular `IconButton` toggling between solid primary blue with `Icons.Rounded.Check` when selected, and dark container with `Icons.Default.Add` when unselected.
-  - **Grouped Corner Cards:** `groupedCornerShape` applying 24dp top rounding to the first item, 24dp bottom rounding to the last item, 4dp subtle rounding to middle cards, and 24dp all-around for single items, with 1.5dp vertical padding between cards.
-  - **Sheet Header & Subheader:** Top header with title and primary blue close icon `✕`, followed by a divider. When items are selected, a subheader dynamically appears displaying `"X Devices Selected"` and an `errorContainer` soft-coral `"✕ Deselect"` AssistChip.
-  - **Dual Action Pill Footer:** Bottom bar featuring two 48dp rounded pill buttons (`Cancel` outlined button and `Add X Devices` filled button) side by side.
+  - **100% Fidelity Card Parity (`DeviceOfferingCard`):**
+    - **Surface Container Styling:** Set card background to `MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)` when selected and `MaterialTheme.colorScheme.surfaceContainerLowest` when unselected (zero border, `vertical = 1.5.dp` padding, `groupedCornerShape`).
+    - **Typography & Layout:** Title uses `MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp)`, `FontWeight.Medium`, and `MaterialTheme.colorScheme.onSurface` across both states.
+    - **Constant Badge Colors:** Category pill (`Color(0xFF1E88E5).copy(alpha = 0.15f)` with `Color(0xFF1565C0)`) and IP pill (`Color(0xFF26A69A).copy(alpha = 0.15f)` with `Color(0xFF00796B)`) remain vibrant and intact regardless of selection state.
+    - **Hardware Category Icon:** 24dp leading hardware icon, tinted `primary` when selected and `onSurfaceVariant` when unselected.
+    - **Trailing Action Button:** Exact `height(36.dp).width(30.dp)` oval capsule button with `Icons.Rounded.Check` (`primary` container + `onPrimary` tint) when selected, and `Icons.Rounded.Add` (`surface` container + `onSurfaceVariant` tint) when unselected.
+  - **Subheader & Action Chip Parity:**
+    - Persistent subheader row avoiding layout jitter: displays `"Select Devices"` when 0 selected, or `"$selectedCount Device(s) Selected"` when > 0.
+    - `DeviceActionChip` matching `CourseActionChip`: `Icons.Rounded.Clear`, `RoundedCornerShape(50)`, soft coral background (`Color(0xFFFF8A80).copy(alpha = 0.35f)`), and dark red text (`Color(0xFFD32F2F)`).
+  - **Dialog Shell Preserved:** Full-screen dialog shell maintained with standard circular surface icon buttons for navigation/dismissal and sticky bottom single full-width CTA button.
 - **Verification:**
-  - Unit tests passing across all modules: `:core:ui`, `:feature:dashboard`, `:feature:profiles`, `:feature:devices` (156 tasks up to date, 0 failures).
+  - Multi-module unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing).
   - Gradle `assembleDebug` completed with 0 errors.
-  - Latest debug APK delivered to Google Drive (SHA-256: `a0196214bf031b666c60926b3069b70299cfb020b6536b4c10f57988fbb287bb`).
 
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).

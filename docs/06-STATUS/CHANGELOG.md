@@ -1241,6 +1241,20 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). Clean `assembleDebug` compilation.
 
+## 1.28 — DeviceOfferingCard 100% Fidelity Alignment with CourseOfferingCard
+
+- **Date:** 2026-11-02
+- **Decision/Reference:** Aligned `DeviceOfferingCard` and selection subheader in `AssignDevicesBottomSheet.kt` with 100% exact fidelity to the user's reference `CourseOfferingCard` code and screenshot.
+- **What Changed:**
+  1. **Surface Container & Background:** Updated card selection color to `primaryContainer.copy(alpha = 0.8f)` on selected and `surfaceContainerLowest` on unselected (with `1.5.dp` vertical padding and grouped corner shape).
+  2. **Consistent Pill Color Palette:** Blue category pill (`0xFF1E88E5` at 15% alpha with `0xFF1565C0`) and teal IP / status pill (`0xFF26A69A` at 15% alpha with `0xFF00796B`) preserved across both selected and unselected states.
+  3. **Typography & Title Color:** Set title style to `bodyLarge.copy(lineHeight = 20.sp)` with `FontWeight.Medium` and `MaterialTheme.colorScheme.onSurface` across all states.
+  4. **Trailing Action Button:** Updated dimensions to `Modifier.height(36.dp).width(30.dp)` matching the vertical oval capsule shape, with `Icons.Rounded.Check` + `primary` container on selected and `Icons.Rounded.Add` + `surface` container on unselected.
+  5. **Subheader Jitter Fix & Action Chip:** Replaced conditionally disappearing subheader with a persistent row showing `"Select Devices"` or `"$selectedCount Device(s) Selected"`, with `DeviceActionChip` featuring `Icons.Rounded.Clear`, 50% pill shape, soft coral container (`0xFFFF8A80` at 35% alpha), and dark red text (`0xFFD32F2F`).
+- **Why It Changed:** Resolves all UI/UX discrepancies between `DeviceOfferingCard` and the reference `CourseOfferingCard` design.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). Clean `assembleDebug` build.
+
 ## Change Log Rule
 
 

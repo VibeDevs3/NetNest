@@ -1,8 +1,5 @@
 package com.vibedevs3.netnest.feature.dashboard.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,9 +20,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -41,12 +39,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -156,43 +154,34 @@ fun AssignDevicesContent(
             modifier = Modifier.padding(bottom = 6.dp)
         )
 
-        // 2. SUBHEADER (Dynamic Selection Counter + Deselect Pill Button)
-        if (selectedCount > 0) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (selectedCount == 1) "1 Device Selected" else "$selectedCount Devices Selected",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+        // 2. SUBHEADER (Dynamic Selection Counter + Deselect Action Chip)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (selectedCount > 0) {
+                    if (selectedCount == 1) "1 Device Selected" else "$selectedCount Devices Selected"
+                } else {
+                    stringResource(R.string.dashboard_assign_devices_sheet_title)
+                },
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
 
-                AssistChip(
+            if (selectedCount > 0) {
+                DeviceActionChip(
+                    text = "Deselect",
+                    icon = Icons.Rounded.Clear,
                     onClick = onClearAll,
-                    label = {
-                        Text(
-                            text = "Deselect",
-                            color = MaterialTheme.colorScheme.error,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Deselect All",
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    },
-                    colors = AssistChipDefaults.assistChipColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
-                    ),
-                    border = null,
-                    shape = RoundedCornerShape(16.dp)
+                    containerColor = Color(0xFFFF8A80).copy(alpha = 0.35f),
+                    contentColor = Color(0xFFD32F2F)
                 )
             }
         }
@@ -237,7 +226,7 @@ fun AssignDevicesContent(
                     contentPadding = PaddingValues(
                         start = 20.dp,
                         end = 20.dp,
-                        top = if (selectedCount > 0) 0.dp else 4.dp,
+                        top = 4.dp,
                         bottom = 8.dp
                     )
                 ) {
@@ -298,12 +287,52 @@ fun AssignDevicesContent(
 }
 
 /**
+ * Action chip matching CourseActionChip design with rounded pill shape,
+ * custom container/content colors and compact icon padding.
+ */
+@Composable
+private fun DeviceActionChip(
+    text: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
+) {
+    AssistChip(
+        onClick = onClick,
+        label = {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Medium
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp)
+            )
+        },
+        shape = RoundedCornerShape(50),
+        colors = AssistChipDefaults.assistChipColors(
+            containerColor = containerColor,
+            labelColor = contentColor,
+            leadingIconContentColor = contentColor
+        ),
+        border = null,
+        elevation = null
+    )
+}
+
+/**
  * Concrete device card matching CourseOfferingCard reference design:
  * - Grouped corner shape (24dp on edges, 4dp in middle)
- * - Solid primary background on selected, surfaceContainerLowest on unselected
- * - Leading hardware device icon
+ * - primaryContainer (alpha 0.8) on selected, surfaceContainerLowest on unselected
+ * - Leading hardware device category icon (24dp)
  * - Category pill badge (Blue) and IP / status pill badge (Teal)
- * - Trailing circular action button with Check (selected) or Add (unselected)
+ * - Trailing action button (36dp x 30dp) with containerColor = primary (selected) / surface (unselected),
+ *   icon = Icons.Rounded.Check (selected) / Icons.Rounded.Add (unselected).
  */
 @Composable
 fun DeviceOfferingCard(
@@ -321,54 +350,17 @@ fun DeviceOfferingCard(
         else -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic
     }
 
-    val cardBg by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLowest
-        },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "deviceCardBg"
-    )
-
-    val contentColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "deviceContentColor"
-    )
-
-    val iconTint by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.primary
-        },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "deviceIconTint"
-    )
-
-    val trailingCircleBg by animateColorAsState(
-        targetValue = if (isSelected) {
-            Color.White.copy(alpha = 0.22f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHighest
-        },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "deviceTrailingCircleBg"
-    )
-
     Surface(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 1.5.dp),
         shape = shape,
-        color = cardBg,
-        border = null
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLowest
+        }
     ) {
         Row(
             modifier = Modifier
@@ -380,7 +372,7 @@ fun DeviceOfferingCard(
             Icon(
                 painter = painterResource(deviceIconRes),
                 contentDescription = null,
-                tint = iconTint,
+                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp)
             )
 
@@ -391,7 +383,7 @@ fun DeviceOfferingCard(
                     text = device.name,
                     style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp),
                     fontWeight = FontWeight.Medium,
-                    color = contentColor,
+                    color = MaterialTheme.colorScheme.onSurface,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 1
                 )
@@ -405,12 +397,12 @@ fun DeviceOfferingCard(
                     // Category Badge (Blue Pill)
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = if (isSelected) Color.White.copy(alpha = 0.2f) else Color(0xFF1E88E5).copy(alpha = 0.15f)
+                        color = Color(0xFF1E88E5).copy(alpha = 0.15f)
                     ) {
                         Text(
                             text = device.category.replaceFirstChar { it.uppercase() },
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (isSelected) Color.White else Color(0xFF1565C0),
+                            color = Color(0xFF1565C0),
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         )
@@ -419,12 +411,12 @@ fun DeviceOfferingCard(
                     // IP Address / Available Badge (Teal Pill)
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = if (isSelected) Color.White.copy(alpha = 0.2f) else Color(0xFF26A69A).copy(alpha = 0.15f)
+                        color = Color(0xFF26A69A).copy(alpha = 0.15f)
                     ) {
                         Text(
                             text = if (device.ipAddress.isNotBlank()) device.ipAddress else "Available",
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (isSelected) Color.White else Color(0xFF00796B),
+                            color = Color(0xFF00796B),
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         )
@@ -434,16 +426,18 @@ fun DeviceOfferingCard(
 
             IconButton(
                 onClick = onClick,
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier
+                    .height(36.dp)
+                    .width(30.dp),
                 colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = trailingCircleBg,
+                    containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                     contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             ) {
                 Icon(
-                    imageVector = if (isSelected) Icons.Rounded.Check else Icons.Default.Add,
-                    contentDescription = if (isSelected) "Deselect" else "Select",
-                    modifier = Modifier.size(18.dp)
+                    imageVector = if (isSelected) Icons.Rounded.Check else Icons.Rounded.Add,
+                    contentDescription = if (isSelected) "Remove from selection" else "Add device",
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
@@ -518,3 +512,4 @@ private fun groupedCornerShape(
         else -> RoundedCornerShape(smallCorner)
     }
 }
+
