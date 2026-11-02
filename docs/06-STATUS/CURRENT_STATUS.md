@@ -851,6 +851,22 @@ This documentation structure adds:
   - Gradle `assembleDebug` completed with 0 errors.
   - Fresh debug APK delivered to Google Drive (SHA-256: `395ce9e5d6d5a92bbd1af222fec8f55b33d980a1f06f560682a13779405fb117`).
 
+## Exact CourseOfferingCard & Selection Sheet Design Replication (Phase 12.19)
+
+- **Completed Implementation:**
+  - **Exact Card Structure (`DeviceOfferingCard`):** Faithfully replicated `CourseOfferingCard` with leading 24dp hardware category icon, device name (`bodyLarge`, `FontWeight.Medium`), 8dp vertical spacer, and a row of two rounded badge pills:
+    - **Category Pill:** Blue container (`Color(0xFF1E88E5).copy(alpha = 0.15f)`) with semi-bold blue text (`Color(0xFF1565C0)`).
+    - **IP Address / Available Pill:** Teal container (`Color(0xFF26A69A).copy(alpha = 0.15f)`) with medium teal text (`Color(0xFF00796B)`).
+    - When selected, pills morph to clean semi-transparent white capsules (`Color.White.copy(alpha = 0.2f)`) with white text.
+  - **Trailing Action Button:** 36dp circular `IconButton` toggling between solid primary blue with `Icons.Rounded.Check` when selected, and dark container with `Icons.Default.Add` when unselected.
+  - **Grouped Corner Cards:** `groupedCornerShape` applying 24dp top rounding to the first item, 24dp bottom rounding to the last item, 4dp subtle rounding to middle cards, and 24dp all-around for single items, with 1.5dp vertical padding between cards.
+  - **Sheet Header & Subheader:** Top header with title and primary blue close icon `✕`, followed by a divider. When items are selected, a subheader dynamically appears displaying `"X Devices Selected"` and an `errorContainer` soft-coral `"✕ Deselect"` AssistChip.
+  - **Dual Action Pill Footer:** Bottom bar featuring two 48dp rounded pill buttons (`Cancel` outlined button and `Add X Devices` filled button) side by side.
+- **Verification:**
+  - Unit tests passing across all modules: `:core:ui`, `:feature:dashboard`, `:feature:profiles`, `:feature:devices` (156 tasks up to date, 0 failures).
+  - Gradle `assembleDebug` completed with 0 errors.
+  - Latest debug APK delivered to Google Drive (SHA-256: `a0196214bf031b666c60926b3069b70299cfb020b6536b4c10f57988fbb287bb`).
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

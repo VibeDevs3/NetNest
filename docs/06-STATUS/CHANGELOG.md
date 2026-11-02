@@ -1227,6 +1227,20 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). Clean `assembleDebug` compilation.
 
+## 1.27 — Exact CourseOfferingCard & Selection Sheet Design Replication
+
+- **Date:** 2026-11-02
+- **Decision/Reference:** Replicated the exact card layout, pill badges, and bottom sheet hierarchy from the reference `CourseOfferingCard` and `AddCourseSheet` code and screenshot.
+- **What Changed:**
+  1. **Two-Pill Badge Row:** Replicated the reference card's sub-row with a blue Category pill (`0xFF1E88E5` at 15% alpha) and teal IP / Available pill (`0xFF26A69A` at 15% alpha), adapting to white translucent pills when selected.
+  2. **Device Hardware Icon:** Preserved 24dp leading hardware category icon alongside device name.
+  3. **Trailing Circular Button:** 36dp `IconButton` toggling between primary blue with checkmark and dark container with add icon.
+  4. **Subheader with Deselect Chip:** Dynamic counter row with `errorContainer` soft-coral `✕ Deselect` AssistChip.
+  5. **Dual Pill Footer:** Balanced side-by-side pill buttons (`Cancel` + `Add X Devices`) matching the reference bottom sheet footer.
+- **Why It Changed:** Delivers pixel-precise fidelity to the requested course card reference design provided by the user.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). Clean `assembleDebug` compilation.
+
 ## Change Log Rule
 
 
