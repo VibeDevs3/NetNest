@@ -331,5 +331,14 @@
     <string name="dashboard_assign_devices_tap_to_select">%1$dটি ডিভাইস থেকে নির্বাচন করতে ট্যাপ করুন</string>
     <string name="dashboard_assign_device_connected_at">সংযুক্ত %1$s</string>
     <string name="dashboard_assign_device_connected">সংযুক্ত</string>
+    <string name="dashboard_assign_device_ip_format">আইপি: %1$s</string>
+    <string name="dashboard_assign_device_mac_format">ম্যাক ঠিকানা: %1$s</string>
+    <string name="dashboard_assign_device_connected_format">সংযুক্ত: %1$s</string>
+    <string name="dashboard_assign_device_type_phone">ফোন</string>
+    <string name="dashboard_assign_device_type_laptop">ল্যাপটপ</string>
+    <string name="dashboard_assign_device_type_pc">কম্পিউটার</string>
+    <string name="dashboard_assign_device_type_tv">স্মার্ট টিভি</string>
+    <string name="dashboard_assign_device_type_router">রাউটার</string>
+    <string name="dashboard_assign_device_type_generic">ডিভাইস</string>
 </resources>
 

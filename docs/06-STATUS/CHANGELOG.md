@@ -1354,6 +1354,23 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:dashboard:testDebugUnitTest` passing, clean `assembleDebug` build.
 
+## 1.35 — Device Type Chip & Plain Text IP/MAC/Connected Metadata on Device Card
+
+- **Date:** 2026-11-02
+- **Decision/Reference:** Updated `DeviceOfferingCard` in `AssignDevicesBottomSheet.kt` per user specifications:
+  1. Displays the detected device type (e.g., Phone, Laptop, Computer, Smart TV, Router) as a distinct stylized Material 3 chip (`RoundedCornerShape(16.dp)`).
+  2. Replaced the 3 pill badges for IP, MAC, and Connected time with clear plain text lines below the chip:
+     - `IP: <ipAddress>`
+     - `Mac Address: <macAddress>`
+     - `Connected: <connectedTime>`
+  3. Added bilingual strings in `values/strings.xml` and `values-bn/strings.xml` for labels and device types.
+- **What Changed:**
+  - `AssignDevicesBottomSheet.kt`: Added `deviceTypeLabel` computation, rendered device type chip, replaced `FlowRow` badges with vertical `Column` of plain text metadata.
+  - `values/strings.xml`, `values-bn/strings.xml`: Added `dashboard_assign_device_ip_format`, `dashboard_assign_device_mac_format`, `dashboard_assign_device_connected_format`, and device type translations.
+- **Why It Changed:** User request: "show device type on device card, use chip for device type, but show ip, mac address and connected time as just text like "IP: 192.168.0.179 Mac Address: Connected: ".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:dashboard:testDebugUnitTest` (all passing). Clean `assembleDebug` build.
+
 ## Change Log Rule
 
 

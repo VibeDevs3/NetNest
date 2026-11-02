@@ -332,5 +332,14 @@
     <string name="dashboard_assign_devices_tap_to_select">Tap to choose from %1$d discovered devices</string>
     <string name="dashboard_assign_device_connected_at">Connected %1$s</string>
     <string name="dashboard_assign_device_connected">Connected</string>
+    <string name="dashboard_assign_device_ip_format">IP: %1$s</string>
+    <string name="dashboard_assign_device_mac_format">Mac Address: %1$s</string>
+    <string name="dashboard_assign_device_connected_format">Connected: %1$s</string>
+    <string name="dashboard_assign_device_type_phone">Phone</string>
+    <string name="dashboard_assign_device_type_laptop">Laptop</string>
+    <string name="dashboard_assign_device_type_pc">Computer</string>
+    <string name="dashboard_assign_device_type_tv">Smart TV</string>
+    <string name="dashboard_assign_device_type_router">Router</string>
+    <string name="dashboard_assign_device_type_generic">Device</string>
 </resources>
 

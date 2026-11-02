@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -295,11 +294,8 @@ fun AssignDevicesContent(
  *     - Selected: primaryContainer background, onPrimaryContainer text & icon, primary button.
  *     - Unselected: surfaceContainerLowest background, onSurface text, surfaceContainerHigh button.
  * - Hardware device category icon preserved on the left (24dp)
- * - 3 colored pill badges:
- *     - IP Address: primaryContainer / primary pill
- *     - MAC Address: secondaryContainer / secondary pill
- *     - Connected Time: tertiaryContainer / tertiary pill
- * - Multi-line wrapping with lineHeight = 20.sp (no premature single-line truncation)
+ * - Device type displayed as a stylized chip (primaryContainer / primary)
+ * - Plain text metadata: IP, Mac Address, Connected time
  * - Trailing 36dp x 30dp toggle button matching CourseOfferingCard
  */
 @Composable
@@ -316,6 +312,20 @@ fun DeviceOfferingCard(
         "tv", "smart_tv", "television" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_tv
         "router", "gateway" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_router
         else -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic
+    }
+
+    val deviceTypeLabel = when (device.category.lowercase()) {
+        "phone", "mobile", "smartphone" -> stringResource(R.string.dashboard_assign_device_type_phone)
+        "pc", "desktop", "computer" -> stringResource(R.string.dashboard_assign_device_type_pc)
+        "laptop" -> stringResource(R.string.dashboard_assign_device_type_laptop)
+        "tv", "smart_tv", "television" -> stringResource(R.string.dashboard_assign_device_type_tv)
+        "router", "gateway" -> stringResource(R.string.dashboard_assign_device_type_router)
+        "tablet" -> "Tablet"
+        else -> if (device.category.isNotBlank() && device.category.lowercase() != "generic") {
+            device.category.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+        } else {
+            stringResource(R.string.dashboard_assign_device_type_generic)
+        }
     }
 
     Surface(
@@ -356,86 +366,62 @@ fun DeviceOfferingCard(
                     maxLines = 2
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    // 1. IP Address Badge
-                    if (device.ipAddress.isNotBlank()) {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.35f)
-                            } else {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                            }
-                        ) {
-                            Text(
-                                text = device.ipAddress,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isSelected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.primary
-                                },
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-
-                    // 2. MAC Address Badge
-                    if (device.macAddress.isNotBlank()) {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.35f)
-                            } else {
-                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-                            }
-                        ) {
-                            Text(
-                                text = device.macAddress,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isSelected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.secondary
-                                },
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-
-                    // 3. Connected Time Badge
-                    val timeText = if (device.connectedTime.isNotBlank()) {
-                        stringResource(R.string.dashboard_assign_device_connected_at, device.connectedTime)
+                // Device Type Chip
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.35f)
                     } else {
-                        stringResource(R.string.dashboard_assign_device_connected)
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
                     }
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
+                ) {
+                    Text(
+                        text = deviceTypeLabel,
+                        style = MaterialTheme.typography.labelSmall,
                         color = if (isSelected) {
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.35f)
+                            MaterialTheme.colorScheme.onPrimaryContainer
                         } else {
-                            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f)
-                        }
-                    ) {
+                            MaterialTheme.colorScheme.primary
+                        },
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                // Metadata plain text: IP, Mac Address, Connected
+                val metaTextColor = if (isSelected) {
+                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (device.ipAddress.isNotBlank()) {
                         Text(
-                            text = timeText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.tertiary
-                            },
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            text = stringResource(R.string.dashboard_assign_device_ip_format, device.ipAddress),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = metaTextColor
                         )
                     }
+                    if (device.macAddress.isNotBlank()) {
+                        Text(
+                            text = stringResource(R.string.dashboard_assign_device_mac_format, device.macAddress),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = metaTextColor
+                        )
+                    }
+                    val connectedDisplay = device.connectedTime.ifBlank {
+                        stringResource(R.string.dashboard_home_status_connected)
+                    }
+                    Text(
+                        text = stringResource(R.string.dashboard_assign_device_connected_format, connectedDisplay),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = metaTextColor
+                    )
                 }
             }
 
