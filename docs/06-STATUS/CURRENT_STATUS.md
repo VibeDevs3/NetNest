@@ -822,20 +822,6 @@ This documentation structure adds:
   - Automated unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
   - `:app:assembleDebug` completed with 0 errors.
 
-## Material 3 Expressive Assign Devices Selection Dialog (Phase 12.15)
-
-- **Completed Implementation:**
-  - **M3 Expressive Device Cards:** Elevated device list items to 20dp rounded squircle cards with interactive color animations (rich `primaryContainer.copy(alpha = 0.28f)` and 2dp primary border when selected; clean surface with 1dp subtle border when unselected).
-  - **Hero Squircle Icon Badges:** 46dp squircle (`RoundedCornerShape(14.dp)`) hardware category icons dynamically shifting from high-surface neutral to solid primary container when selected.
-  - **Clean Contextual Status Badges:** Replaced technical text with expressive status pills: amber `tertiaryContainer` pill for *"Reassign from {Profile}"*, and subtle container pill for *"Available"*.
-  - **Expressive Circular Selection Indicator:** Replaced legacy checkboxes with a modern 28dp animated circular checkmark badge (`Icons.Default.Check` on primary background when active; subtle hollow ring when inactive).
-  - **Expressive Filter Bar & Top Bar:** 16dp rounded filter chips with bold active typography, dynamic header count badge pill, and clear navigation actions.
-  - **Prominent 56dp CTA Action:** Expressive 56dp primary button (`RoundedCornerShape(18.dp)`) with leading checkmark icon, bold 16sp typography, and sticky background color matching the dialog container.
-  - **Expressive Empty State:** 72dp squircle aura container with clear messaging and tonal action button to reset filters.
-- **Verification:**
-  - Automated unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
-  - `:app:assembleDebug` completed with 0 errors.
-
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

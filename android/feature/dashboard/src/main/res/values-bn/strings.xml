@@ -305,8 +305,8 @@
     <string name="dashboard_assign_devices_sheet_subtitle">সুরক্ষার জন্য এই সন্তানের ব্যবহৃত ডিভাইসগুলো নির্বাচন করুন</string>
     <string name="dashboard_assign_devices_filter_all">সব (%1$d)</string>
     <string name="dashboard_assign_devices_filter_unassigned">অনির্ধারিত (%1$d)</string>
-    <string name="dashboard_assign_devices_action_select_unassigned">অনির্ধারিত সব</string>
-    <string name="dashboard_assign_devices_action_clear_all">বাতিল করুন</string>
+    <string name="dashboard_assign_devices_action_select_unassigned">সব অনির্ধারিত নির্বাচন করুন</string>
+    <string name="dashboard_assign_devices_action_clear_all">নির্বাচন বাতিল করুন</string>
     <string name="dashboard_assign_devices_assigned_to_other">%1$s-এর সাথে যুক্ত • পুনরায় বরাদ্দ হবে</string>
     <string name="dashboard_assign_devices_cta_with_count">%1$dটি ডিভাইস যুক্ত করুন</string>
     <string name="dashboard_assign_devices_cta_none">ডিভাইস ছাড়াই এগিয়ে যান</string>
@@ -322,9 +322,6 @@
     <string name="dashboard_add_child_remove_photo">ছবি সরান</string>
     <string name="dashboard_assign_devices_summary_desc">কন্টেন্ট ফিল্টারিং এবং সময়সূচী চালু করতে সন্তানের ফোন, ট্যাবলেট বা ল্যাপটপ যুক্ত করুন।</string>
     <string name="dashboard_assign_devices_summary_add_more">আরও ডিভাইস যোগ করুন</string>
-    <string name="dashboard_assign_devices_reassign_badge">%1$s থেকে পুনরায় বরাদ্দ</string>
-    <string name="dashboard_assign_devices_available_badge">উপলব্ধ</string>
-    <string name="dashboard_assign_devices_show_all_filter">সব ডিভাইস দেখুন</string>
     <string name="dashboard_assign_devices_tap_to_select">%1$dটি ডিভাইস থেকে নির্বাচন করতে ট্যাপ করুন</string>
 </resources>
 

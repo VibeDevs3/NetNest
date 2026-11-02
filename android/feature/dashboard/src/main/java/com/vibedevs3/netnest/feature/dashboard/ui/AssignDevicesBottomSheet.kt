@@ -1,9 +1,5 @@
 package com.vibedevs3.netnest.feature.dashboard.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,13 +23,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -53,15 +49,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.model.AssignableDeviceUiModel
 
@@ -71,11 +63,10 @@ private enum class DeviceSelectionFilter {
 }
 
 /**
- * Reusable Assign Devices Content implementing Material 3 Expressive selection dialog pattern.
+ * Reusable Assign Devices Content implementing Pattern 1: Forms & Multi-input (Fixed Header + Sticky CTA).
  *
  * Can be embedded directly inside parent wizard flows (with [onBack]) or inside a ModalBottomSheet (with [onClose]).
- * Supports filtering by All / Unassigned, top-bar quick actions (Select Unassigned / Clear All),
- * expressive squircle device cards with spring animations, and sticky bottom action container.
+ * Supports filtering by All / Unassigned, quick actions (Select All Unassigned / Clear All), and toggle selection.
  */
 @Composable
 fun AssignDevicesContent(
@@ -109,11 +100,11 @@ fun AssignDevicesContent(
             .fillMaxWidth()
             .navigationBarsPadding()
     ) {
-        // 1. FIXED HEADER (Material 3 Expressive App Bar)
+        // 1. FIXED HEADER
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp)
+                .padding(horizontal = 20.dp, vertical = 6.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -140,60 +131,14 @@ fun AssignDevicesContent(
                     Spacer(modifier = Modifier.width(12.dp))
                 }
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.dashboard_assign_devices_sheet_title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (selectedCount > 0) {
-                        Text(
-                            text = stringResource(R.string.dashboard_assign_devices_summary_subtitle_selected, selectedCount),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(R.string.dashboard_assign_devices_sheet_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                // Quick Action in Top Bar (Google / Facebook style)
-                if (selectedCount > 0) {
-                    TextButton(
-                        onClick = onClearAll,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_assign_devices_action_clear_all),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                } else if (unassignedCount > 0) {
-                    TextButton(
-                        onClick = onSelectAllUnassigned,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_assign_devices_action_select_unassigned),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
+                Text(
+                    text = stringResource(R.string.dashboard_assign_devices_sheet_title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
 
                 if (onClose != null) {
-                    Spacer(modifier = Modifier.width(8.dp))
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -216,56 +161,72 @@ fun AssignDevicesContent(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Filter Chips Row (Material 3 Expressive Filter Bar)
+            // Filter Chips & Quick Action Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FilterChip(
-                    selected = selectedFilter == DeviceSelectionFilter.ALL,
-                    onClick = { selectedFilter = DeviceSelectionFilter.ALL },
-                    label = {
-                        Text(
-                            text = stringResource(R.string.dashboard_assign_devices_filter_all, devices.size),
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = if (selectedFilter == DeviceSelectionFilter.ALL) FontWeight.Bold else FontWeight.Medium
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = selectedFilter == DeviceSelectionFilter.ALL,
+                        onClick = { selectedFilter = DeviceSelectionFilter.ALL },
+                        label = {
+                            Text(
+                                text = stringResource(R.string.dashboard_assign_devices_filter_all, devices.size),
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold)
                             )
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
                         )
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
                     )
-                )
 
-                FilterChip(
-                    selected = selectedFilter == DeviceSelectionFilter.UNASSIGNED,
-                    onClick = { selectedFilter = DeviceSelectionFilter.UNASSIGNED },
-                    label = {
-                        Text(
-                            text = stringResource(R.string.dashboard_assign_devices_filter_unassigned, unassignedCount),
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = if (selectedFilter == DeviceSelectionFilter.UNASSIGNED) FontWeight.Bold else FontWeight.Medium
+                    FilterChip(
+                        selected = selectedFilter == DeviceSelectionFilter.UNASSIGNED,
+                        onClick = { selectedFilter = DeviceSelectionFilter.UNASSIGNED },
+                        label = {
+                            Text(
+                                text = stringResource(R.string.dashboard_assign_devices_filter_unassigned, unassignedCount),
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold)
                             )
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
                         )
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
                     )
-                )
+                }
+
+                if (selectedCount > 0) {
+                    TextButton(onClick = onClearAll) {
+                        Text(
+                            text = stringResource(R.string.dashboard_assign_devices_action_clear_all),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                } else if (unassignedCount > 0) {
+                    TextButton(onClick = onSelectAllUnassigned) {
+                        Text(
+                            text = stringResource(R.string.dashboard_assign_devices_action_select_unassigned),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
         }
 
         HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
             modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
         )
 
-        // 2. SCROLLABLE MIDDLE CONTENT (Material 3 Expressive Device List Cards)
+        // 2. SCROLLABLE MIDDLE CONTENT (Fills remaining height)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -278,62 +239,37 @@ fun AssignDevicesContent(
                         .padding(24.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(24.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            modifier = Modifier.size(72.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(36.dp)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(16.dp))
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.size(36.dp)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = stringResource(R.string.dashboard_add_child_no_devices_title),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = stringResource(R.string.dashboard_add_child_no_devices_desc),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        if (selectedFilter == DeviceSelectionFilter.UNASSIGNED && devices.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(16.dp))
-                            FilledTonalButton(
-                                onClick = { selectedFilter = DeviceSelectionFilter.ALL },
-                                shape = RoundedCornerShape(16.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.dashboard_assign_devices_show_all_filter),
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
-                                )
-                            }
-                        }
                     }
                 }
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(
                         items = filteredDevices,
                         key = { it.id }
                     ) { device ->
-                        val isSelected = device.isSelected
                         val deviceIconRes = when (device.category.lowercase()) {
                             "phone", "mobile", "smartphone" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone
                             "pc", "laptop", "desktop", "computer" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_pc
@@ -342,164 +278,106 @@ fun AssignDevicesContent(
                             else -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic
                         }
 
-                        val cardBg by animateColorAsState(
-                            targetValue = if (isSelected) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (device.isSelected) {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
                             } else {
                                 MaterialTheme.colorScheme.surface
                             },
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            label = "deviceCardBg"
-                        )
-                        val borderStroke = if (isSelected) {
-                            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                        } else {
-                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                        }
-
-                        val iconBg by animateColorAsState(
-                            targetValue = if (isSelected) {
-                                MaterialTheme.colorScheme.primary
+                            border = if (device.isSelected) {
+                                BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
                             } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
                             },
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            label = "iconBg"
-                        )
-                        val iconTint by animateColorAsState(
-                            targetValue = if (isSelected) {
-                                MaterialTheme.colorScheme.onPrimary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            label = "iconTint"
-                        )
-
-                        val checkmarkBg by animateColorAsState(
-                            targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            label = "checkBg"
-                        )
-                        val checkmarkScale by animateFloatAsState(
-                            targetValue = if (isSelected) 1f else 0f,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessMedium
-                            ),
-                            label = "checkScale"
-                        )
-
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = cardBg,
-                            border = borderStroke,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(20.dp))
                                 .clickable { onToggleDevice(device.id) }
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // Expressive Leading Squircle Icon
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = iconBg,
-                                    modifier = Modifier.size(46.dp)
+                                    shape = CircleShape,
+                                    color = if (device.isSelected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerLow
+                                    },
+                                    modifier = Modifier.size(40.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             painter = painterResource(deviceIconRes),
                                             contentDescription = null,
-                                            tint = iconTint,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.width(14.dp))
-
-                                // Device Name and Status Pill (Clean, zero text clutter)
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = device.name,
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-
-                                    Spacer(modifier = Modifier.height(4.dp))
-
-                                    if (device.currentProfileName != null) {
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f)
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.dashboard_assign_devices_reassign_badge, device.currentProfileName),
-                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                            )
-                                        }
-                                    } else {
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = if (isSelected) {
-                                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                                            tint = if (device.isSelected) {
+                                                MaterialTheme.colorScheme.primary
                                             } else {
-                                                MaterialTheme.colorScheme.surfaceContainerHigh
-                                            }
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.dashboard_assign_devices_available_badge),
-                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                            )
-                                        }
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            modifier = Modifier.size(20.dp)
+                                        )
                                     }
                                 }
 
                                 Spacer(modifier = Modifier.width(12.dp))
 
-                                // Expressive Bouncy Animated Selection Check Indicator
-                                Surface(
-                                    shape = CircleShape,
-                                    color = checkmarkBg,
-                                    border = if (isSelected) {
-                                        null
-                                    } else {
-                                        BorderStroke(2.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
-                                    },
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        if (checkmarkScale > 0.05f) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = device.name,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+
+                                    if (device.currentProfileName != null) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
                                             Icon(
-                                                imageVector = Icons.Default.Check,
-                                                contentDescription = "Selected",
-                                                tint = MaterialTheme.colorScheme.onPrimary,
-                                                modifier = Modifier
-                                                    .size(16.dp)
-                                                    .graphicsLayer {
-                                                        scaleX = checkmarkScale
-                                                        scaleY = checkmarkScale
-                                                        alpha = checkmarkScale.coerceIn(0f, 1f)
-                                                    }
+                                                imageVector = Icons.Default.Info,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.tertiary,
+                                                modifier = Modifier.size(13.dp)
+                                            )
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.dashboard_assign_devices_assigned_to_other,
+                                                    device.currentProfileName
+                                                ),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.tertiary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
+                                    } else {
+                                        Text(
+                                            text = "${device.ipAddress} • " + stringResource(R.string.dashboard_add_child_unassigned_badge),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
+
+                                Spacer(modifier = Modifier.width(8.dp))
+
+                                Checkbox(
+                                    checked = device.isSelected,
+                                    onCheckedChange = { onToggleDevice(device.id) },
+                                    colors = CheckboxDefaults.colors(
+                                        checkedColor = MaterialTheme.colorScheme.primary,
+                                        checkmarkColor = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                )
                             }
                         }
                     }
@@ -507,47 +385,35 @@ fun AssignDevicesContent(
             }
         }
 
-        // 3. STICKY BOTTOM CTA CONTAINER (Material 3 Expressive Primary Action)
+        // 3. STICKY BOTTOM CTA CONTAINER
+        HorizontalDivider(
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
+        )
+
         Surface(
             color = MaterialTheme.colorScheme.background,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column {
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
-                )
-                Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-                    Button(
-                        onClick = onConfirm,
-                        shape = RoundedCornerShape(18.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp)
-                    ) {
-                        if (selectedCount > 0) {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                        }
-                        Text(
-                            text = if (selectedCount > 0) {
-                                stringResource(R.string.dashboard_assign_devices_cta_with_count, selectedCount)
-                            } else {
-                                stringResource(R.string.dashboard_assign_devices_cta_none)
-                            },
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp
-                            )
-                        )
-                    }
+            Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
+                Button(
+                    onClick = onConfirm,
+                    shape = RoundedCornerShape(20.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    Text(
+                        text = if (selectedCount > 0) {
+                            stringResource(R.string.dashboard_assign_devices_cta_with_count, selectedCount)
+                        } else {
+                            stringResource(R.string.dashboard_assign_devices_cta_none)
+                        },
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                    )
                 }
             }
         }

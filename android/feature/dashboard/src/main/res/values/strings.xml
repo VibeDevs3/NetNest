@@ -306,8 +306,8 @@
     <string name="dashboard_assign_devices_sheet_subtitle">Select devices used by this child for protection</string>
     <string name="dashboard_assign_devices_filter_all">All (%1$d)</string>
     <string name="dashboard_assign_devices_filter_unassigned">Unassigned (%1$d)</string>
-    <string name="dashboard_assign_devices_action_select_unassigned">Select unassigned</string>
-    <string name="dashboard_assign_devices_action_clear_all">Clear all</string>
+    <string name="dashboard_assign_devices_action_select_unassigned">Select All Unassigned</string>
+    <string name="dashboard_assign_devices_action_clear_all">Clear Selection</string>
     <string name="dashboard_assign_devices_assigned_to_other">Assigned to %1$s • Will be reassigned</string>
     <string name="dashboard_assign_devices_cta_with_count">Assign %1$d Devices</string>
     <string name="dashboard_assign_devices_cta_none">Continue Without Devices</string>
@@ -323,9 +323,6 @@
     <string name="dashboard_add_child_remove_photo">Remove Photo</string>
     <string name="dashboard_assign_devices_summary_desc">Link your child\'s phone, tablet, or PC to enforce bedtime rules and protection filters.</string>
     <string name="dashboard_assign_devices_summary_add_more">Add more devices</string>
-    <string name="dashboard_assign_devices_reassign_badge">Reassign from %1$s</string>
-    <string name="dashboard_assign_devices_available_badge">Available</string>
-    <string name="dashboard_assign_devices_show_all_filter">Show All Devices</string>
     <string name="dashboard_assign_devices_tap_to_select">Tap to choose from %1$d discovered devices</string>
 </resources>
 
