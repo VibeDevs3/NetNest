@@ -3,7 +3,6 @@ package com.vibedevs3.netnest.feature.dashboard.ui
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,24 +19,26 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,20 +53,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.model.AssignableDeviceUiModel
 
 /**
- * Reusable Assign Devices Content implementing dialog flow:
+ * Assign Devices Bottom Sheet and Content matching CourseOfferingCard reference design:
  * - Shows exclusively available (unassigned) devices.
- * - Device card pattern:
- *     - Border-free (`border = null`)
- *     - Subtitle-free (device name only)
- *     - Hardware category icon preserved on the left
- *     - Unselected: Dark surface container with circular (+) button on the right
- *     - Selected: Solid primary blue with circular (✓) checkmark on the right
- * - Preserves dialog's standard Top Bar (title, back/close navigation, clear action)
- *   and sticky bottom CTA container.
+ * - Grouped corner card hierarchy with 24.dp large and 4.dp subtle corners.
+ * - Card elements: Hardware device icon, device name, Category pill badge (Blue), IP / status pill badge (Teal).
+ * - Trailing circular button with checkmark (selected) or plus (unselected).
+ * - Selection counter with soft Deselect chip.
+ * - Balanced pill action footer (Cancel + Add Devices).
  */
 @Composable
 fun AssignDevicesContent(
@@ -92,83 +91,96 @@ fun AssignDevicesContent(
             .fillMaxWidth()
             .navigationBarsPadding()
     ) {
-        // 1. FIXED DIALOG HEADER
-        Column(
+        // 1. SHEET HEADER (Matching SheetHeader in reference design)
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    IconButton(
+                        onClick = onBack,
                         modifier = Modifier.size(36.dp)
                     ) {
-                        IconButton(
-                            onClick = onBack,
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.dashboard_add_child_cancel),
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.dashboard_add_child_cancel),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                 }
 
                 Text(
                     text = stringResource(R.string.dashboard_assign_devices_sheet_title),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
+            }
 
-                if (selectedCount > 0) {
-                    TextButton(onClick = onClearAll) {
-                        Text(
-                            text = stringResource(R.string.dashboard_assign_devices_action_clear_all),
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-
-                if (onClose != null) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        IconButton(
-                            onClick = onClose,
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = stringResource(R.string.dashboard_add_child_cancel),
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
+            IconButton(onClick = { onClose?.invoke() ?: onBack?.invoke() }) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Close",
+                    tint = MaterialTheme.colorScheme.primary
+                )
             }
         }
 
         HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
-            modifier = Modifier.padding(bottom = 6.dp)
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
         )
 
-        // 2. SCROLLABLE MIDDLE CONTENT (Device Card Pattern with NO Border and NO Subtitle)
+        // 2. SUBHEADER (Dynamic Selection Counter + Deselect Pill)
+        if (selectedCount > 0) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "$selectedCount ${if (selectedCount == 1) "Device" else "Devices"} Selected",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                AssistChip(
+                    onClick = onClearAll,
+                    label = {
+                        Text(
+                            text = "Deselect",
+                            color = MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Deselect All",
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    },
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
+                    ),
+                    border = null,
+                    shape = RoundedCornerShape(16.dp)
+                )
+            }
+        }
+
+        // 3. SCROLLABLE MIDDLE CONTENT (Exact CourseOfferingCard Design)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -205,137 +217,34 @@ fun AssignDevicesContent(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp)
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = if (selectedCount > 0) 0.dp else 10.dp,
+                        bottom = 8.dp
+                    )
                 ) {
                     itemsIndexed(
                         items = availableDevices,
                         key = { _, device -> device.id }
                     ) { index, device ->
-                        val isSelected = device.isSelected
-                        val deviceIconRes = when (device.category.lowercase()) {
-                            "phone", "mobile", "smartphone" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone
-                            "pc", "laptop", "desktop", "computer" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_pc
-                            "tv", "smart_tv", "television" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_tv
-                            "router", "gateway" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_router
-                            else -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic
-                        }
-
-                        val cardBg by animateColorAsState(
-                            targetValue = if (isSelected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainer
-                            },
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            label = "deviceCardBg"
+                        DeviceOfferingCard(
+                            device = device,
+                            isSelected = device.isSelected,
+                            shape = groupedCornerShape(
+                                index = index,
+                                totalCount = availableDevices.size,
+                                largeCorner = 24.dp,
+                                smallCorner = 4.dp
+                            ),
+                            onClick = { onToggleDevice(device.id) }
                         )
-
-                        val contentColor by animateColorAsState(
-                            targetValue = if (isSelected) {
-                                MaterialTheme.colorScheme.onPrimary
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            label = "deviceContentColor"
-                        )
-
-                        val iconTint by animateColorAsState(
-                            targetValue = if (isSelected) {
-                                MaterialTheme.colorScheme.onPrimary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            label = "deviceIconTint"
-                        )
-
-                        val trailingCircleBg by animateColorAsState(
-                            targetValue = if (isSelected) {
-                                Color.White.copy(alpha = 0.22f)
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHighest
-                            },
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            label = "deviceTrailingCircleBg"
-                        )
-
-                        val cardShape = groupedCornerShape(
-                            index = index,
-                            totalCount = availableDevices.size,
-                            largeCorner = 24.dp,
-                            smallCorner = 4.dp
-                        )
-
-                        Surface(
-                            onClick = { onToggleDevice(device.id) },
-                            shape = cardShape,
-                            color = cardBg,
-                            border = null,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 1.5.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                // Hardware Device Icon
-                                Icon(
-                                    painter = painterResource(deviceIconRes),
-                                    contentDescription = null,
-                                    tint = iconTint,
-                                    modifier = Modifier.size(24.dp)
-                                )
-
-                                Spacer(modifier = Modifier.width(14.dp))
-
-                                // Device Name (strictly NO subtitle)
-                                Text(
-                                    text = device.name,
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
-                                    color = contentColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-
-                                Spacer(modifier = Modifier.width(12.dp))
-
-                                // Trailing Action Circle: Check (✓) when selected, Plus (+) when unselected
-                                Surface(
-                                    shape = CircleShape,
-                                    color = trailingCircleBg,
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        if (isSelected) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Check,
-                                                contentDescription = "Selected",
-                                                tint = MaterialTheme.colorScheme.onPrimary,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        } else {
-                                            Icon(
-                                                imageVector = Icons.Default.Add,
-                                                contentDescription = "Select",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
             }
         }
 
-        // 3. STICKY BOTTOM CTA CONTAINER
+        // 4. FOOTER (Matching CoursePickerFooter in reference screenshot)
         Surface(
             color = MaterialTheme.colorScheme.background,
             modifier = Modifier.fillMaxWidth()
@@ -344,28 +253,199 @@ fun AssignDevicesContent(
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
                 )
-                Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = { onClose?.invoke() ?: onBack?.invoke() },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(24.dp)
+                    ) {
+                        Text(
+                            text = "Cancel",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                        )
+                    }
+
                     Button(
                         onClick = onConfirm,
-                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
+                        )
                     ) {
                         Text(
                             text = if (selectedCount > 0) {
-                                stringResource(R.string.dashboard_assign_devices_cta_with_count, selectedCount)
+                                "Add $selectedCount Device${if (selectedCount > 1) "s" else ""}"
                             } else {
-                                stringResource(R.string.dashboard_assign_devices_cta_none)
+                                "Continue"
                             },
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Concrete device card matching CourseOfferingCard reference design:
+ * - Grouped corner shape
+ * - Solid primary background on selected, surfaceContainerLowest on unselected
+ * - Category pill badge (Blue) and IP / status pill badge (Teal)
+ * - Trailing circular action button with Check (selected) or Add (unselected)
+ */
+@Composable
+fun DeviceOfferingCard(
+    device: AssignableDeviceUiModel,
+    isSelected: Boolean,
+    shape: Shape,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val deviceIconRes = when (device.category.lowercase()) {
+        "phone", "mobile", "smartphone" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone
+        "pc", "laptop", "desktop", "computer" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_pc
+        "tv", "smart_tv", "television" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_tv
+        "router", "gateway" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_router
+        else -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic
+    }
+
+    val cardBg by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLowest
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "deviceCardBg"
+    )
+
+    val contentColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "deviceContentColor"
+    )
+
+    val iconTint by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.primary
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "deviceIconTint"
+    )
+
+    val trailingCircleBg by animateColorAsState(
+        targetValue = if (isSelected) {
+            Color.White.copy(alpha = 0.22f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "deviceTrailingCircleBg"
+    )
+
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 1.5.dp),
+        shape = shape,
+        color = cardBg,
+        border = null
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Hardware Device Icon
+            Icon(
+                painter = painterResource(deviceIconRes),
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(24.dp)
+            )
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = device.name,
+                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp),
+                    fontWeight = FontWeight.Medium,
+                    color = contentColor,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Category Badge (Blue Pill)
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (isSelected) Color.White.copy(alpha = 0.2f) else Color(0xFF1E88E5).copy(alpha = 0.15f)
+                    ) {
+                        Text(
+                            text = device.category.replaceFirstChar { it.uppercase() },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isSelected) Color.White else Color(0xFF1565C0),
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+
+                    // IP Address / Available Badge (Teal Pill)
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (isSelected) Color.White.copy(alpha = 0.2f) else Color(0xFF26A69A).copy(alpha = 0.15f)
+                    ) {
+                        Text(
+                            text = if (device.ipAddress.isNotBlank()) device.ipAddress else "Available",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isSelected) Color.White else Color(0xFF00796B),
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            }
+
+            IconButton(
+                onClick = onClick,
+                modifier = Modifier.size(36.dp),
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = trailingCircleBg,
+                    contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            ) {
+                Icon(
+                    imageVector = if (isSelected) Icons.Rounded.Check else Icons.Default.Add,
+                    contentDescription = if (isSelected) "Deselect" else "Select",
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
     }
