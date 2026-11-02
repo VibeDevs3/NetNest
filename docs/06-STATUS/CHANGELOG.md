@@ -1213,6 +1213,20 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). `:app:assembleDebug` completed with 0 errors.
 
+## 1.26 — Grouped Corner Shape Device Card Pattern (Course Card Reference)
+
+- **Date:** 2026-11-02
+- **Decision/Reference:** Adopted grouped corner card pattern from reference course card implementation (`CourseOfferingCard`) for device selection.
+- **What Changed:**
+  1. **Grouped Corner Shape:** Implemented `groupedCornerShape` with 24dp top corners for index 0, 24dp bottom corners for index N-1, 4dp for middle cards, and 24dp for single items.
+  2. **Tight Grouped Card Spacing:** Replaced spaced-by arrangements with 1.5dp vertical padding per item, forming clean cohesive blocks.
+  3. **Zero Border & Zero Subtitle:** Maintained `border = null` and clean single-line device names with hardware category icon on the left.
+  4. **Trailing Action Indicators:** 36dp circular action circle with `Icons.Rounded.Check` when selected and `Icons.Default.Add` when unselected.
+  5. **Dialog Shell Integrity:** Preserved standard Top Bar (back/close navigation, clear all) and sticky bottom action CTA container.
+- **Why It Changed:** Accurately matches the course card reference design requested by the user, providing clean visual grouping without borders or text clutter.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). Clean `assembleDebug` compilation.
+
 ## Change Log Rule
 
 

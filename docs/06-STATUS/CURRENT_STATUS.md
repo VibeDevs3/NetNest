@@ -836,6 +836,21 @@ This documentation structure adds:
   - Multi-module unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (0 failures).
   - Clean `assembleDebug` compilation.
 
+## Grouped Corner Shape Device Card Pattern (Course Card Reference) (Phase 12.18)
+
+- **Completed Implementation:**
+  - **Grouped Corner Card Architecture:** Implemented `groupedCornerShape` where the first item has top rounded corners (24dp) and bottom subtle corners (4dp), the last item has bottom rounded corners (24dp) and top subtle corners (4dp), middle items have subtle 4dp corners all around, and single items have full 24dp rounding.
+  - **Tight Grouped Padding:** Set vertical padding on cards to `1.5.dp` inside `LazyColumn` without spaced arrangements, allowing cards to seamlessly cluster together into a cohesive visual group.
+  - **Card Surface Styling:** Zero border (`border = null`), solid primary blue background when selected, and dark container background when unselected.
+  - **Zero Subtitle & Typography:** Clean device name only, vertically centered, using `titleMedium` with `FontWeight.Medium` (white on selected, onSurface on unselected).
+  - **Hardware Category Icon:** Maintained device category icon on the left (24dp), tinted with `onPrimary` when selected and `onSurfaceVariant` when unselected.
+  - **Trailing Circular Action:** 36dp circular indicator featuring `Icons.Rounded.Check` with a lighter circular pill when selected, and `Icons.Default.Add` with dark circular container when unselected.
+  - **Dialog Shell Preserved:** Standard top navigation bar (title, back/close navigation, clear all) and sticky bottom CTA button container maintained intact.
+- **Verification:**
+  - Multi-module unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing).
+  - Gradle `assembleDebug` completed with 0 errors.
+  - Fresh debug APK delivered to Google Drive (SHA-256: `395ce9e5d6d5a92bbd1af222fec8f55b33d980a1f06f560682a13779405fb117`).
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.
