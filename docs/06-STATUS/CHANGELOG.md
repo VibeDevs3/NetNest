@@ -1168,22 +1168,22 @@
 ## 1.23 — Profile Picture Avatar Badges, Plus Button Carousel, Full-Width Photo Upload & Redesigned Assign Devices Section
 
 - **Date:** 2026-11-02
-- **Decision/Reference:** User feedback to move the avatar checkmark badge outside the avatar face, replace the "Browse All" button with a `(+)` plus icon button beside the last avatar in the carousel, make the standalone photo upload button full-width with a polished uploaded state card, and redesign the Assign Devices section into an expressive Material 3 card layout.
+- **Decision/Reference:** User feedback to move the avatar checkmark badge outside the avatar face across both carousel and "Choose Avatar" grid, replace the "Browse All" button with a `(+)` plus icon button beside the last avatar in the carousel, make the standalone photo upload button full-width with a polished uploaded state card, redesign the Assign Devices section into a clean Google/Facebook-style surface layout, and conform the sticky bottom action bar background to match the dialog background.
 - **What Changed:**
-  1. **External Avatar Checkmark Badge:** Restructured featured avatar items using an unclipped outer `Box(54.dp)` housing the clipped `Box(46.dp)` avatar and anchoring the checkmark badge at `Alignment.BottomEnd` with a 2dp surface border. The badge cleanly overlaps the outside boundary without covering kid avatar features.
+  1. **External Avatar Checkmark Badge (Carousel & Choose Avatar Grid):** Restructured featured avatar items and the full 145-avatar selection grid (`KidAvatarPickerContent`) using an unclipped outer `Box` housing the clipped avatar circle and anchoring the checkmark badge at `Alignment.BottomEnd` with a 2dp surface border. The badge cleanly overlaps the outside boundary without covering kid avatar facial features in either view.
   2. **Carousel (+) Plus Icon Button:** Replaced the separate "Browse All" button with an intuitive circular `(+)` plus button at the end of the horizontal featured avatar carousel, matching mobile picker paradigms and opening the full 145-avatar selection grid.
   3. **Full-Width Custom Photo Upload & Card:**
      - When no photo selected: Full-width `OutlinedButton` (46dp height) with `ic_camera` icon and "Upload Custom Photo" label.
      - When photo selected: Expressive `SurfaceContainerHigh` card displaying the circular photo thumbnail, "Custom Photo Uploaded" label, "Change" action button, and a trash icon button to revert to avatar selection.
      - Added an edit camera badge to the hero avatar circle.
-  4. **Redesigned Assign Devices Section:**
-     - Upgraded the container to an expressive Material 3 card (`RoundedCornerShape(20.dp)`, `surfaceContainerLow`, `1.dp outlineVariant` border).
-     - Added prominent header with device generic icon, dynamic count pill badge, and clear CTA ("Select Devices" / "Change").
-     - Empty state: Informative container card explaining parental filtering benefits with `ic_shield_check` and a direct tap-to-select chevron row showing discovered device count.
-     - Selected state: Individual device preview cards with hardware category icons (`phone`, `pc`, `tv`, `router`), IP address, and a direct `(X)` remove action, plus a `[ + Manage or Link More Devices ]` centered action button.
-     - Enhanced `AssignDevicesBottomSheet` device cards with dynamic `BorderStroke` (primary when selected, subtle outline when unselected).
-  5. **Bilingual Localization:** Added complete English (`values`) and Bengali (`values-bn`) strings for all new labels and descriptions.
-- **Why It Changed:** Solves visual clipping of avatar illustrations, makes avatar browsing consistent with mobile contact carousels, elevates custom photo management with clear visual feedback, and transforms device assignment into an informative, senior-level parental control card.
+  4. **Clean Google/Facebook-Style Assign Devices Section:**
+     - Conformed the container to `Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface)`, seamlessly matching Section 1 (Avatar), Section 2 (Name), and Section 3 (Age Stage).
+     - Removed redundant duplicate action buttons from the section header.
+     - Empty state: Clean, single-tap Google Settings-style row (`surfaceContainerLow`, `ic_device_generic` circular icon, title, discovered device count, and chevron `>`).
+     - Selected state: Clean list of assigned device rows (`surfaceContainerLow`, hardware category icons, title, IP address, and single-tap `(X)` remove button) with an inline "Manage or Link More Devices" row.
+  5. **Seamless Dialog Background Matching:** Conformed sticky bottom CTA containers in both `AddChildProfileDialog` and `AssignDevicesBottomSheet` to `MaterialTheme.colorScheme.background`, eliminating visible horizontal bands and color breaks against the dialog background.
+  6. **Bilingual Localization:** Added complete English (`values`) and Bengali (`values-bn`) strings for all new labels and descriptions.
+- **Why It Changed:** Solves visual clipping of avatar illustrations in all views, eliminates jarring horizontal background color mismatches on bottom action bars, and replaces cluttered nested cards with clean, production-grade Google/Facebook-style surfaces.
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). `:app:assembleDebug` completed with 0 errors.
 

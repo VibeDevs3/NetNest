@@ -387,12 +387,11 @@ fun AssignDevicesContent(
 
         // 3. STICKY BOTTOM CTA CONTAINER
         HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-            modifier = Modifier.padding(top = 8.dp)
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
         )
 
         Surface(
-            color = MaterialTheme.colorScheme.surface,
+            color = MaterialTheme.colorScheme.background,
             modifier = Modifier.fillMaxWidth()
         ) {
             Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
@@ -446,7 +445,7 @@ fun AssignDevicesBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = MaterialTheme.colorScheme.background,
         tonalElevation = 0.dp,
         modifier = modifier
     ) {
