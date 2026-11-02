@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -36,7 +37,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -58,13 +58,12 @@ import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.model.AssignableDeviceUiModel
 
 /**
- * Assign Devices Bottom Sheet and Content matching CourseOfferingCard reference design:
- * - Shows exclusively available (unassigned) devices.
- * - Grouped corner card hierarchy with 24.dp large and 4.dp subtle corners.
- * - Card elements: Hardware device icon, device name, Category pill badge (Blue), IP / status pill badge (Teal).
- * - Trailing circular button with checkmark (selected) or plus (unselected).
- * - Selection counter with soft Deselect chip.
- * - Balanced pill action footer (Cancel + Add Devices).
+ * Assign Devices view conforming to the consistent full-screen dialog design:
+ * - Dialog Top Bar: Circular surface back/close icon buttons with bold title.
+ * - Subheader: Dynamic counter and soft Deselect chip when items are selected.
+ * - Device Cards: Matching CourseOfferingCard design with grouped corners,
+ *   hardware category icon, device name, and two pill badges (Category and IP/Status).
+ * - Sticky Bottom CTA: Single full-width primary button matching dialog background.
  */
 @Composable
 fun AssignDevicesContent(
@@ -91,66 +90,84 @@ fun AssignDevicesContent(
             .fillMaxWidth()
             .navigationBarsPadding()
     ) {
-        // 1. SHEET HEADER (Matching SheetHeader in reference design)
-        Row(
+        // 1. FULL-SCREEN DIALOG TOP APP BAR (Consistent with AddChildProfileDialog & AvatarPicker)
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 20.dp, vertical = 8.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 if (onBack != null) {
-                    IconButton(
-                        onClick = onBack,
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         modifier = Modifier.size(36.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.dashboard_add_child_cancel),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.dashboard_add_child_cancel),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                 }
 
                 Text(
                     text = stringResource(R.string.dashboard_assign_devices_sheet_title),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
                 )
-            }
 
-            IconButton(onClick = { onClose?.invoke() ?: onBack?.invoke() }) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = "Close",
-                    tint = MaterialTheme.colorScheme.primary
-                )
+                if (onClose != null) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        IconButton(
+                            onClick = onClose,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.dashboard_add_child_cancel),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
             }
         }
 
         HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
+            modifier = Modifier.padding(bottom = 6.dp)
         )
 
-        // 2. SUBHEADER (Dynamic Selection Counter + Deselect Pill)
+        // 2. SUBHEADER (Dynamic Selection Counter + Deselect Pill Button)
         if (selectedCount > 0) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 20.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "$selectedCount ${if (selectedCount == 1) "Device" else "Devices"} Selected",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    text = if (selectedCount == 1) "1 Device Selected" else "$selectedCount Devices Selected",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
@@ -180,7 +197,7 @@ fun AssignDevicesContent(
             }
         }
 
-        // 3. SCROLLABLE MIDDLE CONTENT (Exact CourseOfferingCard Design)
+        // 3. SCROLLABLE MIDDLE CONTENT (CourseOfferingCard Pattern)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -218,9 +235,9 @@ fun AssignDevicesContent(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = if (selectedCount > 0) 0.dp else 10.dp,
+                        start = 20.dp,
+                        end = 20.dp,
+                        top = if (selectedCount > 0) 0.dp else 4.dp,
                         bottom = 8.dp
                     )
                 ) {
@@ -244,7 +261,7 @@ fun AssignDevicesContent(
             }
         }
 
-        // 4. FOOTER (Matching CoursePickerFooter in reference screenshot)
+        // 4. FULL-SCREEN DIALOG STICKY BOTTOM CTA CONTAINER
         Surface(
             color = MaterialTheme.colorScheme.background,
             modifier = Modifier.fillMaxWidth()
@@ -253,42 +270,23 @@ fun AssignDevicesContent(
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedButton(
-                        onClick = { onClose?.invoke() ?: onBack?.invoke() },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                        shape = RoundedCornerShape(24.dp)
-                    ) {
-                        Text(
-                            text = "Cancel",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                        )
-                    }
-
+                Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
                     Button(
                         onClick = onConfirm,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(20.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
                     ) {
                         Text(
                             text = if (selectedCount > 0) {
-                                "Add $selectedCount Device${if (selectedCount > 1) "s" else ""}"
+                                stringResource(R.string.dashboard_assign_devices_cta_with_count, selectedCount)
                             } else {
-                                "Continue"
+                                stringResource(R.string.dashboard_assign_devices_cta_none)
                             },
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                         )
@@ -301,8 +299,9 @@ fun AssignDevicesContent(
 
 /**
  * Concrete device card matching CourseOfferingCard reference design:
- * - Grouped corner shape
+ * - Grouped corner shape (24dp on edges, 4dp in middle)
  * - Solid primary background on selected, surfaceContainerLowest on unselected
+ * - Leading hardware device icon
  * - Category pill badge (Blue) and IP / status pill badge (Teal)
  * - Trailing circular action button with Check (selected) or Add (unselected)
  */
