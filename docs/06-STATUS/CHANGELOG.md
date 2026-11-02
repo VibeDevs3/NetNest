@@ -1268,6 +1268,25 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). Clean `assembleDebug` build.
 
+## 1.30 — Full Screen Dialog & Device Offering Card UI/UX Exact Replication
+
+- **Date:** 2026-11-02
+- **Decision/Reference:** Complete 100% pixel-perfect UI/UX alignment with the user's reference screenshot and course card implementation.
+- **What Changed:**
+  1. **Device Offering Card Visuals (`DeviceOfferingCard`):**
+     - Selected card: Vibrant royal blue background (`Color(0xFF1558D6)`), pure white text, and electric blue circular check button (`Color(0xFF2563EB)`) with white checkmark.
+     - Unselected card: Dark surface container (`Color(0xFF14171F)`), crisp text, and dark circular plus button (`Color(0xFF252932)`) with grey plus icon (`Color(0xFF8C909D)`).
+     - 3 Colored pill badges in `FlowRow`: IP Address (Blue `#1E88E5`), MAC Address (Teal `#26A69A`), and Connected Time (Green `#4CAF50`).
+     - Preserved leading hardware device category icon (24dp) with proper state-driven tinting.
+     - Circular 36dp toggle button (`Surface` + `CircleShape`) replacing distorted button dimensions.
+  2. **Dialog Top Bar:** Bold title with clean vibrant blue close `'X'` icon button (`Color(0xFF1A56DB)`) on the right.
+  3. **Subheader Action Pill:** Dynamic counter with soft coral pink pill (`Color(0xFFFF8A80)`) and dark red text/icon (`Color(0xFF881337)`) for "✕ Deselect".
+  4. **Footer Action Buttons:** Two 48dp rounded (24dp) buttons side-by-side: Outlined "Cancel" button on the left and Solid Blue "Assign X Devices" button on the right.
+  5. **Connected-Only Device Filter:** Displays only unassigned and currently connected devices (`isConnected == true`).
+- **Why It Changed:** Delivers exact parity with the reference course schedule picker screen and card design.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing). Clean `assembleDebug` build.
+
 ## Change Log Rule
 
 

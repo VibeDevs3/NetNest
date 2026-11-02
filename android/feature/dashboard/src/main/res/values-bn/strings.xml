@@ -329,5 +329,7 @@
     <string name="dashboard_assign_devices_summary_desc">কন্টেন্ট ফিল্টারিং এবং সময়সূচী চালু করতে সন্তানের ফোন, ট্যাবলেট বা ল্যাপটপ যুক্ত করুন।</string>
     <string name="dashboard_assign_devices_summary_add_more">আরও ডিভাইস যোগ করুন</string>
     <string name="dashboard_assign_devices_tap_to_select">%1$dটি ডিভাইস থেকে নির্বাচন করতে ট্যাপ করুন</string>
+    <string name="dashboard_assign_device_connected_at">সংযুক্ত %1$s</string>
+    <string name="dashboard_assign_device_connected">সংযুক্ত</string>
 </resources>
 

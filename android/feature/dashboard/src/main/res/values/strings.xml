@@ -330,5 +330,7 @@
     <string name="dashboard_assign_devices_summary_desc">Link your child\'s phone, tablet, or PC to enforce bedtime rules and protection filters.</string>
     <string name="dashboard_assign_devices_summary_add_more">Add more devices</string>
     <string name="dashboard_assign_devices_tap_to_select">Tap to choose from %1$d discovered devices</string>
+    <string name="dashboard_assign_device_connected_at">Connected %1$s</string>
+    <string name="dashboard_assign_device_connected">Connected</string>
 </resources>
 

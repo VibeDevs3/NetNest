@@ -252,11 +252,17 @@ class DashboardViewModel @Inject constructor(
     fun onOpenAddChildProfile() {
         val profileMap = cachedProfiles.associateBy { it.id }
         val assignable = cachedDevices.map { device ->
+            val formattedTime = device.lastSeen?.let { NetNestTimeFormat.formatIsoClock(it) }
+                ?: if (device.updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoClock(device.updatedAt) else "Just now"
+            val isConnected = device.lastSeen != null || (device.ipAddress != null && device.enabled)
             AssignableDeviceUiModel(
                 id = device.id,
                 name = device.customName?.ifBlank { null } ?: device.name,
-                ipAddress = device.ipAddress ?: device.networkIdentifier,
+                ipAddress = device.ipAddress ?: "Unknown IP",
+                macAddress = device.networkIdentifier,
                 category = device.deviceCategory,
+                connectedTime = formattedTime,
+                isConnected = isConnected,
                 currentProfileName = device.profileId?.let { profileMap[it]?.name ?: "Assigned" },
                 isSelected = false
             )
@@ -720,11 +726,17 @@ class DashboardViewModel @Inject constructor(
             val updatedAssignable = if (current.showAddChildProfileSheet) {
                 val currentSelections = current.assignableDevices.filter { it.isSelected }.map { it.id }.toSet()
                 cachedDevices.map { device ->
+                    val formattedTime = device.lastSeen?.let { NetNestTimeFormat.formatIsoClock(it) }
+                        ?: if (device.updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoClock(device.updatedAt) else "Just now"
+                    val isConnected = device.lastSeen != null || (device.ipAddress != null && device.enabled)
                     AssignableDeviceUiModel(
                         id = device.id,
                         name = device.customName?.ifBlank { null } ?: device.name,
-                        ipAddress = device.ipAddress ?: device.networkIdentifier,
+                        ipAddress = device.ipAddress ?: "Unknown IP",
+                        macAddress = device.networkIdentifier,
                         category = device.deviceCategory,
+                        connectedTime = formattedTime,
+                        isConnected = isConnected,
                         currentProfileName = device.profileId?.let { profileMap[it]?.name ?: "Assigned" },
                         isSelected = currentSelections.contains(device.id)
                     )
