@@ -874,6 +874,11 @@ This documentation structure adds:
       - `AddRuleBottomSheet`, `ProfileFormBottomSheet`, `ScheduleFormBottomSheet` (Submit & Cancel action buttons).
       - `DeviceDetailBottomSheet`, `ChildDetailBottomSheet` (Rename, Delete, and Close action buttons).
       - Confirmation dialogs across `DashboardScreen`, `DevicesScreen`, `ProfilesScreen`, `ChildProfileScreen`, `PoliciesScreen`, `SchedulesScreen`, `BoxProfileScreen`, `AdminAuthBottomSheet`.
+  - **Assign Devices Header, Footer, and Chip Enhancements:**
+    - Removed top-left dismiss button from `AssignDevicesBottomSheet` / `AssignDevicesContent`, keeping the clean title on the left and the vibrant blue 'X' close button on the right.
+    - Removed bottom "Cancel" button; primary action button spans full width (`Modifier.fillMaxWidth()`) with pill corners `RoundedCornerShape(50)`.
+    - Enhanced the connected chip to display both date and time (e.g. "Connected Nov 2, 5:30 PM") using `NetNestTimeFormat.formatIsoDateTime` / `formatDateTime`.
+    - Configured Add/Added toggle buttons to exact `height = 36.dp` and `width = 30.dp` matching the course schedule card reference.
   - **Surface Background and SurfaceContainerLowest Container Colors across All Dialogs/Sheets:**
     - Set root/sheet background color to `MaterialTheme.colorScheme.surface` across all full-screen dialogs and modal bottom sheets (`AddChildProfileDialog`, `AssignDevicesBottomSheet`, `ParentUserGuideSheet`, `DeviceDetailBottomSheet`, `ChildDetailBottomSheet`, `AssignPolicyOverrideBottomSheet`, `AssignProfileBottomSheet`, `ScheduleFormBottomSheet`, `AddRuleBottomSheet`, `ProfileFormBottomSheet`, `AdminAuthBottomSheet`, `NetNestHelpSheet`, `KidAvatarPickerBottomSheet`, `ConnectBoxScreen`).
     - Set content card / item container color to `MaterialTheme.colorScheme.surfaceContainerLowest` for all content sections, device cards (unselected state), detail cards, and selection options, providing high-contrast visual parity matching the course card reference.
@@ -881,7 +886,7 @@ This documentation structure adds:
     - Centralized `GroupedCornerRadii`, `getGroupedCornerRadii`, and `groupedCornerShape` in `:core:ui:theme` with default `largeCorner = 24.dp` and `smallCorner = 6.dp`.
     - Applied grouped shape logic across all full-screen dialogs and modal bottom sheet card lists (`AddChildProfileDialog`, `AssignDevicesBottomSheet`, `ParentUserGuideSheet`, `AssignProfileBottomSheet`, `AssignPolicyOverrideBottomSheet`, `ChildDetailBottomSheet`).
 - **Verification:**
-  - Multi-module unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:policies:testDebugUnitTest`, `:feature:schedules:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`, `:feature:setup:testDebugUnitTest` (265 tasks, 0 failures).
+  - Multi-module unit test suites passing: `:core:common:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:policies:testDebugUnitTest`, `:feature:schedules:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`, `:feature:setup:testDebugUnitTest` (278 tasks, 0 failures).
   - Gradle `assembleDebug` completed with 0 errors.
 
 ## Phase 8 Feature-by-Feature Implementation Rule

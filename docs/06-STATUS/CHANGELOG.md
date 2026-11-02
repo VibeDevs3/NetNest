@@ -1317,6 +1317,23 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:policies:testDebugUnitTest`, `:feature:schedules:testDebugUnitTest`, `:feature:setup:testDebugUnitTest` (all passing). Clean `assembleDebug` build.
 
+## 1.33 — Assign Devices Sheet: Header Dismiss & Bottom Cancel Removal, Date Display on Connected Chip, and 36x30dp Add/Added Buttons
+
+- **Date:** 2026-11-02
+- **Decision/Reference:** Aligned `AssignDevicesBottomSheet` and `DeviceOfferingCard` with user specifications and course schedule reference:
+  1. Removed top-left dismiss/back arrow button from the header; title starts on the left with the blue close 'X' on the top right.
+  2. Removed bottom "Cancel" button; primary action button spans full width (`Modifier.fillMaxWidth()`) with pill corners `RoundedCornerShape(50)`.
+  3. Connected chip displays both date and 12-hour clock (`formatIsoDateTime` / `formatDateTime`), e.g. "Connected Nov 2, 5:30 PM".
+  4. Add / Added action buttons sized to exact `height = 36.dp` and `width = 30.dp` using `IconButton` with `IconButtonDefaults.iconButtonColors`.
+- **What Changed:**
+  - `AssignDevicesBottomSheet.kt`: Top-left back button removed, bottom cancel button removed, add/added button sized to 36dp height and 30dp width.
+  - `NetNestTimeFormat.kt`: Added `formatDateTime(epochMillis)` and `formatIsoDateTime(raw)` supporting `PATTERN_DATE_TIME = "MMM d, h:mm a"`.
+  - `DashboardViewModel.kt`: Updated device connectedTime formatting to include date (`NetNestTimeFormat.formatIsoDateTime`).
+  - `NetNestTimeFormatTest.kt`: Added unit tests validating `formatIsoDateTime` and `formatDateTime`.
+- **Why It Changed:** User request: "in assign devices dialog, remove dismiss button on top left, remove cancel button from bottom. the connected chip should show date also. and the add icon and added icon height will be 36 and width will be 30".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:core:common:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:policies:testDebugUnitTest`, `:feature:schedules:testDebugUnitTest`, `:feature:setup:testDebugUnitTest` (all passing). Clean `assembleDebug` build.
+
 ## Change Log Rule
 
 

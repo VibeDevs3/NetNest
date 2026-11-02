@@ -176,6 +176,19 @@ class NetNestTimeFormatTest {
     }
 
     @Test
+    fun `formatIsoDateTime formats instant with date and clock time`() {
+        val result = NetNestTimeFormat.formatIsoDateTime("2026-11-02T13:25:00Z", ZoneId.of("UTC"), en)
+        assertEquals("Nov 2, 1:25 PM", result)
+    }
+
+    @Test
+    fun `formatDateTime formats epoch millis with date and clock time`() {
+        val instant = Instant.parse("2026-11-02T13:25:00Z")
+        val result = NetNestTimeFormat.formatDateTime(instant.toEpochMilli(), ZoneId.of("UTC"), en)
+        assertEquals("Nov 2, 1:25 PM", result)
+    }
+
+    @Test
     fun `cached formatters are safe and correct under concurrent use`() {
         val pool = Executors.newFixedThreadPool(8)
         try {

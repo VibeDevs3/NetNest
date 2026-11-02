@@ -78,6 +78,13 @@ object NetNestTimeFormat {
         locale: Locale = Locale.getDefault()
     ): String = format(Instant.ofEpochMilli(epochMillis).atZone(zone), PATTERN_CLOCK_WITH_DATE, locale)
 
+    /** e.g. "Nov 2, 7:25 PM" — date with 12-hour clock. */
+    fun formatDateTime(
+        epochMillis: Long,
+        zone: ZoneId = ZoneId.systemDefault(),
+        locale: Locale = Locale.getDefault()
+    ): String = format(Instant.ofEpochMilli(epochMillis).atZone(zone), PATTERN_DATE_TIME, locale)
+
     /** e.g. "3 PM" — compact axis tick for the 24h chart (never "15:00"). */
     fun formatHourLabel(
         time: LocalTime,
@@ -111,6 +118,16 @@ object NetNestTimeFormat {
     ): String = parseIso(raw)?.let { format(it.atZone(zone), PATTERN_CLOCK_SECONDS, locale) } ?: raw
 
     /**
+     * Formats an ISO-8601 timestamp as a local date and 12-hour clock time,
+     * e.g. "MMM d, h:mm a" ("Nov 2, 7:25 PM").
+     */
+    fun formatIsoDateTime(
+        raw: String,
+        zone: ZoneId = ZoneId.systemDefault(),
+        locale: Locale = Locale.getDefault()
+    ): String = parseIso(raw)?.let { format(it.atZone(zone), PATTERN_DATE_TIME, locale) } ?: raw
+
+    /**
      * Formats a bare 24-hour wall-clock value ("21:30", "07:00", "09:30:00") as a
      * 12-hour clock time. Seconds, when present, are dropped: a schedule window is
      * minute precision.
@@ -140,6 +157,7 @@ object NetNestTimeFormat {
     private const val PATTERN_CLOCK_SECONDS = "h:mm:ss a"
     private const val PATTERN_CLOCK_WITH_DATE = "h:mm:ss a, MMM d"
     private const val PATTERN_HOUR_LABEL = "h a"
+    private const val PATTERN_DATE_TIME = "MMM d, h:mm a"
 
     /** Arbitrary anchor: only the time-of-day fields of [LocalTime] matter. */
     private val REFERENCE_DATE: LocalDate = LocalDate.of(2000, 1, 1)

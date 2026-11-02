@@ -252,8 +252,9 @@ class DashboardViewModel @Inject constructor(
     fun onOpenAddChildProfile() {
         val profileMap = cachedProfiles.associateBy { it.id }
         val assignable = cachedDevices.map { device ->
-            val formattedTime = device.lastSeen?.let { NetNestTimeFormat.formatIsoClock(it) }
-                ?: if (device.updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoClock(device.updatedAt) else "Just now"
+            val formattedTime = device.lastSeen?.let { NetNestTimeFormat.formatIsoDateTime(it) }
+                ?: if (device.updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoDateTime(device.updatedAt)
+                else NetNestTimeFormat.formatDateTime(System.currentTimeMillis())
             val isConnected = device.lastSeen != null || (device.ipAddress != null && device.enabled)
             AssignableDeviceUiModel(
                 id = device.id,
@@ -726,8 +727,9 @@ class DashboardViewModel @Inject constructor(
             val updatedAssignable = if (current.showAddChildProfileSheet) {
                 val currentSelections = current.assignableDevices.filter { it.isSelected }.map { it.id }.toSet()
                 cachedDevices.map { device ->
-                    val formattedTime = device.lastSeen?.let { NetNestTimeFormat.formatIsoClock(it) }
-                        ?: if (device.updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoClock(device.updatedAt) else "Just now"
+                    val formattedTime = device.lastSeen?.let { NetNestTimeFormat.formatIsoDateTime(it) }
+                        ?: if (device.updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoDateTime(device.updatedAt)
+                        else NetNestTimeFormat.formatDateTime(System.currentTimeMillis())
                     val isConnected = device.lastSeen != null || (device.ipAddress != null && device.enabled)
                     AssignableDeviceUiModel(
                         id = device.id,

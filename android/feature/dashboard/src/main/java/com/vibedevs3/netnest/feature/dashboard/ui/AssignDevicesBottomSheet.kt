@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
@@ -32,9 +31,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -91,41 +90,16 @@ fun AssignDevicesContent(
             .fillMaxWidth()
             .navigationBarsPadding()
     ) {
-        // 1. HEADER (Title with Blue Close 'X' and optional Back Button)
+        // 1. HEADER (Title with Blue Close 'X')
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (onBack != null) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.dashboard_add_child_cancel),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-            }
-
             Text(
                 text = stringResource(R.string.dashboard_assign_devices_sheet_title),
-                style = if (onBack != null) {
-                    MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                } else {
-                    MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
-                },
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
@@ -271,7 +245,7 @@ fun AssignDevicesContent(
             }
         }
 
-        // 4. FOOTER (Two Rounded Buttons: Outlined Cancel & Solid Blue Action)
+        // 4. FOOTER (Single Rounded Full-Width Blue Button)
         Surface(
             color = MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth()
@@ -285,53 +259,30 @@ fun AssignDevicesContent(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
                 )
                 Spacer(modifier = Modifier.height(10.dp))
-                Row(
+                Button(
+                    onClick = onConfirm,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
-                        .padding(bottom = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(bottom = 16.dp)
+                        .height(48.dp),
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF1558D6),
+                        contentColor = Color.White
+                    )
                 ) {
-                    OutlinedButton(
-                        onClick = onBack ?: onClose ?: onConfirm,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_add_child_cancel),
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 16.sp,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    Button(
-                        onClick = onConfirm,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                        shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF1A56DB),
-                            contentColor = Color.White
-                        )
-                    ) {
-                        Text(
-                            text = when {
-                                selectedCount == 0 -> stringResource(R.string.dashboard_assign_devices_cta_none)
-                                selectedCount == 1 -> stringResource(R.string.dashboard_assign_devices_cta_add_singular)
-                                else -> stringResource(R.string.dashboard_assign_devices_cta_add_with_count, selectedCount)
-                            },
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = when {
+                            selectedCount == 0 -> stringResource(R.string.dashboard_assign_devices_cta_none)
+                            selectedCount == 1 -> stringResource(R.string.dashboard_assign_devices_cta_add_singular)
+                            else -> stringResource(R.string.dashboard_assign_devices_cta_add_with_count, selectedCount)
+                        },
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -469,21 +420,22 @@ fun DeviceOfferingCard(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            // Circular Check / Plus Button matching reference design
-            Surface(
-                shape = CircleShape,
-                color = if (isSelected) Color(0xFF2563EB) else Color(0xFF252932),
-                modifier = Modifier.size(36.dp),
-                onClick = onClick
+            // Add / Added toggle button (height = 36dp, width = 30dp matching course card reference)
+            IconButton(
+                onClick = onClick,
+                modifier = Modifier
+                    .height(36.dp)
+                    .width(30.dp),
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = if (isSelected) Color(0xFF2563EB) else Color(0xFF252932),
+                    contentColor = if (isSelected) Color.White else Color(0xFF8C909D)
+                )
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = if (isSelected) Icons.Rounded.Check else Icons.Rounded.Add,
-                        contentDescription = if (isSelected) "Remove from selection" else "Add device",
-                        tint = if (isSelected) Color.White else Color(0xFF8C909D),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                Icon(
+                    imageVector = if (isSelected) Icons.Rounded.Check else Icons.Rounded.Add,
+                    contentDescription = if (isSelected) "Remove from selection" else "Add device",
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }
@@ -538,7 +490,7 @@ private fun AssignDevicesContentPreview() {
             category = "laptop",
             ipAddress = "192.168.1.105",
             macAddress = "AA:BB:CC:DD:EE:01",
-            connectedTime = "5:30 PM",
+            connectedTime = "Nov 2, 5:30 PM",
             isConnected = true,
             isSelected = true,
             currentProfileName = null
@@ -549,7 +501,7 @@ private fun AssignDevicesContentPreview() {
             category = "phone",
             ipAddress = "192.168.1.106",
             macAddress = "AA:BB:CC:DD:EE:02",
-            connectedTime = "4:15 PM",
+            connectedTime = "Nov 2, 4:15 PM",
             isConnected = true,
             isSelected = false,
             currentProfileName = null
@@ -560,7 +512,7 @@ private fun AssignDevicesContentPreview() {
             category = "tv",
             ipAddress = "192.168.1.107",
             macAddress = "AA:BB:CC:DD:EE:03",
-            connectedTime = "2:00 PM",
+            connectedTime = "Nov 1, 2:00 PM",
             isConnected = true,
             isSelected = false,
             currentProfileName = null
@@ -569,7 +521,7 @@ private fun AssignDevicesContentPreview() {
 
     NetNestTheme(darkTheme = true) {
         Surface(
-            color = MaterialTheme.colorScheme.background,
+            color = MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth()
         ) {
             AssignDevicesContent(
