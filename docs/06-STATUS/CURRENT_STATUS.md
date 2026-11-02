@@ -791,6 +791,26 @@ This documentation structure adds:
   - Automated unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`.
   - `:app:assembleDebug` completed with 0 errors.
 
+## Profile Picture Avatar Badge, Plus Button Carousel, Full-Width Photo Upload & Redesigned Assign Devices Section (Phase 12.13)
+
+- **Completed Implementation:**
+  - **Avatar Checkmark Badge Outside Circle:** Redesigned the featured avatar item layout using an unclipped outer `Box(54.dp)` housing the circular clipped avatar `Box(46.dp)` and anchoring the checkmark badge at `Alignment.BottomEnd` (`Surface(18.dp, CircleShape)` with 2dp `surface` border). The checkmark no longer obscures the kid avatar illustration.
+  - **Carousel (+) Plus Icon Button:** Replaced the separate "Browse All" button with an intuitive `(+)` plus icon button directly following the 10th featured avatar in the horizontal carousel. Matches standard social and contact selection UX and smoothly transitions to the 145-avatar picker.
+  - **Polished Full-Width Photo Upload Button & Custom Photo Card:**
+    - When no photo uploaded: Full-width `OutlinedButton` with camera icon and "Upload Custom Photo" label (46dp height).
+    - When custom photo selected: Polished `SurfaceContainerHigh` card displaying a circular photo thumbnail, "Custom Photo Uploaded" label, "Change" text button, and a trash icon button to revert to avatar selection.
+    - Added subtle camera edit badge to the 90dp hero preview circle.
+  - **Redesigned Assign Devices Section:**
+    - Replaced the basic card with an expressive Material 3 card container (`RoundedCornerShape(20.dp)`, `surfaceContainerLow`, `1.dp outlineVariant` border).
+    - Added prominent header with device generic icon, dynamic count pill badge, and clear CTA ("Select Devices" / "Change").
+    - Empty state: Informative container card explaining parental filtering benefits with `ic_shield_check` and a direct tap-to-select chevron row showing discovered device count.
+    - Selected state: Individual device preview cards with hardware category icons (`phone`, `pc`, `tv`, `router`), IP address, and a direct `(X)` remove action, plus a `[ + Manage or Link More Devices ]` centered action button.
+    - Elevated `AssignDevicesBottomSheet` device cards with dynamic `BorderStroke` (primary when selected, subtle outline when unselected).
+  - **Bilingual Localization:** Added complete English (`values`) and Bengali (`values-bn`) translations for all new labels and descriptions.
+- **Verification:**
+  - Automated unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (all passing).
+  - `:app:assembleDebug` completed with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

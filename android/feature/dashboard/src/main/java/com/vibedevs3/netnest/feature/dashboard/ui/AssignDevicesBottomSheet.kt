@@ -1,5 +1,6 @@
 package com.vibedevs3.netnest.feature.dashboard.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -283,6 +284,11 @@ fun AssignDevicesContent(
                                 MaterialTheme.colorScheme.surfaceContainerHigh
                             } else {
                                 MaterialTheme.colorScheme.surface
+                            },
+                            border = if (device.isSelected) {
+                                BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f))
+                            } else {
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
