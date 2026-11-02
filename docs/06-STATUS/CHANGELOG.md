@@ -1371,6 +1371,23 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:dashboard:testDebugUnitTest` (all passing). Clean `assembleDebug` build.
 
+## 1.36 — Removal of All Bangla (Bengali) Strings: English-Only Baseline
+
+- **Date:** 2026-11-02
+- **Decision/Reference:** Removed all existing Bangla (Bengali) string resources from the Android app, establishing English (`values/strings.xml`) as the sole language baseline across the repository:
+  1. Deleted all 11 `values-bn/` directories and `strings.xml` files across all modules (`app`, `core:ui`, `feature:activity`, `feature:auth`, `feature:dashboard`, `feature:devices`, `feature:policies`, `feature:profiles`, `feature:schedules`, `feature:settings`, `feature:setup`).
+  2. Eliminated 1,173 lines of redundant/speculative duplicate localization data (`ponytail-audit`).
+  3. Updated `DashboardConnectedStateStringsTest.kt` to remove assertions on Bengali files and strings, focusing strictly on English neutral status verification.
+  4. Updated `AGENTS.md` to reflect the English-only string resource policy.
+- **What Changed:**
+  - `android/**/res/values-bn/strings.xml`: 11 files deleted (net -1,173 lines).
+  - `DashboardConnectedStateStringsTest.kt`: Refactored to English-only neutral status verification.
+  - `NetNestTimeFormat.kt`: Replaced regional locale notation in KDoc.
+  - `AGENTS.md`: Standardized step 5 check to clean English-only string resources (`values/strings.xml`).
+- **Why It Changed:** User request: "/goal /using-superpowers /using-agent-skills /ponytail-audit remove all existing bangla strings, keep just english".
+- **Affected Documents:** `AGENTS.md`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** Full suite `testDebugUnitTest` (686 actionable tasks, 0 failures), clean `assembleDebug` build.
+
 ## Change Log Rule
 
 

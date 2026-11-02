@@ -879,6 +879,11 @@ This documentation structure adds:
     - Removed bottom "Cancel" button; primary action button spans full width (`Modifier.fillMaxWidth()`) with pill corners `RoundedCornerShape(50)`.
     - Enhanced the connected chip to display both date and time (e.g. "Connected Nov 2, 5:30 PM") using `NetNestTimeFormat.formatIsoDateTime` / `formatDateTime`.
     - Configured Add/Added toggle buttons to exact `height = 36.dp` and `width = 30.dp` matching the course schedule card reference.
+  - **English-Only Localization Baseline (Bangla Strings Removed):**
+    - Removed all 11 `values-bn/strings.xml` directories and files across the entire Android project, establishing English (`values/strings.xml`) as the sole language baseline.
+    - Deleted 1,173 lines of duplicate localization XML.
+    - Updated `DashboardConnectedStateStringsTest.kt` to remove assertions on Bengali files and strings.
+    - Updated `AGENTS.md` to enforce clean English-only string resources (`values/strings.xml`).
   - **Device Type Chip & Plain Text IP/MAC/Connected Metadata on Device Card:**
     - Updated `DeviceOfferingCard` in `AssignDevicesBottomSheet.kt`:
       - Device type is displayed as a dedicated Material 3 pill chip (`primaryContainer` / `primary` when unselected, `surface.copy(alpha = 0.35f)` / `onPrimaryContainer` when selected).

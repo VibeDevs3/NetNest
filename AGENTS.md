@@ -54,7 +54,7 @@ Every agent and human contributor implementing or modifying any feature or scree
 2. **Architecture verification before modifying features:** Re-read and conform to approved ADRs, data boundaries, and module dependency constraints.
 3. **Companion UX research before designing UI:** Analyze standard companion app patterns (e.g. Google Fast Pair, eero, TP-Link Tether) and user context (e.g. non-technical parents) before designing screens.
 4. **UI/UX design specifications before writing Composables:** Ensure explicit UX/UI specs exist covering all 6 states: First-run/Idle, Loading/Searching, Content/Discovered, Empty, Error, and Offline/Stale.
-5. **Material 3 Expressive compliance checks:** Adhere strictly to M3 Expressive tokens, centered Secondary Top App Bars with NO subtitle, responsive touch targets (>= 48dp), and bilingual i18n (`values` and `values-bn`).
+5. **Material 3 Expressive compliance checks:** Adhere strictly to M3 Expressive tokens, centered Secondary Top App Bars with NO subtitle, responsive touch targets (>= 48dp), and clean English-only string resources (`values/strings.xml`).
 6. **Local-first Room persistence verification:** Ensure all durable UI data originates from Room, writes are verified or synchronized, and clear cache semantics are respected.
 7. **Real hardware and backend deployment verification:** Deploy and verify services on real target environments (e.g., Debian Linux Box / VM via SSH and systemd), never assuming simulated environments reflect reality.
 8. **Real network testing before claiming discovery works:** Verify mDNS / Avahi / NSD multicast resolution and HTTP connectivity end-to-end across physical/bridged network boundaries.

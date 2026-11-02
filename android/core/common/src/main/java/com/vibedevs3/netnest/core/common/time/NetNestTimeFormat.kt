@@ -22,8 +22,8 @@ import java.util.concurrent.ConcurrentHashMap
  *   than "21:30", and the marker removes the ambiguity of a bare "9:30".
  * - **No zero-padded hour.** "9:05 AM", not "09:05 AM"; the padding adds nothing
  *   on a phone and reads like a machine timestamp.
- * - **Latin digits, always.** Android's ICU would otherwise render a Bangla
- *   locale as "৯:০৫", while every number that reaches the UI through a string
+ * - **Latin digits, always.** Android's ICU would otherwise render regional
+ *   digits in non-English locales, while every number that reaches the UI through a string
  *   resource is Latin. One numbering system per screen wins over partial
  *   localisation, so [DecimalStyle.STANDARD] is forced.
  * - **Locale-aware AM/PM text, normalised to upper case.** `en-GB` produces
