@@ -879,6 +879,12 @@ This documentation structure adds:
     - Removed bottom "Cancel" button; primary action button spans full width (`Modifier.fillMaxWidth()`) with pill corners `RoundedCornerShape(50)`.
     - Enhanced the connected chip to display both date and time (e.g. "Connected Nov 2, 5:30 PM") using `NetNestTimeFormat.formatIsoDateTime` / `formatDateTime`.
     - Configured Add/Added toggle buttons to exact `height = 36.dp` and `width = 30.dp` matching the course schedule card reference.
+  - **Strict Box-Connected Device Assignment with Dedicated Offline/Unpaired States:**
+    - Guaranteed that `AssignDevicesDialog` strictly displays ONLY latest connected devices discovered live from the NetNest Box.
+    - Zero last-known / cached devices are shown when the box is offline or unpaired.
+    - Full-screen dedicated empty states for unpaired ("No NetNest Box Paired", router icon, "Connect Box" CTA) and offline ("NetNest Box Offline", warning router icon, "Retry Connection" CTA with loading indicator).
+    - Subheader selection counters and footer assignment actions are suppressed when the box is unavailable.
+    - Added unit test coverage in `DashboardViewModelTest.kt` verifying unconfigured and offline behaviors as well as refresh failure fallbacks.
   - **Direct NetNest Box Live Device Discovery in AssignDevicesDialog:**
     - Modified `DashboardViewModel.kt` and `AssignDevicesDialog.kt` so the device list is queried directly from the NetNest Box via active ARP/mDNS discovery (`syncDevicesUseCase(forceDiscovery = true)`) rather than showing stale cached Room data.
     - Added `isSyncingDevices: Boolean` to `DashboardUiState`.

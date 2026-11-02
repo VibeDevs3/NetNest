@@ -1415,6 +1415,32 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:dashboard:testDebugUnitTest` and full project test suite `testDebugUnitTest` (686 actionable tasks, 0 failures), clean `assembleDebug` build.
 
+## 1.38 — Strict Box-Connected Device Assignment with Dedicated Offline/Unpaired Empty States
+
+- **Date:** 2026-11-03
+- **Decision/Reference:** Prohibited displaying stale or "last known" cached devices in `AssignDevicesDialog` when the NetNest Box is unreachable or unpaired. If offline or not paired, a dedicated, full-screen offline or unpaired empty state is rendered with diagnostic instructions and action CTAs ("Connect Box" or "Retry Connection"). The device list, subheader counter, and footer actions are strictly suppressed until a live box connection is established.
+- **What Changed:**
+  - `AssignDevicesDialog.kt`:
+    - Updated `AssignDevicesContent` to accept `isBoxConfigured`, `isBoxReachable`, and `onConnectBox`.
+    - Computed `availableDevices` to strictly return `emptyList()` when `isUnpaired || isOffline`.
+    - Conditionally suppressed the selection subheader counter, "Deselect" pills, and the footer "Add to Child Profile" button when `isUnpaired || isOffline`.
+    - Implemented dedicated full-screen M3 Expressive empty state cards for unpaired (`ic_device_router`, explanatory description, "Connect Box" CTA) and offline (`ic_device_router` with error tint, explanatory description, "Retry Connection" CTA with loading indicator).
+  - `DashboardViewModel.kt`:
+    - In `onOpenAddChildProfile()`: if `!isBoxConfigured || !isBoxReachable`, initialized `assignableDevices = emptyList()` and avoided eager syncing unless configured.
+    - In `refreshAssignableDevices()`: handled discovery failure by clearing `assignableDevices` and setting `isBoxReachable = false`.
+    - In `updateFamilyAndDeviceState()`: guarded bottom sheet dynamic updates so that `assignableDevices` is kept empty if the box is offline or unconfigured.
+  - `DashboardViewModelTest.kt`:
+    - Added `configureBoxReady()` helper to set up healthy box environment for happy path device assignment tests.
+    - Added unit regression tests:
+      - `onOpenAddChildProfile when box is unconfigured leaves assignableDevices empty and syncing false`
+      - `onOpenAddChildProfile when box is offline leaves assignableDevices empty`
+      - `refreshAssignableDevices when sync fails sets isBoxReachable false and empties assignableDevices`
+    - Enhanced `FakeDeviceRepository` to support configurable `syncResult`.
+  - `strings.xml` in `:feature:dashboard`: Added English strings for unpaired and offline titles, descriptions, and retry action.
+- **Why It Changed:** User request: "Dont show last known devices. Always show latest connected devices. If netnest box offline or any of boxes not paired then show a offline/not paired state".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `DashboardViewModelTest` (71 passed), full project `testDebugUnitTest` (686 tasks, 0 failures), clean `assembleDebug`.
+
 ## Change Log Rule
 
 

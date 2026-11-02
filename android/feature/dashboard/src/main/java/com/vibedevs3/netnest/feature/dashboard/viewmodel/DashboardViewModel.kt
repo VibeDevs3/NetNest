@@ -250,33 +250,40 @@ class DashboardViewModel @Inject constructor(
     }
 
     fun onOpenAddChildProfile() {
-        val profileMap = cachedProfiles.associateBy { it.id }
-        val assignable = cachedDevices.map { device ->
-            val formattedTime = device.lastSeen?.let { NetNestTimeFormat.formatIsoDateTime(it) }
-                ?: if (device.updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoDateTime(device.updatedAt)
-                else NetNestTimeFormat.formatDateTime(System.currentTimeMillis())
-            val isConnected = device.lastSeen != null || (device.ipAddress != null && device.enabled)
-            AssignableDeviceUiModel(
-                id = device.id,
-                name = device.customName?.ifBlank { null } ?: device.name,
-                ipAddress = device.ipAddress ?: "Unknown IP",
-                macAddress = device.networkIdentifier,
-                category = device.deviceCategory,
-                connectedTime = formattedTime,
-                isConnected = isConnected,
-                currentProfileName = device.profileId?.let { profileMap[it]?.name ?: "Assigned" },
-                isSelected = false
-            )
+        val isBoxReady = _uiState.value.isBoxConfigured && _uiState.value.isBoxReachable
+        val assignable = if (isBoxReady) {
+            val profileMap = cachedProfiles.associateBy { it.id }
+            cachedDevices.map { device ->
+                val formattedTime = device.lastSeen?.let { NetNestTimeFormat.formatIsoDateTime(it) }
+                    ?: if (device.updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoDateTime(device.updatedAt)
+                    else NetNestTimeFormat.formatDateTime(System.currentTimeMillis())
+                val isConnected = device.lastSeen != null || (device.ipAddress != null && device.enabled)
+                AssignableDeviceUiModel(
+                    id = device.id,
+                    name = device.customName?.ifBlank { null } ?: device.name,
+                    ipAddress = device.ipAddress ?: "Unknown IP",
+                    macAddress = device.networkIdentifier,
+                    category = device.deviceCategory,
+                    connectedTime = formattedTime,
+                    isConnected = isConnected,
+                    currentProfileName = device.profileId?.let { profileMap[it]?.name ?: "Assigned" },
+                    isSelected = false
+                )
+            }
+        } else {
+            emptyList()
         }
         _uiState.update {
             it.copy(
                 showAddChildProfileSheet = true,
                 isCreatingProfile = false,
-                isSyncingDevices = true,
+                isSyncingDevices = isBoxReady,
                 assignableDevices = assignable
             )
         }
-        refreshAssignableDevices()
+        if (_uiState.value.isBoxConfigured) {
+            refreshAssignableDevices()
+        }
     }
 
     /**
@@ -286,9 +293,12 @@ class DashboardViewModel @Inject constructor(
     fun refreshAssignableDevices() {
         viewModelScope.launch {
             _uiState.update { it.copy(isSyncingDevices = true) }
-            try {
+            val syncResult = try {
                 syncDevicesUseCase(forceDiscovery = true)
-            } finally {
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+            if (syncResult.isSuccess) {
                 val profileMap = cachedProfiles.associateBy { it.id }
                 _uiState.update { current ->
                     val currentSelections = current.assignableDevices.filter { it.isSelected }.map { it.id }.toSet()
@@ -311,7 +321,17 @@ class DashboardViewModel @Inject constructor(
                     }
                     current.copy(
                         isSyncingDevices = false,
+                        isBoxReachable = true,
                         assignableDevices = updated
+                    )
+                }
+            } else {
+                // If NetNest Box is offline or discovery failed: strictly do NOT show stale/last known devices!
+                _uiState.update { current ->
+                    current.copy(
+                        isSyncingDevices = false,
+                        isBoxReachable = false,
+                        assignableDevices = emptyList()
                     )
                 }
             }
@@ -766,8 +786,11 @@ class DashboardViewModel @Inject constructor(
         val profileMap = cachedProfiles.associateBy { it.id }
         _uiState.update { current ->
             val updatedAssignable = if (current.showAddChildProfileSheet) {
-                val currentSelections = current.assignableDevices.filter { it.isSelected }.map { it.id }.toSet()
-                cachedDevices.map { device ->
+                if (!current.isBoxConfigured || !current.isBoxReachable) {
+                    emptyList()
+                } else {
+                    val currentSelections = current.assignableDevices.filter { it.isSelected }.map { it.id }.toSet()
+                    cachedDevices.map { device ->
                     val formattedTime = device.lastSeen?.let { NetNestTimeFormat.formatIsoDateTime(it) }
                         ?: if (device.updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoDateTime(device.updatedAt)
                         else NetNestTimeFormat.formatDateTime(System.currentTimeMillis())
@@ -784,9 +807,10 @@ class DashboardViewModel @Inject constructor(
                         isSelected = currentSelections.contains(device.id)
                     )
                 }
-            } else {
-                current.assignableDevices
             }
+        } else {
+            current.assignableDevices
+        }
             current.copy(
                 totalDevicesCount = total,
                 protectedDevicesCount = protectedCount,

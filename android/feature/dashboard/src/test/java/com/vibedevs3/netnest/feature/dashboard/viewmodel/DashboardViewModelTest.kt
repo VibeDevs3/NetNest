@@ -186,6 +186,13 @@ class DashboardViewModelTest {
         observePoliciesUseCase = ObservePoliciesUseCase(fakePolicyRepo)
     )
 
+    private fun configureBoxReady(boxUrl: String = "http://192.168.1.100:8000") {
+        fakeAppSettingsRepo.emitBoxBaseUrl(boxUrl)
+        fakeHealthRepo.probeResult = Result.success(
+            BoxHealth(status = "ok", api = "ok", database = "ok", dnsEngine = "ok", activitySync = "idle")
+        )
+    }
+
     @Test
     fun `initial state maps authenticated user to UI model`() = runTest(testDispatcher) {
         val testUser = CloudUser(
@@ -1261,18 +1268,19 @@ class DashboardViewModelTest {
         val updatedDeviceCalls = mutableListOf<Pair<Int, Int?>>()
         var syncCallCount = 0
         var discoverCallCount = 0
+        var syncResult: Result<Unit> = Result.success(Unit)
         override fun observeDevices(): Flow<List<Device>> = _devicesFlow.asStateFlow()
         fun emitDevices(list: List<Device>) {
             _devicesFlow.value = list
         }
         override suspend fun syncDevices(): Result<Unit> {
             syncCallCount++
-            return Result.success(Unit)
+            return syncResult
         }
         override suspend fun discoverDevices(): Result<Unit> {
             discoverCallCount++
             syncCallCount++
-            return Result.success(Unit)
+            return syncResult
         }
         override suspend fun addDevice(device: Device): Result<Unit> = Result.success(Unit)
         override suspend fun updateDevice(
@@ -1771,6 +1779,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `onOpenAddChildProfile triggers device sync and populates assignable devices`() = runTest(testDispatcher) {
+        configureBoxReady()
         val devices = listOf(
             Device(
                 id = 99, name = "Living Room TV", ipAddress = "192.168.1.99",
@@ -1804,6 +1813,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `refreshAssignableDevices performs direct box discovery and resets isSyncingDevices`() = runTest(testDispatcher) {
+        configureBoxReady()
         viewModel = createViewModel()
         testScheduler.advanceUntilIdle()
 
@@ -1836,6 +1846,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `observeDevices dynamically updates assignableDevices when bottom sheet is open`() = runTest(testDispatcher) {
+        configureBoxReady()
         viewModel = createViewModel()
         testScheduler.advanceUntilIdle()
 
@@ -1868,6 +1879,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `onOpenAddChildProfile populates assignable devices and opens bottom sheet`() = runTest(testDispatcher) {
+        configureBoxReady()
         val devices = listOf(
             Device(id = 1, name = "iPad Mini", ipAddress = "192.168.1.10", networkIdentifier = "00:11:22:33:44:01", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = ""),
             Device(id = 2, name = "Galaxy Tab", ipAddress = "192.168.1.11", networkIdentifier = "00:11:22:33:44:02", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = "")
@@ -1892,6 +1904,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `toggleDeviceAssignment toggles selection for specified device`() = runTest(testDispatcher) {
+        configureBoxReady()
         val devices = listOf(
             Device(id = 10, name = "Nintendo Switch", ipAddress = "192.168.1.20", networkIdentifier = "00:11:22:33:44:10", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = "")
         )
@@ -1917,6 +1930,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `onDismissAddChildProfile closes sheet and resets device selections`() = runTest(testDispatcher) {
+        configureBoxReady()
         val devices = listOf(
             Device(id = 5, name = "Pixel 8", ipAddress = "192.168.1.30", networkIdentifier = "00:11:22:33:44:05", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = "")
         )
@@ -1933,6 +1947,82 @@ class DashboardViewModelTest {
             val state = awaitItem()
             assertFalse(state.showAddChildProfileSheet)
             assertFalse(state.assignableDevices.first { it.id == 5 }.isSelected)
+        }
+    }
+
+    @Test
+    fun `onOpenAddChildProfile when box is unconfigured leaves assignableDevices empty and syncing false`() = runTest(testDispatcher) {
+        fakeAppSettingsRepo.emitBoxBaseUrl(null)
+        val devices = listOf(
+            Device(id = 1, name = "Phone", ipAddress = "192.168.1.10", networkIdentifier = "00:11:22:33:44:01", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = "")
+        )
+        fakeDeviceRepo.emitDevices(devices)
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onOpenAddChildProfile()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertTrue(state.showAddChildProfileSheet)
+            assertFalse(state.isBoxConfigured)
+            assertFalse(state.isSyncingDevices)
+            assertTrue(state.assignableDevices.isEmpty())
+        }
+    }
+
+    @Test
+    fun `onOpenAddChildProfile when box is offline leaves assignableDevices empty`() = runTest(testDispatcher) {
+        fakeAppSettingsRepo.emitBoxBaseUrl("http://192.168.1.100:8000")
+        fakeHealthRepo.probeResult = Result.failure(Exception("Connection timeout"))
+        fakeDeviceRepo.syncResult = Result.failure(Exception("Connection timeout"))
+        val devices = listOf(
+            Device(id = 1, name = "Phone", ipAddress = "192.168.1.10", networkIdentifier = "00:11:22:33:44:01", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = "")
+        )
+        fakeDeviceRepo.emitDevices(devices)
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onOpenAddChildProfile()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertTrue(state.showAddChildProfileSheet)
+            assertTrue(state.isBoxConfigured)
+            assertFalse(state.isBoxReachable)
+            assertTrue(state.assignableDevices.isEmpty())
+        }
+    }
+
+    @Test
+    fun `refreshAssignableDevices when sync fails sets isBoxReachable false and empties assignableDevices`() = runTest(testDispatcher) {
+        configureBoxReady()
+        val devices = listOf(
+            Device(id = 1, name = "Phone", ipAddress = "192.168.1.10", networkIdentifier = "00:11:22:33:44:01", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = "")
+        )
+        fakeDeviceRepo.emitDevices(devices)
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onOpenAddChildProfile()
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, viewModel.uiState.value.assignableDevices.size)
+
+        // Box loses connectivity during refresh
+        fakeDeviceRepo.syncResult = Result.failure(Exception("Network unreachable"))
+        viewModel.refreshAssignableDevices()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertFalse(state.isSyncingDevices)
+            assertFalse(state.isBoxReachable)
+            assertTrue(state.assignableDevices.isEmpty())
         }
     }
 
@@ -2037,6 +2127,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `selectAllUnassignedDevices and clearDeviceAssignments modify assignableDevices accurately`() = runTest(testDispatcher) {
+        configureBoxReady()
         val fakeChildRepo = FakeChildProfileRepository()
         val observeProfiles = ObserveProfilesUseCase(fakeChildRepo)
         val profileList = listOf(
