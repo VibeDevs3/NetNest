@@ -879,6 +879,17 @@ This documentation structure adds:
     - Removed bottom "Cancel" button; primary action button spans full width (`Modifier.fillMaxWidth()`) with pill corners `RoundedCornerShape(50)`.
     - Enhanced the connected chip to display both date and time (e.g. "Connected Nov 2, 5:30 PM") using `NetNestTimeFormat.formatIsoDateTime` / `formatDateTime`.
     - Configured Add/Added toggle buttons to exact `height = 36.dp` and `width = 30.dp` matching the course schedule card reference.
+  - **Direct NetNest Box Live Device Discovery in AssignDevicesDialog:**
+    - Modified `DashboardViewModel.kt` and `AssignDevicesDialog.kt` so the device list is queried directly from the NetNest Box via active ARP/mDNS discovery (`syncDevicesUseCase(forceDiscovery = true)`) rather than showing stale cached Room data.
+    - Added `isSyncingDevices: Boolean` to `DashboardUiState`.
+    - Implemented `refreshAssignableDevices()` on `DashboardViewModel` to allow parents to re-scan for newly connected devices from the box anytime.
+    - Enhanced `AssignDevicesContent` with:
+      - Header Refresh icon button.
+      - Expressive indeterminate `LinearProgressIndicator` when refreshing an existing list.
+      - Centered `CircularProgressIndicator` and "Scanning NetNest Box…" when scanning an empty list.
+      - "Scan for Devices" button in the empty state.
+    - Added live syncing indicator in `AddChildProfileDialog` section 4 device selector.
+    - Added unit test coverage in `DashboardViewModelTest.kt` verifying direct box query on dialog open and manual refresh.
   - **English-Only Localization Baseline (Bangla Strings Removed):**
     - Removed all 11 `values-bn/strings.xml` directories and files across the entire Android project, establishing English (`values/strings.xml`) as the sole language baseline.
     - Deleted 1,173 lines of duplicate localization XML.

@@ -1388,6 +1388,33 @@
 - **Affected Documents:** `AGENTS.md`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** Full suite `testDebugUnitTest` (686 actionable tasks, 0 failures), clean `assembleDebug` build.
 
+## 1.37 — Direct NetNest Box Device Querying in AssignDevicesDialog
+
+- **Date:** 2026-11-03
+- **Decision/Reference:** Enforced that the devices list in `AssignDevicesDialog` (and the `AddChildProfileDialog` device assignment flow) is queried directly from the NetNest Box via live ARP/mDNS network discovery rather than relying on stale local Room cache.
+- **What Changed:**
+  - `DashboardUiState.kt`: Added `isSyncingDevices: Boolean = false` property.
+  - `DashboardViewModel.kt`:
+    - Updated `onOpenAddChildProfile()` to set `isSyncingDevices = true` and trigger live NetNest box discovery via `refreshAssignableDevices()`.
+    - Added public `refreshAssignableDevices()` method calling `syncDevicesUseCase(forceDiscovery = true)` with proper `try { ... } finally { isSyncingDevices = false }` management and synchronization.
+    - Updated `onDismissAddChildProfile()` to reset `isSyncingDevices = false`.
+  - `AssignDevicesDialog.kt` (`AssignDevicesContent`):
+    - Added `isSyncing: Boolean = false` and `onRefresh: (() -> Unit)? = null` parameters.
+    - Added Header Refresh icon button allowing parents to re-scan for connected devices directly from the NetNest box on demand.
+    - Added a sleek indeterminate `LinearProgressIndicator` when refreshing with existing devices.
+    - Added a centered `CircularProgressIndicator` with "Scanning NetNest Box…" and descriptive subtitle when initial sync is running on an empty list.
+    - Added a "Scan for Devices" button in the empty state when sync is complete but no connected devices are detected.
+  - `AddChildProfileDialog.kt`:
+    - Wired `isSyncingDevices` and `onRefreshDevices` parameters.
+    - Automatically triggers `onRefreshDevices()` when parent taps the "Assign Devices" card from the form.
+    - Renders a subtle circular loading indicator in the selector row while syncing.
+  - `DashboardScreen.kt`: Passed `isSyncingDevices` and `onRefreshDevices` from `viewModel` into `AddChildProfileDialog`.
+  - `strings.xml` in `:feature:dashboard`: Added English strings for syncing title, description, refresh button, and accessibility description.
+  - `DashboardViewModelTest.kt`: Added tests verifying `discoverDevices()` execution, `isSyncingDevices` state transitions, and `onDismissAddChildProfile` reset.
+- **Why It Changed:** User request: "/goal /using-superpowers /using-agent-skills /ponytail-audit /planning-and-task-breakdown in AssignDevicesDialog the devices list should be latest connected devices, i mean it should come from directly netnest box. not cached".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:dashboard:testDebugUnitTest` and full project test suite `testDebugUnitTest` (686 actionable tasks, 0 failures), clean `assembleDebug` build.
+
 ## Change Log Rule
 
 

@@ -142,7 +142,9 @@ fun AddChildProfileDialog(
     onClearAllDevices: () -> Unit,
     onSubmit: (name: String, ageStage: String, selectedDeviceIds: List<Int>, avatarKey: String?) -> Unit,
     onDismiss: () -> Unit,
-    errorMessage: String? = null
+    errorMessage: String? = null,
+    isSyncingDevices: Boolean = false,
+    onRefreshDevices: () -> Unit = {}
 ) {
     var currentSubView by remember { mutableStateOf(AddChildSubView.FORM) }
     var nameInput by remember { mutableStateOf("") }
@@ -223,7 +225,11 @@ fun AddChildProfileDialog(
                                 )
                             },
                             assignableDevices = assignableDevices,
-                            onOpenAssignDevices = { currentSubView = AddChildSubView.ASSIGN_DEVICES },
+                            onOpenAssignDevices = {
+                                onRefreshDevices()
+                                currentSubView = AddChildSubView.ASSIGN_DEVICES
+                            },
+                            isSyncingDevices = isSyncingDevices,
                             onToggleDevice = onToggleDevice,
                             isSubmitting = isSubmitting,
                             errorMessage = errorMessage,
@@ -271,6 +277,8 @@ fun AddChildProfileDialog(
                             onClearAll = onClearAllDevices,
                             onConfirm = { currentSubView = AddChildSubView.FORM },
                             onBack = { currentSubView = AddChildSubView.FORM },
+                            isSyncing = isSyncingDevices,
+                            onRefresh = onRefreshDevices,
                             modifier = Modifier.fillMaxSize()
                         )
                     }
@@ -304,7 +312,8 @@ private fun AddChildFormContent(
     errorMessage: String?,
     onSubmit: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isSyncingDevices: Boolean = false
 ) {
     val scrollState = rememberScrollState()
 
@@ -732,12 +741,20 @@ private fun AddChildFormContent(
                                     modifier = Modifier.weight(1f)
                                 )
 
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                    modifier = Modifier.size(20.dp)
-                                )
+                                if (isSyncingDevices) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        strokeWidth = 2.dp
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                         }
                     } else {

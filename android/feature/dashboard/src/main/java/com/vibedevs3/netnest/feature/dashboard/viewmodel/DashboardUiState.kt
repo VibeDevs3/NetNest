@@ -69,6 +69,7 @@ data class DashboardUiState(
     // Add Child Profile Sheet State
     val showAddChildProfileSheet: Boolean = false,
     val isCreatingProfile: Boolean = false,
+    val isSyncingDevices: Boolean = false,
     val assignableDevices: List<com.vibedevs3.netnest.feature.dashboard.model.AssignableDeviceUiModel> = emptyList()
 )
 

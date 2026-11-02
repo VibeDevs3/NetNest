@@ -1260,11 +1260,17 @@ class DashboardViewModelTest {
         private val _devicesFlow = MutableStateFlow<List<Device>>(emptyList())
         val updatedDeviceCalls = mutableListOf<Pair<Int, Int?>>()
         var syncCallCount = 0
+        var discoverCallCount = 0
         override fun observeDevices(): Flow<List<Device>> = _devicesFlow.asStateFlow()
         fun emitDevices(list: List<Device>) {
             _devicesFlow.value = list
         }
         override suspend fun syncDevices(): Result<Unit> {
+            syncCallCount++
+            return Result.success(Unit)
+        }
+        override suspend fun discoverDevices(): Result<Unit> {
+            discoverCallCount++
             syncCallCount++
             return Result.success(Unit)
         }
@@ -1782,16 +1788,50 @@ class DashboardViewModelTest {
         viewModel.onOpenAddChildProfile()
         testScheduler.advanceUntilIdle()
 
-        // Verifies sync was triggered
+        // Verifies direct box discovery was triggered
         assertTrue(fakeDeviceRepo.syncCallCount > 0)
+        assertTrue(fakeDeviceRepo.discoverCallCount > 0)
 
         viewModel.uiState.test {
             val state = awaitItem()
             assertTrue(state.showAddChildProfileSheet)
+            assertFalse(state.isSyncingDevices)
             assertEquals(1, state.assignableDevices.size)
             assertEquals("Living Room TV", state.assignableDevices[0].name)
             assertEquals("tv", state.assignableDevices[0].category)
         }
+    }
+
+    @Test
+    fun `refreshAssignableDevices performs direct box discovery and resets isSyncingDevices`() = runTest(testDispatcher) {
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onOpenAddChildProfile()
+        testScheduler.advanceUntilIdle()
+        val initialDiscoverCount = fakeDeviceRepo.discoverCallCount
+
+        // Parent triggers live refresh from the NetNest Box
+        viewModel.refreshAssignableDevices()
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(fakeDeviceRepo.discoverCallCount > initialDiscoverCount)
+        assertFalse(viewModel.uiState.value.isSyncingDevices)
+    }
+
+    @Test
+    fun `onDismissAddChildProfile resets isSyncingDevices to false`() = runTest(testDispatcher) {
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onOpenAddChildProfile()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onDismissAddChildProfile()
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showAddChildProfileSheet)
+        assertFalse(viewModel.uiState.value.isSyncingDevices)
     }
 
     @Test

@@ -272,10 +272,50 @@ class DashboardViewModel @Inject constructor(
             it.copy(
                 showAddChildProfileSheet = true,
                 isCreatingProfile = false,
+                isSyncingDevices = true,
                 assignableDevices = assignable
             )
         }
-        syncDevices()
+        refreshAssignableDevices()
+    }
+
+    /**
+     * Actively queries the NetNest box for the latest connected devices via ARP/mDNS discovery,
+     * updates Room persistence, and refreshes the assignable devices list for the parent.
+     */
+    fun refreshAssignableDevices() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSyncingDevices = true) }
+            try {
+                syncDevicesUseCase(forceDiscovery = true)
+            } finally {
+                val profileMap = cachedProfiles.associateBy { it.id }
+                _uiState.update { current ->
+                    val currentSelections = current.assignableDevices.filter { it.isSelected }.map { it.id }.toSet()
+                    val updated = cachedDevices.map { device ->
+                        val formattedTime = device.lastSeen?.let { NetNestTimeFormat.formatIsoDateTime(it) }
+                            ?: if (device.updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoDateTime(device.updatedAt)
+                            else NetNestTimeFormat.formatDateTime(System.currentTimeMillis())
+                        val isConnected = device.lastSeen != null || (device.ipAddress != null && device.enabled)
+                        AssignableDeviceUiModel(
+                            id = device.id,
+                            name = device.customName?.ifBlank { null } ?: device.name,
+                            ipAddress = device.ipAddress ?: "Unknown IP",
+                            macAddress = device.networkIdentifier,
+                            category = device.deviceCategory,
+                            connectedTime = formattedTime,
+                            isConnected = isConnected,
+                            currentProfileName = device.profileId?.let { profileMap[it]?.name ?: "Assigned" },
+                            isSelected = currentSelections.contains(device.id)
+                        )
+                    }
+                    current.copy(
+                        isSyncingDevices = false,
+                        assignableDevices = updated
+                    )
+                }
+            }
+        }
     }
 
     fun onDismissAddChildProfile() {
@@ -283,6 +323,7 @@ class DashboardViewModel @Inject constructor(
             it.copy(
                 showAddChildProfileSheet = false,
                 isCreatingProfile = false,
+                isSyncingDevices = false,
                 assignableDevices = it.assignableDevices.map { dev -> dev.copy(isSelected = false) }
             )
         }

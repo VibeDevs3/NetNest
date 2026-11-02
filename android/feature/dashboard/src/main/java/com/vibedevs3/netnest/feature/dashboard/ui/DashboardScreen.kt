@@ -260,6 +260,8 @@ fun DashboardScreen(
                 assignableDevices = uiState.assignableDevices,
                 isSubmitting = uiState.isCreatingProfile,
                 errorMessage = uiState.errorMessage,
+                isSyncingDevices = uiState.isSyncingDevices,
+                onRefreshDevices = { viewModel.refreshAssignableDevices() },
                 onToggleDevice = { deviceId -> viewModel.toggleDeviceAssignment(deviceId) },
                 onClearAllDevices = { viewModel.clearDeviceAssignments() },
                 onSubmit = { name, ageStage, selectedDeviceIds, avatarKey ->

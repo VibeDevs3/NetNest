@@ -341,5 +341,9 @@
     <string name="dashboard_assign_device_type_tv">Smart TV</string>
     <string name="dashboard_assign_device_type_router">Router</string>
     <string name="dashboard_assign_device_type_generic">Device</string>
+    <string name="dashboard_assign_devices_syncing_title">Scanning NetNest Box…</string>
+    <string name="dashboard_assign_devices_syncing_desc">Discovering connected devices on your home network</string>
+    <string name="dashboard_assign_devices_refresh_button">Scan for Devices</string>
+    <string name="dashboard_assign_devices_refresh_desc">Scan connected devices from NetNest Box</string>
 </resources>
 
