@@ -1,4 +1,4 @@
-package com.vibedevs3.netnest.feature.profiles
+package com.vibedevs3.netnest.feature.profiles.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
 import com.vibedevs3.netnest.domain.device.model.Device
@@ -20,6 +20,8 @@ import com.vibedevs3.netnest.domain.schedule.usecase.CreateScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.DeleteScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase
+import com.vibedevs3.netnest.feature.profiles.model.ChildProfileEvent
+import com.vibedevs3.netnest.feature.profiles.model.ChildProfileUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

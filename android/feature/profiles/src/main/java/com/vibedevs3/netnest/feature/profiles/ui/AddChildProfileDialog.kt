@@ -1,4 +1,4 @@
-package com.vibedevs3.netnest.feature.profiles
+package com.vibedevs3.netnest.feature.profiles.ui
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler

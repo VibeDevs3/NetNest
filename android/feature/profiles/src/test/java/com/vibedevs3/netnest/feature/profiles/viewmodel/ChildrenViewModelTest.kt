@@ -1,4 +1,4 @@
-package com.vibedevs3.netnest.feature.profiles
+package com.vibedevs3.netnest.feature.profiles.viewmodel
 
 import app.cash.turbine.test
 import com.vibedevs3.netnest.core.ui.text.UiText
@@ -18,6 +18,9 @@ import com.vibedevs3.netnest.domain.profile.usecase.DeleteProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.SyncProfilesUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.UpdateProfileUseCase
+import com.vibedevs3.netnest.feature.profiles.model.ChildrenEvent
+import com.vibedevs3.netnest.feature.profiles.model.ChildrenUiState
+import com.vibedevs3.netnest.feature.profiles.model.ProfileUiModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

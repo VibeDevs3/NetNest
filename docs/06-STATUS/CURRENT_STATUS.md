@@ -963,6 +963,13 @@ This documentation structure adds:
     - Each screen now encapsulates its own `Scaffold` and standard `NetNestTopAppBar` with title and right-hand action buttons (Refresh icon button with >= 48dp touch target).
     - Removed redundant universal top app bar rendering from `DashboardScreen.kt` for `CHILD` and `DEVICES` tabs; child screens render directly beneath the system status bar and above the bottom navigation bar without double topbars or phantom whitespace.
     - Cleaned up `MainActivity.kt` to remove `showTopBar = false` overrides.
+  - **Organize Profiles Feature Module into Model, UI, and ViewModel Subpackages:**
+    - Structured `:feature:profiles` into distinct Clean Architecture / MVVM subpackages (`model/`, `ui/`, `viewmodel/`, and existing `navigation/`) matching `:feature:dashboard` and `AGENT.md §2.2`.
+    - `model/`: `ProfileUiModel.kt`, `ChildrenUiState.kt`, `ChildrenEvent.kt`, and `ChildProfileUiState.kt`.
+    - `ui/`: `ChildrenScreen.kt`, `ChildProfileScreen.kt`, `AddChildProfileDialog.kt`, and `AssignDevicesDialog.kt`.
+    - `viewmodel/`: `ChildrenViewModel.kt` and `ChildProfileViewModel.kt`.
+    - `test/.../viewmodel/`: `ChildrenViewModelTest.kt` and `ChildProfileViewModelTest.kt`.
+    - Updated package declarations and imports across `:feature:profiles` and in `MainActivity.kt`.
 - **Verification:**
   - Multi-module unit test suites passing: `:core:common:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:policies:testDebugUnitTest`, `:feature:schedules:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`, `:feature:setup:testDebugUnitTest` (686 tasks, 0 failures).
   - Gradle `assembleDebug` completed with 0 errors.

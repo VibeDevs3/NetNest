@@ -45,8 +45,8 @@ import com.vibedevs3.netnest.feature.dashboard.navigation.DashboardRoute
 import com.vibedevs3.netnest.feature.dashboard.ui.DashboardScreen
 import androidx.navigation.toRoute
 import com.vibedevs3.netnest.feature.devices.DevicesScreen
-import com.vibedevs3.netnest.feature.profiles.ChildProfileScreen
-import com.vibedevs3.netnest.feature.profiles.ChildrenScreen
+import com.vibedevs3.netnest.feature.profiles.ui.ChildProfileScreen
+import com.vibedevs3.netnest.feature.profiles.ui.ChildrenScreen
 import com.vibedevs3.netnest.feature.profiles.navigation.ChildProfileDetailRoute
 import com.vibedevs3.netnest.feature.settings.BoxProfileRoute
 import com.vibedevs3.netnest.feature.settings.DiagnosticsRoute

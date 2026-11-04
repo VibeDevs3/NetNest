@@ -1,4 +1,4 @@
-package com.vibedevs3.netnest.feature.profiles
+package com.vibedevs3.netnest.feature.profiles.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -69,6 +69,10 @@ import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.domain.policy.model.PolicyRule
 import com.vibedevs3.netnest.domain.schedule.model.Schedule
+import com.vibedevs3.netnest.feature.profiles.R
+import com.vibedevs3.netnest.feature.profiles.model.ChildProfileEvent
+import com.vibedevs3.netnest.feature.profiles.model.ChildProfileUiState
+import com.vibedevs3.netnest.feature.profiles.viewmodel.ChildProfileViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

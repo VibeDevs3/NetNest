@@ -1,4 +1,4 @@
-package com.vibedevs3.netnest.feature.profiles
+package com.vibedevs3.netnest.feature.profiles.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -66,6 +66,11 @@ import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
+import com.vibedevs3.netnest.feature.profiles.R
+import com.vibedevs3.netnest.feature.profiles.model.ChildrenEvent
+import com.vibedevs3.netnest.feature.profiles.model.ChildrenUiState
+import com.vibedevs3.netnest.feature.profiles.model.ProfileUiModel
+import com.vibedevs3.netnest.feature.profiles.viewmodel.ChildrenViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable

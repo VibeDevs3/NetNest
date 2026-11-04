@@ -1583,6 +1583,25 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `assembleDebug` successful.
 
+## 1.45 — Organize Profiles Feature Module into Model, UI, and ViewModel Subpackages
+
+- **Date:** 2026-11-04
+- **Decision/Reference:** Reorganized the flat `:feature:profiles` module into dedicated MVVM/Clean Architecture subpackages matching `:feature:dashboard` and `AGENT.md §2.2`.
+- **What Changed:**
+  - `model/`:
+    - Moved `ProfileUiModel.kt`, `ChildrenUiState.kt`, `ChildrenEvent.kt`, and `ChildProfileUiState.kt` into `package com.vibedevs3.netnest.feature.profiles.model`.
+  - `ui/`:
+    - Moved `ChildrenScreen.kt`, `ChildProfileScreen.kt`, `AddChildProfileDialog.kt`, and `AssignDevicesDialog.kt` into `package com.vibedevs3.netnest.feature.profiles.ui`.
+  - `viewmodel/`:
+    - Moved `ChildrenViewModel.kt` and `ChildProfileViewModel.kt` into `package com.vibedevs3.netnest.feature.profiles.viewmodel`.
+  - `test/.../viewmodel/`:
+    - Moved `ChildrenViewModelTest.kt` and `ChildProfileViewModelTest.kt` into `package com.vibedevs3.netnest.feature.profiles.viewmodel`.
+  - `MainActivity.kt`:
+    - Updated imports for `ChildrenScreen` and `ChildProfileScreen` to reference `com.vibedevs3.netnest.feature.profiles.ui.*`.
+- **Why It Changed:** User request: "make the profiles directory files organized, use sub-folder".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:testDebugUnitTest`, `:app:assembleDebug` successful.
+
 ## Change Log Rule
 
 

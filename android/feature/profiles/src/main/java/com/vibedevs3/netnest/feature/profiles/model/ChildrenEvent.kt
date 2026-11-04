@@ -1,4 +1,4 @@
-package com.vibedevs3.netnest.feature.profiles
+package com.vibedevs3.netnest.feature.profiles.model
 
 import com.vibedevs3.netnest.core.ui.text.UiText
 

@@ -1,4 +1,4 @@
-package com.vibedevs3.netnest.feature.profiles
+package com.vibedevs3.netnest.feature.profiles.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -9,12 +9,20 @@ import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
+import com.vibedevs3.netnest.domain.policy.model.Policy
+import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.usecase.CreateProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.DeleteProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.SyncProfilesUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.UpdateProfileUseCase
+import com.vibedevs3.netnest.feature.profiles.R
+import com.vibedevs3.netnest.feature.profiles.model.AssignedDeviceChipUiModel
+import com.vibedevs3.netnest.feature.profiles.model.ChildrenEvent
+import com.vibedevs3.netnest.feature.profiles.model.ChildrenUiState
+import com.vibedevs3.netnest.feature.profiles.model.PolicyUiOption
+import com.vibedevs3.netnest.feature.profiles.model.ProfileUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,8 +33,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import com.vibedevs3.netnest.domain.policy.model.Policy
-import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import kotlin.math.abs
 
 @HiltViewModel
