@@ -1543,6 +1543,29 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `assembleDebug` successful.
 
+## 1.43 — AppTab Navigation Refactor & Dead Boilerplate Cleanup (Ponytail Audit)
+
+- **Date:** 2026-11-04
+- **Decision/Reference:** Renamed `DashboardTab` to `AppTab` to accurately represent top-level application navigation rather than a single dashboard screen. Renamed `CHILD` to `CHILDREN`, and pruned redundant/dead getter accessors per ponytail audit findings.
+- **What Changed:**
+  - `AppTab.kt`:
+    - Replaced `DashboardTab` with `enum class AppTab(labelResId, selectedIcon, unselectedIcon, topBarTitleResId)`.
+    - Entries: `HOME`, `CHILDREN`, `DEVICES`, `MORE`.
+    - Pruned redundant getters (`iconResId`, `selectedIconResId`, `unselectedIconResId`) and dead `topBarSubtitleResId`.
+    - Added deprecated compatibility accessors (`typealias DashboardTab = AppTab`, `AppTab.Companion.CHILD`).
+  - `NetNestBottomNavigationBar.kt`:
+    - Updated parameter and iteration to use `AppTab`.
+  - `DashboardUiState.kt` & `DashboardViewModel.kt`:
+    - Updated `selectedTab: AppTab = AppTab.HOME` and `selectTab(tab: AppTab)`.
+  - `DashboardScreen.kt`:
+    - Updated tab switching branches to use `AppTab` and `AppTab.CHILDREN`.
+  - Unit Tests:
+    - Renamed `DashboardTabTopBarTest.kt` to `AppTabTest.kt` with clean assertions on `selectedIcon` and `unselectedIcon`.
+    - Updated `DashboardViewModelTest.kt` to assert and select `AppTab` destinations.
+- **Why It Changed:** User request: "/ponytail-audit why netnest bottom nav bar name is DashboardTab? Fix this and then /apk-delivery deliver the apk to my phone".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:dashboard:testDebugUnitTest`, `AppTabTest`, `DashboardViewModelTest`, `assembleDebug` successful.
+
 ## Change Log Rule
 
 

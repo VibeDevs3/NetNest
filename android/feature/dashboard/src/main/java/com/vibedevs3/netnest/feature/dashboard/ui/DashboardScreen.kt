@@ -90,7 +90,7 @@ import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 import com.vibedevs3.netnest.domain.activity.model.TrafficRange
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.feature.dashboard.R
-import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
+import com.vibedevs3.netnest.feature.dashboard.model.AppTab
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeTopAppBar
 import com.vibedevs3.netnest.feature.dashboard.ui.components.NetNestBottomNavigationBar
 import com.vibedevs3.netnest.feature.dashboard.ui.components.ParentUserGuideSheet
@@ -153,22 +153,22 @@ fun DashboardScreen(
     Scaffold(
         topBar = {
             when (uiState.selectedTab) {
-                DashboardTab.HOME -> HomeTopAppBar(
+                AppTab.HOME -> HomeTopAppBar(
                     user = uiState.user,
                     onAddBox = onConnectBox
                 )
-                DashboardTab.CHILD -> if (childrenTabContent == null) {
+                AppTab.CHILDREN -> if (childrenTabContent == null) {
                     NetNestTopAppBar(
-                        title = stringResource(DashboardTab.CHILD.topBarTitleResId)
+                        title = stringResource(AppTab.CHILDREN.topBarTitleResId)
                     )
                 }
-                DashboardTab.DEVICES -> if (devicesTabContent == null) {
+                AppTab.DEVICES -> if (devicesTabContent == null) {
                     NetNestTopAppBar(
-                        title = stringResource(DashboardTab.DEVICES.topBarTitleResId)
+                        title = stringResource(AppTab.DEVICES.topBarTitleResId)
                     )
                 }
-                DashboardTab.MORE -> NetNestTopAppBar(
-                    title = stringResource(DashboardTab.MORE.topBarTitleResId)
+                AppTab.MORE -> NetNestTopAppBar(
+                    title = stringResource(AppTab.MORE.topBarTitleResId)
                 )
             }
         },
@@ -193,7 +193,7 @@ fun DashboardScreen(
             }
         } else {
             when (uiState.selectedTab) {
-                DashboardTab.HOME -> HomeTabContent(
+                AppTab.HOME -> HomeTabContent(
                     uiState = uiState,
                     onRetrySync = { viewModel.retryProfileSync() },
                     onConnectBox = onConnectBox,
@@ -201,16 +201,16 @@ fun DashboardScreen(
                     onToggleFiltering = { enabled -> viewModel.toggleGlobalFiltering(enabled) },
                     onRetryBoxConnection = { viewModel.retryBoxConnection() },
                     onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
-                    onNavigateToChildren = { viewModel.selectTab(DashboardTab.CHILD) },
+                    onNavigateToChildren = { viewModel.selectTab(AppTab.CHILDREN) },
                     onNavigateToChildDetail = onNavigateToChildDetail,
                     onNavigateToActivity = onNavigateToActivity,
                     onPauseProtection = { minutes -> viewModel.pauseProtection(minutes) },
                     onResumeProtection = { viewModel.resumeProtection() },
                     onToggleSchedule = { id, enabled -> viewModel.toggleSchedule(id, enabled) },
-                    onAddChildProfile = { viewModel.selectTab(DashboardTab.CHILD) },
+                    onAddChildProfile = { viewModel.selectTab(AppTab.CHILDREN) },
                     modifier = Modifier.padding(innerPadding)
                 )
-                DashboardTab.CHILD -> Box(
+                AppTab.CHILDREN -> Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(
@@ -222,7 +222,7 @@ fun DashboardScreen(
                         )
                 ) {
                     if (childrenTabContent != null) {
-                        childrenTabContent { viewModel.selectTab(DashboardTab.CHILD) }
+                        childrenTabContent { viewModel.selectTab(AppTab.CHILDREN) }
                     } else {
                         ChildrenTabContent(
                             uiState = uiState,
@@ -233,7 +233,7 @@ fun DashboardScreen(
                         )
                     }
                 }
-                DashboardTab.DEVICES -> Box(
+                AppTab.DEVICES -> Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(
@@ -260,7 +260,7 @@ fun DashboardScreen(
                         )
                     }
                 }
-                DashboardTab.MORE -> MoreTabContent(
+                AppTab.MORE -> MoreTabContent(
                     isLoading = uiState.isLoading,
                     onSignOut = { viewModel.signOut() },
                     onManageBoxProfile = onManageBoxProfile,

@@ -941,6 +941,11 @@ This documentation structure adds:
     - Added Coil dependency (`libs.coil.compose`) to `:feature:profiles/build.gradle.kts`.
     - Integrated native hosting of `AddChildProfileDialog` within `ChildrenScreen.kt` and `ChildrenViewModel.kt`, invoking `UpdateDeviceUseCase` to link assigned devices upon profile creation.
     - Updated `DashboardScreen.kt` to route `onAddChildProfile` to select the Children tab (`selectTab(DashboardTab.CHILD)`).
+  - **AppTab Navigation Refactor & Dead Boilerplate Cleanup (Ponytail Audit):**
+    - Renamed top-level navigation destination enum from `DashboardTab` to `AppTab` (`HOME`, `CHILDREN`, `DEVICES`, `MORE`), accurately reflecting the full application navigation shell rather than a single dashboard screen.
+    - Updated `CHILD` constant to `CHILDREN` to match the user-facing tab label, with a deprecated compatibility accessor `CHILD`.
+    - Pruned dead/redundant getter accessors (`iconResId`, `selectedIconResId`, `unselectedIconResId`, `topBarSubtitleResId`) from the tab model.
+    - Updated `NetNestBottomNavigationBar.kt`, `DashboardUiState.kt`, `DashboardViewModel.kt`, `DashboardScreen.kt`, and test suite `AppTabTest.kt` to use `AppTab`.
   - **Children Card Assigned Devices Device-Type Icons & DeviceIconHelper:**
     - Created `DeviceIconHelper` in `:core:ui:util` to centralize device category vector drawable mapping (`phone`, `pc`/`laptop`, `tv`, `router`, and `generic`).
     - Replaced duplicate category-to-drawable `when` branches across `AssignDevicesDialog.kt`, `AddChildProfileDialog.kt`, and `DevicesScreen.kt` with `DeviceIconHelper.getDeviceIconRes(...)`.

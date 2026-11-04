@@ -52,7 +52,7 @@ import com.vibedevs3.netnest.domain.schedule.model.Schedule
 import com.vibedevs3.netnest.domain.schedule.repository.ScheduleRepository
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
-import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
+import com.vibedevs3.netnest.feature.dashboard.model.AppTab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -381,16 +381,16 @@ class DashboardViewModelTest {
         viewModel = createViewModel()
         testScheduler.advanceUntilIdle()
 
-        assertEquals(DashboardTab.HOME, viewModel.uiState.value.selectedTab)
+        assertEquals(AppTab.HOME, viewModel.uiState.value.selectedTab)
 
-        viewModel.selectTab(DashboardTab.CHILD)
-        assertEquals(DashboardTab.CHILD, viewModel.uiState.value.selectedTab)
+        viewModel.selectTab(AppTab.CHILDREN)
+        assertEquals(AppTab.CHILDREN, viewModel.uiState.value.selectedTab)
 
-        viewModel.selectTab(DashboardTab.DEVICES)
-        assertEquals(DashboardTab.DEVICES, viewModel.uiState.value.selectedTab)
+        viewModel.selectTab(AppTab.DEVICES)
+        assertEquals(AppTab.DEVICES, viewModel.uiState.value.selectedTab)
 
-        viewModel.selectTab(DashboardTab.MORE)
-        assertEquals(DashboardTab.MORE, viewModel.uiState.value.selectedTab)
+        viewModel.selectTab(AppTab.MORE)
+        assertEquals(AppTab.MORE, viewModel.uiState.value.selectedTab)
     }
 
     @Test

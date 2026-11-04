@@ -5,8 +5,8 @@ import com.vibedevs3.netnest.domain.activity.model.TrafficSeries
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
 import com.vibedevs3.netnest.feature.dashboard.model.ActiveScheduleUiModel
+import com.vibedevs3.netnest.feature.dashboard.model.AppTab
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
-import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
 import com.vibedevs3.netnest.feature.dashboard.model.FamilyGlanceUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.RecentBlockedThreatUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.RecentDnsRequestUiModel
@@ -33,7 +33,7 @@ data class DashboardUiState(
     val isPausingFiltering: Boolean = false,
     val errorMessage: String? = null,
     val profileSyncState: ProfileSyncState = ProfileSyncState.NotStarted,
-    val selectedTab: DashboardTab = DashboardTab.HOME,
+    val selectedTab: AppTab = AppTab.HOME,
     // Layer 3 Schedule State
     val isScheduleActive: Boolean = false,
     val activeScheduleName: String? = null,

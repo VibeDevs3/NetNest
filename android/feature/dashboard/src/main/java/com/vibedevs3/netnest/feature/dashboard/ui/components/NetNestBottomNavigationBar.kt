@@ -19,7 +19,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
+import com.vibedevs3.netnest.feature.dashboard.model.AppTab
 
 /**
  * NetNest Material 3 Bottom Navigation Bar following DIUBottomNavigationBar reference design.
@@ -29,8 +29,8 @@ import com.vibedevs3.netnest.feature.dashboard.model.DashboardTab
  */
 @Composable
 fun NetNestBottomNavigationBar(
-    selectedTab: DashboardTab,
-    onTabSelected: (DashboardTab) -> Unit,
+    selectedTab: AppTab,
+    onTabSelected: (AppTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
@@ -46,7 +46,7 @@ fun NetNestBottomNavigationBar(
             containerColor = Color.Transparent,
             tonalElevation = 3.dp
         ) {
-            DashboardTab.entries.forEach { tab ->
+            AppTab.entries.forEach { tab ->
                 val isSelected = selectedTab == tab
                 NavigationBarItem(
                     selected = isSelected,
