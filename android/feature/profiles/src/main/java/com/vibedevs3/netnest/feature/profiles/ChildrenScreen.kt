@@ -36,7 +36,6 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LoadingIndicatorDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -162,6 +161,25 @@ fun ChildrenScreen(
         modifier = modifier.fillMaxSize()
     ) { innerPadding ->
         childrenContent(innerPadding)
+    }
+
+    if (uiState.showCreateDialog) {
+        AddChildProfileDialog(
+            assignableDevices = uiState.assignableDevices,
+            isSubmitting = uiState.isCreating,
+            onToggleDevice = viewModel::onToggleAssignableDevice,
+            onClearAllDevices = viewModel::onClearAllAssignableDevices,
+            onSubmit = { name, ageStage, selectedDeviceIds, avatarKey ->
+                viewModel.createChildProfile(name, ageStage, selectedDeviceIds, avatarKey)
+            },
+            onDismiss = viewModel::onDismissCreateDialog,
+            errorMessage = uiState.errorMessage?.asString(context),
+            isSyncingDevices = uiState.isSyncingDevices,
+            onRefreshDevices = viewModel::refreshAssignableDevices,
+            isBoxConfigured = uiState.isBoxConnected,
+            isBoxReachable = uiState.isBoxConnected,
+            onConnectBox = onNavigateToConnectBox
+        )
     }
 }
 

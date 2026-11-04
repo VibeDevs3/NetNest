@@ -934,6 +934,13 @@ This documentation structure adds:
     - Card Interaction: Entire card or right arrow button navigates to that child's profile details screen (`onNavigateToChildDetail(profile.id)`).
     - Extended FAB: Replaced bottom full-width button with `ExtendedFloatingActionButton` ("Add Child") positioned at the bottom end.
     - Cleaned up redundant Family Protection Overview card and unneeded cards.
+  - **Relocation of AddChildProfileDialog and AssignDevicesDialog to Profiles Module:**
+    - Moved `AddChildProfileDialog.kt` and `AssignDevicesDialog.kt` from `:feature:dashboard` to `:feature:profiles` to respect domain-driven feature boundaries.
+    - Centralized `AssignableDeviceUiModel` into `:core:ui:model` (`com.vibedevs3.netnest.core.ui.model.AssignableDeviceUiModel`) and provided a `typealias` in `:feature:dashboard:model` to prevent illegal cross-feature Gradle dependencies.
+    - Ported dialog transition animations (`slide_up_in.xml`, `slide_down_out.xml`) and styles (`DialogAnimation_SlideUp`) into `:feature:profiles/src/main/res/`.
+    - Added Coil dependency (`libs.coil.compose`) to `:feature:profiles/build.gradle.kts`.
+    - Integrated native hosting of `AddChildProfileDialog` within `ChildrenScreen.kt` and `ChildrenViewModel.kt`, invoking `UpdateDeviceUseCase` to link assigned devices upon profile creation.
+    - Updated `DashboardScreen.kt` to route `onAddChildProfile` to select the Children tab (`selectTab(DashboardTab.CHILD)`).
   - **Decentralized Top App Bars & Dead Flexibility Cleanup (Ponytail Audit):**
     - Removed `showTopBar: Boolean = true` dead parameter from `ChildrenScreen.kt` and `DevicesScreen.kt`.
     - Eliminated duplicate `if (showTopBar) Scaffold(...) else Box(...)` layout branches in both screens.

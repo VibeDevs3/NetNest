@@ -2,10 +2,13 @@ package com.vibedevs3.netnest.feature.profiles
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
+import com.vibedevs3.netnest.core.ui.model.AssignableDeviceUiModel
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
+import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.usecase.CreateProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.DeleteProfileUseCase
@@ -34,6 +37,7 @@ class ChildrenViewModel @Inject constructor(
     private val updateProfileUseCase: UpdateProfileUseCase,
     private val deleteProfileUseCase: DeleteProfileUseCase,
     private val observeDevicesUseCase: ObserveDevicesUseCase,
+    private val updateDeviceUseCase: UpdateDeviceUseCase,
     private val observePoliciesUseCase: ObservePoliciesUseCase,
     private val appSettingsRepository: AppSettingsRepository
 ) : ViewModel() {
@@ -73,15 +77,33 @@ class ChildrenViewModel @Inject constructor(
                 val policyMap = policies.associateBy { it.id }
                 val uiModels = mapToUiModels(profiles, devices, policyMap)
                 val policyOptions = policies.map { PolicyUiOption(it.id, it.name) }
-                uiModels to policyOptions
-            }.collect { (uiModels, policyOptions) ->
+                val assignable = devices.map { device ->
+                    AssignableDeviceUiModel(
+                        id = device.id,
+                        name = device.customName?.ifBlank { null } ?: device.name,
+                        ipAddress = device.ipAddress ?: "Unknown IP",
+                        macAddress = device.networkIdentifier,
+                        category = device.deviceCategory,
+                        connectedTime = "",
+                        isConnected = device.enabled,
+                        currentProfileName = profiles.find { it.id == device.profileId }?.name,
+                        isSelected = false
+                    )
+                }
+                Triple(uiModels, policyOptions, assignable)
+            }.collect { (uiModels, policyOptions, assignable) ->
                 _uiState.update { current ->
                     val updatedDetail = current.selectedProfileForDetail?.let { selected ->
                         uiModels.find { it.id == selected.id }
                     }
+                    val preservedSelections = current.assignableDevices.filter { it.isSelected }.map { it.id }.toSet()
+                    val mergedAssignable = assignable.map { dev ->
+                        if (preservedSelections.contains(dev.id)) dev.copy(isSelected = true) else dev
+                    }
                     current.copy(
                         profiles = uiModels,
                         availablePolicies = policyOptions,
+                        assignableDevices = mergedAssignable,
                         isLoading = false,
                         selectedProfileForDetail = updatedDetail
                     )
@@ -124,14 +146,89 @@ class ChildrenViewModel @Inject constructor(
     }
 
     fun onShowCreateClicked() {
-        _uiState.update {
-            it.copy(
+        _uiState.update { current ->
+            val resetDevices = current.assignableDevices.map { it.copy(isSelected = false) }
+            current.copy(
                 showCreateDialog = true,
                 createNameInput = "",
                 createDescInput = "",
-                createPolicyIdInput = it.availablePolicies.firstOrNull()?.id,
+                createPolicyIdInput = current.availablePolicies.firstOrNull()?.id,
+                assignableDevices = resetDevices,
                 isCreating = false
             )
+        }
+    }
+
+    fun onDismissCreateDialog() {
+        _uiState.update {
+            it.copy(
+                showCreateDialog = false,
+                isCreating = false,
+                createNameInput = "",
+                createDescInput = "",
+                createPolicyIdInput = null
+            )
+        }
+    }
+
+    fun onToggleAssignableDevice(deviceId: Int) {
+        _uiState.update { current ->
+            val updated = current.assignableDevices.map { dev ->
+                if (dev.id == deviceId) dev.copy(isSelected = !dev.isSelected) else dev
+            }
+            current.copy(assignableDevices = updated)
+        }
+    }
+
+    fun onClearAllAssignableDevices() {
+        _uiState.update { current ->
+            val updated = current.assignableDevices.map { it.copy(isSelected = false) }
+            current.copy(assignableDevices = updated)
+        }
+    }
+
+    fun refreshAssignableDevices() {
+        refreshProfiles(isInitial = false)
+    }
+
+    fun createChildProfile(
+        name: String,
+        ageStage: String,
+        selectedDeviceIds: List<Int>,
+        avatarKey: String? = null
+    ) {
+        val trimmedName = name.trim()
+        if (trimmedName.isBlank()) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCreating = true) }
+            val descriptionWithAvatar = KidAvatarHelper.buildDescription(avatarKey, ageStage)
+            val result = createProfileUseCase(name = trimmedName, description = descriptionWithAvatar)
+            if (result.isSuccess) {
+                val createdProfile = result.getOrNull()
+                if (createdProfile != null && selectedDeviceIds.isNotEmpty()) {
+                    for (deviceId in selectedDeviceIds) {
+                        updateDeviceUseCase(id = deviceId, profileId = createdProfile.id)
+                    }
+                }
+                _uiState.update {
+                    it.copy(
+                        isCreating = false,
+                        showCreateDialog = false,
+                        createNameInput = "",
+                        createDescInput = ""
+                    )
+                }
+                _events.send(ChildrenEvent.ShowMessage(UiText.StringResource(R.string.profiles_success_created)))
+            } else {
+                _uiState.update {
+                    it.copy(
+                        isCreating = false,
+                        errorMessage = UiText.StringResource(R.string.profiles_error_create_failed)
+                    )
+                }
+                _events.send(ChildrenEvent.ShowMessage(UiText.StringResource(R.string.profiles_error_create_failed)))
+            }
         }
     }
 

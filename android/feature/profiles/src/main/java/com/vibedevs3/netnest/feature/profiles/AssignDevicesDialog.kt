@@ -1,4 +1,4 @@
-package com.vibedevs3.netnest.feature.dashboard.ui
+package com.vibedevs3.netnest.feature.profiles
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,8 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
-import com.vibedevs3.netnest.feature.dashboard.R
-import com.vibedevs3.netnest.feature.dashboard.model.AssignableDeviceUiModel
+import com.vibedevs3.netnest.feature.profiles.R
+import com.vibedevs3.netnest.core.ui.model.AssignableDeviceUiModel
 
 /**
  * Assign Devices view conforming exactly to the Course Offering Card reference design:

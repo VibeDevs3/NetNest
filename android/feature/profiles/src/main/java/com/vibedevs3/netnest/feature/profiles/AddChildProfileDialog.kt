@@ -1,4 +1,4 @@
-package com.vibedevs3.netnest.feature.dashboard.ui
+package com.vibedevs3.netnest.feature.profiles
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -82,8 +82,8 @@ import coil.compose.AsyncImage
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarPickerContent
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
-import com.vibedevs3.netnest.feature.dashboard.R
-import com.vibedevs3.netnest.feature.dashboard.model.AssignableDeviceUiModel
+import com.vibedevs3.netnest.feature.profiles.R
+import com.vibedevs3.netnest.core.ui.model.AssignableDeviceUiModel
 
 enum class ChildAgeStage(
     val titleResId: Int,

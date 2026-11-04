@@ -207,7 +207,7 @@ fun DashboardScreen(
                     onPauseProtection = { minutes -> viewModel.pauseProtection(minutes) },
                     onResumeProtection = { viewModel.resumeProtection() },
                     onToggleSchedule = { id, enabled -> viewModel.toggleSchedule(id, enabled) },
-                    onAddChildProfile = { viewModel.onOpenAddChildProfile() },
+                    onAddChildProfile = { viewModel.selectTab(DashboardTab.CHILD) },
                     modifier = Modifier.padding(innerPadding)
                 )
                 DashboardTab.CHILD -> Box(
@@ -222,7 +222,7 @@ fun DashboardScreen(
                         )
                 ) {
                     if (childrenTabContent != null) {
-                        childrenTabContent { viewModel.onOpenAddChildProfile() }
+                        childrenTabContent { viewModel.selectTab(DashboardTab.CHILD) }
                     } else {
                         ChildrenTabContent(
                             uiState = uiState,
@@ -270,38 +270,6 @@ fun DashboardScreen(
                     modifier = Modifier.padding(innerPadding)
                 )
             }
-        }
-
-        if (uiState.showAddChildProfileSheet) {
-            val context = LocalContext.current
-            AddChildProfileDialog(
-                assignableDevices = uiState.assignableDevices,
-                isSubmitting = uiState.isCreatingProfile,
-                errorMessage = uiState.errorMessage,
-                isSyncingDevices = uiState.isSyncingDevices,
-                onRefreshDevices = { viewModel.refreshAssignableDevices() },
-                isBoxConfigured = uiState.isBoxConfigured,
-                isBoxReachable = uiState.isBoxReachable,
-                onConnectBox = onConnectBox,
-                onToggleDevice = { deviceId -> viewModel.toggleDeviceAssignment(deviceId) },
-                onClearAllDevices = { viewModel.clearDeviceAssignments() },
-                onSubmit = { name, ageStage, selectedDeviceIds, avatarKey ->
-                    viewModel.createChildProfile(
-                        name = name,
-                        ageStage = ageStage,
-                        selectedDeviceIds = selectedDeviceIds,
-                        avatarKey = avatarKey,
-                        onSuccess = {
-                            coroutineScope.launch {
-                                snackbarHostState.showSnackbar(
-                                    context.getString(R.string.dashboard_add_child_success, name)
-                                )
-                            }
-                        }
-                    )
-                },
-                onDismiss = { viewModel.onDismissAddChildProfile() }
-            )
         }
     }
 }

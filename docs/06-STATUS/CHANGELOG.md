@@ -1499,6 +1499,30 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, full test suite `testDebugUnitTest` (686 actionable tasks, 0 failures), `assembleDebug` successful.
 
+## 1.41 — Relocation of AddChildProfileDialog and AssignDevicesDialog to Profiles Feature Module
+
+- **Date:** 2026-11-04
+- **Decision/Reference:** Relocated child profile creation and device assignment dialogs from `:feature:dashboard` to `:feature:profiles`, aligning component ownership with the Children screen and keeping feature modules strictly decoupled.
+- **What Changed:**
+  - `AssignableDeviceUiModel`:
+    - Moved model definition to `:core:ui:model` (`com.vibedevs3.netnest.core.ui.model.AssignableDeviceUiModel`).
+    - Added `typealias AssignableDeviceUiModel = com.vibedevs3.netnest.core.ui.model.AssignableDeviceUiModel` in `:feature:dashboard:model` for backward compatibility.
+  - `:feature:profiles`:
+    - Added `implementation(libs.coil.compose)` to `build.gradle.kts`.
+    - Added dialog slide animations `slide_up_in.xml` and `slide_down_out.xml` in `res/anim/`.
+    - Added `DialogAnimation_SlideUp` style in `res/values/styles.xml`.
+    - Moved `AddChildProfileDialog.kt` and `AssignDevicesDialog.kt` into `com.vibedevs3.netnest.feature.profiles`.
+    - Added 54 required dialog strings to `res/values/strings.xml`.
+    - Updated `ChildrenUiState` with `assignableDevices: List<AssignableDeviceUiModel> = emptyList()` and `isSyncingDevices: Boolean = false`.
+    - Updated `ChildrenViewModel` to observe devices and policies, map assignable devices with fallback domain fields, and handle `createChildProfile` with device association via `UpdateDeviceUseCase`.
+    - Updated `ChildrenScreen` to render `AddChildProfileDialog` when `uiState.showCreateDialog` is true.
+  - `:feature:dashboard`:
+    - Removed `AddChildProfileDialog.kt` and `AssignDevicesDialog.kt` from `com.vibedevs3.netnest.feature.dashboard.ui`.
+    - Simplified `DashboardScreen.kt`: removed `AddChildProfileDialog` rendering and updated `onAddChildProfile` to select the Children tab (`viewModel.selectTab(DashboardTab.CHILD)`).
+- **Why It Changed:** User request: "move AddChildProfileDialog and AssignDevicesDialog files from dashboard directory to profiles directory, cause those are belongs to children screen first".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `assembleDebug` successful.
+
 ## Change Log Rule
 
 
