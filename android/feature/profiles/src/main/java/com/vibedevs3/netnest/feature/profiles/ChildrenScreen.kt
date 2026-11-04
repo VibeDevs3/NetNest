@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -130,18 +129,7 @@ fun ChildrenScreen(
     Scaffold(
         topBar = {
             NetNestTopAppBar(
-                title = stringResource(R.string.profiles_title),
-                actions = {
-                    IconButton(
-                        onClick = { viewModel.refreshProfiles(isInitial = false) },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.profiles_refresh)
-                        )
-                    }
-                }
+                title = stringResource(R.string.profiles_title)
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
