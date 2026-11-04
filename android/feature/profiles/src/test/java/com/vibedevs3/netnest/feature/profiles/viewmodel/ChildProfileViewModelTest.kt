@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
+import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.policy.model.Policy
 import com.vibedevs3.netnest.domain.policy.model.PolicyRule
 import com.vibedevs3.netnest.domain.policy.repository.PolicyRepository
@@ -12,6 +13,7 @@ import com.vibedevs3.netnest.domain.policy.usecase.DeletePolicyRuleUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
+import com.vibedevs3.netnest.domain.profile.usecase.DeleteProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.UpdateProfileUseCase
 import com.vibedevs3.netnest.domain.schedule.model.Schedule
@@ -24,6 +26,7 @@ import com.vibedevs3.netnest.feature.profiles.model.ChildProfileEvent
 import com.vibedevs3.netnest.feature.profiles.model.ChildProfileUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -295,6 +298,8 @@ class ChildProfileViewModelTest {
             observePoliciesUseCase = ObservePoliciesUseCase(policyRepo),
             observeSchedulesUseCase = ObserveSchedulesUseCase(scheduleRepo),
             updateProfileUseCase = UpdateProfileUseCase(profileRepo),
+            deleteProfileUseCase = DeleteProfileUseCase(profileRepo),
+            updateDeviceUseCase = UpdateDeviceUseCase(deviceRepo),
             addPolicyRuleUseCase = AddPolicyRuleUseCase(policyRepo),
             deletePolicyRuleUseCase = DeletePolicyRuleUseCase(policyRepo),
             createScheduleUseCase = CreateScheduleUseCase(scheduleRepo),
@@ -408,5 +413,54 @@ class ChildProfileViewModelTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals(20, scheduleRepo.lastDeletedId)
+    }
+
+    @Test
+    fun `openEditDialog and dismissEditDialog updates showEditDialog state`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showEditDialog)
+
+        viewModel.openEditDialog()
+        assertTrue(viewModel.uiState.value.showEditDialog)
+
+        viewModel.dismissEditDialog()
+        assertFalse(viewModel.uiState.value.showEditDialog)
+    }
+
+    @Test
+    fun `openDeleteDialog and dismissDeleteDialog updates showDeleteDialog state`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showDeleteDialog)
+
+        viewModel.openDeleteDialog()
+        assertTrue(viewModel.uiState.value.showDeleteDialog)
+
+        viewModel.dismissDeleteDialog()
+        assertFalse(viewModel.uiState.value.showDeleteDialog)
+    }
+
+    @Test
+    fun `confirmDelete triggers deleteProfileUseCase and emits NavigateBack event`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        var receivedNavigateBack = false
+        backgroundScope.launch {
+            viewModel.events.collect { event ->
+                if (event is ChildProfileEvent.NavigateBack) {
+                    receivedNavigateBack = true
+                }
+            }
+        }
+
+        viewModel.confirmDelete()
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(receivedNavigateBack)
+        assertFalse(viewModel.uiState.value.showDeleteDialog)
     }
 }

@@ -148,12 +148,16 @@ fun AddChildProfileDialog(
     onRefreshDevices: () -> Unit = {},
     isBoxConfigured: Boolean = true,
     isBoxReachable: Boolean = true,
-    onConnectBox: (() -> Unit)? = null
+    onConnectBox: (() -> Unit)? = null,
+    // Edit mode pre-fill values
+    initialName: String = "",
+    initialAgeStage: ChildAgeStage = ChildAgeStage.KID,
+    initialAvatarKey: String = "avatar:1"
 ) {
     var currentSubView by remember { mutableStateOf(AddChildSubView.FORM) }
-    var nameInput by remember { mutableStateOf("") }
-    var selectedAgeStage by remember { mutableStateOf(ChildAgeStage.KID) }
-    var selectedAvatarKey by remember { mutableStateOf("avatar:1") }
+    var nameInput by remember { mutableStateOf(initialName) }
+    var selectedAgeStage by remember { mutableStateOf(initialAgeStage) }
+    var selectedAvatarKey by remember { mutableStateOf(initialAvatarKey) }
     var selectedPhotoUri by remember { mutableStateOf<Uri?>(null) }
     var hasAttemptedSubmit by remember { mutableStateOf(false) }
 
@@ -210,6 +214,7 @@ fun AddChildProfileDialog(
             ) { subView ->
                 when (subView) {
                     AddChildSubView.FORM -> {
+                        val isEditMode = initialName.isNotBlank()
                         AddChildFormContent(
                             nameInput = nameInput,
                             onNameChange = { nameInput = it },
@@ -237,6 +242,7 @@ fun AddChildProfileDialog(
                             onToggleDevice = onToggleDevice,
                             isSubmitting = isSubmitting,
                             errorMessage = errorMessage,
+                            isEditMode = isEditMode,
                             onSubmit = {
                                 hasAttemptedSubmit = true
                                 if (nameInput.trim().isNotBlank()) {
@@ -323,7 +329,8 @@ private fun AddChildFormContent(
     onSubmit: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    isSyncingDevices: Boolean = false
+    isSyncingDevices: Boolean = false,
+    isEditMode: Boolean = false
 ) {
     val scrollState = rememberScrollState()
 
@@ -348,7 +355,10 @@ private fun AddChildFormContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = stringResource(R.string.dashboard_add_child_title),
+                text = stringResource(
+                    if (isEditMode) R.string.profiles_edit_dialog_title
+                    else R.string.dashboard_add_child_title
+                ),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
@@ -909,7 +919,10 @@ private fun AddChildFormContent(
                         )
                     } else {
                         Text(
-                            text = stringResource(R.string.dashboard_add_child_create_cta),
+                            text = stringResource(
+                                if (isEditMode) R.string.profiles_edit_dialog_save
+                                else R.string.dashboard_add_child_create_cta
+                            ),
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                         )
                     }

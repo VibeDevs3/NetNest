@@ -1,6 +1,7 @@
 package com.vibedevs3.netnest.feature.profiles.model
 
 import androidx.compose.runtime.Immutable
+import com.vibedevs3.netnest.core.ui.model.AssignableDeviceUiModel
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.policy.model.Policy
@@ -22,7 +23,15 @@ data class ChildProfileUiState(
     val isSavingSchedule: Boolean = false,
     val errorMessage: UiText? = null,
     val showAddDomainRuleDialog: Boolean = false,
-    val showAddScheduleDialog: Boolean = false
+    val showAddScheduleDialog: Boolean = false,
+    // Edit child profile
+    val showEditDialog: Boolean = false,
+    val assignableDevices: List<AssignableDeviceUiModel> = emptyList(),
+    val isSyncingDevices: Boolean = false,
+    val isUpdatingProfile: Boolean = false,
+    // Delete child profile
+    val showDeleteDialog: Boolean = false,
+    val isDeleting: Boolean = false
 ) {
     val isProtected: Boolean get() = profile?.enabled == true
     val childName: String get() = profile?.name.orEmpty()

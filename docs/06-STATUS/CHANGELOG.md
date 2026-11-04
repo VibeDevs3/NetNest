@@ -1602,6 +1602,32 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:testDebugUnitTest`, `:app:assembleDebug` successful.
 
+## 1.46 — ChildProfileScreen M3 Expressive Redesign, Edit/Delete Support, & Per-Child Policy & Schedule Blocking
+
+- **Date:** 2026-11-05
+- **Decision/Reference:** Redesigned `ChildProfileScreen` to follow the `ChildrenScreen` design patterns, Material 3 Expressive standards, with `groupedCornerShape()` card groups, topbar edit button opening pre-filled `AddChildProfileDialog`, and bottom destructive delete button with confirm dialog.
+- **What Changed:**
+  - **Screen UI Redesign (`ChildProfileScreen.kt`):**
+    - Integrated `NetNestSecondaryTopAppBar` with centered child title, back navigation arrow, and an edit action button (pencil icon) navigating directly to `AddChildProfileDialog` in edit mode.
+    - Updated `ChildHeaderCard` to match `ChildrenScreen` styling: 54dp circle avatar, name, age stage, status pill, and embedded DNS Internet Protection toggle.
+    - Linked Devices rendered as a grouped list utilizing `groupedCornerShape(index, totalCount)` and category-specific icons from `DeviceIconHelper`.
+    - Renamed policy and schedule sections from technical "Layer 2" / "Layer 3" to user-friendly "Content Filtering" and "Internet Schedules".
+    - Categories toggles consolidated into a single card with M3 subtle dividers; custom domain rules and internet schedules rendered as grouped cards with `groupedCornerShape()`.
+    - Destructive "Delete Child Profile" button placed at the very bottom of the screen, opening an M3 confirmation dialog with unassign warning.
+  - **Edit & Delete View Model Integration (`ChildProfileViewModel.kt` & `ChildProfileUiState.kt`):**
+    - Added state fields for `showEditDialog`, `assignableDevices`, `isSyncingDevices`, `isUpdatingProfile`, `showDeleteDialog`, `isDeleting`.
+    - Integrated `DeleteProfileUseCase` and `UpdateDeviceUseCase` to safely remove child profiles and manage device reassignment/unassignment.
+    - Added `openEditDialog()`, `dismissEditDialog()`, `updateProfile()`, `openDeleteDialog()`, `dismissDeleteDialog()`, `confirmDelete()`, `onToggleAssignableDevice()`, and `onClearAllAssignableDevices()`.
+  - **Dialog Extension (`AddChildProfileDialog.kt`):**
+    - Added optional `initialName`, `initialAgeStage`, and `initialAvatarKey` parameters for edit mode prefilling.
+    - Title and primary action button dynamically adapt to "Edit Child Profile" / "Save Changes" when editing.
+  - **Strings & Tests (`strings.xml` & `ChildProfileViewModelTest.kt`):**
+    - Added string resources for edit button, delete button, delete confirmation dialog, and section headers.
+    - Updated unit tests to mock and assert edit state transitions, deletion flows, and event emissions.
+- **Why It Changed:** User request: "policy and schedule block should be child specified... improve and fix the system. and then redesign the ChildProfileScreen... follow material 3 expressive design pattern... groupedCornerShape()... in topbar add a edit button and it navigates to AddChildProfileDialog... add delete child profile button as last components".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `tasks/plan.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug` passed.
+
 ## Change Log Rule
 
 

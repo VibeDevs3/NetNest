@@ -970,8 +970,18 @@ This documentation structure adds:
     - `viewmodel/`: `ChildrenViewModel.kt` and `ChildProfileViewModel.kt`.
     - `test/.../viewmodel/`: `ChildrenViewModelTest.kt` and `ChildProfileViewModelTest.kt`.
     - Updated package declarations and imports across `:feature:profiles` and in `MainActivity.kt`.
+  - **ChildProfileScreen M3 Expressive Redesign, Edit/Delete Support, & Per-Child Policy & Schedule Blocking:**
+    - Redesigned `ChildProfileScreen` to follow `ChildrenScreen` design patterns, Material 3 Expressive standards, with `groupedCornerShape()` card groups, topbar edit button opening pre-filled `AddChildProfileDialog`, and bottom destructive delete button with confirm dialog.
+    - Integrated `NetNestSecondaryTopAppBar` with centered child title, back navigation arrow, and an edit action button (pencil icon) navigating directly to `AddChildProfileDialog` in edit mode.
+    - Updated `ChildHeaderCard` to match `ChildrenScreen` styling: 54dp circle avatar, name, age stage, status pill, and embedded DNS Internet Protection toggle.
+    - Linked Devices rendered as a grouped list utilizing `groupedCornerShape(index, totalCount)` and category-specific icons from `DeviceIconHelper`.
+    - Renamed policy and schedule sections from technical "Layer 2" / "Layer 3" to user-friendly "Content Filtering" and "Internet Schedules".
+    - Categories toggles consolidated into a single card with M3 subtle dividers; custom domain rules and internet schedules rendered as grouped cards with `groupedCornerShape()`.
+    - Destructive "Delete Child Profile" button placed at the very bottom of the screen, opening an M3 confirmation dialog with unassign warning.
+    - Extended `ChildProfileViewModel` and `ChildProfileUiState` with `openEditDialog()`, `dismissEditDialog()`, `updateProfile()`, `openDeleteDialog()`, `dismissDeleteDialog()`, `confirmDelete()`, device assignment handling, and `DeleteProfileUseCase`.
+    - Extended `AddChildProfileDialog` with initial values for editing mode and dynamic title/button labels.
 - **Verification:**
-  - Multi-module unit test suites passing: `:core:common:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:policies:testDebugUnitTest`, `:feature:schedules:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`, `:feature:setup:testDebugUnitTest` (686 tasks, 0 failures).
+  - Multi-module unit test suites passing: `:core:common:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:policies:testDebugUnitTest`, `:feature:schedules:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`, `:feature:setup:testDebugUnitTest`.
   - Gradle `assembleDebug` completed with 0 errors.
 
 ## Phase 8 Feature-by-Feature Implementation Rule

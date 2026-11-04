@@ -1,10 +1,6 @@
 package com.vibedevs3.netnest.feature.profiles.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.layout.ContentScale
-import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,18 +17,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -62,11 +57,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
-import com.vibedevs3.netnest.core.ui.components.NetNestSectionHeader
+import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
-import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
+import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
+import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
 import com.vibedevs3.netnest.domain.policy.model.PolicyRule
 import com.vibedevs3.netnest.domain.schedule.model.Schedule
 import com.vibedevs3.netnest.feature.profiles.R
@@ -74,7 +71,29 @@ import com.vibedevs3.netnest.feature.profiles.model.ChildProfileEvent
 import com.vibedevs3.netnest.feature.profiles.model.ChildProfileUiState
 import com.vibedevs3.netnest.feature.profiles.viewmodel.ChildProfileViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+// ---------------------------------------------------------------------------
+// Private helpers — parse age stage + avatar key from description string
+// KidAvatarHelper.buildDescription stores e.g. "avatar:3|Kid (6-12)"
+// ---------------------------------------------------------------------------
+
+private fun parseAgeStageFromDescription(description: String?): ChildAgeStage {
+    val d = description.orEmpty()
+    return when {
+        d.contains("Toddler", ignoreCase = true) -> ChildAgeStage.TODDLER
+        d.contains("Teen", ignoreCase = true) -> ChildAgeStage.TEEN
+        else -> ChildAgeStage.KID
+    }
+}
+
+private fun extractAvatarKeyFromDescription(description: String?): String {
+    val match = Regex("avatar:\\d+").find(description.orEmpty())
+    return match?.value ?: "avatar:1"
+}
+
+// ---------------------------------------------------------------------------
+// Screen
+// ---------------------------------------------------------------------------
+
 @Composable
 fun ChildProfileScreen(
     profileId: Int,
@@ -94,9 +113,7 @@ fun ChildProfileScreen(
     LaunchedEffect(viewModel.events) {
         viewModel.events.collect { event ->
             when (event) {
-                is ChildProfileEvent.ShowMessage -> {
-                    snackbarHostState.showSnackbar(event.message.asString(context))
-                }
+                is ChildProfileEvent.ShowMessage -> snackbarHostState.showSnackbar(event.message.asString(context))
                 ChildProfileEvent.NavigateBack -> onNavigateBack()
             }
         }
@@ -104,13 +121,16 @@ fun ChildProfileScreen(
 
     Scaffold(
         topBar = {
-            NetNestTopAppBar(
-                title = if (uiState.childName.isNotBlank()) uiState.childName else stringResource(R.string.child_profile_title),
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+            NetNestSecondaryTopAppBar(
+                title = if (uiState.childName.isNotBlank()) uiState.childName
+                        else stringResource(R.string.child_profile_title),
+                onNavigateBack = onNavigateBack,
+                actions = {
+                    IconButton(onClick = viewModel::openEditDialog) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.child_detail_close)
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = stringResource(R.string.child_profile_edit_button),
+                            tint = MaterialTheme.colorScheme.onBackground
                         )
                     }
                 }
@@ -130,82 +150,208 @@ fun ChildProfileScreen(
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         } else {
-            Column(
+            ChildProfileContent(
+                uiState = uiState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
-            ) {
-                // Header Profile & Protection Status Card
-                ChildHeaderCard(
-                    profileId = uiState.profileId,
-                    childName = uiState.childName,
-                    childDescription = uiState.childDescription,
-                    isProtected = uiState.isProtected,
-                    isUpdatingProtection = uiState.isUpdatingProtection,
-                    onToggleProtection = { viewModel.toggleProtection(it) }
-                )
-
-                // Linked Devices Section
-                ChildLinkedDevicesSection(
-                    assignedDevices = uiState.assignedDevices,
-                    isProtected = uiState.isProtected
-                )
-
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                    thickness = 0.5.dp
-                )
-
-                // Layer 2: Policy Blocking Section (Per-Child)
-                ChildPolicySection(
-                    uiState = uiState,
-                    onToggleCategory = { category, shouldBlock ->
-                        viewModel.toggleCategory(category, shouldBlock)
-                    },
-                    onOpenAddRule = { viewModel.openAddDomainRuleDialog() },
-                    onDeleteRule = { viewModel.deleteRule(it) }
-                )
-
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                    thickness = 0.5.dp
-                )
-
-                // Layer 3: Schedule Blocking Section (Per-Child)
-                ChildScheduleSection(
-                    schedules = uiState.schedules,
-                    isTogglingId = uiState.isTogglingScheduleId,
-                    onToggleSchedule = { id, enabled -> viewModel.toggleSchedule(id, enabled) },
-                    onDeleteSchedule = { viewModel.deleteSchedule(it) },
-                    onOpenAddSchedule = { viewModel.openAddScheduleDialog() }
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-            }
+                    .padding(innerPadding),
+                onToggleProtection = viewModel::toggleProtection,
+                onToggleCategory = viewModel::toggleCategory,
+                onOpenAddRule = viewModel::openAddDomainRuleDialog,
+                onDeleteRule = viewModel::deleteRule,
+                onOpenAddSchedule = viewModel::openAddScheduleDialog,
+                onToggleSchedule = viewModel::toggleSchedule,
+                onDeleteSchedule = viewModel::deleteSchedule,
+                onOpenDeleteDialog = viewModel::openDeleteDialog
+            )
         }
 
-        // Add Custom Domain Rule Dialog
+        // Edit child profile dialog
+        if (uiState.showEditDialog) {
+            AddChildProfileDialog(
+                assignableDevices = uiState.assignableDevices,
+                isSubmitting = uiState.isUpdatingProfile,
+                onToggleDevice = viewModel::onToggleAssignableDevice,
+                onClearAllDevices = viewModel::onClearAllAssignableDevices,
+                onSubmit = { name, ageStage, selectedDeviceIds, avatarKey ->
+                    viewModel.updateProfile(name, ageStage, selectedDeviceIds, avatarKey)
+                },
+                onDismiss = viewModel::dismissEditDialog,
+                initialName = uiState.childName,
+                initialAgeStage = parseAgeStageFromDescription(uiState.childDescription),
+                initialAvatarKey = extractAvatarKeyFromDescription(uiState.childDescription)
+            )
+        }
+
+        // Add domain rule dialog
         if (uiState.showAddDomainRuleDialog) {
             AddDomainRuleDialog(
-                onDismiss = { viewModel.dismissAddDomainRuleDialog() },
+                onDismiss = viewModel::dismissAddDomainRuleDialog,
                 onConfirm = { domain, isBlock -> viewModel.addDomainRule(domain, isBlock) },
                 isSubmitting = uiState.isSavingRule
             )
         }
 
-        // Add Downtime Schedule Dialog
+        // Add schedule dialog
         if (uiState.showAddScheduleDialog) {
             AddChildScheduleDialog(
-                onDismiss = { viewModel.dismissAddScheduleDialog() },
+                onDismiss = viewModel::dismissAddScheduleDialog,
                 onConfirm = { name, start, end, days -> viewModel.addSchedule(name, start, end, days) },
                 isSubmitting = uiState.isSavingSchedule
             )
         }
+
+        // Delete confirm dialog
+        if (uiState.showDeleteDialog) {
+            AlertDialog(
+                onDismissRequest = { if (!uiState.isDeleting) viewModel.dismissDeleteDialog() },
+                title = { Text(stringResource(R.string.child_profile_delete_confirm_title)) },
+                text = {
+                    Text(
+                        text = stringResource(
+                            R.string.child_profile_delete_confirm_desc,
+                            uiState.childName
+                        )
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = viewModel::confirmDelete,
+                        enabled = !uiState.isDeleting,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error
+                        ),
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        if (uiState.isDeleting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = MaterialTheme.colorScheme.onError,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(stringResource(R.string.child_profile_delete_confirm_action))
+                        }
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = viewModel::dismissDeleteDialog,
+                        enabled = !uiState.isDeleting,
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Text(stringResource(R.string.profiles_create_dialog_cancel))
+                    }
+                }
+            )
+        }
     }
 }
+
+// ---------------------------------------------------------------------------
+// Main content
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun ChildProfileContent(
+    uiState: ChildProfileUiState,
+    modifier: Modifier = Modifier,
+    onToggleProtection: (Boolean) -> Unit,
+    onToggleCategory: (category: String, shouldBlock: Boolean) -> Unit,
+    onOpenAddRule: () -> Unit,
+    onDeleteRule: (Int) -> Unit,
+    onOpenAddSchedule: () -> Unit,
+    onToggleSchedule: (id: Int, enabled: Boolean) -> Unit,
+    onDeleteSchedule: (Int) -> Unit,
+    onOpenDeleteDialog: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp)
+    ) {
+        // 1. Header card
+        ChildHeaderCard(
+            profileId = uiState.profileId,
+            childName = uiState.childName,
+            childDescription = uiState.childDescription,
+            isProtected = uiState.isProtected,
+            isUpdatingProtection = uiState.isUpdatingProtection,
+            onToggleProtection = onToggleProtection
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // 2. Linked devices
+        SectionHeaderRow(
+            title = stringResource(R.string.child_profile_linked_devices_title),
+            actionLabel = null,
+            onAction = {}
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        LinkedDevicesGroup(
+            devices = uiState.assignedDevices,
+            isProtected = uiState.isProtected
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // 3. Content filtering (Layer 2)
+        SectionHeaderRow(
+            title = stringResource(R.string.child_profile_content_filtering_title),
+            actionLabel = stringResource(R.string.child_profile_add_domain_rule),
+            onAction = onOpenAddRule
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        ContentFilteringGroup(
+            uiState = uiState,
+            onToggleCategory = onToggleCategory,
+            onDeleteRule = onDeleteRule
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // 4. Internet schedules (Layer 3)
+        SectionHeaderRow(
+            title = stringResource(R.string.child_profile_internet_schedules_title),
+            actionLabel = stringResource(R.string.child_profile_add_schedule),
+            onAction = onOpenAddSchedule
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        SchedulesGroup(
+            schedules = uiState.schedules,
+            isTogglingId = uiState.isTogglingScheduleId,
+            onToggleSchedule = onToggleSchedule,
+            onDeleteSchedule = onDeleteSchedule
+        )
+
+        Spacer(modifier = Modifier.height(28.dp))
+
+        // 5. Delete child (last)
+        Button(
+            onClick = onOpenDeleteDialog,
+            enabled = !uiState.isDeleting,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError
+            ),
+            shape = RoundedCornerShape(50),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = stringResource(R.string.child_profile_delete_button),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Header card
+// ---------------------------------------------------------------------------
 
 @Composable
 private fun ChildHeaderCard(
@@ -218,9 +364,7 @@ private fun ChildHeaderCard(
 ) {
     NetNestCard(
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -252,11 +396,11 @@ private fun ChildHeaderCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    val displayAgeStage = KidAvatarHelper.parseAgeStage(childDescription) ?: childDescription
-                    if (!displayAgeStage.isNullOrBlank()) {
+                    val displayAge = KidAvatarHelper.parseAgeStage(childDescription) ?: childDescription
+                    if (!displayAge.isNullOrBlank()) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = displayAgeStage,
+                            text = displayAge,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -267,7 +411,8 @@ private fun ChildHeaderCard(
 
                 NetNestStatusPill(
                     level = if (isProtected) NetNestStatusLevel.ONLINE else NetNestStatusLevel.OFFLINE,
-                    label = if (isProtected) stringResource(R.string.profiles_status_protected) else stringResource(R.string.profiles_status_paused)
+                    label = if (isProtected) stringResource(R.string.profiles_status_protected)
+                            else stringResource(R.string.profiles_status_paused)
                 )
             }
 
@@ -292,18 +437,13 @@ private fun ChildHeaderCard(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = if (isProtected) {
-                                stringResource(R.string.child_detail_protection_desc_enabled)
-                            } else {
-                                stringResource(R.string.child_detail_protection_desc_disabled)
-                            },
+                            text = if (isProtected) stringResource(R.string.child_detail_protection_desc_enabled)
+                                   else stringResource(R.string.child_detail_protection_desc_disabled),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-
                     Spacer(modifier = Modifier.width(8.dp))
-
                     Switch(
                         checked = isProtected,
                         onCheckedChange = onToggleProtection,
@@ -315,222 +455,321 @@ private fun ChildHeaderCard(
     }
 }
 
+// ---------------------------------------------------------------------------
+// Section header row (title + optional action button)
+// ---------------------------------------------------------------------------
+
 @Composable
-private fun ChildLinkedDevicesSection(
-    assignedDevices: List<com.vibedevs3.netnest.domain.device.model.Device>,
+private fun SectionHeaderRow(
+    title: String,
+    actionLabel: String?,
+    onAction: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        if (actionLabel != null) {
+            TextButton(onClick = onAction) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+                )
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Linked devices grouped list
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun LinkedDevicesGroup(
+    devices: List<com.vibedevs3.netnest.domain.device.model.Device>,
     isProtected: Boolean
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        NetNestSectionHeader(
-            title = stringResource(R.string.child_detail_linked_devices_title)
-        )
-
-        if (assignedDevices.isEmpty()) {
+    if (devices.isEmpty()) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = stringResource(R.string.child_profile_no_devices),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp)
+            )
+        }
+        return
+    }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        devices.forEachIndexed { index, device ->
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = groupedCornerShape(index, devices.size),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = stringResource(R.string.child_detail_no_devices),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp)
-                )
-            }
-        } else {
-            assignedDevices.forEach { device ->
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
+                    val iconRes = DeviceIconHelper.getDeviceIconRes(device.deviceCategory)
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = device.customName?.ifBlank { null } ?: device.name,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = device.customName?.ifBlank { null } ?: device.name,
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = device.ipAddress ?: device.networkIdentifier,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        NetNestStatusPill(
-                            level = if (isProtected) NetNestStatusLevel.ONLINE else NetNestStatusLevel.OFFLINE,
-                            label = if (isProtected) stringResource(R.string.profiles_status_protected) else stringResource(R.string.profiles_status_paused)
+                        Text(
+                            text = device.ipAddress ?: device.networkIdentifier,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    NetNestStatusPill(
+                        level = if (isProtected) NetNestStatusLevel.ONLINE else NetNestStatusLevel.OFFLINE,
+                        label = if (isProtected) stringResource(R.string.profiles_status_protected)
+                                else stringResource(R.string.profiles_status_paused)
+                    )
                 }
+            }
+            if (index < devices.size - 1) Spacer(modifier = Modifier.height(2.dp))
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Content filtering (categories + custom domain rules)
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun ContentFilteringGroup(
+    uiState: ChildProfileUiState,
+    onToggleCategory: (category: String, shouldBlock: Boolean) -> Unit,
+    onDeleteRule: (Int) -> Unit
+) {
+    val categories = listOf(
+        stringResource(R.string.child_profile_category_adult) to "adult",
+        stringResource(R.string.child_profile_category_gambling) to "gambling",
+        stringResource(R.string.child_profile_category_social) to "social",
+        stringResource(R.string.child_profile_category_gaming) to "gaming",
+        stringResource(R.string.child_profile_category_p2p) to "p2p"
+    )
+
+    // Category toggles in a single grouped card
+    NetNestCard(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            categories.forEachIndexed { i, (label, key) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = uiState.isCategoryBlocked(key),
+                        onCheckedChange = { onToggleCategory(key, it) }
+                    )
+                }
+                if (i < categories.size - 1) {
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
+                        thickness = 0.5.dp,
+                        modifier = Modifier.padding(horizontal = 14.dp)
+                    )
+                }
+            }
+        }
+    }
+
+    // Custom domain rules (grouped list below categories)
+    if (uiState.customDomainRules.isNotEmpty()) {
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.child_profile_custom_rules_title),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 4.dp)
+        )
+        Column(modifier = Modifier.fillMaxWidth()) {
+            uiState.customDomainRules.forEachIndexed { i, rule ->
+                DomainRuleRow(
+                    rule = rule,
+                    shape = groupedCornerShape(i, uiState.customDomainRules.size),
+                    onDelete = { onDeleteRule(rule.id) }
+                )
+                if (i < uiState.customDomainRules.size - 1) Spacer(modifier = Modifier.height(2.dp))
             }
         }
     }
 }
 
 @Composable
-private fun ChildPolicySection(
-    uiState: ChildProfileUiState,
-    onToggleCategory: (category: String, shouldBlock: Boolean) -> Unit,
-    onOpenAddRule: () -> Unit,
-    onDeleteRule: (Int) -> Unit
+private fun DomainRuleRow(
+    rule: PolicyRule,
+    shape: androidx.compose.ui.graphics.Shape,
+    onDelete: () -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+    val isBlock = rule.action.equals("BLOCK", ignoreCase = true)
+    Surface(
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = if (isBlock) MaterialTheme.colorScheme.errorContainer
+                        else MaterialTheme.colorScheme.primaryContainer
+            ) {
                 Text(
-                    text = stringResource(R.string.child_profile_policy_section_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = stringResource(R.string.child_profile_policy_section_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = if (isBlock) stringResource(R.string.child_profile_rule_blocked)
+                           else stringResource(R.string.child_profile_rule_allowed),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = if (isBlock) MaterialTheme.colorScheme.onErrorContainer
+                            else MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
-
-            TextButton(onClick = onOpenAddRule) {
-                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(stringResource(R.string.child_profile_add_domain_rule))
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = rule.target,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.profiles_action_delete),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
+    }
+}
 
-        // Category Blocker Rows
-        NetNestCard(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+// ---------------------------------------------------------------------------
+// Internet schedules grouped list
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun SchedulesGroup(
+    schedules: List<Schedule>,
+    isTogglingId: Int?,
+    onToggleSchedule: (id: Int, enabled: Boolean) -> Unit,
+    onDeleteSchedule: (Int) -> Unit
+) {
+    if (schedules.isEmpty()) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.child_profile_categories_title),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                CategoryToggleRow(
-                    label = stringResource(R.string.child_profile_category_adult),
-                    isBlocked = uiState.isCategoryBlocked("adult"),
-                    onToggle = { onToggleCategory("adult", it) }
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f), thickness = 0.5.dp)
-
-                CategoryToggleRow(
-                    label = stringResource(R.string.child_profile_category_gambling),
-                    isBlocked = uiState.isCategoryBlocked("gambling"),
-                    onToggle = { onToggleCategory("gambling", it) }
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f), thickness = 0.5.dp)
-
-                CategoryToggleRow(
-                    label = stringResource(R.string.child_profile_category_social),
-                    isBlocked = uiState.isCategoryBlocked("social"),
-                    onToggle = { onToggleCategory("social", it) }
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f), thickness = 0.5.dp)
-
-                CategoryToggleRow(
-                    label = stringResource(R.string.child_profile_category_gaming),
-                    isBlocked = uiState.isCategoryBlocked("gaming"),
-                    onToggle = { onToggleCategory("gaming", it) }
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f), thickness = 0.5.dp)
-
-                CategoryToggleRow(
-                    label = stringResource(R.string.child_profile_category_p2p),
-                    isBlocked = uiState.isCategoryBlocked("p2p"),
-                    onToggle = { onToggleCategory("p2p", it) }
-                )
-            }
-        }
-
-        // Custom Domain Rules (if any)
-        if (uiState.customDomainRules.isNotEmpty()) {
             Text(
-                text = stringResource(R.string.child_profile_custom_rules_title),
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = 4.dp)
+                text = stringResource(R.string.child_profile_no_schedules),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp)
             )
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+        }
+        return
+    }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        schedules.forEachIndexed { index, schedule ->
+            Surface(
+                shape = groupedCornerShape(index, schedules.size),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                uiState.customDomainRules.forEach { rule ->
-                    val isBlock = rule.action.equals("BLOCK", ignoreCase = true)
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isBlock) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer
-                            ) {
-                                Text(
-                                    text = if (isBlock) stringResource(R.string.child_profile_rule_blocked) else stringResource(R.string.child_profile_rule_allowed),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = if (isBlock) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.width(10.dp))
-
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = rule.target,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                text = schedule.name,
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f)
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "${schedule.startTime} – ${schedule.endTime}",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Switch(
+                                checked = schedule.enabled,
+                                onCheckedChange = { onToggleSchedule(schedule.id, it) },
+                                enabled = isTogglingId != schedule.id
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
                             IconButton(
-                                onClick = { onDeleteRule(rule.id) },
+                                onClick = { onDeleteSchedule(schedule.id) },
                                 modifier = Modifier.size(36.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Close,
+                                    imageVector = Icons.Default.Delete,
                                     contentDescription = stringResource(R.string.profiles_action_delete),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = MaterialTheme.colorScheme.error,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -538,144 +777,14 @@ private fun ChildPolicySection(
                     }
                 }
             }
+            if (index < schedules.size - 1) Spacer(modifier = Modifier.height(2.dp))
         }
     }
 }
 
-@Composable
-private fun CategoryToggleRow(
-    label: String,
-    isBlocked: Boolean,
-    onToggle: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Switch(
-            checked = isBlocked,
-            onCheckedChange = onToggle
-        )
-    }
-}
-
-@Composable
-private fun ChildScheduleSection(
-    schedules: List<Schedule>,
-    isTogglingId: Int?,
-    onToggleSchedule: (id: Int, enabled: Boolean) -> Unit,
-    onDeleteSchedule: (Int) -> Unit,
-    onOpenAddSchedule: () -> Unit
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.child_profile_schedule_section_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = stringResource(R.string.child_profile_schedule_section_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            TextButton(onClick = onOpenAddSchedule) {
-                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(stringResource(R.string.child_profile_add_schedule))
-            }
-        }
-
-        if (schedules.isEmpty()) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = stringResource(R.string.child_profile_no_schedules),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp)
-                )
-            }
-        } else {
-            schedules.forEach { schedule ->
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = schedule.name,
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "${schedule.startTime} – ${schedule.endTime}",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Switch(
-                                    checked = schedule.enabled,
-                                    onCheckedChange = { onToggleSchedule(schedule.id, it) },
-                                    enabled = isTogglingId != schedule.id
-                                )
-
-                                Spacer(modifier = Modifier.width(4.dp))
-
-                                IconButton(
-                                    onClick = { onDeleteSchedule(schedule.id) },
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = stringResource(R.string.profiles_action_delete),
-                                        tint = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
+// ---------------------------------------------------------------------------
+// Private dialogs
+// ---------------------------------------------------------------------------
 
 @Composable
 private fun AddDomainRuleDialog(
@@ -699,11 +808,7 @@ private fun AddDomainRuleDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = isBlock,
                         onClick = { isBlock = true },
@@ -722,15 +827,10 @@ private fun AddDomainRuleDialog(
                 onClick = { onConfirm(domainInput, isBlock) },
                 enabled = domainInput.isNotBlank() && !isSubmitting,
                 shape = RoundedCornerShape(50)
-            ) {
-                Text(stringResource(R.string.profiles_create_dialog_confirm))
-            }
+            ) { Text(stringResource(R.string.profiles_create_dialog_confirm)) }
         },
         dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                shape = RoundedCornerShape(50)
-            ) {
+            TextButton(onClick = onDismiss, shape = RoundedCornerShape(50)) {
                 Text(stringResource(R.string.profiles_create_dialog_cancel))
             }
         }
@@ -760,11 +860,7 @@ private fun AddChildScheduleDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = startTime,
                         onValueChange = { startTime = it },
@@ -787,15 +883,10 @@ private fun AddChildScheduleDialog(
                 onClick = { onConfirm(scheduleName, startTime, endTime, "0,1,2,3,4,5,6") },
                 enabled = scheduleName.isNotBlank() && !isSubmitting,
                 shape = RoundedCornerShape(50)
-            ) {
-                Text(stringResource(R.string.profiles_create_dialog_confirm))
-            }
+            ) { Text(stringResource(R.string.profiles_create_dialog_confirm)) }
         },
         dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                shape = RoundedCornerShape(50)
-            ) {
+            TextButton(onClick = onDismiss, shape = RoundedCornerShape(50)) {
                 Text(stringResource(R.string.profiles_create_dialog_cancel))
             }
         }

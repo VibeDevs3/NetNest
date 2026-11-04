@@ -3,14 +3,18 @@ package com.vibedevs3.netnest.feature.profiles.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
+import com.vibedevs3.netnest.core.ui.model.AssignableDeviceUiModel
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
+import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.policy.model.Policy
 import com.vibedevs3.netnest.domain.policy.usecase.AddPolicyRuleUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.DeletePolicyRuleUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
+import com.vibedevs3.netnest.domain.profile.usecase.DeleteProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.UpdateProfileUseCase
 import com.vibedevs3.netnest.domain.schedule.model.Schedule
@@ -35,6 +39,7 @@ import javax.inject.Inject
 private data class ChildCombinedData(
     val profile: Profile?,
     val assigned: List<Device>,
+    val allDevices: List<Device>,
     val policy: Policy?,
     val schedules: List<Schedule>
 )
@@ -46,6 +51,8 @@ class ChildProfileViewModel @Inject constructor(
     private val observePoliciesUseCase: ObservePoliciesUseCase,
     private val observeSchedulesUseCase: ObserveSchedulesUseCase,
     private val updateProfileUseCase: UpdateProfileUseCase,
+    private val deleteProfileUseCase: DeleteProfileUseCase,
+    private val updateDeviceUseCase: UpdateDeviceUseCase,
     private val addPolicyRuleUseCase: AddPolicyRuleUseCase,
     private val deletePolicyRuleUseCase: DeletePolicyRuleUseCase,
     private val createScheduleUseCase: CreateScheduleUseCase,
@@ -92,15 +99,35 @@ class ChildProfileViewModel @Inject constructor(
                 val childSchedules = schedules.filter {
                     profile?.policyId != null && it.policyId == profile.policyId
                 }
-                ChildCombinedData(profile, assigned, childPolicy, childSchedules)
+                ChildCombinedData(profile, assigned, devices, childPolicy, childSchedules)
             }.collect { data ->
-                _uiState.update {
-                    it.copy(
+                _uiState.update { current ->
+                    val preservedSelections = current.assignableDevices
+                        .filter { it.isSelected }.map { it.id }.toSet()
+                    val assignable = data.allDevices.map { dev ->
+                        AssignableDeviceUiModel(
+                            id = dev.id,
+                            name = dev.customName?.ifBlank { null } ?: dev.name,
+                            ipAddress = dev.ipAddress ?: "Unknown IP",
+                            macAddress = dev.networkIdentifier,
+                            category = dev.deviceCategory,
+                            connectedTime = "",
+                            isConnected = dev.enabled,
+                            currentProfileName = null,
+                            isSelected = if (preservedSelections.isNotEmpty()) {
+                                dev.id in preservedSelections
+                            } else {
+                                dev.profileId == data.profile?.id
+                            }
+                        )
+                    }
+                    current.copy(
                         profileId = id,
                         profile = data.profile,
                         assignedDevices = data.assigned,
                         policy = data.policy,
                         schedules = data.schedules,
+                        assignableDevices = assignable,
                         isLoading = false
                     )
                 }
@@ -122,6 +149,92 @@ class ChildProfileViewModel @Inject constructor(
             _uiState.update { it.copy(isUpdatingProtection = false) }
         }
     }
+
+    // --- Edit profile ---
+
+    fun openEditDialog() {
+        _uiState.update { it.copy(showEditDialog = true) }
+    }
+
+    fun dismissEditDialog() {
+        _uiState.update { it.copy(showEditDialog = false) }
+    }
+
+    fun onToggleAssignableDevice(deviceId: Int) {
+        _uiState.update { current ->
+            val updated = current.assignableDevices.map { dev ->
+                if (dev.id == deviceId) dev.copy(isSelected = !dev.isSelected) else dev
+            }
+            current.copy(assignableDevices = updated)
+        }
+    }
+
+    fun onClearAllAssignableDevices() {
+        _uiState.update { current ->
+            val updated = current.assignableDevices.map { it.copy(isSelected = false) }
+            current.copy(assignableDevices = updated)
+        }
+    }
+
+    fun updateProfile(name: String, ageStage: String, selectedDeviceIds: List<Int>, avatarKey: String?) {
+        val currentProfile = _uiState.value.profile ?: return
+        val trimmedName = name.trim()
+        if (trimmedName.isBlank()) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUpdatingProfile = true) }
+            val descriptionWithAvatar = KidAvatarHelper.buildDescription(avatarKey, ageStage)
+            val result = updateProfileUseCase(
+                id = currentProfile.id,
+                name = trimmedName,
+                description = descriptionWithAvatar
+            )
+            if (result.isSuccess) {
+                // Update device assignments: unassign old, assign new
+                val previouslyAssigned = _uiState.value.assignedDevices.map { it.id }.toSet()
+                val newlySelected = selectedDeviceIds.toSet()
+                // Unassign devices no longer selected
+                for (deviceId in previouslyAssigned - newlySelected) {
+                    updateDeviceUseCase(id = deviceId, profileId = null)
+                }
+                // Assign newly selected devices
+                for (deviceId in newlySelected - previouslyAssigned) {
+                    updateDeviceUseCase(id = deviceId, profileId = currentProfile.id)
+                }
+                _uiState.update { it.copy(isUpdatingProfile = false, showEditDialog = false) }
+                _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString("Profile updated successfully")))
+            } else {
+                _uiState.update { it.copy(isUpdatingProfile = false) }
+                _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString("Failed to update profile")))
+            }
+        }
+    }
+
+    // --- Delete profile ---
+
+    fun openDeleteDialog() {
+        _uiState.update { it.copy(showDeleteDialog = true) }
+    }
+
+    fun dismissDeleteDialog() {
+        _uiState.update { it.copy(showDeleteDialog = false) }
+    }
+
+    fun confirmDelete() {
+        val currentProfile = _uiState.value.profile ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDeleting = true) }
+            val result = deleteProfileUseCase(id = currentProfile.id)
+            _uiState.update { it.copy(isDeleting = false, showDeleteDialog = false) }
+            if (result.isSuccess) {
+                _events.send(ChildProfileEvent.NavigateBack)
+            } else {
+                _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString("Failed to delete profile")))
+            }
+        }
+    }
+
+    // --- Policy rules ---
 
     fun toggleCategory(category: String, shouldBlock: Boolean) {
         val currentPolicy = _uiState.value.policy ?: return
@@ -175,6 +288,8 @@ class ChildProfileViewModel @Inject constructor(
             deletePolicyRuleUseCase(ruleId)
         }
     }
+
+    // --- Schedules ---
 
     fun openAddScheduleDialog() {
         _uiState.update { it.copy(showAddScheduleDialog = true) }

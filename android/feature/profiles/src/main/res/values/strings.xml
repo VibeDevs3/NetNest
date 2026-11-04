@@ -78,13 +78,15 @@
 
     <!-- Child Profile Dedicated Screen (Policy & Schedule Blocking per child) -->
     <string name="child_profile_title">Child Profile</string>
-    <string name="child_profile_policy_section_title">Policy Blocking (Layer 2)</string>
+    <string name="child_profile_policy_section_title">Content Filtering</string>
     <string name="child_profile_policy_section_desc">Select which categories and domains this child cannot access.</string>
+    <string name="child_profile_content_filtering_title">Content Filtering</string>
     <string name="child_profile_categories_title">Blocked Categories</string>
     <string name="child_profile_custom_rules_title">Custom Domain Rules</string>
     <string name="child_profile_add_domain_rule">Add Domain Rule</string>
-    <string name="child_profile_schedule_section_title">Schedule Blocking (Layer 3)</string>
+    <string name="child_profile_schedule_section_title">Internet Schedules</string>
     <string name="child_profile_schedule_section_desc">Bedtime and study curfews enforcing offline downtime for this child.</string>
+    <string name="child_profile_internet_schedules_title">Internet Schedules</string>
     <string name="child_profile_add_schedule">Add Downtime Schedule</string>
     <string name="child_profile_no_schedules">No active downtime schedules for this child. Add a bedtime or study curfew to pause internet access automatically.</string>
     <string name="child_profile_category_adult">Adult &amp; Explicit Content</string>
@@ -100,6 +102,13 @@
     <string name="child_profile_schedule_end_time">End Time</string>
     <string name="child_profile_schedule_active_days">Active Days</string>
     <string name="child_profile_schedule_create_title">New Child Downtime Schedule</string>
+    <string name="child_profile_edit_button">Edit child profile</string>
+    <string name="child_profile_delete_button">Delete Child Profile</string>
+    <string name="child_profile_delete_confirm_title">Delete Profile?</string>
+    <string name="child_profile_delete_confirm_desc">Are you sure you want to delete \"%1$s\"? Any devices currently assigned to this profile will become unassigned.</string>
+    <string name="child_profile_delete_confirm_action">Delete</string>
+    <string name="child_profile_linked_devices_title">Linked Devices</string>
+    <string name="child_profile_no_devices">No devices linked to this child yet.</string>
     <string name="profiles_card_manage_rules_schedules">Manage Rules &amp; Schedules</string>
     <string name="profiles_add_child_profile_button">Add Child Profile</string>
     <string name="profiles_dns_protection">DNS Protection</string>
