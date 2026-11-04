@@ -47,7 +47,7 @@
     <string name="dashboard_tab_family">Family</string>
     <string name="dashboard_tab_policies">Policies</string>
     <string name="dashboard_tab_schedules">Schedules</string>
-    <string name="dashboard_tab_children">Child</string>
+    <string name="dashboard_tab_children">Children</string>
     <string name="dashboard_tab_devices">Devices</string>
     <string name="dashboard_tab_more">More</string>
 
@@ -66,7 +66,7 @@
 
     <!-- Screen-Specific Top Bar Titles and Subtitles -->
     <string name="dashboard_topbar_family_title">Family</string>
-    <string name="dashboard_topbar_child_title">Child Profiles</string>
+    <string name="dashboard_topbar_child_title">Children</string>
     <string name="dashboard_topbar_devices_title">Devices</string>
     <string name="dashboard_topbar_policies_title">Policies</string>
     <string name="dashboard_topbar_schedules_title">Schedules</string>

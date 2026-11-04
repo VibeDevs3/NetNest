@@ -1441,6 +1441,29 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `DashboardViewModelTest` (71 passed), full project `testDebugUnitTest` (686 tasks, 0 failures), clean `assembleDebug`.
 
+## 1.39 — Children Profile Screen Senior UI/UX Redesign (Material 3 Expressive)
+
+- **Date:** 2026-11-04
+- **Decision/Reference:** Complete M3 Expressive redesign of the Children Profile destination (`ProfilesScreen.kt` in `:feature:profiles`). Aligned bottom navigation and top app bar labels to "Children", redesigned the child profile card into a 3-row clean hierarchy (Row 1: Profile picture, Name, Age, Right Arrow button (width 30dp, height 36dp, background color `MaterialTheme.colorScheme.background`); Row 2: "DNS Protection" switch and status pill; Row 3: Assigned Devices list chips), made entire card or arrow button navigate to Child Profile Details, replaced bottom full-width button with an Extended Floating Action Button ("Add Child"), and removed the redundant Family Protection Overview card.
+- **What Changed:**
+  - `ProfilesScreen.kt`:
+    - Redesigned `ProfileCard` using `NetNestCard` flat surface M3 Expressive tokens.
+    - Row 1: Profile Avatar (`KidAvatarHelper.getAvatarForProfile`), child name, age group, right arrow action button (width 30dp, height 36dp, bg `MaterialTheme.colorScheme.background`). Removed 3-dot overflow menu.
+    - Row 2: "DNS Protection" container with shield indicator, label, `NetNestStatusPill`, and M3 Switch with progress feedback.
+    - Row 3: "Assigned Devices" section with device chips (`FlowRow`), or empty state placeholder.
+    - Scaffold & Box integration: Added `ExtendedFloatingActionButton` ("Add Child") floating on bottom right for both standalone and dashboard embedded modes.
+    - Removed redundant Family Protection Overview card and full-width bottom button.
+    - Both card surface and right arrow button navigate directly to Child Details screen (`onNavigateToChildDetail(profile.id)`).
+  - `strings.xml` in `:feature:dashboard`:
+    - Updated `dashboard_tab_children` to `"Children"` (was `"Child"`).
+    - Updated `dashboard_topbar_child_title` to `"Children"` (was `"Child Profiles"`).
+  - `strings.xml` in `:feature:profiles`:
+    - Updated `profiles_title` to `"Children"` (was `"Children Profiles"`).
+    - Added `profiles_dns_protection`, `profiles_assigned_devices`, `profiles_assigned_devices_empty`, `profiles_view_child_details`, and `profiles_add_child_fab_label`.
+- **Why It Changed:** User request: Senior UI/UX redesign of child profiles screen with M3 Expressive, renamed bottom nav tab and topbar title to "Children", 3-row card hierarchy with 30x36dp right arrow button, "DNS Protection" row, assigned devices row, clickable navigation, Extended FAB, and removal of unnecessary cards.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, full test suite `testDebugUnitTest` (686 actionable tasks, 0 failures), `assembleDebug` successful.
+
 ## Change Log Rule
 
 

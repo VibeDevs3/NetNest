@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="profiles_title">Children Profiles</string>
+    <string name="profiles_title">Children</string>
     <string name="profiles_subtitle">Manage internet protection rules for your children</string>
     <string name="profiles_sync_button">Refresh Profiles</string>
     <string name="profiles_refresh">Refresh Profiles</string>
@@ -102,4 +102,9 @@
     <string name="child_profile_schedule_create_title">New Child Downtime Schedule</string>
     <string name="profiles_card_manage_rules_schedules">Manage Rules &amp; Schedules</string>
     <string name="profiles_add_child_profile_button">Add Child Profile</string>
+    <string name="profiles_dns_protection">DNS Protection</string>
+    <string name="profiles_assigned_devices">Assigned Devices</string>
+    <string name="profiles_assigned_devices_empty">No devices assigned</string>
+    <string name="profiles_view_child_details">View details for %1$s</string>
+    <string name="profiles_add_child_fab_label">Add Child</string>
 </resources>

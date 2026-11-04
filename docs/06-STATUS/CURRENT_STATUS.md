@@ -924,8 +924,17 @@ This documentation structure adds:
   - **Centralized Grouped Corner Radii (`Shape.kt`):**
     - Centralized `GroupedCornerRadii`, `getGroupedCornerRadii`, and `groupedCornerShape` in `:core:ui:theme` with default `largeCorner = 24.dp` and `smallCorner = 6.dp`.
     - Applied grouped shape logic across all full-screen dialogs and modal bottom sheet card lists (`AddChildProfileDialog`, `AssignDevicesBottomSheet`, `ParentUserGuideSheet`, `AssignProfileBottomSheet`, `AssignPolicyOverrideBottomSheet`, `ChildDetailBottomSheet`).
+  - **Children Screen Senior UI/UX Redesign (Material 3 Expressive):**
+    - Bottom Navigation & Top App Bar: Renamed tab label and top bar title to "Children".
+    - 3-Row Child Profile Card:
+      - Row 1: Profile picture (Kid avatar using `KidAvatarHelper`), Child name, age stage, and dedicated right arrow button (width 30dp, height 36dp, background `MaterialTheme.colorScheme.background`). Removed 3-dot overflow menu.
+      - Row 2: "DNS Protection" section with shield icon, "DNS Protection" label, status pill ("Protected" / "Paused"), and on/off Switch.
+      - Row 3: "Assigned Devices" section showing chips for linked devices or empty state text.
+    - Card Interaction: Entire card or right arrow button navigates to that child's profile details screen (`onNavigateToChildDetail(profile.id)`).
+    - Extended FAB: Replaced bottom full-width button with `ExtendedFloatingActionButton` ("Add Child") positioned at the bottom end.
+    - Cleaned up redundant Family Protection Overview card and unneeded cards.
 - **Verification:**
-  - Multi-module unit test suites passing: `:core:common:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:policies:testDebugUnitTest`, `:feature:schedules:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`, `:feature:setup:testDebugUnitTest` (278 tasks, 0 failures).
+  - Multi-module unit test suites passing: `:core:common:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:policies:testDebugUnitTest`, `:feature:schedules:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`, `:feature:setup:testDebugUnitTest` (686 tasks, 0 failures).
   - Gradle `assembleDebug` completed with 0 errors.
 
 ## Phase 8 Feature-by-Feature Implementation Rule
