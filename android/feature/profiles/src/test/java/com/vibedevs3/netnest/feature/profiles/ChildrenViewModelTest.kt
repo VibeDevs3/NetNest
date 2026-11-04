@@ -277,6 +277,9 @@ class ChildrenViewModelTest {
         assertEquals("A", ayaan.avatarInitial)
         assertTrue(ayaan.isProtected)
         assertEquals(2, ayaan.linkedDeviceCount)
+        assertEquals(2, ayaan.linkedDevices.size)
+        assertEquals("Device 10", ayaan.linkedDevices[0].name)
+        assertEquals("generic", ayaan.linkedDevices[0].category)
 
         val zara = state.profiles[1]
         assertEquals(2, zara.id)
@@ -284,6 +287,38 @@ class ChildrenViewModelTest {
         assertEquals("Z", zara.avatarInitial)
         assertFalse(zara.isProtected)
         assertEquals(1, zara.linkedDeviceCount)
+    }
+
+    @Test
+    fun `combines profiles and devices mapping device category onto linkedDevices for icon resolution`() = runTest {
+        viewModel = createViewModel()
+
+        profileRepository.profilesFlow.value = listOf(
+            Profile(
+                id = 1,
+                name = "Ayaan",
+                description = "Age 8",
+                enabled = true,
+                policyId = null,
+                createdAt = "2026-10-16",
+                updatedAt = "2026-10-16"
+            )
+        )
+
+        deviceRepository.devicesFlow.value = listOf(
+            mockDevice(id = 1, profileId = 1, category = "phone"),
+            mockDevice(id = 2, profileId = 1, category = "laptop"),
+            mockDevice(id = 3, profileId = 1, category = "smart_tv")
+        )
+
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        val profile = state.profiles.first()
+        assertEquals(3, profile.linkedDevices.size)
+        assertEquals("phone", profile.linkedDevices[0].category)
+        assertEquals("laptop", profile.linkedDevices[1].category)
+        assertEquals("smart_tv", profile.linkedDevices[2].category)
     }
 
     @Test
@@ -543,10 +578,11 @@ class ChildrenViewModelTest {
     }
 
     private companion object {
-        fun mockDevice(id: Int, profileId: Int?): Device {
+        fun mockDevice(id: Int, profileId: Int?, category: String = "generic"): Device {
             return Device(
                 id = id,
                 name = "Device $id",
+                deviceCategory = category,
                 ipAddress = "192.168.1.$id",
                 networkIdentifier = "AA:BB:CC:DD:EE:$id",
                 profileId = profileId,

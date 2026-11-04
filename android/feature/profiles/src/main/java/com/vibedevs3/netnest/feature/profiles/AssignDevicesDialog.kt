@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
+import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
 import com.vibedevs3.netnest.feature.profiles.R
 import com.vibedevs3.netnest.core.ui.model.AssignableDeviceUiModel
 
@@ -515,13 +516,7 @@ fun DeviceOfferingCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val deviceIconRes = when (device.category.lowercase()) {
-        "phone", "mobile", "smartphone" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone
-        "pc", "laptop", "desktop", "computer" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_pc
-        "tv", "smart_tv", "television" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_tv
-        "router", "gateway" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_router
-        else -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic
-    }
+    val deviceIconRes = DeviceIconHelper.getDeviceIconRes(device.category)
 
     val deviceTypeLabel = when (device.category.lowercase()) {
         "phone", "mobile", "smartphone" -> stringResource(R.string.dashboard_assign_device_type_phone)

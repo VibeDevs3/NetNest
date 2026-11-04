@@ -1523,6 +1523,26 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `assembleDebug` successful.
 
+## 1.42 — Children Card Assigned Devices Device-Type Icons & DeviceIconHelper
+
+- **Date:** 2026-11-04
+- **Decision/Reference:** Replaced the generic single icon in the Children profile card's assigned device FlowRow chips with device-type specific vector icons matching the categories used in `AssignDevicesDialog`. Centralized category icon resolution into `DeviceIconHelper` in `:core:ui:util` to eliminate duplicate mapping logic across features.
+- **What Changed:**
+  - `:core:ui`:
+    - Created `DeviceIconHelper` in `com.vibedevs3.netnest.core.ui.util` with `getDeviceIconRes(category: String?): Int` returning vector drawables for phones, computers, smart TVs, routers, and generic fallbacks.
+    - Added unit test `DeviceIconHelperTest` verifying resolution for phone, pc, tv, router, and generic/null/blank categories.
+  - `:feature:profiles`:
+    - Updated `ProfileUiModel.kt` with `AssignedDeviceChipUiModel(id, name, category)` and added `linkedDevices: List<AssignedDeviceChipUiModel> = emptyList()` to `ProfileUiModel`.
+    - Updated `ChildrenViewModel` to map device category metadata onto `linkedDevices` in `mapToUiModels`.
+    - Updated `ChildrenScreen.kt` Row 3 to render device-type specific vector icons (`DeviceIconHelper.getDeviceIconRes(device.category)`) inside each device chip within the `FlowRow`.
+    - Updated `AssignDevicesDialog.kt` and `AddChildProfileDialog.kt` to use `DeviceIconHelper.getDeviceIconRes(device.category)`.
+    - Updated `ChildrenViewModelTest.kt` with assertions and test case for device category mapping onto `linkedDevices`.
+  - `:feature:devices`:
+    - Updated `DevicesScreen.kt` `getCategoryIconRes` to delegate to `DeviceIconHelper.getDeviceIconRes(category)`.
+- **Why It Changed:** User request: "Now in children screen, children card you showed assign devices list in flowrow. Instead of use single icon, use device type based icons which we used in assign device dialog which you moved now to profiles directory".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `assembleDebug` successful.
+
 ## Change Log Rule
 
 

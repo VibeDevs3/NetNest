@@ -82,6 +82,7 @@ import coil.compose.AsyncImage
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarPickerContent
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
+import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
 import com.vibedevs3.netnest.feature.profiles.R
 import com.vibedevs3.netnest.core.ui.model.AssignableDeviceUiModel
 
@@ -773,13 +774,7 @@ private fun AddChildFormContent(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             selectedDevices.forEachIndexed { devIndex, device ->
-                                val deviceIconRes = when (device.category.lowercase()) {
-                                    "phone", "mobile", "smartphone" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone
-                                    "pc", "laptop", "desktop", "computer" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_pc
-                                    "tv", "smart_tv", "television" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_tv
-                                    "router", "gateway" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_router
-                                    else -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic
-                                }
+                                val deviceIconRes = DeviceIconHelper.getDeviceIconRes(device.category)
 
                                 Surface(
                                     shape = groupedCornerShape(

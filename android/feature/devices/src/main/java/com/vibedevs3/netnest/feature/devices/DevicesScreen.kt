@@ -78,6 +78,7 @@ import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
+import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -458,13 +459,7 @@ fun DevicesContent(
 }
 
 internal fun getCategoryIconRes(category: String): Int {
-    return when (category.lowercase()) {
-        "smart_tv", "tv" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_tv
-        "smartphone", "phone" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone
-        "computer", "pc", "laptop" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_pc
-        "router", "gateway", "access_point" -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_router
-        else -> com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic
-    }
+    return DeviceIconHelper.getDeviceIconRes(category)
 }
 
 @Composable

@@ -3,6 +3,13 @@ package com.vibedevs3.netnest.feature.profiles
 import androidx.compose.runtime.Immutable
 
 @Immutable
+data class AssignedDeviceChipUiModel(
+    val id: Int,
+    val name: String,
+    val category: String
+)
+
+@Immutable
 data class ProfileUiModel(
     val id: Int,
     val name: String,
@@ -12,6 +19,7 @@ data class ProfileUiModel(
     val policyName: String? = null,
     val linkedDeviceCount: Int,
     val linkedDeviceNames: List<String> = emptyList(),
+    val linkedDevices: List<AssignedDeviceChipUiModel> = emptyList(),
     val avatarInitial: String,
     val avatarColorIndex: Int
 )
@@ -21,4 +29,3 @@ data class PolicyUiOption(
     val id: Int,
     val name: String
 )
-

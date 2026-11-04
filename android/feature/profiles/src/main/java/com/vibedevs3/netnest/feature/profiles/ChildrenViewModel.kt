@@ -374,7 +374,14 @@ class ChildrenViewModel @Inject constructor(
         return profiles.map { profile ->
             val assignedDevices = devicesCountByProfile[profile.id] ?: emptyList()
             val deviceCount = assignedDevices.size
-            val deviceNames = assignedDevices.map { it.name.ifBlank { it.networkIdentifier } }
+            val deviceChips = assignedDevices.map { dev ->
+                AssignedDeviceChipUiModel(
+                    id = dev.id,
+                    name = dev.customName?.ifBlank { null } ?: dev.name.ifBlank { dev.networkIdentifier },
+                    category = dev.deviceCategory
+                )
+            }
+            val deviceNames = deviceChips.map { it.name }
             val initial = profile.name.trim().take(1).uppercase().ifBlank { "?" }
             val colorIndex = abs(profile.id) % 4
             val policyName = profile.policyId?.let { policyMap[it]?.name }
@@ -387,6 +394,7 @@ class ChildrenViewModel @Inject constructor(
                 policyName = policyName,
                 linkedDeviceCount = deviceCount,
                 linkedDeviceNames = deviceNames,
+                linkedDevices = deviceChips,
                 avatarInitial = initial,
                 avatarColorIndex = colorIndex
             )

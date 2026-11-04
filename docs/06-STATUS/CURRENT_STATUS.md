@@ -941,6 +941,12 @@ This documentation structure adds:
     - Added Coil dependency (`libs.coil.compose`) to `:feature:profiles/build.gradle.kts`.
     - Integrated native hosting of `AddChildProfileDialog` within `ChildrenScreen.kt` and `ChildrenViewModel.kt`, invoking `UpdateDeviceUseCase` to link assigned devices upon profile creation.
     - Updated `DashboardScreen.kt` to route `onAddChildProfile` to select the Children tab (`selectTab(DashboardTab.CHILD)`).
+  - **Children Card Assigned Devices Device-Type Icons & DeviceIconHelper:**
+    - Created `DeviceIconHelper` in `:core:ui:util` to centralize device category vector drawable mapping (`phone`, `pc`/`laptop`, `tv`, `router`, and `generic`).
+    - Replaced duplicate category-to-drawable `when` branches across `AssignDevicesDialog.kt`, `AddChildProfileDialog.kt`, and `DevicesScreen.kt` with `DeviceIconHelper.getDeviceIconRes(...)`.
+    - Added `AssignedDeviceChipUiModel(id, name, category)` and `linkedDevices` to `ProfileUiModel`.
+    - Updated `ChildrenViewModel` to map device category metadata onto `linkedDevices`.
+    - Redesigned Row 3 of `ChildProfileCard` in `ChildrenScreen.kt` to render device-type specific vector icons for each chip in `FlowRow`.
   - **Decentralized Top App Bars & Dead Flexibility Cleanup (Ponytail Audit):**
     - Removed `showTopBar: Boolean = true` dead parameter from `ChildrenScreen.kt` and `DevicesScreen.kt`.
     - Eliminated duplicate `if (showTopBar) Scaffold(...) else Box(...)` layout branches in both screens.
