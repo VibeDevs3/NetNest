@@ -79,13 +79,13 @@ import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfilesScreen(
+fun ChildrenScreen(
     onNavigateToConnectBox: () -> Unit,
     modifier: Modifier = Modifier,
     showTopBar: Boolean = true,
     onNavigateToChildDetail: ((Int) -> Unit)? = null,
     onAddChildProfile: (() -> Unit)? = null,
-    viewModel: ProfilesViewModel = hiltViewModel()
+    viewModel: ChildrenViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -94,15 +94,15 @@ fun ProfilesScreen(
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
-                is ProfilesEvent.NavigateToConnectBox -> onNavigateToConnectBox()
-                is ProfilesEvent.ShowMessage -> {
+                is ChildrenEvent.NavigateToConnectBox -> onNavigateToConnectBox()
+                is ChildrenEvent.ShowMessage -> {
                     snackbarHostState.showSnackbar(event.message.asString(context))
                 }
             }
         }
     }
 
-    val profilesContent: @Composable (PaddingValues) -> Unit = { innerPadding ->
+    val childrenContent: @Composable (PaddingValues) -> Unit = { innerPadding ->
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = { viewModel.refreshProfiles(isInitial = false) },
@@ -110,7 +110,7 @@ fun ProfilesScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            ProfilesContent(
+            ChildrenContent(
                 uiState = uiState,
                 onRefresh = { viewModel.refreshProfiles(isInitial = false) },
                 onConnectBox = viewModel::onConnectBoxClicked,
@@ -162,11 +162,11 @@ fun ProfilesScreen(
             contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
             modifier = modifier.fillMaxSize()
         ) { innerPadding ->
-            profilesContent(innerPadding)
+            childrenContent(innerPadding)
         }
     } else {
         Box(modifier = modifier.fillMaxSize()) {
-            profilesContent(PaddingValues(bottom = 80.dp))
+            childrenContent(PaddingValues(bottom = 80.dp))
             if (uiState.isBoxConnected && uiState.profiles.isNotEmpty()) {
                 ExtendedFloatingActionButton(
                     onClick = { onAddChildProfile?.invoke() ?: viewModel.onShowCreateClicked() },
@@ -244,8 +244,8 @@ fun ProfilesScreen(
     }
 
 @Composable
-private fun ProfilesContent(
-    uiState: ProfilesUiState,
+private fun ChildrenContent(
+    uiState: ChildrenUiState,
     onRefresh: () -> Unit,
     onConnectBox: () -> Unit,
     onShowCreate: () -> Unit,

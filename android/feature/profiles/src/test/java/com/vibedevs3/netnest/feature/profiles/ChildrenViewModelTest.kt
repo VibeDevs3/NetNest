@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test
 import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class ProfilesViewModelTest {
+class ChildrenViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
 
@@ -184,7 +184,7 @@ class ProfilesViewModelTest {
     private lateinit var profileRepository: FakeProfileRepository
     private lateinit var deviceRepository: FakeDeviceRepository
     private lateinit var policyRepository: FakePolicyRepository
-    private lateinit var viewModel: ProfilesViewModel
+    private lateinit var viewModel: ChildrenViewModel
 
     @BeforeEach
     fun setUp() {
@@ -200,8 +200,8 @@ class ProfilesViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(): ProfilesViewModel {
-        return ProfilesViewModel(
+    private fun createViewModel(): ChildrenViewModel {
+        return ChildrenViewModel(
             observeProfilesUseCase = ObserveProfilesUseCase(profileRepository),
             syncProfilesUseCase = SyncProfilesUseCase(profileRepository),
             createProfileUseCase = CreateProfileUseCase(profileRepository),
@@ -304,7 +304,7 @@ class ProfilesViewModelTest {
 
         viewModel.events.test {
             viewModel.onConnectBoxClicked()
-            assertEquals(ProfilesEvent.NavigateToConnectBox, awaitItem())
+            assertEquals(ChildrenEvent.NavigateToConnectBox, awaitItem())
         }
     }
 
@@ -329,7 +329,7 @@ class ProfilesViewModelTest {
             assertFalse(viewModel.uiState.value.showCreateDialog)
 
             val event = awaitItem()
-            assertTrue(event is ProfilesEvent.ShowMessage)
+            assertTrue(event is ChildrenEvent.ShowMessage)
         }
     }
 
@@ -378,7 +378,7 @@ class ProfilesViewModelTest {
             assertNull(viewModel.uiState.value.selectedProfileForEdit)
 
             val event = awaitItem()
-            assertTrue(event is ProfilesEvent.ShowMessage)
+            assertTrue(event is ChildrenEvent.ShowMessage)
         }
     }
 
@@ -428,7 +428,7 @@ class ProfilesViewModelTest {
             assertNull(viewModel.uiState.value.selectedProfileForDelete)
 
             val event = awaitItem()
-            assertTrue(event is ProfilesEvent.ShowMessage)
+            assertTrue(event is ChildrenEvent.ShowMessage)
         }
     }
 

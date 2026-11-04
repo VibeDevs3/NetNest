@@ -27,7 +27,7 @@ import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import kotlin.math.abs
 
 @HiltViewModel
-class ProfilesViewModel @Inject constructor(
+class ChildrenViewModel @Inject constructor(
     private val observeProfilesUseCase: ObserveProfilesUseCase,
     private val syncProfilesUseCase: SyncProfilesUseCase,
     private val createProfileUseCase: CreateProfileUseCase,
@@ -38,10 +38,10 @@ class ProfilesViewModel @Inject constructor(
     private val appSettingsRepository: AppSettingsRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(ProfilesUiState())
-    val uiState: StateFlow<ProfilesUiState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow(ChildrenUiState())
+    val uiState: StateFlow<ChildrenUiState> = _uiState.asStateFlow()
 
-    private val _events = Channel<ProfilesEvent>(Channel.BUFFERED)
+    private val _events = Channel<ChildrenEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
     init {
@@ -119,7 +119,7 @@ class ProfilesViewModel @Inject constructor(
 
     fun onConnectBoxClicked() {
         viewModelScope.launch {
-            _events.send(ProfilesEvent.NavigateToConnectBox)
+            _events.send(ChildrenEvent.NavigateToConnectBox)
         }
     }
 
@@ -178,9 +178,9 @@ class ProfilesViewModel @Inject constructor(
                 )
             }
             if (result.isSuccess) {
-                _events.send(ProfilesEvent.ShowMessage(UiText.StringResource(R.string.profiles_success_created)))
+                _events.send(ChildrenEvent.ShowMessage(UiText.StringResource(R.string.profiles_success_created)))
             } else {
-                _events.send(ProfilesEvent.ShowMessage(UiText.StringResource(R.string.profiles_error_create_failed)))
+                _events.send(ChildrenEvent.ShowMessage(UiText.StringResource(R.string.profiles_error_create_failed)))
             }
         }
     }
@@ -241,9 +241,9 @@ class ProfilesViewModel @Inject constructor(
                 )
             }
             if (result.isSuccess) {
-                _events.send(ProfilesEvent.ShowMessage(UiText.StringResource(R.string.profiles_success_updated)))
+                _events.send(ChildrenEvent.ShowMessage(UiText.StringResource(R.string.profiles_success_updated)))
             } else {
-                _events.send(ProfilesEvent.ShowMessage(UiText.StringResource(R.string.profiles_error_update_failed)))
+                _events.send(ChildrenEvent.ShowMessage(UiText.StringResource(R.string.profiles_error_update_failed)))
             }
         }
     }
@@ -254,7 +254,7 @@ class ProfilesViewModel @Inject constructor(
             val result = updateProfileUseCase(id = profile.id, enabled = isProtected)
             _uiState.update { it.copy(updatingProfileId = null) }
             if (result.isFailure) {
-                _events.send(ProfilesEvent.ShowMessage(UiText.StringResource(R.string.profiles_error_update_failed)))
+                _events.send(ChildrenEvent.ShowMessage(UiText.StringResource(R.string.profiles_error_update_failed)))
             }
         }
     }
@@ -290,9 +290,9 @@ class ProfilesViewModel @Inject constructor(
                 )
             }
             if (result.isSuccess) {
-                _events.send(ProfilesEvent.ShowMessage(UiText.StringResource(R.string.profiles_success_deleted)))
+                _events.send(ChildrenEvent.ShowMessage(UiText.StringResource(R.string.profiles_success_deleted)))
             } else {
-                _events.send(ProfilesEvent.ShowMessage(UiText.StringResource(R.string.profiles_error_delete_failed)))
+                _events.send(ChildrenEvent.ShowMessage(UiText.StringResource(R.string.profiles_error_delete_failed)))
             }
         }
     }

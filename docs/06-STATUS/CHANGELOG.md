@@ -1446,7 +1446,15 @@
 - **Date:** 2026-11-04
 - **Decision/Reference:** Complete M3 Expressive redesign of the Children Profile destination (`ProfilesScreen.kt` in `:feature:profiles`). Aligned bottom navigation and top app bar labels to "Children", redesigned the child profile card into a 3-row clean hierarchy (Row 1: Profile picture, Name, Age, Right Arrow button (width 30dp, height 36dp, background color `MaterialTheme.colorScheme.background`); Row 2: "DNS Protection" switch and status pill; Row 3: Assigned Devices list chips), made entire card or arrow button navigate to Child Profile Details, replaced bottom full-width button with an Extended Floating Action Button ("Add Child"), and removed the redundant Family Protection Overview card.
 - **What Changed:**
-  - `ProfilesScreen.kt`:
+  - **File & Architecture Renaming to Match Children Convention**:
+    - Renamed `ProfilesScreen.kt` -> `ChildrenScreen.kt` (Composable: `ChildrenScreen`).
+    - Renamed `ProfilesViewModel.kt` -> `ChildrenViewModel.kt` (Class: `ChildrenViewModel`).
+    - Renamed `ProfilesUiState.kt` -> `ChildrenUiState.kt` (State model: `ChildrenUiState`).
+    - Renamed `ProfilesEvent.kt` -> `ChildrenEvent.kt` (Event model: `ChildrenEvent`).
+    - Renamed `ProfilesViewModelTest.kt` -> `ChildrenViewModelTest.kt` (Test suite: `ChildrenViewModelTest`).
+    - Updated navigation and DI wiring in `MainActivity.kt`.
+    - Preserved `ChildProfileScreen.kt` / `ChildProfileViewModel.kt` for the individual child detail destination.
+  - `ChildrenScreen.kt`:
     - Redesigned `ProfileCard` using `NetNestCard` flat surface M3 Expressive tokens.
     - Row 1: Profile Avatar (`KidAvatarHelper.getAvatarForProfile`), child name, age group, right arrow action button (width 30dp, height 36dp, bg `MaterialTheme.colorScheme.background`). Removed 3-dot overflow menu.
     - Row 2: "DNS Protection" container with shield indicator, label, `NetNestStatusPill`, and M3 Switch with progress feedback.

@@ -925,6 +925,7 @@ This documentation structure adds:
     - Centralized `GroupedCornerRadii`, `getGroupedCornerRadii`, and `groupedCornerShape` in `:core:ui:theme` with default `largeCorner = 24.dp` and `smallCorner = 6.dp`.
     - Applied grouped shape logic across all full-screen dialogs and modal bottom sheet card lists (`AddChildProfileDialog`, `AssignDevicesBottomSheet`, `ParentUserGuideSheet`, `AssignProfileBottomSheet`, `AssignPolicyOverrideBottomSheet`, `ChildDetailBottomSheet`).
   - **Children Screen Senior UI/UX Redesign (Material 3 Expressive):**
+    - Code File Renaming: Renamed `ProfilesScreen.kt` -> `ChildrenScreen.kt`, `ProfilesViewModel.kt` -> `ChildrenViewModel.kt`, `ProfilesUiState.kt` -> `ChildrenUiState.kt`, `ProfilesEvent.kt` -> `ChildrenEvent.kt`, and `ProfilesViewModelTest.kt` -> `ChildrenViewModelTest.kt`.
     - Bottom Navigation & Top App Bar: Renamed tab label and top bar title to "Children".
     - 3-Row Child Profile Card:
       - Row 1: Profile picture (Kid avatar using `KidAvatarHelper`), Child name, age stage, and dedicated right arrow button (width 30dp, height 36dp, background `MaterialTheme.colorScheme.background`). Removed 3-dot overflow menu.

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.vibedevs3.netnest.core.ui.text.UiText
 
 @Immutable
-data class ProfilesUiState(
+data class ChildrenUiState(
     val isBoxConnected: Boolean = false,
     val profiles: List<ProfileUiModel> = emptyList(),
     val availablePolicies: List<PolicyUiOption> = emptyList(),

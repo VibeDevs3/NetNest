@@ -46,7 +46,7 @@ import com.vibedevs3.netnest.feature.dashboard.ui.DashboardScreen
 import androidx.navigation.toRoute
 import com.vibedevs3.netnest.feature.devices.DevicesScreen
 import com.vibedevs3.netnest.feature.profiles.ChildProfileScreen
-import com.vibedevs3.netnest.feature.profiles.ProfilesScreen
+import com.vibedevs3.netnest.feature.profiles.ChildrenScreen
 import com.vibedevs3.netnest.feature.profiles.navigation.ChildProfileDetailRoute
 import com.vibedevs3.netnest.feature.settings.BoxProfileRoute
 import com.vibedevs3.netnest.feature.settings.DiagnosticsRoute
@@ -257,7 +257,7 @@ class MainActivity : ComponentActivity() {
                                             )
                                         },
                                         childrenTabContent = { onAddChild ->
-                                            ProfilesScreen(
+                                            ChildrenScreen(
                                                 showTopBar = false,
                                                 onAddChildProfile = onAddChild,
                                                 onNavigateToConnectBox = {
