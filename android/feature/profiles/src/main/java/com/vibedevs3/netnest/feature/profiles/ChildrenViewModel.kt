@@ -147,18 +147,6 @@ class ChildrenViewModel @Inject constructor(
         _uiState.update { it.copy(createPolicyIdInput = policyId) }
     }
 
-    fun onDismissCreate() {
-        _uiState.update {
-            it.copy(
-                showCreateDialog = false,
-                createNameInput = "",
-                createDescInput = "",
-                createPolicyIdInput = null,
-                isCreating = false
-            )
-        }
-    }
-
     fun onConfirmCreate() {
         val name = _uiState.value.createNameInput.trim()
         if (name.isBlank()) return
@@ -209,18 +197,6 @@ class ChildrenViewModel @Inject constructor(
         _uiState.update { it.copy(editPolicyIdInput = policyId) }
     }
 
-    fun onDismissEdit() {
-        _uiState.update {
-            it.copy(
-                selectedProfileForEdit = null,
-                editNameInput = "",
-                editDescInput = "",
-                editPolicyIdInput = null,
-                isEditing = false
-            )
-        }
-    }
-
     fun onConfirmEdit() {
         val profile = _uiState.value.selectedProfileForEdit ?: return
         val newName = _uiState.value.editNameInput.trim()
@@ -268,15 +244,6 @@ class ChildrenViewModel @Inject constructor(
         }
     }
 
-    fun onDismissDelete() {
-        _uiState.update {
-            it.copy(
-                selectedProfileForDelete = null,
-                isDeleting = false
-            )
-        }
-    }
-
     fun onConfirmDelete() {
         val profile = _uiState.value.selectedProfileForDelete ?: return
 
@@ -299,10 +266,6 @@ class ChildrenViewModel @Inject constructor(
 
     fun onProfileClicked(profile: ProfileUiModel) {
         _uiState.update { it.copy(selectedProfileForDetail = profile) }
-    }
-
-    fun onDismissDetail() {
-        _uiState.update { it.copy(selectedProfileForDetail = null) }
     }
 
     private fun mapToUiModels(

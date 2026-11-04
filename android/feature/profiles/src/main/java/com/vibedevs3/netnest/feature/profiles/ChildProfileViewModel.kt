@@ -8,11 +8,8 @@ import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.policy.model.Policy
 import com.vibedevs3.netnest.domain.policy.usecase.AddPolicyRuleUseCase
-import com.vibedevs3.netnest.domain.policy.usecase.CreatePolicyUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.DeletePolicyRuleUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
-import com.vibedevs3.netnest.domain.policy.usecase.ObservePolicyUseCase
-import com.vibedevs3.netnest.domain.policy.usecase.UpdatePolicyUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.UpdateProfileUseCase
@@ -46,8 +43,6 @@ class ChildProfileViewModel @Inject constructor(
     private val observePoliciesUseCase: ObservePoliciesUseCase,
     private val observeSchedulesUseCase: ObserveSchedulesUseCase,
     private val updateProfileUseCase: UpdateProfileUseCase,
-    private val updatePolicyUseCase: UpdatePolicyUseCase,
-    private val createPolicyUseCase: CreatePolicyUseCase,
     private val addPolicyRuleUseCase: AddPolicyRuleUseCase,
     private val deletePolicyRuleUseCase: DeletePolicyRuleUseCase,
     private val createScheduleUseCase: CreateScheduleUseCase,

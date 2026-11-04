@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -174,53 +173,7 @@ fun ChildrenScreen(
             )
         }
     }
-
-        // Child Detail Bottom Sheet
-        uiState.selectedProfileForDetail?.let { profile ->
-            ChildDetailBottomSheet(
-                profile = profile,
-                isUpdatingProtection = uiState.updatingProfileId == profile.id,
-                onToggleProtection = { isProtected ->
-                    viewModel.onToggleProtection(profile, isProtected)
-                },
-                onEditClicked = { viewModel.onEditClicked(profile) },
-                onDeleteClicked = { viewModel.onDeleteClicked(profile) },
-                onDismiss = viewModel::onDismissDetail
-            )
-        }
-
-        // Create Profile Bottom Sheet
-        if (uiState.showCreateDialog) {
-            CreateProfileBottomSheet(
-                nameInput = uiState.createNameInput,
-                descInput = uiState.createDescInput,
-                selectedPolicyId = uiState.createPolicyIdInput,
-                availablePolicies = uiState.availablePolicies,
-                onPolicyChange = viewModel::onCreatePolicySelected,
-                isCreating = uiState.isCreating,
-                onNameChange = viewModel::onCreateNameChanged,
-                onDescChange = viewModel::onCreateDescChanged,
-                onConfirm = viewModel::onConfirmCreate,
-                onDismiss = viewModel::onDismissCreate
-            )
-        }
-
-        // Edit Profile Bottom Sheet
-        if (uiState.selectedProfileForEdit != null) {
-            EditProfileBottomSheet(
-                nameInput = uiState.editNameInput,
-                descInput = uiState.editDescInput,
-                selectedPolicyId = uiState.editPolicyIdInput,
-                availablePolicies = uiState.availablePolicies,
-                onPolicyChange = viewModel::onEditPolicySelected,
-                isEditing = uiState.isEditing,
-                onNameChange = viewModel::onEditNameChanged,
-                onDescChange = viewModel::onEditDescChanged,
-                onConfirm = viewModel::onConfirmEdit,
-                onDismiss = viewModel::onDismissEdit
-            )
-        }
-    }
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

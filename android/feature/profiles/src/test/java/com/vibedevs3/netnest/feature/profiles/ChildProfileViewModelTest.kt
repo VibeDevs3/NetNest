@@ -8,10 +8,8 @@ import com.vibedevs3.netnest.domain.policy.model.Policy
 import com.vibedevs3.netnest.domain.policy.model.PolicyRule
 import com.vibedevs3.netnest.domain.policy.repository.PolicyRepository
 import com.vibedevs3.netnest.domain.policy.usecase.AddPolicyRuleUseCase
-import com.vibedevs3.netnest.domain.policy.usecase.CreatePolicyUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.DeletePolicyRuleUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
-import com.vibedevs3.netnest.domain.policy.usecase.UpdatePolicyUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfileUseCase
@@ -29,7 +27,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -296,8 +293,6 @@ class ChildProfileViewModelTest {
             observePoliciesUseCase = ObservePoliciesUseCase(policyRepo),
             observeSchedulesUseCase = ObserveSchedulesUseCase(scheduleRepo),
             updateProfileUseCase = UpdateProfileUseCase(profileRepo),
-            updatePolicyUseCase = UpdatePolicyUseCase(policyRepo),
-            createPolicyUseCase = CreatePolicyUseCase(policyRepo),
             addPolicyRuleUseCase = AddPolicyRuleUseCase(policyRepo),
             deletePolicyRuleUseCase = DeletePolicyRuleUseCase(policyRepo),
             createScheduleUseCase = CreateScheduleUseCase(scheduleRepo),
