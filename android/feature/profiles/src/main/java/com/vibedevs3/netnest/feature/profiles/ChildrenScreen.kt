@@ -1,10 +1,6 @@
 package com.vibedevs3.netnest.feature.profiles
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.layout.ContentScale
-import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +8,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,23 +21,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LoadingIndicatorDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
@@ -50,17 +41,17 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -71,13 +62,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
-import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
-import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ChildrenScreen(
     onNavigateToConnectBox: () -> Unit,
@@ -88,6 +78,7 @@ fun ChildrenScreen(
     viewModel: ChildrenViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val pullToRefreshState = rememberPullToRefreshState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
 
@@ -106,13 +97,22 @@ fun ChildrenScreen(
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = { viewModel.refreshProfiles(isInitial = false) },
+            contentAlignment = Alignment.TopCenter,
+            state = pullToRefreshState,
+            indicator = {
+                PullToRefreshDefaults.LoadingIndicator(
+                    state = pullToRefreshState,
+                    isRefreshing = uiState.isRefreshing,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
             ChildrenContent(
                 uiState = uiState,
-                onRefresh = { viewModel.refreshProfiles(isInitial = false) },
                 onConnectBox = viewModel::onConnectBoxClicked,
                 onShowCreate = viewModel::onShowCreateClicked,
                 onAddChildProfile = onAddChildProfile,
@@ -133,18 +133,7 @@ fun ChildrenScreen(
         Scaffold(
             topBar = {
                 NetNestTopAppBar(
-                    title = stringResource(R.string.profiles_title),
-                    actions = {
-                        IconButton(
-                            onClick = { viewModel.refreshProfiles(isInitial = false) },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = stringResource(R.string.profiles_refresh)
-                            )
-                        }
-                    }
+                    title = stringResource(R.string.profiles_title)
                 )
             },
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -231,22 +220,12 @@ fun ChildrenScreen(
                 onDismiss = viewModel::onDismissEdit
             )
         }
-
-        // Delete Profile Dialog
-        uiState.selectedProfileForDelete?.let { profile ->
-            ProfileDeleteDialog(
-                profileName = profile.name,
-                isDeleting = uiState.isDeleting,
-                onConfirm = viewModel::onConfirmDelete,
-                onDismiss = viewModel::onDismissDelete
-            )
-        }
     }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ChildrenContent(
     uiState: ChildrenUiState,
-    onRefresh: () -> Unit,
     onConnectBox: () -> Unit,
     onShowCreate: () -> Unit,
     onAddChildProfile: (() -> Unit)?,
@@ -280,9 +259,10 @@ private fun ChildrenContent(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    CircularProgressIndicator(
+                    LoadingIndicator(
+                        modifier = Modifier.size(48.dp),
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(48.dp)
+                        polygons = LoadingIndicatorDefaults.IndeterminateIndicatorPolygons
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
@@ -297,7 +277,7 @@ private fun ChildrenContent(
         // State 3: Connected, but zero profiles
         uiState.profiles.isEmpty() -> {
             NetNestEmptyState(
-                illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_children,
+                illustrationResId = R.drawable.no_child_empty_state,
                 title = stringResource(R.string.profiles_empty_no_profiles_title),
                 subtitle = stringResource(R.string.profiles_empty_no_profiles_desc),
                 action = {
@@ -320,7 +300,7 @@ private fun ChildrenContent(
                     items = uiState.profiles,
                     key = { it.id }
                 ) { profile ->
-                    ProfileCard(
+                    ChildProfileCard(
                         profile = profile,
                         isUpdating = uiState.updatingProfileId == profile.id,
                         onToggleProtection = { isProtected -> onToggleProtection(profile, isProtected) },
@@ -333,7 +313,7 @@ private fun ChildrenContent(
 }
 
 @Composable
-private fun ProfileCard(
+private fun ChildProfileCard(
     profile: ProfileUiModel,
     isUpdating: Boolean,
     onToggleProtection: (Boolean) -> Unit,
@@ -343,7 +323,7 @@ private fun ProfileCard(
     NetNestCard(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         onClick = onProfileClicked,
         modifier = modifier.fillMaxWidth()
@@ -386,7 +366,9 @@ private fun ProfileCard(
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = displayAgeStage,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontWeight = FontWeight.SemiBold
+                            ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -397,29 +379,30 @@ private fun ProfileCard(
                 Spacer(modifier = Modifier.width(10.dp))
 
                 // Right Arrow Action Button: height 36dp, width 30dp, bg MaterialTheme.colorScheme.background
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.background,
+                IconButton(
                     onClick = onProfileClicked,
-                    modifier = Modifier.size(width = 30.dp, height = 36.dp)
+                    modifier = Modifier
+                        .height(36.dp)
+                        .width(30.dp),
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        contentColor = MaterialTheme.colorScheme.onBackground,
+                    )
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = stringResource(R.string.profiles_view_child_details, profile.name),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = stringResource(R.string.profiles_view_child_details, profile.name),
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Row 2: DNS Protection (Shield Icon + "DNS Protection" + Status Pill + On/Off Switch)
+            // Row 2: DNS Protection (Shield Icon + "DNS Protection" + On/Off Switch)
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.background,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -451,15 +434,6 @@ private fun ProfileCard(
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        NetNestStatusPill(
-                            level = if (profile.isProtected) NetNestStatusLevel.ONLINE else NetNestStatusLevel.OFFLINE,
-                            label = if (profile.isProtected) {
-                                stringResource(R.string.profiles_status_protected)
-                            } else {
-                                stringResource(R.string.profiles_status_paused)
-                            }
                         )
                     }
 
@@ -552,82 +526,19 @@ private fun ProfileCard(
                     }
                 } else {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.35f),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.background,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = stringResource(R.string.profiles_assigned_devices_empty),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                         )
                     }
                 }
             }
         }
     }
-}
-
-
-
-@Composable
-private fun ProfileDeleteDialog(
-    profileName: String,
-    isDeleting: Boolean,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = { if (!isDeleting) onDismiss() },
-        icon = {
-            Icon(
-                imageVector = Icons.Default.Warning,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error
-            )
-        },
-        title = {
-            Text(
-                text = stringResource(R.string.profiles_delete_dialog_title),
-                style = MaterialTheme.typography.titleLarge
-            )
-        },
-        text = {
-            Text(
-                text = stringResource(R.string.profiles_delete_dialog_desc, profileName),
-                style = MaterialTheme.typography.bodyMedium
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                enabled = !isDeleting,
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
-                )
-            ) {
-                if (isDeleting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onError
-                    )
-                } else {
-                    Text(stringResource(R.string.profiles_delete_dialog_confirm))
-                }
-            }
-        },
-        dismissButton = {
-            OutlinedButton(
-                onClick = onDismiss,
-                enabled = !isDeleting,
-                shape = RoundedCornerShape(50)
-            ) {
-                Text(stringResource(R.string.profiles_delete_dialog_cancel))
-            }
-        }
-    )
 }
