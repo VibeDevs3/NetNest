@@ -74,7 +74,6 @@ fun ChildrenScreen(
     onNavigateToConnectBox: () -> Unit,
     modifier: Modifier = Modifier,
     onNavigateToChildDetail: ((Int) -> Unit)? = null,
-    onAddChildProfile: (() -> Unit)? = null,
     viewModel: ChildrenViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -115,7 +114,6 @@ fun ChildrenScreen(
                 uiState = uiState,
                 onConnectBox = viewModel::onConnectBoxClicked,
                 onShowCreate = viewModel::onShowCreateClicked,
-                onAddChildProfile = onAddChildProfile,
                 onProfileClicked = { profile ->
                     if (onNavigateToChildDetail != null) {
                         onNavigateToChildDetail(profile.id)
@@ -150,7 +148,7 @@ fun ChildrenScreen(
         floatingActionButton = {
             if (uiState.isBoxConnected && uiState.profiles.isNotEmpty()) {
                 ExtendedFloatingActionButton(
-                    onClick = { onAddChildProfile?.invoke() ?: viewModel.onShowCreateClicked() },
+                    onClick = viewModel::onShowCreateClicked,
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     text = { Text(stringResource(R.string.profiles_add_child_fab_label)) },
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -190,7 +188,6 @@ private fun ChildrenContent(
     uiState: ChildrenUiState,
     onConnectBox: () -> Unit,
     onShowCreate: () -> Unit,
-    onAddChildProfile: (() -> Unit)?,
     onProfileClicked: (ProfileUiModel) -> Unit,
     onToggleProtection: (ProfileUiModel, Boolean) -> Unit,
     modifier: Modifier = Modifier
@@ -243,7 +240,7 @@ private fun ChildrenContent(
                 title = stringResource(R.string.profiles_empty_no_profiles_title),
                 subtitle = stringResource(R.string.profiles_empty_no_profiles_desc),
                 action = {
-                    Button(onClick = { onAddChildProfile?.invoke() ?: onShowCreate() }) {
+                    Button(onClick = onShowCreate) {
                         Text(stringResource(R.string.profiles_empty_no_profiles_action))
                     }
                 },

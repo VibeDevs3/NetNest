@@ -1566,6 +1566,23 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:dashboard:testDebugUnitTest`, `AppTabTest`, `DashboardViewModelTest`, `assembleDebug` successful.
 
+## 1.44 — Fix Add Child FAB Action in ChildrenScreen
+
+- **Date:** 2026-11-04
+- **Decision/Reference:** Fixed an issue where the Extended FAB on `ChildrenScreen` did not open the `AddChildProfileDialog`. The FAB previously delegated to an external `onAddChildProfile` lambda passed from `DashboardScreen` (which only selected the Children tab), instead of invoking `ChildrenViewModel.onShowCreateClicked()`.
+- **What Changed:**
+  - `ChildrenScreen.kt`:
+    - Removed `onAddChildProfile` parameter from `ChildrenScreen` and `ChildrenContent`.
+    - Set ExtendedFloatingActionButton `onClick` directly to `viewModel::onShowCreateClicked`.
+    - Set empty state action button directly to `onShowCreate` (`viewModel::onShowCreateClicked`).
+  - `DashboardScreen.kt`:
+    - Simplified `childrenTabContent` signature from `(@Composable (onAddChild: () -> Unit) -> Unit)?` to `(@Composable () -> Unit)?`.
+  - `MainActivity.kt`:
+    - Updated `childrenTabContent` slot wiring to call `ChildrenScreen` directly without passing an unused `onAddChild` lambda.
+- **Why It Changed:** User request: "In children screen, add child fab didnt work".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `assembleDebug` successful.
+
 ## Change Log Rule
 
 

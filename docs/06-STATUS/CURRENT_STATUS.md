@@ -941,6 +941,11 @@ This documentation structure adds:
     - Added Coil dependency (`libs.coil.compose`) to `:feature:profiles/build.gradle.kts`.
     - Integrated native hosting of `AddChildProfileDialog` within `ChildrenScreen.kt` and `ChildrenViewModel.kt`, invoking `UpdateDeviceUseCase` to link assigned devices upon profile creation.
     - Updated `DashboardScreen.kt` to route `onAddChildProfile` to select the Children tab (`selectTab(DashboardTab.CHILD)`).
+  - **Fix Add Child FAB Action in ChildrenScreen:**
+    - Resolved bug where tapping "+ Add Child" FAB invoked an external tab-switching callback (`onAddChildProfile`) instead of `viewModel.onShowCreateClicked()`.
+    - Removed redundant `onAddChildProfile` parameter from `ChildrenScreen` and `ChildrenContent`.
+    - Simplified `childrenTabContent` signature in `DashboardScreen.kt` and `MainActivity.kt` to `@Composable () -> Unit`.
+    - ExtendedFloatingActionButton and Empty State action button now directly trigger `viewModel.onShowCreateClicked()`, reliably sliding up `AddChildProfileDialog`.
   - **AppTab Navigation Refactor & Dead Boilerplate Cleanup (Ponytail Audit):**
     - Renamed top-level navigation destination enum from `DashboardTab` to `AppTab` (`HOME`, `CHILDREN`, `DEVICES`, `MORE`), accurately reflecting the full application navigation shell rather than a single dashboard screen.
     - Updated `CHILD` constant to `CHILDREN` to match the user-facing tab label, with a deprecated compatibility accessor `CHILD`.
