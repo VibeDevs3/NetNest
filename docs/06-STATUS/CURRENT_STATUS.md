@@ -934,6 +934,12 @@ This documentation structure adds:
     - Card Interaction: Entire card or right arrow button navigates to that child's profile details screen (`onNavigateToChildDetail(profile.id)`).
     - Extended FAB: Replaced bottom full-width button with `ExtendedFloatingActionButton` ("Add Child") positioned at the bottom end.
     - Cleaned up redundant Family Protection Overview card and unneeded cards.
+  - **Decentralized Top App Bars & Dead Flexibility Cleanup (Ponytail Audit):**
+    - Removed `showTopBar: Boolean = true` dead parameter from `ChildrenScreen.kt` and `DevicesScreen.kt`.
+    - Eliminated duplicate `if (showTopBar) Scaffold(...) else Box(...)` layout branches in both screens.
+    - Each screen now encapsulates its own `Scaffold` and standard `NetNestTopAppBar` with title and right-hand action buttons (Refresh icon button with >= 48dp touch target).
+    - Removed redundant universal top app bar rendering from `DashboardScreen.kt` for `CHILD` and `DEVICES` tabs; child screens render directly beneath the system status bar and above the bottom navigation bar without double topbars or phantom whitespace.
+    - Cleaned up `MainActivity.kt` to remove `showTopBar = false` overrides.
 - **Verification:**
   - Multi-module unit test suites passing: `:core:common:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:policies:testDebugUnitTest`, `:feature:schedules:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`, `:feature:setup:testDebugUnitTest` (686 tasks, 0 failures).
   - Gradle `assembleDebug` completed with 0 errors.

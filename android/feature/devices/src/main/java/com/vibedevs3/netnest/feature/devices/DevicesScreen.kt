@@ -84,7 +84,6 @@ import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 fun DevicesScreen(
     onNavigateToConnectBox: () -> Unit,
     modifier: Modifier = Modifier,
-    showTopBar: Boolean = true,
     viewModel: DevicesViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -125,38 +124,28 @@ fun DevicesScreen(
         }
     }
 
-    if (showTopBar) {
-        Scaffold(
-            topBar = {
-                NetNestTopAppBar(
-                    title = stringResource(R.string.devices_title),
-                    actions = {
-                        IconButton(
-                            onClick = { viewModel.refreshDevices(isInitial = false) },
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = stringResource(R.string.devices_refresh)
-                            )
-                        }
+    Scaffold(
+        topBar = {
+            NetNestTopAppBar(
+                title = stringResource(R.string.devices_title),
+                actions = {
+                    IconButton(
+                        onClick = { viewModel.refreshDevices(isInitial = false) },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = stringResource(R.string.devices_refresh)
+                        )
                     }
-                )
-            },
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-            contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
-            modifier = modifier.fillMaxSize()
-        ) { innerPadding ->
-            devicesContent(innerPadding)
-        }
-    } else {
-        Box(modifier = modifier.fillMaxSize()) {
-            devicesContent(PaddingValues(0.dp))
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter)
+                }
             )
-        }
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        modifier = modifier.fillMaxSize()
+    ) { innerPadding ->
+        devicesContent(innerPadding)
     }
 
         // Device Detail Bottom Sheet

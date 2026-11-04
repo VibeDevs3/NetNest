@@ -250,7 +250,6 @@ class MainActivity : ComponentActivity() {
                                         },
                                         devicesTabContent = {
                                             DevicesScreen(
-                                                showTopBar = false,
                                                 onNavigateToConnectBox = {
                                                     navController.navigate(ConnectBoxRoute)
                                                 }
@@ -258,7 +257,6 @@ class MainActivity : ComponentActivity() {
                                         },
                                         childrenTabContent = { onAddChild ->
                                             ChildrenScreen(
-                                                showTopBar = false,
                                                 onAddChildProfile = onAddChild,
                                                 onNavigateToConnectBox = {
                                                     navController.navigate(ConnectBoxRoute)

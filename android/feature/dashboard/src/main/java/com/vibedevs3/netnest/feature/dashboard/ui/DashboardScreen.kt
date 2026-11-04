@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -156,12 +157,16 @@ fun DashboardScreen(
                     user = uiState.user,
                     onAddBox = onConnectBox
                 )
-                DashboardTab.CHILD -> NetNestTopAppBar(
-                    title = stringResource(DashboardTab.CHILD.topBarTitleResId)
-                )
-                DashboardTab.DEVICES -> NetNestTopAppBar(
-                    title = stringResource(DashboardTab.DEVICES.topBarTitleResId)
-                )
+                DashboardTab.CHILD -> if (childrenTabContent == null) {
+                    NetNestTopAppBar(
+                        title = stringResource(DashboardTab.CHILD.topBarTitleResId)
+                    )
+                }
+                DashboardTab.DEVICES -> if (devicesTabContent == null) {
+                    NetNestTopAppBar(
+                        title = stringResource(DashboardTab.DEVICES.topBarTitleResId)
+                    )
+                }
                 DashboardTab.MORE -> NetNestTopAppBar(
                     title = stringResource(DashboardTab.MORE.topBarTitleResId)
                 )
@@ -174,6 +179,7 @@ fun DashboardScreen(
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         if (uiState.isLoading && uiState.user == null) {
@@ -207,7 +213,13 @@ fun DashboardScreen(
                 DashboardTab.CHILD -> Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
+                        .then(
+                            if (childrenTabContent != null) {
+                                Modifier.padding(bottom = innerPadding.calculateBottomPadding())
+                            } else {
+                                Modifier.padding(innerPadding)
+                            }
+                        )
                 ) {
                     if (childrenTabContent != null) {
                         childrenTabContent { viewModel.onOpenAddChildProfile() }
@@ -224,7 +236,13 @@ fun DashboardScreen(
                 DashboardTab.DEVICES -> Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
+                        .then(
+                            if (devicesTabContent != null) {
+                                Modifier.padding(bottom = innerPadding.calculateBottomPadding())
+                            } else {
+                                Modifier.padding(innerPadding)
+                            }
+                        )
                 ) {
                     if (devicesTabContent != null) {
                         devicesTabContent()

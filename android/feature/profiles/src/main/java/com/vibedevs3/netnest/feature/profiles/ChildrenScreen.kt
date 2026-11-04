@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,7 +73,6 @@ import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 fun ChildrenScreen(
     onNavigateToConnectBox: () -> Unit,
     modifier: Modifier = Modifier,
-    showTopBar: Boolean = true,
     onNavigateToChildDetail: ((Int) -> Unit)? = null,
     onAddChildProfile: (() -> Unit)? = null,
     viewModel: ChildrenViewModel = hiltViewModel()
@@ -128,50 +129,39 @@ fun ChildrenScreen(
         }
     }
 
-    if (showTopBar) {
-        Scaffold(
-            topBar = {
-                NetNestTopAppBar(
-                    title = stringResource(R.string.profiles_title)
-                )
-            },
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-            floatingActionButton = {
-                if (uiState.isBoxConnected && uiState.profiles.isNotEmpty()) {
-                    ExtendedFloatingActionButton(
-                        onClick = { onAddChildProfile?.invoke() ?: viewModel.onShowCreateClicked() },
-                        icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                        text = { Text(stringResource(R.string.profiles_add_child_fab_label)) },
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+    Scaffold(
+        topBar = {
+            NetNestTopAppBar(
+                title = stringResource(R.string.profiles_title),
+                actions = {
+                    IconButton(
+                        onClick = { viewModel.refreshProfiles(isInitial = false) },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = stringResource(R.string.profiles_refresh)
+                        )
+                    }
                 }
-            },
-            contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
-            modifier = modifier.fillMaxSize()
-        ) { innerPadding ->
-            childrenContent(innerPadding)
-        }
-    } else {
-        Box(modifier = modifier.fillMaxSize()) {
-            childrenContent(PaddingValues(bottom = 80.dp))
+            )
+        },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        floatingActionButton = {
             if (uiState.isBoxConnected && uiState.profiles.isNotEmpty()) {
                 ExtendedFloatingActionButton(
                     onClick = { onAddChildProfile?.invoke() ?: viewModel.onShowCreateClicked() },
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     text = { Text(stringResource(R.string.profiles_add_child_fab_label)) },
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 16.dp, bottom = 16.dp)
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
-        }
+        },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        modifier = modifier.fillMaxSize()
+    ) { innerPadding ->
+        childrenContent(innerPadding)
     }
 }
 

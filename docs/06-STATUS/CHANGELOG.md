@@ -1472,6 +1472,33 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, full test suite `testDebugUnitTest` (686 actionable tasks, 0 failures), `assembleDebug` successful.
 
+## 1.40 — Decentralized Top App Bars & Dead Flexibility Cleanup (Ponytail Audit)
+
+- **Date:** 2026-11-04
+- **Decision/Reference:** Decoupled and decentralized Top App Bars across screen destinations (`ChildrenScreen.kt`, `DevicesScreen.kt`, `DashboardScreen.kt`, `MainActivity.kt`), eliminating duplicate headers, removing over-engineered `showTopBar` booleans, and ensuring every screen owns its standard `NetNestTopAppBar` with title and right-hand action buttons.
+- **What Changed:**
+  - `ChildrenScreen.kt`:
+    - Removed `showTopBar: Boolean = true` dead parameter.
+    - Eliminated duplicate `if (showTopBar) Scaffold(...) else Box(...)` layout branches.
+    - Always renders self-contained `Scaffold` with `NetNestTopAppBar(title = stringResource(R.string.profiles_title), actions = { RefreshIconButton(...) })`.
+    - Extended FAB and `SnackbarHost` now utilize native `Scaffold` slot positioning without hardcoded manual bottom padding hacks.
+    - Applied `contentWindowInsets = WindowInsets(0, 0, 0, 0)` to seamlessly prevent double window insets when hosted within the parent navigation shell.
+  - `DevicesScreen.kt`:
+    - Removed `showTopBar: Boolean = true` dead parameter.
+    - Eliminated duplicate `if (showTopBar) Scaffold(...) else Box(...)` layout branches.
+    - Always renders self-contained `Scaffold` with `NetNestTopAppBar(title = stringResource(R.string.devices_title), actions = { RefreshIconButton(...) })`.
+    - Restored the Refresh icon button action in dashboard embedded mode (previously hidden when `showTopBar = false`).
+    - Applied `contentWindowInsets = WindowInsets(0, 0, 0, 0)`.
+  - `DashboardScreen.kt`:
+    - Decentralized root `Scaffold` top bar: Removed redundant universal top app bar rendering for `CHILD` and `DEVICES` tabs, allowing child screens to render their own headers and action controls.
+    - Maintained fallback top bar only if tab content slots are null.
+    - Applied `contentWindowInsets = WindowInsets(0, 0, 0, 0)` on parent `Scaffold` and padded child screen containers by `bottom = innerPadding.calculateBottomPadding()`, ensuring child screens start at `top = 0` (under status bar) and end cleanly above `NetNestBottomNavigationBar`.
+  - `MainActivity.kt`:
+    - Removed `showTopBar = false` overrides from `DevicesScreen` and `ChildrenScreen` tab slot wiring.
+- **Why It Changed:** User request: "why duplicate topbars? each screen should have its own topbar, we dont need universal topbar. and all topbar design will be same, title and action buttons. /ponytail-audit fix on all possible screens".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, full test suite `testDebugUnitTest` (686 actionable tasks, 0 failures), `assembleDebug` successful.
+
 ## Change Log Rule
 
 
