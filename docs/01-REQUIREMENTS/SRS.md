@@ -74,11 +74,16 @@ All three functional layers are mandatory and cumulative in operation. None may 
 Defines network-wide DNS filtering capabilities. It encompasses domain allowlists, domain blocklists, category-based blocklists, and an authoritative **Global DNS Filtering ON/OFF control**. When Layer 1 is globally OFF, the appliance acts solely as an unfiltered DNS forwarder.
 
 ### Layer 2: Policy-Based Blocking (WHO)
-Maps physical network clients (identified by IP and MAC addresses) to human family members (Child Profiles). It applies specific rules (e.g., blocking social media for a 10-year-old while allowing it for parents) using a deterministic precedence hierarchy:
-$$\text{Device Override} \succ \text{Profile Custom Allow} \succ \text{Profile Custom Block} \succ \text{Category Block} \succ \text{Global Policy}$$
+Maps physical network clients (identified by IP and MAC addresses) to human family members (Child Profiles). It applies specific rules (e.g., blocking social media for a 10-year-old while allowing it for parents, or blocking specific services like YouTube Shorts and TikTok) using a deterministic precedence hierarchy:
+$$\text{Device Override} \succ \text{Profile Custom Allow} \succ \text{Profile Custom Block} \succ \text{Specific Service Block} \succ \text{Category Block} \succ \text{Global Policy}$$
+It also encompasses child safety shields: In-App Ads & Tracker Shield, Parental Controls (Adult), Safe Browsing (Malware/Phishing), and Safe Search enforcement.
 
 ### Layer 3: Schedule-Based Blocking (WHEN)
-Applies temporal constraints to policies. It activates and deactivates restrictions based on time of day, day of week, and special modes (Bedtime, Homework/Study Hours), accounting for cross-midnight spans and timezone differences. The NetNest Box's hardware/OS clock is the sole authority for time evaluation.
+Applies temporal constraints to policies. It activates and deactivates restrictions based on time of day, day of week, and context modes:
+- **Bedtime / Full Downtime:** Enforces full internet restrictions during sleeping hours.
+- **Study Mode / Homework Hours:** Restricts entertainment, gaming, social media, and video streaming distractions while keeping educational resources and general search accessible.
+- **Per-Child Bonus Time:** Allows a parent to grant temporary extra time (e.g., +30m, +1h) with automatic expiration and appliance-clock restoration.
+The NetNest Box's hardware/OS clock is the sole authority for time evaluation, correctly accounting for cross-midnight spans and timezone differences.
 
 ---
 
@@ -225,15 +230,15 @@ Applies temporal constraints to policies. It activates and deactivates restricti
   - [x] Policy entities observed from Room `PolicyDao`.
   - [x] Displays total active block rules and category summaries.
 
-#### FR-POL-02: Category Rules (Adult, Gambling, Social, Gaming)
+#### FR-POL-02: Category Rules (Adult, Gambling, Social, Gaming, Streaming, P2P)
 - **Description:** High-level toggle switches for pre-curated content categories.
 - **Parent Scenario:**
   - *Given* a parent wants to block social media on school nights,
   - *When* the parent toggles "Social Media" to blocked in the policy,
   - *Then* the backend creates/enables category rule `type = "CATEGORY", target = "social", action = "BLOCK"`, recompiles AdGuard rules via `reconcile_policies()`, and blocks TikTok, Facebook, Instagram, Snapchat, and Twitter on all assigned child devices.
 - **Acceptance Criteria:**
-  - [x] Toggling category persists in `policy_rules` table.
-  - [x] AdGuard Home receives compiled domain rules for the category.
+  - [x] Toggling category persists in `rules` table.
+  - [x] AdGuard Home receives compiled domain rules for the category scoped to client IP.
 
 #### FR-POL-03: Custom Domain Rules (Allow & Block)
 - **Description:** Adding specific custom domain exceptions (e.g. block `distraction.com`, allow `khanacademy.org`).
@@ -245,28 +250,53 @@ Applies temporal constraints to policies. It activates and deactivates restricti
   - [x] Domain validation rejects invalid formats, IP addresses, and URLs with paths.
   - [x] Allowlist rules use AdGuard `@@||` syntax and take precedence over blocklist rules.
 
+#### FR-POL-04: Specific Service Blocking (YouTube, TikTok, Instagram, Facebook, Roblox, Discord)
+- **Description:** One-tap, parent-friendly toggles for popular distracting apps and short-form video platforms without requiring parents to know technical domain names.
+- **Parent Scenario:**
+  - *Given* a parent wants to block TikTok and YouTube Shorts on their child's tablet while keeping WhatsApp open for family messages,
+  - *When* the parent opens Child Profile and toggles "TikTok" and "YouTube" to blocked,
+  - *Then* the backend compiles client-scoped domain bundles (e.g. for TikTok: `tiktok.com`, `tiktokv.com`, `tiktokcdn.com`, `byteoversea.com`, `musical.ly`) into AdGuard Home rules for that child's device IP (`$client=...`), leaving other devices unaffected.
+- **Acceptance Criteria:**
+  - [ ] UI provides quick toggles for top services: YouTube, TikTok, Instagram, Facebook, Roblox, Discord.
+  - [ ] Backend stores service block rules with `type = "SERVICE"` or maps to curated domain bundles.
+  - [ ] AdGuard Home enforces service blocking per client IP.
+
+#### FR-POL-05: In-App Ads & Tracker Shield
+- **Description:** Profile-level shield that filters intrusive advertising networks and behavioral trackers within children's mobile games and apps.
+- **Parent Scenario:**
+  - *Given* a child plays free games with predatory advertising and telemetry,
+  - *When* the parent enables the "In-App Ads & Trackers" shield for the child's profile,
+  - *Then* the appliance blocks known ad/tracking CDN domains for the child's assigned devices without disrupting gameplay.
+- **Acceptance Criteria:**
+  - [ ] Shield toggle accessible in Child Profile and Policies.
+  - [ ] Backend applies ad and tracker domain blocks scoped to child devices.
+
 ---
 
 ### 3.5 Bedtime & Time Window Schedules (FR-SCH)
 
-#### FR-SCH-01: Weekly & Daily Schedules
-- **Description:** Time-windowed parental rules controlling when internet filtering or blocking applies.
+#### FR-SCH-01: Context-Aware Schedules (Bedtime Downtime vs. Study Mode)
+- **Description:** Time-windowed parental rules controlling when internet restrictions engage, supporting both full downtime (Bedtime) and study-focused distraction filtering (Study Mode).
 - **Parent Scenario:**
-  - *Given* a parent wants to restrict internet usage after 9:30 PM on school nights,
-  - *When* creating a Bedtime schedule from 21:30 to 07:00 active Sunday through Thursday,
-  - *Then* the schedule engine evaluates active time windows against the Box's local clock, correctly handling the cross-midnight boundary, and automatically activates blocking during those hours.
+  - *Given* a parent wants study hours (16:00 to 18:00) to block social media and gaming while leaving homework websites accessible, and bedtime (21:30 to 07:00) to restrict all recreational internet,
+  - *When* configuring schedules on the child's profile,
+  - *Then* the schedule engine evaluates active time windows against the Box's local clock:
+    - During **Study Mode**, entertainment and social services are blocked while school domains remain open.
+    - During **Bedtime**, all recreational access is suspended.
 - **Acceptance Criteria:**
   - [x] Cross-midnight intervals (e.g. 21:30 to 07:00) evaluated deterministically without inversion bugs.
   - [x] Days of week mask (`[0, 1, 2, 3, 4]`) respected based on start day.
+  - [ ] Schedule mode selector (Bedtime vs. Study Mode) available in UI and backend model.
 
-#### FR-SCH-02: Temporary Schedule Overrides
-- **Description:** Temporarily pausing a schedule (e.g., "Allow 1 more hour of internet").
+#### FR-SCH-02: Temporary Schedule Overrides & Per-Child Bonus Time
+- **Description:** Temporarily granting extra internet time (e.g., "Grant 30 minutes" / "Grant 1 hour") for a specific child during active downtime.
 - **Parent Scenario:**
   - *Given* bedtime has started but a child is finishing a school project,
-  - *When* the parent taps "Pause for 60 minutes",
-  - *Then* an override is created in `schedules` with an expiration timestamp; the policy evaluator treats the schedule as inactive until the override expires.
+  - *When* the parent taps "Grant 30 Min" on the child's profile card,
+  - *Then* a temporary override timestamp (`paused_until`) is set on the Box backend for that child; schedule restrictions are temporarily suspended and automatically re-engage when the timer expires without requiring parental intervention.
 - **Acceptance Criteria:**
-  - [x] Override expires automatically without requiring manual parental intervention.
+  - [x] Backend pause expiry is persisted on the Box and re-enforces automatically via background reconcile.
+  - [ ] Quick-action bonus time chips (+30m, +1h) visible on Child Profile when downtime is active.
 
 ---
 

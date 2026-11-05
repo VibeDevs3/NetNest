@@ -153,3 +153,19 @@ The NetNest Android application adopts a parents-first information architecture 
    - **Tab 5: More** — 2-column compact feature grid + settings section + Help/User Guide + Sign Out.
 2. **Activity Observability Demotion:** Activity query logs are demoted from a permanent bottom tab to a secondary screen reached from More, Home (recent blocked events), Child Detail, and Device Detail sheets.
 3. **Clear Activity Scoped Deletion:** Real authenticated deletion via backend `DELETE /api/v1/activity`, scoped to All, Device (`device_id`), or Child (`profile_id` mapped to device set). In accordance with ADR-017, Activity data remains in-memory on Android without Room persistence.
+
+## ADR-019 — Granular Service Blocking & Context-Aware Schedules (Study Mode vs. Bedtime & Per-Child Bonus Time)
+
+**Status:** APPROVED  
+**Date:** 2026-11-06  
+**Context:**  
+Parents need to block specific high-friction services (e.g., YouTube Shorts, TikTok, Instagram, Roblox) without blocking all social media or typing complex CDN domains manually. Furthermore, children require internet access for educational tasks during afternoon homework hours, necessitating distinct schedule contexts:
+- **Study Mode:** Restricts recreational services, social media, and gaming while preserving educational and research access.
+- **Bedtime (Full Downtime):** Suspends all recreational internet access.
+- **Per-Child Bonus Time:** Provides a one-tap "+30 min" / "+1 hour" temporary schedule override per child, managed with an authoritative expiration timestamp on the Box clock.
+
+**Decisions:**
+1. **Predefined Service Models (Layer 2):** The backend maintains curated domain bundles for top child services (`youtube`, `tiktok`, `instagram`, `facebook`, `roblox`, `discord`). In SQLite, service rules are stored with `type="SERVICE"` or normalized to service keys and compiled into AdGuard client-scoped rules (`||domain^$client=<ip>`).
+2. **Context-Aware Schedule Modes (Layer 3):** The `Schedule` entity supports `mode`: `BEDTIME` (full restriction window) vs. `STUDY_MODE` (filters entertainment/social/gaming while allowing general educational access).
+3. **Per-Child Bonus Time:** An authenticated endpoint (`POST /api/v1/profiles/{id}/pause`) sets `paused_until` on the child profile. The backend periodic reconcile daemon respects this override and automatically resumes schedule enforcement when expired.
+4. **Offline-First Android Integration (ADR-017):** Service blocks, schedule modes, and bonus time are mirrored into Room entities, ensuring instant optimistic UI response on `ChildProfileScreen`.

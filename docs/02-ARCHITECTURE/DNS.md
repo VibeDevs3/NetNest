@@ -90,3 +90,12 @@ As of Phase 6, Activity Sync is implemented:
 - **Mechanism**: A dedicated systemd timer (`netnest-activity-sync.timer`) triggers a background worker every 30 seconds. The worker uses the AdGuard HTTP API (`GET /control/querylog`) with Basic authentication.
 - **Mapping**: AdGuard's `FilteringReason` is mapped deterministically to `ALLOW` or `BLOCK` actions. `FilteredBlockedService` events correctly resolve to their respective NetNest categories.
 - **Failure Behavior**: The sync operation handles network unavailability, authentication errors, and schema changes gracefully. Failures are stored in `integration_sync_state` and exposed via the `/api/v1/health` endpoint without crashing the sync worker or API.
+
+## 9. Granular Service & Schedule Modes (ADR-019 Evolution)
+
+To support specific child app restrictions and context-aware schedules:
+- **Service Domain Bundling:** High-priority services (`youtube`, `tiktok`, `instagram`, `facebook`, `roblox`, `discord`) are mapped to authoritative domain bundles in `policy_reconciliation_service.py` and compiled into AdGuard syntax per client IP (`||domain^$client=<ip>`).
+- **Context-Aware Schedule Enforcement:**
+  - `BEDTIME`: Reconciler compiles full restriction rules for the client.
+  - `STUDY_MODE`: Reconciler selectively compiles rules targeting recreational entertainment, gaming, and social media while educational resources (`khanacademy.org`, school domains) remain unblocked.
+- **Per-Profile Temporary Bonus Time:** When `profile.paused_until > now`, schedule restrictions for that child's assigned client IPs are temporarily skipped during compilation, restoring automatically upon expiration.

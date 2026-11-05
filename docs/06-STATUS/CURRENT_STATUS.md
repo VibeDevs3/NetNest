@@ -832,6 +832,10 @@ This documentation structure adds:
     - *Selected:* Solid vibrant blue (`primary`) card with white icon, white device name, and trailing circular `(✓)` checkmark button.
   - **Streamlined Selection Counter & Deselect Pill:** Replaced "Select All" with a prominent dynamic counter ("X Devices Selected") and a compact soft-coral "✕ Deselect" pill when devices are chosen.
   - **Dual Action Bottom Bar:** Embedded balanced pill-shaped "Cancel" (`OutlinedButton`) and "Add X Devices" (`Button`) buttons seamlessly above navigation bars.
+  - **Layer 2 & Layer 3 Research & Documentation Alignment (ADR-019):**
+    - Updated `SRS.md`, `DECISIONS.md` (ADR-019), and `DNS.md` to reflect granular Layer 2 & Layer 3 features from initial research:
+      - **Layer 2:** Predefined Service Blocking (YouTube, TikTok, Instagram, Facebook, Roblox, Discord) and In-App Ads & Tracker Shield per profile.
+      - **Layer 3:** Context-aware schedule modes (Bedtime Full Downtime vs. Study Mode Entertainment & Distraction Filtering) and Per-Child Temporary Bonus Time ("Grant 30m / 1h").
 - **Verification:**
   - Multi-module unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest` (0 failures).
   - Clean `assembleDebug` compilation.
