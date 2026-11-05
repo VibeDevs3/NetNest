@@ -68,7 +68,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
-import com.vibedevs3.netnest.core.ui.components.NetNestTopBarActionButton
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
 import com.vibedevs3.netnest.domain.policy.model.PolicyRule
@@ -126,14 +125,7 @@ fun ChildProfileScreen(
         topBar = {
             NetNestSecondaryTopAppBar(
                 title = uiState.childName.ifBlank { stringResource(R.string.child_profile_title) },
-                onNavigateBack = onNavigateBack,
-                actions = {
-                    NetNestTopBarActionButton(
-                        icon = Icons.Default.Edit,
-                        contentDescription = stringResource(R.string.child_profile_edit_button),
-                        onClick = viewModel::openEditDialog
-                    )
-                }
+                onNavigateBack = onNavigateBack
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -163,7 +155,8 @@ fun ChildProfileScreen(
                 onToggleSchedule = viewModel::toggleSchedule,
                 onDeleteSchedule = viewModel::deleteSchedule,
                 onOpenDeleteDialog = viewModel::openDeleteDialog,
-                onOpenAssignDevices = viewModel::openAssignDevicesDialog
+                onOpenAssignDevices = viewModel::openAssignDevicesDialog,
+                onEdit = viewModel::openEditDialog
             )
         }
 
@@ -306,7 +299,8 @@ private fun ChildProfileContent(
     onToggleSchedule: (id: Int, enabled: Boolean) -> Unit,
     onDeleteSchedule: (Int) -> Unit,
     onOpenDeleteDialog: () -> Unit,
-    onOpenAssignDevices: () -> Unit
+    onOpenAssignDevices: () -> Unit,
+    onEdit: () -> Unit
 ) {
     Column(
         modifier = modifier
@@ -321,7 +315,8 @@ private fun ChildProfileContent(
             childDescription = uiState.childDescription,
             isProtected = uiState.isProtected,
             isUpdatingProtection = uiState.isUpdatingProtection,
-            onToggleProtection = onToggleProtection
+            onToggleProtection = onToggleProtection,
+            onEdit = onEdit
         )
 
         Spacer(modifier = Modifier.height(14.dp))
@@ -404,7 +399,8 @@ private fun ChildHeaderCard(
     childDescription: String?,
     isProtected: Boolean,
     isUpdatingProtection: Boolean,
-    onToggleProtection: (Boolean) -> Unit
+    onToggleProtection: (Boolean) -> Unit,
+    onEdit: () -> Unit
 ) {
     NetNestCard(
         shape = RoundedCornerShape(24.dp),
@@ -451,6 +447,21 @@ private fun ChildHeaderCard(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Surface(
+                    onClick = onEdit,
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    Text(
+                        text = stringResource(R.string.profiles_edit_button),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    )
                 }
             }
 
