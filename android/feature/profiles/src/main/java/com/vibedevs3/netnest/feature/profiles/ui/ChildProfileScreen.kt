@@ -324,24 +324,38 @@ private fun ChildProfileContent(
 
         // 2. Linked devices
         SectionHeaderRow(
-            title = stringResource(R.string.child_profile_linked_devices_title),
-            actionLabel = if (uiState.assignedDevices.isNotEmpty()) stringResource(R.string.child_profile_manage_devices_action) else null,
-            actionIcon = Icons.Default.Edit,
-            onAction = onOpenAssignDevices
+            title = stringResource(R.string.child_profile_linked_devices_title)
         )
         Spacer(modifier = Modifier.height(8.dp))
         LinkedDevicesGroup(
             devices = uiState.assignedDevices,
             onAssignDevices = onOpenAssignDevices
         )
+        if (uiState.assignedDevices.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Button(
+                onClick = onOpenAssignDevices,
+                shape = RoundedCornerShape(50),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.child_profile_manage_devices_action),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                )
+            }
+        }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         // 3. Content filtering (Layer 2)
         SectionHeaderRow(
-            title = stringResource(R.string.child_profile_content_filtering_title),
-            actionLabel = stringResource(R.string.child_profile_add_domain_rule),
-            onAction = onOpenAddRule
+            title = stringResource(R.string.child_profile_content_filtering_title)
         )
         Spacer(modifier = Modifier.height(8.dp))
         ContentFilteringGroup(
@@ -349,14 +363,29 @@ private fun ChildProfileContent(
             onToggleCategory = onToggleCategory,
             onDeleteRule = onDeleteRule
         )
+        Spacer(modifier = Modifier.height(10.dp))
+        Button(
+            onClick = onOpenAddRule,
+            shape = RoundedCornerShape(50),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.child_profile_add_domain_rule),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+            )
+        }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         // 4. Internet schedules (Layer 3)
         SectionHeaderRow(
-            title = stringResource(R.string.child_profile_internet_schedules_title),
-            actionLabel = stringResource(R.string.child_profile_add_schedule),
-            onAction = onOpenAddSchedule
+            title = stringResource(R.string.child_profile_internet_schedules_title)
         )
         Spacer(modifier = Modifier.height(8.dp))
         SchedulesGroup(
@@ -365,6 +394,23 @@ private fun ChildProfileContent(
             onToggleSchedule = onToggleSchedule,
             onDeleteSchedule = onDeleteSchedule
         )
+        Spacer(modifier = Modifier.height(10.dp))
+        Button(
+            onClick = onOpenAddSchedule,
+            shape = RoundedCornerShape(50),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.child_profile_add_schedule),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+            )
+        }
 
         Spacer(modifier = Modifier.height(28.dp))
 
@@ -517,44 +563,19 @@ private fun ChildHeaderCard(
 }
 
 // ---------------------------------------------------------------------------
-// Section header row (title + optional action button)
+// Section header row
 // ---------------------------------------------------------------------------
 
 @Composable
 private fun SectionHeaderRow(
-    title: String,
-    actionLabel: String? = null,
-    actionIcon: androidx.compose.ui.graphics.vector.ImageVector? = Icons.Default.Add,
-    onAction: () -> Unit = {}
+    title: String
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
-        if (actionLabel != null) {
-            TextButton(onClick = onAction) {
-                if (actionIcon != null) {
-                    Icon(
-                        imageVector = actionIcon,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                }
-                Text(
-                    text = actionLabel,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
-                )
-            }
-        }
-    }
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 // ---------------------------------------------------------------------------
