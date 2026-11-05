@@ -30,7 +30,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,8 +68,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
-import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
-import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
 import com.vibedevs3.netnest.core.ui.components.NetNestTopBarActionButton
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
@@ -339,7 +336,6 @@ private fun ChildProfileContent(
         Spacer(modifier = Modifier.height(8.dp))
         LinkedDevicesGroup(
             devices = uiState.assignedDevices,
-            isProtected = uiState.isProtected,
             onAssignDevices = onOpenAssignDevices
         )
 
@@ -545,7 +541,6 @@ private fun SectionHeaderRow(
 @Composable
 private fun LinkedDevicesGroup(
     devices: List<com.vibedevs3.netnest.domain.device.model.Device>,
-    isProtected: Boolean,
     onAssignDevices: () -> Unit
 ) {
     if (devices.isEmpty()) {
@@ -629,7 +624,7 @@ private fun LinkedDevicesGroup(
                         painter = painterResource(iconRes),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
@@ -640,17 +635,23 @@ private fun LinkedDevicesGroup(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Text(
-                            text = device.ipAddress ?: device.networkIdentifier,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        val ip = device.ipAddress
+                        if (!ip.isNullOrBlank()) {
+                            Text(
+                                text = stringResource(R.string.dashboard_assign_device_ip_format, ip),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (device.networkIdentifier.isNotBlank()) {
+                            Text(
+                                text = stringResource(R.string.dashboard_assign_device_mac_format, device.networkIdentifier),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
-                    NetNestStatusPill(
-                        level = if (isProtected) NetNestStatusLevel.ONLINE else NetNestStatusLevel.OFFLINE,
-                        label = if (isProtected) stringResource(R.string.profiles_status_protected)
-                                else stringResource(R.string.profiles_status_paused)
-                    )
                 }
             }
             if (index < devices.size - 1) Spacer(modifier = Modifier.height(2.dp))
@@ -676,14 +677,14 @@ private fun ContentFilteringGroup(
         stringResource(R.string.child_profile_category_p2p) to "p2p"
     )
 
-    // Category toggles in a single grouped card
-    NetNestCard(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            categories.forEachIndexed { i, (label, key) ->
+    // Category toggles in a grouped list with groupedCornerShape
+    Column(modifier = Modifier.fillMaxWidth()) {
+        categories.forEachIndexed { i, (label, key) ->
+            Surface(
+                shape = groupedCornerShape(i, categories.size),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -702,14 +703,8 @@ private fun ContentFilteringGroup(
                         onCheckedChange = { onToggleCategory(key, it) }
                     )
                 }
-                if (i < categories.size - 1) {
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
-                        thickness = 0.5.dp,
-                        modifier = Modifier.padding(horizontal = 14.dp)
-                    )
-                }
             }
+            if (i < categories.size - 1) Spacer(modifier = Modifier.height(2.dp))
         }
     }
 
