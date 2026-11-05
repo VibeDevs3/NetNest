@@ -1661,7 +1661,7 @@
     - Navigation (back) Button: Modifier.size(TopBarActionButtonSize) (40.dp), Icon(modifier = Modifier.size(TopBarActionIconSize) = 24.dp, tint = MaterialTheme.colorScheme.onBackground).
     - Action Buttons: Introduced NetNestTopBarActionButton composable with ImageVector and Painter overloads, encapsulating the 40dp container, 24dp icon size, and default MaterialTheme.colorScheme.onBackground tint.
   - **Feature Module Adoptions:**
-    - eature:dashboard (HomeTopAppBar.kt): Updated to use expandedHeight = CompactTopAppBarHeight (45.dp), title 	itleLarge.copy(fontWeight = FontWeight.Bold) with onBackground tint, and NetNestTopBarActionButton(icon = Icons.Default.Add, ...).
+    - eature:dashboard (HomeTopAppBar.kt): Preserved completely untouched as the specialized primary Home destination with user avatar, display name, family role subtitle, and custom layout.
     - eature:devices (DevicesScreen.kt): Updated top bar refresh button to NetNestTopBarActionButton(icon = Icons.Default.Refresh, ...).
     - eature:activity (ActivityScreen.kt): Replaced raw 48dp IconButtons with NetNestTopBarActionButton(icon = Icons.Default.Delete, ...) and NetNestTopBarActionButton(icon = Icons.Default.Refresh, ...).
     - eature:profiles (ChildProfileScreen.kt): Replaced raw edit IconButton with NetNestTopBarActionButton(icon = Icons.Default.Edit, ...).

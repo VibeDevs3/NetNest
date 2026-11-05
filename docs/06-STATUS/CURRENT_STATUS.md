@@ -992,7 +992,7 @@ This documentation structure adds:
       - Navigation (back) button: 40dp container, 24dp icon (Icons.AutoMirrored.Filled.ArrowBack), onBackground tint.
       - Action buttons: Created reusable NetNestTopBarActionButton composable with 40dp container, 24dp icon, onBackground tint, supporting both ImageVector and Painter.
     - Screen-level adoptions:
-      - HomeTopAppBar.kt (eature:dashboard): standardized height to CompactTopAppBarHeight (45.dp), title to 	itleLarge Bold onBackground, and action button to NetNestTopBarActionButton(icon = Icons.Default.Add, ...).
+      - HomeTopAppBar.kt (eature:dashboard): Preserved completely untouched as the specialized primary Home destination with user avatar, display name, family role subtitle, and custom layout.
       - DevicesScreen.kt (eature:devices): standardized refresh action button to NetNestTopBarActionButton(icon = Icons.Default.Refresh, ...).
       - ActivityScreen.kt (eature:activity): replaced raw 48dp IconButtons with NetNestTopBarActionButton(icon = Icons.Default.Delete, ...) and NetNestTopBarActionButton(icon = Icons.Default.Refresh, ...).
       - ChildProfileScreen.kt (eature:profiles): replaced raw IconButton with NetNestTopBarActionButton(icon = Icons.Default.Edit, ...).

@@ -1,7 +1,6 @@
 package com.vibedevs3.netnest.feature.dashboard.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,8 +33,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
-import com.vibedevs3.netnest.core.ui.components.CompactTopAppBarHeight
-import com.vibedevs3.netnest.core.ui.components.NetNestTopBarActionButton
 import com.vibedevs3.netnest.core.ui.theme.NetNestCoral
 import com.vibedevs3.netnest.core.ui.theme.NetNestViolet
 import com.vibedevs3.netnest.domain.auth.model.FamilyRole
@@ -79,12 +76,12 @@ fun HomeTopAppBar(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 2.dp)
+                    .padding(vertical = 4.dp)
             ) {
                 // User Avatar / Profile Picture
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(40.dp)
                         .clip(CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
@@ -109,21 +106,21 @@ fun HomeTopAppBar(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(12.dp))
 
-                Column(verticalArrangement = Arrangement.Center) {
+                Column {
                     Text(
                         text = user?.displayName?.ifBlank { null }
                             ?: stringResource(R.string.dashboard_user_fallback),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onBackground,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     if (roleText != null) {
                         Text(
                             text = roleText,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -133,17 +130,20 @@ fun HomeTopAppBar(
             }
         },
         actions = {
-            NetNestTopBarActionButton(
-                icon = Icons.Default.Add,
-                contentDescription = stringResource(R.string.dashboard_home_add_box_content_desc),
-                onClick = onAddBox
-            )
+            IconButton(
+                onClick = onAddBox,
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = stringResource(R.string.dashboard_home_add_box_content_desc),
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
-            titleContentColor = MaterialTheme.colorScheme.onBackground
+            containerColor = MaterialTheme.colorScheme.background
         ),
-        expandedHeight = CompactTopAppBarHeight,
         modifier = modifier
     )
 }
