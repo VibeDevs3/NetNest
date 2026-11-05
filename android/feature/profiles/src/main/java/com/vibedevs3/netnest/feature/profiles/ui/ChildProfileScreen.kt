@@ -128,8 +128,7 @@ fun ChildProfileScreen(
     Scaffold(
         topBar = {
             NetNestSecondaryTopAppBar(
-                title = if (uiState.childName.isNotBlank()) uiState.childName
-                        else stringResource(R.string.child_profile_title),
+                title = uiState.childName.ifBlank { stringResource(R.string.child_profile_title) },
                 onNavigateBack = onNavigateBack,
                 actions = {
                     NetNestTopBarActionButton(
@@ -413,7 +412,7 @@ private fun ChildHeaderCard(
 ) {
     NetNestCard(
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -450,26 +449,20 @@ private fun ChildHeaderCard(
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = displayAge,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
-
-                NetNestStatusPill(
-                    level = if (isProtected) NetNestStatusLevel.ONLINE else NetNestStatusLevel.OFFLINE,
-                    label = if (isProtected) stringResource(R.string.profiles_status_protected)
-                            else stringResource(R.string.profiles_status_paused)
-                )
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = MaterialTheme.colorScheme.background,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -481,7 +474,7 @@ private fun ChildHeaderCard(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(R.string.child_detail_protection_title),
+                            text = stringResource(R.string.profiles_dns_protection),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -558,7 +551,7 @@ private fun LinkedDevicesGroup(
     if (devices.isEmpty()) {
         NetNestCard(
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -622,7 +615,7 @@ private fun LinkedDevicesGroup(
         devices.forEachIndexed { index, device ->
             Surface(
                 shape = groupedCornerShape(index, devices.size),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -686,7 +679,7 @@ private fun ContentFilteringGroup(
     // Category toggles in a single grouped card
     NetNestCard(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -751,7 +744,7 @@ private fun DomainRuleRow(
     val isBlock = rule.action.equals("BLOCK", ignoreCase = true)
     Surface(
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surface,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -812,7 +805,7 @@ private fun SchedulesGroup(
     if (schedules.isEmpty()) {
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            color = MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
@@ -828,7 +821,7 @@ private fun SchedulesGroup(
         schedules.forEachIndexed { index, schedule ->
             Surface(
                 shape = groupedCornerShape(index, schedules.size),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(

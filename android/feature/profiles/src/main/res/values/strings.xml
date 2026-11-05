@@ -63,7 +63,7 @@
 
     <!-- Child Detail Bottom Sheet -->
     <string name="child_detail_title">Child Details</string>
-    <string name="child_detail_protection_title">Internet Protection</string>
+    <string name="child_detail_protection_title">DNS Protection</string>
     <string name="child_detail_protection_desc_enabled">Active — NetNest is filtering content and enforcing curfews for this child.</string>
     <string name="child_detail_protection_desc_disabled">Paused — Filtering rules and schedules are temporarily inactive.</string>
     <string name="child_detail_policy_section">Assigned Filtering Policy</string>
