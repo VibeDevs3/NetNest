@@ -71,6 +71,7 @@ import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
+import com.vibedevs3.netnest.core.ui.components.NetNestTopBarActionButton
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
 import com.vibedevs3.netnest.domain.policy.model.PolicyRule
@@ -131,13 +132,11 @@ fun ChildProfileScreen(
                         else stringResource(R.string.child_profile_title),
                 onNavigateBack = onNavigateBack,
                 actions = {
-                    IconButton(onClick = viewModel::openEditDialog) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = stringResource(R.string.child_profile_edit_button),
-                            tint = MaterialTheme.colorScheme.onBackground
-                        )
-                    }
+                    NetNestTopBarActionButton(
+                        icon = Icons.Default.Edit,
+                        contentDescription = stringResource(R.string.child_profile_edit_button),
+                        onClick = viewModel::openEditDialog
+                    )
                 }
             )
         },

@@ -1648,6 +1648,33 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:app:assembleDebug` passed (44 fewer Gradle tasks, -4,577 lines dead code).
 
+## 1.49 — Standardized Top App Bar Typography, Action Button Dimensions, and Design Tokens Across All Screens
+
+- **Date:** 2026-11-05
+- **Decision/Reference:** Standardized all top app bars throughout the Android application to adhere to unified design tokens in :core:ui:components:
+  - **Centralized Design Tokens (NetNestTopAppBar.kt):**
+    - CompactTopAppBarHeight = 45.dp: Standardized compact height across all primary (NetNestTopAppBar, HomeTopAppBar) and secondary (NetNestSecondaryTopAppBar) top app bars.
+    - TopBarActionButtonSize = 40.dp: Standardized action and navigation button container bounds.
+    - TopBarActionIconSize = 24.dp: Standardized action and navigation icon size.
+  - **Standardized Typography & Styling:**
+    - Title: MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold) (22sp bold), single line, TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onBackground.
+    - Navigation (back) Button: Modifier.size(TopBarActionButtonSize) (40.dp), Icon(modifier = Modifier.size(TopBarActionIconSize) = 24.dp, tint = MaterialTheme.colorScheme.onBackground).
+    - Action Buttons: Introduced NetNestTopBarActionButton composable with ImageVector and Painter overloads, encapsulating the 40dp container, 24dp icon size, and default MaterialTheme.colorScheme.onBackground tint.
+  - **Feature Module Adoptions:**
+    - eature:dashboard (HomeTopAppBar.kt): Updated to use expandedHeight = CompactTopAppBarHeight (45.dp), title 	itleLarge.copy(fontWeight = FontWeight.Bold) with onBackground tint, and NetNestTopBarActionButton(icon = Icons.Default.Add, ...).
+    - eature:devices (DevicesScreen.kt): Updated top bar refresh button to NetNestTopBarActionButton(icon = Icons.Default.Refresh, ...).
+    - eature:activity (ActivityScreen.kt): Replaced raw 48dp IconButtons with NetNestTopBarActionButton(icon = Icons.Default.Delete, ...) and NetNestTopBarActionButton(icon = Icons.Default.Refresh, ...).
+    - eature:profiles (ChildProfileScreen.kt): Replaced raw edit IconButton with NetNestTopBarActionButton(icon = Icons.Default.Edit, ...).
+    - eature:settings (BoxProfileScreen.kt): Replaced raw refresh IconButton with NetNestTopBarActionButton(icon = Icons.Default.Refresh, ...).
+    - Audited ChildrenScreen.kt, DiagnosticsScreen.kt, RouterDnsGuideScreen.kt, ConnectBoxScreen.kt, and DashboardScreen.kt, confirming zero non-standard top bar overrides remain.
+  - **Testing & Verification:**
+    - Created NetNestTopAppBarTokensTest.kt in :core:ui asserting top bar height and action button/icon tokens.
+    - Verified all module unit test suites (:core:ui, :feature:dashboard, :feature:devices, :feature:profiles, :feature:activity, :feature:settings, :feature:setup) passing.
+    - Full :app:assembleDebug completed successfully.
+- **Why It Changed:** User request: /goal ... all topbars of all screens will be same. i mean title and action buttons. same font, font size etc, same icon size, colors etc.
+- **Affected Documents:** docs/06-STATUS/CURRENT_STATUS.md, docs/06-STATUS/CHANGELOG.md, 	asks/plan.md, 	asks/todo.md.
+- **Affected Tests:** NetNestTopAppBarTokensTest.kt, all unit tests passing.
+
 ## 1.48 — ChildProfileScreen Dedicated Assign Devices Dialog Flow & Empty State CTA
 
 - **Date:** 2026-11-05

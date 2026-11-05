@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
+import com.vibedevs3.netnest.core.ui.components.NetNestTopBarActionButton
 import com.vibedevs3.netnest.feature.settings.R
 
 
@@ -124,12 +125,11 @@ fun BoxProfileScreen(
                 onNavigateBack = onNavigateBack,
                 actions = {
                     if (uiState.isBoxConnected) {
-                        IconButton(onClick = { viewModel.loadBoxProfile(isPullToRefresh = false) }) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = stringResource(R.string.box_profile_refresh_button)
-                            )
-                        }
+                        NetNestTopBarActionButton(
+                            icon = Icons.Default.Refresh,
+                            contentDescription = stringResource(R.string.box_profile_refresh_button),
+                            onClick = { viewModel.loadBoxProfile(isPullToRefresh = false) }
+                        )
                     }
                 }
             )

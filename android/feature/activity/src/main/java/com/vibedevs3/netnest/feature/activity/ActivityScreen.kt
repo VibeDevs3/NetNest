@@ -68,6 +68,7 @@ import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
+import com.vibedevs3.netnest.core.ui.components.NetNestTopBarActionButton
 import com.vibedevs3.netnest.feature.activity.model.ActivityEventUiModel
 import com.vibedevs3.netnest.feature.activity.model.ActivityFilterType
 import com.vibedevs3.netnest.feature.activity.model.ActivitySummaryUiModel
@@ -96,7 +97,9 @@ fun ActivityScreen(
         topBar = {
             val topBarActions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
                 if (uiState.isBoxConnected && uiState.events.isNotEmpty()) {
-                    IconButton(
+                    NetNestTopBarActionButton(
+                        icon = Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.activity_clear_button),
                         onClick = {
                             val scope = when {
                                 uiState.selectedChildId != null -> {
@@ -110,26 +113,14 @@ fun ActivityScreen(
                                 else -> ClearActivityScope.All
                             }
                             viewModel.onShowClearDialog(scope)
-                        },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = stringResource(R.string.activity_clear_button),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                IconButton(
-                    onClick = { viewModel.loadActivityData(isPullToRefresh = true) },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = stringResource(R.string.activity_refresh),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        }
                     )
                 }
+                NetNestTopBarActionButton(
+                    icon = Icons.Default.Refresh,
+                    contentDescription = stringResource(R.string.activity_refresh),
+                    onClick = { viewModel.loadActivityData(isPullToRefresh = true) }
+                )
             }
 
             if (onNavigateBack != null) {

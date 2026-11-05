@@ -77,6 +77,7 @@ import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
+import com.vibedevs3.netnest.core.ui.components.NetNestTopBarActionButton
 import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
 
@@ -130,15 +131,11 @@ fun DevicesScreen(
             NetNestTopAppBar(
                 title = stringResource(R.string.devices_title),
                 actions = {
-                    IconButton(
-                        onClick = { viewModel.refreshDevices(isInitial = false) },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.devices_refresh)
-                        )
-                    }
+                    NetNestTopBarActionButton(
+                        icon = Icons.Default.Refresh,
+                        contentDescription = stringResource(R.string.devices_refresh),
+                        onClick = { viewModel.refreshDevices(isInitial = false) }
+                    )
                 }
             )
         },

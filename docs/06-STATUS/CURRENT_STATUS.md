@@ -985,6 +985,20 @@ This documentation structure adds:
     - Preserved domain and data modules (`domain:policy`, `domain:schedule`, `data:policy`, `data:schedule`) backing child-specific protection.
     - Pruned 10 dead string resources from `feature:dashboard`.
     - Applied ponytail optimizations in `ChildProfileScreen.kt` (reusing `KidAvatarHelper.parseAvatarKey`, concise enum lookup, default arguments on `SectionHeaderRow`) and `ChildProfileViewModel.kt` (concise set collection loops).
+  - **Standardized Top App Bar Typography, Action Button Dimensions, and Tokens Across All Screens (1.49):**
+    - Standardized all top app bars throughout the Android application to adhere to unified design tokens in :core:ui:components:
+      - Centralized tokens in NetNestTopAppBar.kt: CompactTopAppBarHeight = 45.dp, TopBarActionButtonSize = 40.dp, and TopBarActionIconSize = 24.dp.
+      - Standardized typography and coloring: Title style MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold) (22sp bold), single-line, TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onBackground.
+      - Navigation (back) button: 40dp container, 24dp icon (Icons.AutoMirrored.Filled.ArrowBack), onBackground tint.
+      - Action buttons: Created reusable NetNestTopBarActionButton composable with 40dp container, 24dp icon, onBackground tint, supporting both ImageVector and Painter.
+    - Screen-level adoptions:
+      - HomeTopAppBar.kt (eature:dashboard): standardized height to CompactTopAppBarHeight (45.dp), title to 	itleLarge Bold onBackground, and action button to NetNestTopBarActionButton(icon = Icons.Default.Add, ...).
+      - DevicesScreen.kt (eature:devices): standardized refresh action button to NetNestTopBarActionButton(icon = Icons.Default.Refresh, ...).
+      - ActivityScreen.kt (eature:activity): replaced raw 48dp IconButtons with NetNestTopBarActionButton(icon = Icons.Default.Delete, ...) and NetNestTopBarActionButton(icon = Icons.Default.Refresh, ...).
+      - ChildProfileScreen.kt (eature:profiles): replaced raw IconButton with NetNestTopBarActionButton(icon = Icons.Default.Edit, ...).
+      - BoxProfileScreen.kt (eature:settings): replaced raw IconButton with NetNestTopBarActionButton(icon = Icons.Default.Refresh, ...).
+      - Verified ChildrenScreen.kt, DiagnosticsScreen.kt, RouterDnsGuideScreen.kt, ConnectBoxScreen.kt, and DashboardScreen.kt directly inherit the unified NetNestTopAppBar and NetNestSecondaryTopAppBar contracts.
+    - Added unit test suite NetNestTopAppBarTokensTest.kt in :core:ui.
   - **ChildProfileScreen Dedicated Assign Devices Dialog Flow & Empty State CTA:**
     - Implemented a dedicated "Assign Devices" dialog navigation flow and M3 Expressive empty state card in `ChildProfileScreen` when no devices are linked.
     - Card renders a centered Material 3 Expressive container card (`surfaceContainerLow`, 20dp corners) with a circular device icon badge, bold title ("No Devices Linked"), descriptive helper text, and a rounded pill CTA button ("Assign Devices" with plus icon).
