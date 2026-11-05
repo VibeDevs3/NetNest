@@ -94,6 +94,27 @@ This file tracks verified outstanding work.
     - [ ] Step 8: Activity & Diagnostics — Live query log, subsystem status check, router DNS guide.
     - [ ] Step 9: Admin Sign Out — verify room database tables sanitized and token cleared.
 
+## Layer 2 & Layer 3 Granular Enhancements (ADR-019 Roadmap)
+
+- [ ] **Phase 1: Backend Layer 2 Service Blocking & Category Expansion:**
+  - [ ] Add `SERVICE_DOMAINS` for YouTube, TikTok, Instagram, Facebook, Roblox, Discord in `policy_reconciliation_service.py`.
+  - [ ] Add `streaming` and `p2p` domains to `CATEGORY_DOMAINS`.
+  - [ ] Support `rule.type == "SERVICE"` in `compile_adguard_rules()` and `policy_evaluator.py`.
+  - [ ] Add backend unit test suite in `tests/services/test_policy_reconciliation_service.py`.
+- [ ] **Phase 2: Android Domain & Data Layer Integration:**
+  - [ ] Add `isServiceBlocked(serviceKey)` and `blockedServices` in `ChildProfileUiState.kt`.
+  - [ ] Add `toggleService(serviceKey, shouldBlock)` in `ChildProfileViewModel.kt` using `AddPolicyRuleUseCase`.
+  - [ ] Inject `PauseScheduleUseCase` and `ResumeScheduleUseCase` into `ChildProfileViewModel.kt` for `grantBonusTime()` and `resumeScheduleProtection()`.
+  - [ ] Add unit tests in `ChildProfileViewModelTest.kt`.
+- [ ] **Phase 3: Android Presentation Layer on ChildProfileScreen:**
+  - [ ] Add "Blocked Apps & Services" group with YouTube, TikTok, Instagram, Facebook, Roblox, and Discord one-tap cards.
+  - [ ] Add "+30 min" / "+1 hr" bonus time chips and paused indicator on schedule cards.
+  - [ ] Add Bedtime vs. Study Mode preset selector in `AddScheduleDialog.kt`.
+- [ ] **Phase 4: Build & Regression Verification:**
+  - [ ] Run backend `pytest` suite.
+  - [ ] Run Android `:feature:profiles:testDebugUnitTest`.
+  - [ ] Run Android `:app:assembleDebug`.
+
 ## Verification
 
 - [ ] Unit tests.

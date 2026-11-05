@@ -156,6 +156,9 @@ matched_rule
 
 This makes policy behavior auditable and testable.
 
+### 9.1 Service Domain Bundles (ADR-019)
+The policy engine supports specific child-facing service blocks (`Rule.type == "SERVICE"`). Services map to authoritative domain bundles (e.g. YouTube, TikTok, Instagram, Facebook, Roblox, Discord) and compile into AdGuard client-scoped rules (`||domain^$client=<ip>`). Custom domain allows (`@@||domain^$client=<ip>`) strictly take precedence over service blocks.
+
 ## 10. Schedule Engine
 
 The schedule engine must:
@@ -168,6 +171,14 @@ The schedule engine must:
 Do not use the Android device clock as the authoritative source.
 
 The NetNest Box is authoritative for policy time.
+
+### 10.1 Context-Aware Schedule Modes & Bonus Time Overrides (ADR-019)
+- **Schedule Context Modes:**
+  - `BEDTIME`: Full recreational downtime. All non-allowlisted recreational traffic is blocked.
+  - `STUDY_MODE`: Targeted distraction filtering. Blocks entertainment, gaming, social media, and video streaming while educational domains (e.g. `khanacademy.org`, `.edu`) remain accessible.
+- **Per-Profile Bonus Time:**
+  - When `profile.paused_until > now`, schedule restrictions for the child's assigned client IPs are temporarily bypassed.
+  - Expiration is evaluated by the 30-second periodic reconcile loop, which automatically restores schedule enforcement without parent manual intervention.
 
 ## 11. AdGuard Integration
 
