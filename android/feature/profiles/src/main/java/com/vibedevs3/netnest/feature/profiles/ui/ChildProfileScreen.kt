@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -453,22 +454,33 @@ private fun ChildHeaderCard(
 
                 Surface(
                     onClick = onEdit,
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.primary
                 ) {
-                    Text(
-                        text = stringResource(R.string.profiles_edit_button),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                    )
+                   Row(
+                       verticalAlignment = Alignment.CenterVertically,
+                       horizontalArrangement = Arrangement.spacedBy(4.dp),
+                       modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                   ) {
+                       Icon(
+                           imageVector = Icons.Rounded.Edit,
+                           contentDescription = stringResource(R.string.profiles_edit_button),
+                           tint = MaterialTheme.colorScheme.onPrimary,
+                           modifier = Modifier.size(16.dp)
+                       )
+                       Text(
+                           text = stringResource(R.string.profiles_edit_button),
+                           style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                           color = MaterialTheme.colorScheme.onPrimary
+                       )
+                   }
                 }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.background,
                 modifier = Modifier.fillMaxWidth()
             ) {
