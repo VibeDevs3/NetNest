@@ -22,6 +22,8 @@ import com.vibedevs3.netnest.domain.schedule.usecase.CreateScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.DeleteScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase
+import app.cash.turbine.test
+import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.feature.profiles.model.ChildProfileEvent
 import com.vibedevs3.netnest.feature.profiles.model.ChildProfileUiState
 import kotlinx.coroutines.Dispatchers
@@ -98,6 +100,9 @@ class ChildProfileViewModelTest {
 
     private class FakeDeviceRepository : DeviceRepository {
         val devicesFlow = MutableStateFlow<List<Device>>(emptyList())
+        val updatedDevices = mutableListOf<Pair<Int, Int?>>()
+        var shouldFailUpdate = false
+
         override fun observeDevices(): Flow<List<Device>> = devicesFlow.asStateFlow()
         override suspend fun syncDevices(): Result<Unit> = Result.success(Unit)
         override suspend fun addDevice(device: Device): Result<Unit> {
@@ -111,7 +116,14 @@ class ChildProfileViewModelTest {
             profileId: Int?,
             overridePolicyId: Int?,
             enabled: Boolean?
-        ): Result<Device> = Result.success(devicesFlow.value.first())
+        ): Result<Device> {
+            if (shouldFailUpdate) return Result.failure(Exception("Update failed"))
+            updatedDevices.add(id to profileId)
+            val dev = devicesFlow.value.find { it.id == id } ?: devicesFlow.value.first()
+            val updated = dev.copy(profileId = profileId)
+            devicesFlow.value = devicesFlow.value.map { if (it.id == id) updated else it }
+            return Result.success(updated)
+        }
         override suspend fun deleteDevice(id: Int): Result<Unit> = Result.success(Unit)
     }
 
@@ -448,19 +460,126 @@ class ChildProfileViewModelTest {
         val viewModel = createViewModel(1)
         testScheduler.advanceUntilIdle()
 
-        var receivedNavigateBack = false
-        backgroundScope.launch {
-            viewModel.events.collect { event ->
-                if (event is ChildProfileEvent.NavigateBack) {
-                    receivedNavigateBack = true
-                }
-            }
+        viewModel.events.test {
+            viewModel.confirmDelete()
+            testScheduler.advanceUntilIdle()
+
+            val event = awaitItem()
+            assertTrue(event is ChildProfileEvent.NavigateBack)
         }
 
-        viewModel.confirmDelete()
+        assertFalse(viewModel.uiState.value.showDeleteDialog)
+    }
+
+    @Test
+    fun `openAssignDevicesDialog and dismissAssignDevicesDialog toggles dialog and preselects assigned devices`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
         testScheduler.advanceUntilIdle()
 
-        assertTrue(receivedNavigateBack)
-        assertFalse(viewModel.uiState.value.showDeleteDialog)
+        assertFalse(viewModel.uiState.value.showAssignDevicesDialog)
+
+        viewModel.openAssignDevicesDialog()
+        assertTrue(viewModel.uiState.value.showAssignDevicesDialog)
+        val device5 = viewModel.uiState.value.assignableDevices.find { it.id == 5 }
+        assertNotNull(device5)
+        assertTrue(device5!!.isSelected)
+
+        viewModel.dismissAssignDevicesDialog()
+        assertFalse(viewModel.uiState.value.showAssignDevicesDialog)
+    }
+
+    @Test
+    fun `onToggleAssignableDevice toggles device selection state`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.openAssignDevicesDialog()
+        assertTrue(viewModel.uiState.value.assignableDevices.first { it.id == 5 }.isSelected)
+
+        viewModel.onToggleAssignableDevice(5)
+        assertFalse(viewModel.uiState.value.assignableDevices.first { it.id == 5 }.isSelected)
+
+        viewModel.onToggleAssignableDevice(5)
+        assertTrue(viewModel.uiState.value.assignableDevices.first { it.id == 5 }.isSelected)
+    }
+
+    @Test
+    fun `onClearAllAssignableDevices deselects all devices`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.openAssignDevicesDialog()
+        viewModel.onClearAllAssignableDevices()
+
+        assertTrue(viewModel.uiState.value.assignableDevices.all { !it.isSelected })
+    }
+
+    @Test
+    fun `saveDeviceAssignments updates unassigned and assigned devices and emits success message`() = runTest(testDispatcher) {
+        // Add a second unassigned device
+        val unassignedDevice = Device(
+            id = 6,
+            name = "Kid Laptop",
+            customName = null,
+            brand = "Dell",
+            model = "XPS",
+            deviceCategory = "pc",
+            confidenceScore = 1.0f,
+            ipAddress = "192.168.1.51",
+            networkIdentifier = "AA:BB:DD",
+            profileId = null,
+            overridePolicyId = null,
+            enabled = true,
+            lastSeen = "2026-10-29T10:00:00Z",
+            createdAt = "2026-10-29T10:00:00Z",
+            updatedAt = "2026-10-29T10:00:00Z"
+        )
+        deviceRepo.devicesFlow.value = deviceRepo.devicesFlow.value + unassignedDevice
+
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.openAssignDevicesDialog()
+        // Unselect device 5 (currently assigned) and select device 6
+        viewModel.onToggleAssignableDevice(5)
+        viewModel.onToggleAssignableDevice(6)
+
+        viewModel.events.test {
+            viewModel.saveDeviceAssignments()
+            testScheduler.advanceUntilIdle()
+
+            val event = awaitItem()
+            assertTrue(event is ChildProfileEvent.ShowMessage)
+            assertEquals("Devices updated successfully", ((event as ChildProfileEvent.ShowMessage).message as? UiText.DynamicString)?.value)
+        }
+
+        assertFalse(viewModel.uiState.value.showAssignDevicesDialog)
+        assertFalse(viewModel.uiState.value.isSyncingDevices)
+
+        // Device 5 unassigned (profileId = null), Device 6 assigned (profileId = 1)
+        assertTrue(deviceRepo.updatedDevices.contains(5 to null))
+        assertTrue(deviceRepo.updatedDevices.contains(6 to 1))
+    }
+
+    @Test
+    fun `saveDeviceAssignments emits failure message when updating device fails`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.openAssignDevicesDialog()
+        viewModel.onToggleAssignableDevice(5) // Unassign 5
+
+        deviceRepo.shouldFailUpdate = true
+
+        viewModel.events.test {
+            viewModel.saveDeviceAssignments()
+            testScheduler.advanceUntilIdle()
+
+            val event = awaitItem()
+            assertTrue(event is ChildProfileEvent.ShowMessage)
+            assertEquals("Failed to update some device assignments", ((event as ChildProfileEvent.ShowMessage).message as? UiText.DynamicString)?.value)
+        }
+
+        assertFalse(viewModel.uiState.value.showAssignDevicesDialog)
     }
 }

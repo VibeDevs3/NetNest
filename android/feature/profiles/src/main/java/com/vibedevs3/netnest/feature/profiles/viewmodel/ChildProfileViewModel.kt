@@ -160,6 +160,53 @@ class ChildProfileViewModel @Inject constructor(
         _uiState.update { it.copy(showEditDialog = false) }
     }
 
+    fun openAssignDevicesDialog() {
+        val assignedIds = _uiState.value.assignedDevices.map { it.id }.toSet()
+        _uiState.update { current ->
+            val updated = current.assignableDevices.map { dev ->
+                dev.copy(isSelected = dev.id in assignedIds)
+            }
+            current.copy(
+                assignableDevices = updated,
+                showAssignDevicesDialog = true
+            )
+        }
+    }
+
+    fun dismissAssignDevicesDialog() {
+        _uiState.update { it.copy(showAssignDevicesDialog = false) }
+    }
+
+    fun saveDeviceAssignments() {
+        val currentProfile = _uiState.value.profile ?: return
+        val newlySelected = _uiState.value.assignableDevices
+            .filter { it.isSelected }
+            .map { it.id }
+            .toSet()
+        val previouslyAssigned = _uiState.value.assignedDevices
+            .map { it.id }
+            .toSet()
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSyncingDevices = true) }
+            var hasFailure = false
+            (previouslyAssigned - newlySelected).forEach { devId ->
+                val res = updateDeviceUseCase(id = devId, profileId = null)
+                if (res.isFailure) hasFailure = true
+            }
+            (newlySelected - previouslyAssigned).forEach { devId ->
+                val res = updateDeviceUseCase(id = devId, profileId = currentProfile.id)
+                if (res.isFailure) hasFailure = true
+            }
+            _uiState.update { it.copy(isSyncingDevices = false, showAssignDevicesDialog = false) }
+            if (hasFailure) {
+                _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString("Failed to update some device assignments")))
+            } else {
+                _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString("Devices updated successfully")))
+            }
+        }
+    }
+
     fun onToggleAssignableDevice(deviceId: Int) {
         _uiState.update { current ->
             val updated = current.assignableDevices.map { dev ->
@@ -263,13 +310,17 @@ class ChildProfileViewModel @Inject constructor(
 
     fun addDomainRule(domain: String, isBlock: Boolean) {
         val currentPolicy = _uiState.value.policy ?: return
-        val trimmed = domain.trim().lowercase()
-        if (trimmed.isBlank()) return
+        val normalized = domain.trim().lowercase()
+            .removePrefix("https://")
+            .removePrefix("http://")
+            .substringBefore("/")
+            .trim()
+        if (normalized.isBlank()) return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSavingRule = true) }
             val action = if (isBlock) "BLOCK" else "ALLOW"
-            val result = addPolicyRuleUseCase(currentPolicy.id, "DOMAIN", trimmed, action)
+            val result = addPolicyRuleUseCase(currentPolicy.id, "DOMAIN", normalized, action)
             if (result.isFailure) {
                 _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString(result.exceptionOrNull()?.message ?: "Failed to add rule")))
             }

@@ -985,9 +985,16 @@ This documentation structure adds:
     - Preserved domain and data modules (`domain:policy`, `domain:schedule`, `data:policy`, `data:schedule`) backing child-specific protection.
     - Pruned 10 dead string resources from `feature:dashboard`.
     - Applied ponytail optimizations in `ChildProfileScreen.kt` (reusing `KidAvatarHelper.parseAvatarKey`, concise enum lookup, default arguments on `SectionHeaderRow`) and `ChildProfileViewModel.kt` (concise set collection loops).
+  - **ChildProfileScreen Dedicated Assign Devices Dialog Flow & Empty State CTA:**
+    - Implemented a dedicated "Assign Devices" dialog navigation flow and M3 Expressive empty state card in `ChildProfileScreen` when no devices are linked.
+    - Card renders a centered Material 3 Expressive container card (`surfaceContainerLow`, 20dp corners) with a circular device icon badge, bold title ("No Devices Linked"), descriptive helper text, and a rounded pill CTA button ("Assign Devices" with plus icon).
+    - When devices are present, provides a "Manage" action button in `SectionHeaderRow` for editing assignments directly at any time.
+    - Directly embeds `AssignDevicesContent` wrapped inside an edge-to-edge Dialog (`usePlatformDefaultWidth = false`, `statusBarsPadding()`, slide-up animation) when `uiState.showAssignDevicesDialog` is true, avoiding redundant friction of editing profile metadata.
+    - Extended `ChildProfileViewModel` with `openAssignDevicesDialog()`, `dismissAssignDevicesDialog()`, and `saveDeviceAssignments()`.
+    - Added unit tests covering open/dismiss, device toggling, clearing, and assignment save/failure handling with Turbine.
 - **Verification:**
-  - Multi-module unit test suites passing: `:core:common:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`, `:feature:setup:testDebugUnitTest`.
-  - Gradle `assembleDebug` completed with 0 errors (44 fewer actionable Gradle tasks).
+  - Multi-module unit test suites passing: `:core:common:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest` (32 tests passing), `:feature:devices:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`, `:feature:setup:testDebugUnitTest`.
+  - Gradle `assembleDebug` completed with 0 errors.
 
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).

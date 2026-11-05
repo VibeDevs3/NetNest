@@ -1,9 +1,11 @@
 package com.vibedevs3.netnest.feature.profiles.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -41,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,11 +54,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
@@ -158,7 +167,8 @@ fun ChildProfileScreen(
                 onOpenAddSchedule = viewModel::openAddScheduleDialog,
                 onToggleSchedule = viewModel::toggleSchedule,
                 onDeleteSchedule = viewModel::deleteSchedule,
-                onOpenDeleteDialog = viewModel::openDeleteDialog
+                onOpenDeleteDialog = viewModel::openDeleteDialog,
+                onOpenAssignDevices = viewModel::openAssignDevicesDialog
             )
         }
 
@@ -173,10 +183,51 @@ fun ChildProfileScreen(
                     viewModel.updateProfile(name, ageStage, selectedDeviceIds, avatarKey)
                 },
                 onDismiss = viewModel::dismissEditDialog,
+                onConnectBox = onNavigateToConnectBox,
                 initialName = uiState.childName,
                 initialAgeStage = parseAgeStageFromDescription(uiState.childDescription),
                 initialAvatarKey = extractAvatarKeyFromDescription(uiState.childDescription)
             )
+        }
+
+        // Assign devices full-screen dialog
+        if (uiState.showAssignDevicesDialog) {
+            Dialog(
+                onDismissRequest = { if (!uiState.isSyncingDevices) viewModel.dismissAssignDevicesDialog() },
+                properties = DialogProperties(
+                    usePlatformDefaultWidth = false,
+                    dismissOnBackPress = true,
+                    dismissOnClickOutside = false
+                )
+            ) {
+                val view = LocalView.current
+                SideEffect {
+                    var parent = view.parent
+                    while (parent != null && parent !is DialogWindowProvider) {
+                        parent = parent.parent
+                    }
+                    (parent as? DialogWindowProvider)?.window?.setWindowAnimations(R.style.DialogAnimation_SlideUp)
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding(),
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    AssignDevicesContent(
+                        devices = uiState.assignableDevices,
+                        inputedChildName = uiState.childName,
+                        onToggleDevice = viewModel::onToggleAssignableDevice,
+                        onClearAll = viewModel::onClearAllAssignableDevices,
+                        onConfirm = viewModel::saveDeviceAssignments,
+                        onBack = viewModel::dismissAssignDevicesDialog,
+                        isSyncing = uiState.isSyncingDevices,
+                        onConnectBox = onNavigateToConnectBox,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
         }
 
         // Add domain rule dialog
@@ -259,7 +310,8 @@ private fun ChildProfileContent(
     onOpenAddSchedule: () -> Unit,
     onToggleSchedule: (id: Int, enabled: Boolean) -> Unit,
     onDeleteSchedule: (Int) -> Unit,
-    onOpenDeleteDialog: () -> Unit
+    onOpenDeleteDialog: () -> Unit,
+    onOpenAssignDevices: () -> Unit
 ) {
     Column(
         modifier = modifier
@@ -281,12 +333,16 @@ private fun ChildProfileContent(
 
         // 2. Linked devices
         SectionHeaderRow(
-            title = stringResource(R.string.child_profile_linked_devices_title)
+            title = stringResource(R.string.child_profile_linked_devices_title),
+            actionLabel = if (uiState.assignedDevices.isNotEmpty()) stringResource(R.string.child_profile_manage_devices_action) else null,
+            actionIcon = Icons.Default.Edit,
+            onAction = onOpenAssignDevices
         )
         Spacer(modifier = Modifier.height(8.dp))
         LinkedDevicesGroup(
             devices = uiState.assignedDevices,
-            isProtected = uiState.isProtected
+            isProtected = uiState.isProtected,
+            onAssignDevices = onOpenAssignDevices
         )
 
         Spacer(modifier = Modifier.height(14.dp))
@@ -457,6 +513,7 @@ private fun ChildHeaderCard(
 private fun SectionHeaderRow(
     title: String,
     actionLabel: String? = null,
+    actionIcon: androidx.compose.ui.graphics.vector.ImageVector? = Icons.Default.Add,
     onAction: () -> Unit = {}
 ) {
     Row(
@@ -472,12 +529,14 @@ private fun SectionHeaderRow(
         )
         if (actionLabel != null) {
             TextButton(onClick = onAction) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
+                if (actionIcon != null) {
+                    Icon(
+                        imageVector = actionIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
                 Text(
                     text = actionLabel,
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
@@ -494,20 +553,69 @@ private fun SectionHeaderRow(
 @Composable
 private fun LinkedDevicesGroup(
     devices: List<com.vibedevs3.netnest.domain.device.model.Device>,
-    isProtected: Boolean
+    isProtected: Boolean,
+    onAssignDevices: () -> Unit
 ) {
     if (devices.isEmpty()) {
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        NetNestCard(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(
-                text = stringResource(R.string.child_profile_no_devices),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(16.dp)
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    modifier = Modifier.size(52.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.child_profile_no_devices_title),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.child_profile_no_devices_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = onAssignDevices,
+                    shape = RoundedCornerShape(50),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.child_profile_assign_devices_cta),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                    )
+                }
+            }
         }
         return
     }
@@ -817,9 +925,10 @@ private fun AddDomainRuleDialog(
             }
         },
         confirmButton = {
+            val cleanDomain = domainInput.trim().lowercase().removePrefix("https://").removePrefix("http://").substringBefore("/").trim()
             Button(
-                onClick = { onConfirm(domainInput, isBlock) },
-                enabled = domainInput.isNotBlank() && !isSubmitting,
+                onClick = { onConfirm(cleanDomain, isBlock) },
+                enabled = cleanDomain.isNotBlank() && !isSubmitting,
                 shape = RoundedCornerShape(50)
             ) { Text(stringResource(R.string.profiles_create_dialog_confirm)) }
         },
@@ -840,6 +949,11 @@ private fun AddChildScheduleDialog(
     var scheduleName by remember { mutableStateOf("") }
     var startTime by remember { mutableStateOf("21:00") }
     var endTime by remember { mutableStateOf("07:00") }
+    var selectedDays by remember { mutableStateOf(setOf(0, 1, 2, 3, 4, 5, 6)) }
+
+    val daysLabels = listOf(
+        "M" to 0, "T" to 1, "W" to 2, "T" to 3, "F" to 4, "S" to 5, "S" to 6
+    )
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -870,12 +984,53 @@ private fun AddChildScheduleDialog(
                         modifier = Modifier.weight(1f)
                     )
                 }
+
+                Text(
+                    text = stringResource(R.string.child_profile_schedule_active_days),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    daysLabels.forEach { (label, dayIndex) ->
+                        val isSelected = dayIndex in selectedDays
+                        Surface(
+                            shape = CircleShape,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .clickable {
+                                    selectedDays = if (isSelected) {
+                                        if (selectedDays.size > 1) selectedDays - dayIndex else selectedDays
+                                    } else {
+                                        selectedDays + dayIndex
+                                    }
+                                }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
             Button(
-                onClick = { onConfirm(scheduleName, startTime, endTime, "0,1,2,3,4,5,6") },
-                enabled = scheduleName.isNotBlank() && !isSubmitting,
+                onClick = {
+                    val daysString = selectedDays.sorted().joinToString(",")
+                    onConfirm(scheduleName, startTime, endTime, daysString)
+                },
+                enabled = scheduleName.isNotBlank() && selectedDays.isNotEmpty() && !isSubmitting,
                 shape = RoundedCornerShape(50)
             ) { Text(stringResource(R.string.profiles_create_dialog_confirm)) }
         },

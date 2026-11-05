@@ -1648,6 +1648,30 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:app:assembleDebug` passed (44 fewer Gradle tasks, -4,577 lines dead code).
 
+## 1.48 — ChildProfileScreen Dedicated Assign Devices Dialog Flow & Empty State CTA
+
+- **Date:** 2026-11-05
+- **Decision/Reference:** Implemented a dedicated "Assign Devices" dialog navigation flow and M3 Expressive empty state card in `ChildProfileScreen` when no devices are linked, rather than routing through the full edit profile dialog, providing a focused, professional UX.
+- **What Changed:**
+  - **M3 Expressive Empty State Card (`ChildProfileScreen.kt`):**
+    - When `uiState.assignedDevices` is empty, renders a centered Material 3 Expressive container card (`surfaceContainerLow`, 20dp corners) with a circular device icon badge (`com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic`), bold title ("No Devices Linked"), descriptive helper text, and a rounded pill CTA button ("Assign Devices" with plus icon).
+    - When devices are present, provides a "Manage" action button in `SectionHeaderRow` for editing assignments at any time.
+  - **Full-Screen Assign Devices Dialog (`ChildProfileScreen.kt`):**
+    - Directly embeds `AssignDevicesContent` wrapped inside an edge-to-edge Dialog (`usePlatformDefaultWidth = false`, `statusBarsPadding()`, slide-up window animation) when `uiState.showAssignDevicesDialog` is true.
+    - Prevents unnecessary friction of forcing the user through child name, age stage, and avatar picking when their intent is simply to link or unlink devices.
+  - **ViewModel & State Integration (`ChildProfileViewModel.kt` & `ChildProfileUiState.kt`):**
+    - Added `showAssignDevicesDialog: Boolean = false` to `ChildProfileUiState`.
+    - Added `openAssignDevicesDialog()`: preselects currently linked devices and opens the dialog.
+    - Added `dismissAssignDevicesDialog()`: closes dialog without applying changes.
+    - Added `saveDeviceAssignments()`: diffs existing vs new selections, updates device profiles via `UpdateDeviceUseCase`, reports successes or partial failures via `_events`, and dismisses dialog.
+  - **Localized Strings (`strings.xml`):**
+    - Added English string resources: `child_profile_no_devices_title`, `child_profile_no_devices_desc`, `child_profile_assign_devices_cta`, `child_profile_manage_devices_action`.
+  - **Unit Tests with Turbine (`ChildProfileViewModelTest.kt`):**
+    - Added comprehensive unit tests asserting `openAssignDevicesDialog` / `dismissAssignDevicesDialog` state transitions, `onToggleAssignableDevice`, `onClearAllAssignableDevices`, and `saveDeviceAssignments` for both success and failure cases using `app.cash.turbine.test`.
+- **Why It Changed:** User request: "In ChildProfileScreen, there is assigned devices section. If no devices has assigned then show a button like add device, when user click it then navigate to Add child profile dialog or assign device dialog, which will be best. And the ui flow and ux should be professional."
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug` passed.
+
 ## Change Log Rule
 
 

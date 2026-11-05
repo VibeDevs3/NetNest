@@ -109,6 +109,10 @@
     <string name="child_profile_delete_confirm_action">Delete</string>
     <string name="child_profile_linked_devices_title">Linked Devices</string>
     <string name="child_profile_no_devices">No devices linked to this child yet.</string>
+    <string name="child_profile_no_devices_title">No Devices Linked</string>
+    <string name="child_profile_no_devices_desc">Assign your child\'s phone, tablet, or PC to enforce content filters and bedtimes.</string>
+    <string name="child_profile_assign_devices_cta">Assign Devices</string>
+    <string name="child_profile_manage_devices_action">Manage</string>
     <string name="profiles_card_manage_rules_schedules">Manage Rules &amp; Schedules</string>
     <string name="profiles_add_child_profile_button">Add Child Profile</string>
     <string name="profiles_dns_protection">DNS Protection</string>
