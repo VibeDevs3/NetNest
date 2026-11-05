@@ -68,18 +68,12 @@
     <string name="dashboard_topbar_family_title">Family</string>
     <string name="dashboard_topbar_child_title">Children</string>
     <string name="dashboard_topbar_devices_title">Devices</string>
-    <string name="dashboard_topbar_policies_title">Policies</string>
-    <string name="dashboard_topbar_schedules_title">Schedules</string>
     <string name="dashboard_topbar_more_title">Settings &amp; More</string>
     <string name="dashboard_topbar_more_subtitle">System status, rules &amp; account</string>
 
     <!-- More Tab Content -->
     <string name="dashboard_more_title">More</string>
     <string name="dashboard_more_protection_section">Protection &amp; Rules</string>
-    <string name="dashboard_more_rules_title">Content Policies &amp; Rules</string>
-    <string name="dashboard_more_rules_desc">Manage category block rules and custom domain filters</string>
-    <string name="dashboard_more_schedules_title">Bedtime &amp; Schedules</string>
-    <string name="dashboard_more_schedules_desc">Set recurring bedtime and study downtime windows</string>
     <string name="dashboard_more_activity_title">Activity Log</string>
     <string name="dashboard_more_activity_desc">Recent DNS queries and blocked events</string>
     
@@ -141,10 +135,6 @@
     <string name="dashboard_shortcut_children_desc">Family limits &amp; bedtimes</string>
     <string name="dashboard_shortcut_devices">Devices</string>
     <string name="dashboard_shortcut_devices_desc">%1$d connected home devices</string>
-    <string name="dashboard_shortcut_policies">Policies</string>
-    <string name="dashboard_shortcut_policies_desc">Content filter categories</string>
-    <string name="dashboard_shortcut_schedules">Bedtime</string>
-    <string name="dashboard_shortcut_schedules_desc">Curfews &amp; study routines</string>
     <string name="dashboard_home_status_protected_pill">House Protected</string>
     <string name="dashboard_home_status_unprotected_pill">Protection Inactive</string>
     <string name="dashboard_home_unassigned_devices_alert">Unassigned Devices Need Setup</string>

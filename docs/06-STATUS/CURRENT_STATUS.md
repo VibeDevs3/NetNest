@@ -980,9 +980,14 @@ This documentation structure adds:
     - Destructive "Delete Child Profile" button placed at the very bottom of the screen, opening an M3 confirmation dialog with unassign warning.
     - Extended `ChildProfileViewModel` and `ChildProfileUiState` with `openEditDialog()`, `dismissEditDialog()`, `updateProfile()`, `openDeleteDialog()`, `dismissDeleteDialog()`, `confirmDelete()`, device assignment handling, and `DeleteProfileUseCase`.
     - Extended `AddChildProfileDialog` with initial values for editing mode and dynamic title/button labels.
+  - **Ponytail Audit & Dead Module Pruning:**
+    - Pruned dead presentation modules `:feature:policies` (-1,616 lines) and `:feature:schedules` (-2,010 lines) and their unit tests (-951 lines), unlinking them from `settings.gradle.kts` and `app/build.gradle.kts`.
+    - Preserved domain and data modules (`domain:policy`, `domain:schedule`, `data:policy`, `data:schedule`) backing child-specific protection.
+    - Pruned 10 dead string resources from `feature:dashboard`.
+    - Applied ponytail optimizations in `ChildProfileScreen.kt` (reusing `KidAvatarHelper.parseAvatarKey`, concise enum lookup, default arguments on `SectionHeaderRow`) and `ChildProfileViewModel.kt` (concise set collection loops).
 - **Verification:**
-  - Multi-module unit test suites passing: `:core:common:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:policies:testDebugUnitTest`, `:feature:schedules:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`, `:feature:setup:testDebugUnitTest`.
-  - Gradle `assembleDebug` completed with 0 errors.
+  - Multi-module unit test suites passing: `:core:common:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`, `:feature:setup:testDebugUnitTest`.
+  - Gradle `assembleDebug` completed with 0 errors (44 fewer actionable Gradle tasks).
 
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).

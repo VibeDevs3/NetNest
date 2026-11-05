@@ -193,14 +193,8 @@ class ChildProfileViewModel @Inject constructor(
                 // Update device assignments: unassign old, assign new
                 val previouslyAssigned = _uiState.value.assignedDevices.map { it.id }.toSet()
                 val newlySelected = selectedDeviceIds.toSet()
-                // Unassign devices no longer selected
-                for (deviceId in previouslyAssigned - newlySelected) {
-                    updateDeviceUseCase(id = deviceId, profileId = null)
-                }
-                // Assign newly selected devices
-                for (deviceId in newlySelected - previouslyAssigned) {
-                    updateDeviceUseCase(id = deviceId, profileId = currentProfile.id)
-                }
+                (previouslyAssigned - newlySelected).forEach { updateDeviceUseCase(id = it, profileId = null) }
+                (newlySelected - previouslyAssigned).forEach { updateDeviceUseCase(id = it, profileId = currentProfile.id) }
                 _uiState.update { it.copy(isUpdatingProfile = false, showEditDialog = false) }
                 _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString("Profile updated successfully")))
             } else {

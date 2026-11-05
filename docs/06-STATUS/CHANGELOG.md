@@ -1628,6 +1628,26 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `tasks/plan.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug` passed.
 
+## 1.47 — Ponytail Audit: Pruning Orphaned `:feature:policies` and `:feature:schedules` Presentation Modules
+
+- **Date:** 2026-11-05
+- **Decision/Reference:** Following migration of policy and schedule rules into per-child management on `ChildProfileScreen`, executed Ponytail audit and code review to remove dead code, unused feature modules, and redundant string resources.
+- **What Changed:**
+  - **Pruned Dead Presentation Modules (`:feature:policies` and `:feature:schedules`):**
+    - Removed `android/feature/policies` (1,616 lines + 384 test lines) and `android/feature/schedules` (2,010 lines + 567 test lines), which had zero routes in `NavHost` and zero external callers.
+    - Preserved all core domain use cases (`domain:policy`, `domain:schedule`) and data layer repositories (`data:policy`, `data:schedule`) utilized by `ChildProfileScreen`.
+    - Unlinked both modules from `android/settings.gradle.kts` and `android/app/build.gradle.kts`.
+  - **Pruned Dead Dashboard Strings:**
+    - Removed 10 unused string resources from `feature:dashboard/src/main/res/values/strings.xml` left over from retired universal topbar tabs (`dashboard_topbar_policies_title`, `dashboard_topbar_schedules_title`, `dashboard_more_rules_*`, `dashboard_shortcut_policies_*`, etc.).
+  - **Ponytail Review Optimizations (`ChildProfileScreen.kt` & `ChildProfileViewModel.kt`):**
+    - Reused `KidAvatarHelper.parseAvatarKey(description)` instead of hand-rolled regex in `extractAvatarKeyFromDescription`.
+    - Simplified `parseAgeStageFromDescription` via `ChildAgeStage.entries.find { ... } ?: ChildAgeStage.KID`.
+    - Simplified device unassignment/assignment loops in `ChildProfileViewModel.updateProfile` with concise `.forEach { ... }`.
+    - Added default parameters to `SectionHeaderRow` (`actionLabel = null`, `onAction = {}`) to eliminate boilerplate no-op lambdas.
+- **Why It Changed:** User request: `/ponytail-audit audit again deeply and then /ponytail-review review` -> `Okay fix`.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:app:assembleDebug` passed (44 fewer Gradle tasks, -4,577 lines dead code).
+
 ## Change Log Rule
 
 

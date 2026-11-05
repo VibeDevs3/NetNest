@@ -75,9 +75,7 @@ dependencies {
     implementation(project(":feature:auth"))
     implementation(project(":feature:dashboard"))
     implementation(project(":feature:devices"))
-    implementation(project(":feature:policies"))
     implementation(project(":feature:profiles"))
-    implementation(project(":feature:schedules"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:setup"))
 

@@ -77,17 +77,13 @@ import com.vibedevs3.netnest.feature.profiles.viewmodel.ChildProfileViewModel
 // ---------------------------------------------------------------------------
 
 private fun parseAgeStageFromDescription(description: String?): ChildAgeStage {
-    val d = description.orEmpty()
-    return when {
-        d.contains("Toddler", ignoreCase = true) -> ChildAgeStage.TODDLER
-        d.contains("Teen", ignoreCase = true) -> ChildAgeStage.TEEN
-        else -> ChildAgeStage.KID
-    }
+    return ChildAgeStage.entries.find {
+        description?.contains(it.name, ignoreCase = true) == true
+    } ?: ChildAgeStage.KID
 }
 
 private fun extractAvatarKeyFromDescription(description: String?): String {
-    val match = Regex("avatar:\\d+").find(description.orEmpty())
-    return match?.value ?: "avatar:1"
+    return KidAvatarHelper.parseAvatarKey(description) ?: "avatar:1"
 }
 
 // ---------------------------------------------------------------------------
@@ -285,9 +281,7 @@ private fun ChildProfileContent(
 
         // 2. Linked devices
         SectionHeaderRow(
-            title = stringResource(R.string.child_profile_linked_devices_title),
-            actionLabel = null,
-            onAction = {}
+            title = stringResource(R.string.child_profile_linked_devices_title)
         )
         Spacer(modifier = Modifier.height(8.dp))
         LinkedDevicesGroup(
@@ -462,8 +456,8 @@ private fun ChildHeaderCard(
 @Composable
 private fun SectionHeaderRow(
     title: String,
-    actionLabel: String?,
-    onAction: () -> Unit
+    actionLabel: String? = null,
+    onAction: () -> Unit = {}
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
