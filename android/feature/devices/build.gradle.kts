@@ -29,7 +29,6 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":domain:device"))
     implementation(project(":domain:profile"))
-    implementation(project(":domain:policy"))
     implementation(project(":domain:auth"))
     implementation(project(":core:ui"))
     

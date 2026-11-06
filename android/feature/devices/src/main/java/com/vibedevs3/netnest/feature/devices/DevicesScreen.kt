@@ -132,7 +132,6 @@ fun DevicesScreen(
                 onDeviceClicked = viewModel::onDeviceClicked,
                 onRenameClicked = viewModel::onRenameClicked,
                 onAssignProfileClicked = viewModel::onAssignProfileClicked,
-                onAssignPolicyOverrideClicked = viewModel::onAssignPolicyOverrideClicked,
                 onToggleProtection = viewModel::onToggleProtection,
                 onDeleteClicked = viewModel::onDeleteClicked,
                 modifier = Modifier.fillMaxSize()
@@ -160,7 +159,6 @@ fun DevicesScreen(
                 isUpdating = uiState.updatingDeviceId == device.id,
                 onToggleProtection = { enabled -> viewModel.onToggleProtection(device, enabled) },
                 onChangeProfileClicked = { viewModel.onAssignProfileClicked(device) },
-                onChangeOverrideClicked = { viewModel.onAssignPolicyOverrideClicked(device) },
                 onRenameClicked = { viewModel.onRenameClicked(device) },
                 onDeleteClicked = { viewModel.onDeleteClicked(device) },
                 onDismiss = viewModel::onDismissDetail
@@ -189,17 +187,6 @@ fun DevicesScreen(
             )
         }
 
-        // Policy Override Bottom Sheet
-        uiState.selectedDeviceForPolicyOverride?.let { device ->
-            AssignPolicyOverrideBottomSheet(
-                device = device,
-                policies = uiState.policies,
-                isAssigning = uiState.isAssigningPolicyOverride,
-                onPolicySelected = viewModel::onConfirmAssignPolicyOverride,
-                onDismiss = viewModel::onDismissAssignPolicyOverride
-            )
-        }
-
         // Delete Device Dialog
         uiState.selectedDeviceForDelete?.let { device ->
             DeviceDeleteDialog(
@@ -223,7 +210,6 @@ fun DevicesContent(
     onDeviceClicked: (DeviceUiModel) -> Unit,
     onRenameClicked: (DeviceUiModel) -> Unit,
     onAssignProfileClicked: (DeviceUiModel) -> Unit,
-    onAssignPolicyOverrideClicked: (DeviceUiModel) -> Unit,
     onToggleProtection: (DeviceUiModel, Boolean) -> Unit,
     onDeleteClicked: (DeviceUiModel) -> Unit,
     modifier: Modifier = Modifier
@@ -391,7 +377,6 @@ fun DevicesContent(
                         onDeviceClicked = { onDeviceClicked(device) },
                         onRenameClicked = { onRenameClicked(device) },
                         onAssignProfileClicked = { onAssignProfileClicked(device) },
-                        onAssignPolicyOverrideClicked = { onAssignPolicyOverrideClicked(device) },
                         onToggleProtection = { enabled -> onToggleProtection(device, enabled) },
                         onDeleteClicked = { onDeleteClicked(device) },
                         modifier = Modifier.padding(horizontal = 16.dp)
@@ -413,7 +398,6 @@ private fun DeviceCard(
     onDeviceClicked: () -> Unit,
     onRenameClicked: () -> Unit,
     onAssignProfileClicked: () -> Unit,
-    onAssignPolicyOverrideClicked: () -> Unit,
     onToggleProtection: (Boolean) -> Unit,
     onDeleteClicked: () -> Unit,
     modifier: Modifier = Modifier
@@ -573,35 +557,6 @@ private fun DeviceCard(
                                 }
                             }
                         }
-
-                        val overrideName = device.overridePolicyName
-                        if (!overrideName.isNullOrBlank()) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.tertiaryContainer,
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable(onClick = onAssignPolicyOverrideClicked)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                        modifier = Modifier.size(12.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = stringResource(R.string.devices_override_badge, overrideName),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onTertiaryContainer
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -662,19 +617,6 @@ private fun DeviceCard(
                             onClick = {
                                 menuExpanded = false
                                 onAssignProfileClicked()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.devices_action_policy_override)) },
-                            leadingIcon = {
-                                Icon(
-                                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield),
-                                    contentDescription = null
-                                )
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onAssignPolicyOverrideClicked()
                             }
                         )
                         DropdownMenuItem(

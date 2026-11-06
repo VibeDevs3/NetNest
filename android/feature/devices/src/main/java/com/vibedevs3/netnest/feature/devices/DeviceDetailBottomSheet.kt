@@ -55,7 +55,6 @@ fun DeviceDetailBottomSheet(
     isUpdating: Boolean,
     onToggleProtection: (Boolean) -> Unit,
     onChangeProfileClicked: () -> Unit,
-    onChangeOverrideClicked: () -> Unit,
     onRenameClicked: () -> Unit,
     onDeleteClicked: () -> Unit,
     onDismiss: () -> Unit,
@@ -148,9 +147,9 @@ fun DeviceDetailBottomSheet(
 
             // Protection Toggle Card
             NetNestCard(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+                    containerColor = MaterialTheme.colorScheme.surface
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -207,9 +206,9 @@ fun DeviceDetailBottomSheet(
             )
 
             NetNestCard(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+                    containerColor = MaterialTheme.colorScheme.surface
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -271,92 +270,15 @@ fun DeviceDetailBottomSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Filtering Policy Section
-            NetNestSectionHeader(
-                title = stringResource(R.string.device_detail_policy_section)
-            )
-
-            NetNestCard(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-                ),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_shield),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        val policyDisplayText = when {
-                            !device.overridePolicyName.isNullOrBlank() -> {
-                                stringResource(R.string.device_detail_policy_override, device.overridePolicyName)
-                            }
-                            !device.assignedProfileName.isNullOrBlank() -> {
-                                stringResource(
-                                    R.string.device_detail_policy_inherited,
-                                    device.assignedProfileName,
-                                    stringResource(R.string.devices_status_protected)
-                                )
-                            }
-                            else -> {
-                                stringResource(R.string.device_detail_policy_none)
-                            }
-                        }
-
-                        Text(
-                            text = policyDisplayText,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    OutlinedButton(
-                        onClick = {
-                            onDismiss()
-                            onChangeOverrideClicked()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.device_detail_change_override),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
             // Network Information Section
             NetNestSectionHeader(
                 title = stringResource(R.string.device_detail_network_section)
             )
 
             NetNestCard(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+                    containerColor = MaterialTheme.colorScheme.surface
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {

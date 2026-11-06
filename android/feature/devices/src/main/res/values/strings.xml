@@ -45,13 +45,6 @@
     <string name="devices_assign_no_profile">No Profile (Unassigned)</string>
     <string name="devices_assign_no_profiles_available">No child profiles found. Create a profile in the Children tab first.</string>
     <string name="devices_assign_done">Done</string>
-    <string name="devices_action_policy_override">Policy Override</string>
-    <string name="devices_override_dialog_title">Device Policy Override</string>
-    <string name="devices_override_dialog_desc">Select a specific filtering policy for this device, or let it inherit the child profile\'s policy.</string>
-    <string name="devices_override_inherit">Inherit Child Policy (No Override)</string>
-    <string name="devices_override_no_policies">No filtering policies found.</string>
-    <string name="devices_override_badge">Override: %1$s</string>
-    <string name="devices_success_policy_override_assigned">Device policy override updated successfully.</string>
 
     <!-- Filter chips & Pinned Alert -->
     <string name="devices_filter_all">All (%1$d)</string>
@@ -71,11 +64,6 @@
     <string name="device_detail_assignment_section">Profile Assignment</string>
     <string name="device_detail_assignment_desc">Assigning this device to a child links it to their bedtime schedules and safety rules.</string>
     <string name="device_detail_change_profile">Change Profile</string>
-    <string name="device_detail_policy_section">Filtering Policy</string>
-    <string name="device_detail_policy_inherited">Inherited from %1$s profile (%2$s)</string>
-    <string name="device_detail_policy_override">Custom Override: %1$s</string>
-    <string name="device_detail_policy_none">Default network protection applied</string>
-    <string name="device_detail_change_override">Manage Override</string>
     <string name="device_detail_protection_title">Device Protection</string>
     <string name="device_detail_protection_desc_enabled">NetNest is actively inspecting and protecting DNS requests from this device.</string>
     <string name="device_detail_protection_desc_disabled">Protection paused for this device. Content filtering is bypassed.</string>

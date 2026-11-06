@@ -10,7 +10,6 @@ import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.SyncDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
-import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +25,6 @@ import javax.inject.Inject
 class DevicesViewModel @Inject constructor(
     private val observeDevicesUseCase: ObserveDevicesUseCase,
     private val observeProfilesUseCase: ObserveProfilesUseCase,
-    private val observePoliciesUseCase: ObservePoliciesUseCase,
     private val syncDevicesUseCase: SyncDevicesUseCase,
     private val updateDeviceUseCase: UpdateDeviceUseCase,
     private val deleteDeviceUseCase: DeleteDeviceUseCase,
@@ -62,25 +60,19 @@ class DevicesViewModel @Inject constructor(
         viewModelScope.launch {
             combine(
                 observeDevicesUseCase(),
-                observeProfilesUseCase(),
-                observePoliciesUseCase()
-            ) { domainDevices, domainProfiles, domainPolicies ->
+                observeProfilesUseCase()
+            ) { domainDevices, domainProfiles ->
                 val profileMap = domainProfiles.associateBy { it.id }
-                val policyMap = domainPolicies.associateBy { it.id }
                 val profileOptions = domainProfiles.map {
                     ProfileOptionUiModel(id = it.id, name = it.name, description = it.description)
                 }
-                val policyOptions = domainPolicies.map {
-                    PolicyOptionUiModel(id = it.id, name = it.name)
-                }
                 val uiModels = domainDevices.map { device ->
                     device.toUiModel(
-                        profileName = profileMap[device.profileId]?.name,
-                        overridePolicyName = policyMap[device.overridePolicyId]?.name
+                        profileName = profileMap[device.profileId]?.name
                     )
                 }
-                Triple(uiModels, profileOptions, policyOptions)
-            }.collect { (devices, profiles, policies) ->
+                Pair(uiModels, profileOptions)
+            }.collect { (devices, profiles) ->
                 _uiState.update { current ->
                     val updatedDetail = current.selectedDeviceForDetail?.let { selected ->
                         devices.find { it.id == selected.id }
@@ -88,12 +80,17 @@ class DevicesViewModel @Inject constructor(
                     current.copy(
                         devices = devices,
                         profiles = profiles,
-                        policies = policies,
                         selectedDeviceForDetail = updatedDetail,
                         isLoading = false
                     )
                 }
             }
+        }
+    }
+
+    fun onConnectBoxClicked() {
+        viewModelScope.launch {
+            _events.send(DevicesEvent.NavigateToConnectBox)
         }
     }
 
@@ -118,23 +115,16 @@ class DevicesViewModel @Inject constructor(
             }
 
             val syncResult = syncDevicesUseCase(forceDiscovery = true)
+
             _uiState.update {
                 it.copy(
                     isLoading = false,
                     isRefreshing = false,
-                    errorMessage = if (syncResult.isFailure && !isInitial) {
+                    errorMessage = if (syncResult.isFailure) {
                         UiText.StringResource(R.string.devices_error_sync_failed)
-                    } else {
-                        null
-                    }
+                    } else null
                 )
             }
-        }
-    }
-
-    fun onConnectBoxClicked() {
-        viewModelScope.launch {
-            _events.send(DevicesEvent.NavigateToConnectBox)
         }
     }
 
@@ -142,7 +132,7 @@ class DevicesViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 selectedDeviceForRename = device,
-                renameInput = device.headline
+                renameInput = device.customName ?: device.model ?: device.name
             )
         }
     }
@@ -168,7 +158,11 @@ class DevicesViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isRenaming = true) }
-            val result = updateDeviceUseCase(id = device.id, name = newName, customName = newName)
+            val result = updateDeviceUseCase(
+                id = device.id,
+                name = newName,
+                customName = newName
+            )
             _uiState.update {
                 it.copy(
                     isRenaming = false,
@@ -217,40 +211,6 @@ class DevicesViewModel @Inject constructor(
         }
     }
 
-    fun onAssignPolicyOverrideClicked(device: DeviceUiModel) {
-        _uiState.update { it.copy(selectedDeviceForPolicyOverride = device) }
-    }
-
-    fun onDismissAssignPolicyOverride() {
-        _uiState.update {
-            it.copy(
-                selectedDeviceForPolicyOverride = null,
-                isAssigningPolicyOverride = false
-            )
-        }
-    }
-
-    fun onConfirmAssignPolicyOverride(policyId: Int?) {
-        val device = _uiState.value.selectedDeviceForPolicyOverride ?: return
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(isAssigningPolicyOverride = true) }
-            val overrideId = policyId ?: 0
-            val result = updateDeviceUseCase(id = device.id, overridePolicyId = overrideId)
-            _uiState.update {
-                it.copy(
-                    isAssigningPolicyOverride = false,
-                    selectedDeviceForPolicyOverride = null
-                )
-            }
-            if (result.isSuccess) {
-                _events.send(DevicesEvent.ShowMessage(UiText.StringResource(R.string.devices_success_policy_override_assigned)))
-            } else {
-                _events.send(DevicesEvent.ShowMessage(UiText.StringResource(R.string.devices_error_update_failed)))
-            }
-        }
-    }
-
     fun onToggleProtection(device: DeviceUiModel, isProtected: Boolean) {
         viewModelScope.launch {
             _uiState.update { it.copy(updatingDeviceId = device.id) }
@@ -284,7 +244,8 @@ class DevicesViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     isDeleting = false,
-                    selectedDeviceForDelete = null
+                    selectedDeviceForDelete = null,
+                    selectedDeviceForDetail = null
                 )
             }
             if (result.isSuccess) {
@@ -295,7 +256,7 @@ class DevicesViewModel @Inject constructor(
         }
     }
 
-    private fun Device.toUiModel(profileName: String?, overridePolicyName: String?): DeviceUiModel {
+    private fun Device.toUiModel(profileName: String?): DeviceUiModel {
         return DeviceUiModel(
             id = id,
             name = name,
@@ -308,11 +269,9 @@ class DevicesViewModel @Inject constructor(
             macAddress = networkIdentifier,
             isOnline = lastSeen != null,
             isProtected = enabled,
-            isBlocked = overridePolicyId != null,
+            isBlocked = !enabled,
             assignedProfileId = profileId,
-            assignedProfileName = profileName,
-            overridePolicyId = overridePolicyId,
-            overridePolicyName = overridePolicyName
+            assignedProfileName = profileName
         )
     }
 }
