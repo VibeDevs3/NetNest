@@ -1199,6 +1199,7 @@ This documentation structure adds:
       - Flat Action Rows: "Assign to Child" (showing current assignment status) and "Rename Device" with trailing chevrons.
     - Added `connectedTime` formatted timestamp display below device headline in `DeviceCard` matching `AssignDevicesDialog` pattern (`Connected: <Time>` or `Connected: Connected`).
     - Redesigned assigned child profile display in `DeviceCard` from plain text to a compact chip/pill featuring the child's profile avatar (`KidAvatarHelper`) and name.
+    - Replaced `ALL` filter with `ACTIVE` (online devices) and added `OFFLINE` filter chip in `DevicesScreen.kt`. Filter list now includes: Active, Offline, Unassigned, Protected, and Paused.
     - All unit tests passing (`:feature:devices:testDebugUnitTest`), debug APK assembled and installed to physical device `4C050DLAQ001CY`.
 
 ## Phase 8 Feature-by-Feature Implementation Rule

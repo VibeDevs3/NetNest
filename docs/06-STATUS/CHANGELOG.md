@@ -1939,6 +1939,17 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:devices:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-07
+- **Decision/Reference:** Replace ALL Filter with Active and Add Offline Filter Chip.
+- **What Changed:**
+  - Updated `DeviceFilter` enum from `ALL, UNASSIGNED, PROTECTED, PAUSED` to `ACTIVE, OFFLINE, UNASSIGNED, PROTECTED, PAUSED`.
+  - Default selected filter is now `DeviceFilter.ACTIVE`, filtering devices by `it.isOnline`.
+  - Added `DeviceFilter.OFFLINE` chip filtering devices by `!it.isOnline`.
+  - Added `devices_filter_active` and `devices_filter_offline` string resources.
+- **Why It Changed:** User request: "we dont need All filter, replace ALL filter chip to Active chip and show all active devices, and add another chip Offline".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:devices:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 
