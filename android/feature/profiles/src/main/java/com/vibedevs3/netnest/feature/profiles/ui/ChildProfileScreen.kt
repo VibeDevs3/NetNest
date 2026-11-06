@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -55,6 +56,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -521,7 +523,14 @@ private fun ChildHeaderCard(
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.background,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = isProtected,
+                        enabled = !isUpdatingProtection,
+                        role = Role.Switch,
+                        onValueChange = onToggleProtection
+                    )
             ) {
                 Row(
                     modifier = Modifier
@@ -546,7 +555,7 @@ private fun ChildHeaderCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Switch(
                         checked = isProtected,
-                        onCheckedChange = onToggleProtection,
+                        onCheckedChange = null,
                         enabled = !isUpdatingProtection
                     )
                 }
@@ -742,7 +751,13 @@ private fun BlockedServicesGroup(
                         color = if (isBlocked) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
                                 else MaterialTheme.colorScheme.surface,
                         border = null,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .toggleable(
+                                value = isBlocked,
+                                role = Role.Switch,
+                                onValueChange = { onToggleService(svc.key, it) }
+                            )
                     ) {
                         Row(
                             modifier = Modifier
@@ -780,7 +795,7 @@ private fun BlockedServicesGroup(
                             }
                             Switch(
                                 checked = isBlocked,
-                                onCheckedChange = { onToggleService(svc.key, it) },
+                                onCheckedChange = null,
                                 modifier = Modifier.padding(start = 4.dp)
                             )
                         }
@@ -816,10 +831,17 @@ private fun ContentFilteringGroup(
     // Category toggles in a grouped list with groupedCornerShape
     Column(modifier = Modifier.fillMaxWidth()) {
         categories.forEachIndexed { i, (label, key) ->
+            val isBlocked = uiState.isCategoryBlocked(key)
             Surface(
                 shape = groupedCornerShape(i, categories.size),
                 color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = isBlocked,
+                        role = Role.Switch,
+                        onValueChange = { onToggleCategory(key, it) }
+                    )
             ) {
                 Row(
                     modifier = Modifier
@@ -835,8 +857,8 @@ private fun ContentFilteringGroup(
                         modifier = Modifier.weight(1f)
                     )
                     Switch(
-                        checked = uiState.isCategoryBlocked(key),
-                        onCheckedChange = { onToggleCategory(key, it) }
+                        checked = isBlocked,
+                        onCheckedChange = null
                     )
                 }
             }

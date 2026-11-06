@@ -1883,6 +1883,18 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-06
+- **Decision/Reference:** Fix Content Filtering & Service Toggles Not Turning On via TDD.
+- **What Changed:**
+  - **Optimistic State Update:** Refactored `toggleCategory()` and `toggleService()` in `ChildProfileViewModel` to immediately update `_uiState` with optimistic rules so controlled Compose switches flip on/off without snapping back or lagging on async flows.
+  - **Robust Policy Provisioning:** Fixed `ensurePolicy()` to query repository policies via `observePoliciesUseCase().first()` before calling `createPolicyUseCase()`, avoiding redundant policies and unique-name constraint violations on the backend.
+  - **State Preservation in Child Observer:** Enhanced `observeChildData()` to prevent overwriting active or in-flight policy rules with empty rule lists when Room emits asynchronously.
+  - **Whole-Row Clickability:** Applied `Modifier.toggleable(role = Role.Switch)` with `Switch(onCheckedChange = null)` across category rows and service items in `ChildProfileScreen.kt`, allowing user taps anywhere on the row/tile to toggle the switch.
+  - **TDD Test Suite:** Added 5 new unit tests in `ChildProfileViewModelTest` verifying optimistic blocking, unblocking, auto-policy creation, error rollback, and service blocking.
+- **Why It Changed:** User request: "/ponytail-audit /test-driven-development Content Filtering options doesnt work, those dont turn on. fin out the bug and fix".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `ChildProfileViewModelTest`, `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 

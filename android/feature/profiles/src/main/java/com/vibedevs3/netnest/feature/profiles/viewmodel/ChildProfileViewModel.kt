@@ -10,6 +10,7 @@ import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.policy.model.Policy
+import com.vibedevs3.netnest.domain.policy.model.PolicyRule
 import com.vibedevs3.netnest.domain.policy.usecase.AddPolicyRuleUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.CreatePolicyUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.DeletePolicyRuleUseCase
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -144,11 +146,25 @@ class ChildProfileViewModel @Inject constructor(
                             }
                         )
                     }
+                    val resolvedPolicy = when {
+                        current.isSavingRule && current.policy != null -> current.policy
+                        data.policy != null -> {
+                            if (current.policy != null && current.policy.id == data.policy.id &&
+                                data.policy.rules.isEmpty() && current.policy.rules.isNotEmpty()
+                            ) {
+                                data.policy.copy(rules = current.policy.rules)
+                            } else {
+                                data.policy
+                            }
+                        }
+                        current.policy != null && (data.profile == null || data.profile.policyId == null || data.profile.policyId == current.policy.id) -> current.policy
+                        else -> null
+                    }
                     current.copy(
                         profileId = id,
                         profile = data.profile,
                         assignedDevices = data.assigned,
-                        policy = data.policy,
+                        policy = resolvedPolicy,
                         schedules = data.schedules,
                         assignableDevices = assignable,
                         isLoading = false
@@ -316,16 +332,24 @@ class ChildProfileViewModel @Inject constructor(
             syncPoliciesUseCase()
         } catch (_: Exception) {}
 
-        val policyAfterSync = _uiState.value.policy
-        if (policyAfterSync != null) {
-            if (currentProfile != null && currentProfile.policyId == null && targetProfileId > 0) {
-                updateProfileUseCase(id = targetProfileId, policyId = policyAfterSync.id)
-            }
-            return policyAfterSync
-        }
-
+        // Query policies from repository
         val profileName = currentProfile?.name?.ifBlank { null }
             ?: _uiState.value.childName.ifBlank { "Child" }
+        val policies = observePoliciesUseCase().first()
+        val matchingPolicy = if (currentProfile?.policyId != null) {
+            policies.find { it.id == currentProfile.policyId }
+        } else {
+            policies.find { it.name.equals("$profileName Policy", ignoreCase = true) }
+                ?: policies.firstOrNull()
+        }
+        if (matchingPolicy != null) {
+            if (currentProfile != null && currentProfile.policyId != matchingPolicy.id && targetProfileId > 0) {
+                updateProfileUseCase(id = targetProfileId, policyId = matchingPolicy.id)
+            }
+            _uiState.update { it.copy(policy = matchingPolicy) }
+            return matchingPolicy
+        }
+
         val createResult = createPolicyUseCase(
             name = "$profileName Policy",
             safeSearch = false,
@@ -359,17 +383,56 @@ class ChildProfileViewModel @Inject constructor(
                 it.type.equals("CATEGORY", ignoreCase = true) &&
                         it.target.equals(target, ignoreCase = true)
             }
-            if (existingRule != null) {
-                if (shouldBlock) {
-                    deletePolicyRuleUseCase(existingRule.id)
-                    addPolicyRuleUseCase(currentPolicy.id, "CATEGORY", target, "BLOCK")
-                } else {
+
+            if (shouldBlock) {
+                val optimisticRule = PolicyRule(
+                    id = existingRule?.id ?: 0,
+                    policyId = currentPolicy.id,
+                    type = "CATEGORY",
+                    target = target,
+                    action = "BLOCK",
+                    enabled = true
+                )
+                val updatedRules = currentPolicy.rules.filterNot {
+                    it.type.equals("CATEGORY", ignoreCase = true) &&
+                            it.target.equals(target, ignoreCase = true)
+                } + optimisticRule
+                _uiState.update { it.copy(policy = currentPolicy.copy(rules = updatedRules)) }
+
+                if (existingRule != null && existingRule.id > 0) {
                     deletePolicyRuleUseCase(existingRule.id)
                 }
-            } else if (shouldBlock) {
-                addPolicyRuleUseCase(currentPolicy.id, "CATEGORY", target, "BLOCK")
+                val result = addPolicyRuleUseCase(currentPolicy.id, "CATEGORY", target, "BLOCK")
+                if (result.isSuccess) {
+                    val savedRule = result.getOrNull() ?: optimisticRule
+                    val confirmedRules = _uiState.value.policy?.rules.orEmpty().filterNot {
+                        it.type.equals("CATEGORY", ignoreCase = true) &&
+                                it.target.equals(target, ignoreCase = true)
+                    } + savedRule
+                    _uiState.update { it.copy(policy = it.policy?.copy(rules = confirmedRules), isSavingRule = false) }
+                } else {
+                    _uiState.update { it.copy(policy = currentPolicy, isSavingRule = false) }
+                    _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString(result.exceptionOrNull()?.message ?: "Failed to update category rule")))
+                }
+            } else {
+                val updatedRules = currentPolicy.rules.filterNot {
+                    it.type.equals("CATEGORY", ignoreCase = true) &&
+                            it.target.equals(target, ignoreCase = true)
+                }
+                _uiState.update { it.copy(policy = currentPolicy.copy(rules = updatedRules)) }
+
+                if (existingRule != null && existingRule.id > 0) {
+                    val result = deletePolicyRuleUseCase(existingRule.id)
+                    if (result.isFailure) {
+                        _uiState.update { it.copy(policy = currentPolicy, isSavingRule = false) }
+                        _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString(result.exceptionOrNull()?.message ?: "Failed to remove category rule")))
+                    } else {
+                        _uiState.update { it.copy(isSavingRule = false) }
+                    }
+                } else {
+                    _uiState.update { it.copy(isSavingRule = false) }
+                }
             }
-            _uiState.update { it.copy(isSavingRule = false) }
         }
     }
 
@@ -387,17 +450,56 @@ class ChildProfileViewModel @Inject constructor(
                 it.type.equals("SERVICE", ignoreCase = true) &&
                         it.target.equals(target, ignoreCase = true)
             }
-            if (existingRule != null) {
-                if (shouldBlock) {
-                    deletePolicyRuleUseCase(existingRule.id)
-                    addPolicyRuleUseCase(currentPolicy.id, "SERVICE", target, "BLOCK")
-                } else {
+
+            if (shouldBlock) {
+                val optimisticRule = PolicyRule(
+                    id = existingRule?.id ?: 0,
+                    policyId = currentPolicy.id,
+                    type = "SERVICE",
+                    target = target,
+                    action = "BLOCK",
+                    enabled = true
+                )
+                val updatedRules = currentPolicy.rules.filterNot {
+                    it.type.equals("SERVICE", ignoreCase = true) &&
+                            it.target.equals(target, ignoreCase = true)
+                } + optimisticRule
+                _uiState.update { it.copy(policy = currentPolicy.copy(rules = updatedRules)) }
+
+                if (existingRule != null && existingRule.id > 0) {
                     deletePolicyRuleUseCase(existingRule.id)
                 }
-            } else if (shouldBlock) {
-                addPolicyRuleUseCase(currentPolicy.id, "SERVICE", target, "BLOCK")
+                val result = addPolicyRuleUseCase(currentPolicy.id, "SERVICE", target, "BLOCK")
+                if (result.isSuccess) {
+                    val savedRule = result.getOrNull() ?: optimisticRule
+                    val confirmedRules = _uiState.value.policy?.rules.orEmpty().filterNot {
+                        it.type.equals("SERVICE", ignoreCase = true) &&
+                                it.target.equals(target, ignoreCase = true)
+                    } + savedRule
+                    _uiState.update { it.copy(policy = it.policy?.copy(rules = confirmedRules), isSavingRule = false) }
+                } else {
+                    _uiState.update { it.copy(policy = currentPolicy, isSavingRule = false) }
+                    _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString(result.exceptionOrNull()?.message ?: "Failed to update service rule")))
+                }
+            } else {
+                val updatedRules = currentPolicy.rules.filterNot {
+                    it.type.equals("SERVICE", ignoreCase = true) &&
+                            it.target.equals(target, ignoreCase = true)
+                }
+                _uiState.update { it.copy(policy = currentPolicy.copy(rules = updatedRules)) }
+
+                if (existingRule != null && existingRule.id > 0) {
+                    val result = deletePolicyRuleUseCase(existingRule.id)
+                    if (result.isFailure) {
+                        _uiState.update { it.copy(policy = currentPolicy, isSavingRule = false) }
+                        _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString(result.exceptionOrNull()?.message ?: "Failed to remove service rule")))
+                    } else {
+                        _uiState.update { it.copy(isSavingRule = false) }
+                    }
+                } else {
+                    _uiState.update { it.copy(isSavingRule = false) }
+                }
             }
-            _uiState.update { it.copy(isSavingRule = false) }
         }
     }
 
@@ -427,15 +529,31 @@ class ChildProfileViewModel @Inject constructor(
             }
             val action = if (isBlock) "BLOCK" else "ALLOW"
             val result = addPolicyRuleUseCase(currentPolicy.id, "DOMAIN", normalized, action)
-            if (result.isFailure) {
+            if (result.isSuccess) {
+                val newRule = result.getOrNull()
+                if (newRule != null) {
+                    val confirmedRules = _uiState.value.policy?.rules.orEmpty().filterNot {
+                        it.type.equals("DOMAIN", ignoreCase = true) &&
+                                it.target.equals(normalized, ignoreCase = true)
+                    } + newRule
+                    _uiState.update { it.copy(policy = it.policy?.copy(rules = confirmedRules), isSavingRule = false, showAddDomainRuleDialog = false) }
+                } else {
+                    _uiState.update { it.copy(isSavingRule = false, showAddDomainRuleDialog = false) }
+                }
+            } else {
                 _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString(result.exceptionOrNull()?.message ?: "Failed to add rule")))
+                _uiState.update { it.copy(isSavingRule = false, showAddDomainRuleDialog = false) }
             }
-            _uiState.update { it.copy(isSavingRule = false, showAddDomainRuleDialog = false) }
         }
     }
 
     fun deleteRule(ruleId: Int) {
         viewModelScope.launch {
+            val currentPolicy = _uiState.value.policy
+            if (currentPolicy != null) {
+                val updatedRules = currentPolicy.rules.filterNot { it.id == ruleId }
+                _uiState.update { it.copy(policy = currentPolicy.copy(rules = updatedRules)) }
+            }
             deletePolicyRuleUseCase(ruleId)
         }
     }

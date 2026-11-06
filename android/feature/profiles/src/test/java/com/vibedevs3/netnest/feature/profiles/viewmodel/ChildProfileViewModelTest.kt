@@ -166,16 +166,24 @@ class ChildProfileViewModelTest {
         ): Result<Policy> = Result.success(policiesFlow.value.first())
         override suspend fun deletePolicy(id: Int): Result<Unit> = Result.success(Unit)
 
+        var shouldFailAddRule = false
+        var shouldAutoUpdateFlow = true
+
         override suspend fun addRule(
             policyId: Int,
             type: String,
             target: String,
             action: String
         ): Result<PolicyRule> {
+            if (shouldFailAddRule) {
+                return Result.failure(Exception("Network error adding rule"))
+            }
             lastAddedRuleTarget = target
             val newRule = PolicyRule(100, policyId, type, target, action, true)
-            policiesFlow.value = policiesFlow.value.map { pol ->
-                if (pol.id == policyId) pol.copy(rules = pol.rules + newRule) else pol
+            if (shouldAutoUpdateFlow) {
+                policiesFlow.value = policiesFlow.value.map { pol ->
+                    if (pol.id == policyId) pol.copy(rules = pol.rules + newRule) else pol
+                }
             }
             return Result.success(newRule)
         }
@@ -388,6 +396,84 @@ class ChildProfileViewModelTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals("gambling", policyRepo.lastAddedRuleTarget)
+    }
+
+    @Test
+    fun `toggleCategory optimistically updates policy rules in uiState immediately when blocked`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        policyRepo.shouldAutoUpdateFlow = false
+        assertFalse(viewModel.uiState.value.isCategoryBlocked("gambling"))
+
+        viewModel.toggleCategory("gambling", true)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("gambling", policyRepo.lastAddedRuleTarget)
+        assertTrue(viewModel.uiState.value.isCategoryBlocked("gambling"))
+    }
+
+    @Test
+    fun `toggleCategory removes rule from uiState immediately when unblocked`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        policyRepo.shouldAutoUpdateFlow = false
+        assertTrue(viewModel.uiState.value.isCategoryBlocked("adult"))
+
+        viewModel.toggleCategory("adult", false)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(101, policyRepo.lastDeletedRuleId)
+        assertFalse(viewModel.uiState.value.isCategoryBlocked("adult"))
+    }
+
+    @Test
+    fun `toggleCategory auto-creates policy and turns on category when profile has null policyId`() = runTest(testDispatcher) {
+        val childWithoutPolicy = Profile(id = 2, name = "Bob", description = "Age 8", enabled = true, policyId = null, createdAt = "", updatedAt = "")
+        profileRepo.profilesFlow.value = listOf(childWithoutPolicy)
+        policyRepo.policiesFlow.value = emptyList()
+        policyRepo.shouldAutoUpdateFlow = false
+
+        val viewModel = createViewModel(2)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.toggleCategory("adult", true)
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(policyRepo.createPolicyCalled)
+        assertEquals("adult", policyRepo.lastAddedRuleTarget)
+        assertTrue(viewModel.uiState.value.isCategoryBlocked("adult"))
+    }
+
+    @Test
+    fun `toggleCategory reverts uiState and shows message when addPolicyRule fails`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        policyRepo.shouldFailAddRule = true
+        assertFalse(viewModel.uiState.value.isCategoryBlocked("gambling"))
+
+        viewModel.toggleCategory("gambling", true)
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isCategoryBlocked("gambling"))
+        assertFalse(viewModel.uiState.value.isSavingRule)
+    }
+
+    @Test
+    fun `toggleService optimistically updates uiState when blocked`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        policyRepo.shouldAutoUpdateFlow = false
+        assertFalse(viewModel.uiState.value.isServiceBlocked("youtube"))
+
+        viewModel.toggleService("youtube", true)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("youtube", policyRepo.lastAddedRuleTarget)
+        assertTrue(viewModel.uiState.value.isServiceBlocked("youtube"))
     }
 
     @Test

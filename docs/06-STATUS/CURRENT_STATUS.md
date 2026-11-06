@@ -1172,6 +1172,19 @@ This documentation structure adds:
     - Replaced initial placeholder letter badges with authentic, brand-colored vector icons rendered inside an 8dp rounded `surfaceContainerHigh` container.
     - Updated service label typography to `maxLines = 2` with `TextOverflow.Ellipsis` to cleanly support multi-word titles ("PUBG Mobile", "Free Fire", "FC Mobile", "eFootball") without truncation.
     - Enforced zero borders (`border = null`) on service cards.
+
+  - **Content Filtering & Service Toggles Bugfix via TDD:**
+    - Diagnosed root causes:
+      1. Lack of optimistic UI state update in `toggleCategory()` and `toggleService()`, causing controlled Compose switches to snap back or fail to turn on while waiting for async Flow collection.
+      2. `ensurePolicy()` creating redundant policies on each toggle and crashing with backend 500 unique-name conflict when `policyAfterSync` was read synchronously before Flow emitted.
+      3. `observeChildData()` overwriting active/in-flight local policy rules with empty rule lists from asynchronous Room database emissions.
+      4. Missing `Modifier.toggleable` on category and service rows, requiring users to hit the small Switch thumb rather than tapping anywhere on the card.
+    - Solution implemented:
+      - Updated `ensurePolicy()` to query repository policies via `observePoliciesUseCase().first()` before creating new policies.
+      - Implemented immediate optimistic updates on `_uiState` in `toggleCategory()` and `toggleService()` with rollback and user toast on failure.
+      - Preserved active/saving policy rules in `observeChildData()` to prevent stale DB emissions from clobbering in-flight UI state.
+      - Applied `Modifier.toggleable(role = Role.Switch)` with `Switch(onCheckedChange = null)` across category items, service items, and protection header for responsive, accessible tap targets.
+      - Added 5 new TDD unit tests in `ChildProfileViewModelTest` verifying optimistic blocking, unblocking, auto-policy creation, error rollback, and service blocking.
 - **Verification:**
   - Full profiles unit test suite passing: `:feature:profiles:testDebugUnitTest`.
   - Full app debug build passing: `:app:assembleDebug` with 0 errors.
