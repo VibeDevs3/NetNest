@@ -1,5 +1,6 @@
 package com.vibedevs3.netnest.feature.profiles.ui.components
 
+import android.annotation.SuppressLint
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -13,8 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -28,6 +29,7 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,6 +81,7 @@ private enum class ScheduleRoutine {
  * - 100% theme-driven colors (no hardcoded color literals)
  * - Big, clear section headers without subtitles
  */
+@SuppressLint("DefaultLocale")
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AddScheduleBottomSheet(
@@ -96,7 +99,7 @@ fun AddScheduleBottomSheet(
     var showEndTimePicker by remember { mutableStateOf(false) }
 
     val daysLabels = listOf(
-        "Mon" to 0, "Tue" to 1, "Wed" to 2, "Thu" to 3, "Fri" to 4, "Sat" to 5, "Sun" to 6
+        "M" to 0, "T" to 1, "W" to 2, "T" to 3, "F" to 4, "S" to 5, "S" to 6
     )
 
     // Pre-resolve strings outside non-composable scopes
@@ -162,11 +165,10 @@ fun AddScheduleBottomSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp)
         ) {
-            // ── Clean Header (Title + Subtitle + Close Button, No Gradient, No Icon) ──
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 18.dp),
+                    .padding(top = 4.dp, bottom = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -199,6 +201,10 @@ fun AddScheduleBottomSheet(
                     )
                 }
             }
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                modifier = Modifier.padding(bottom = 24.dp)
+            )
 
             // ── Scrollable Form Body ──
             Column(
@@ -251,7 +257,7 @@ fun AddScheduleBottomSheet(
                                                         scheduleName = "Study Hours"
                                                         startTime = "16:00"
                                                         endTime = "18:30"
-                                                        selectedDays = setOf(0, 1, 2, 3, 4)
+                                                        selectedDays = setOf(0, 1, 2, 3, 6)
                                                     }
                                                     ScheduleRoutine.CUSTOM -> {
                                                         if (scheduleName.isBlank() || scheduleName == "Bedtime" || scheduleName == "Study Hours") {
@@ -301,7 +307,6 @@ fun AddScheduleBottomSheet(
                             scheduleName = it
                             selectedRoutine = ScheduleRoutine.CUSTOM
                         },
-                        label = { Text(stringResource(R.string.child_profile_schedule_name_label)) },
                         placeholder = {
                             Text(
                                 text = "e.g. Bedtime or Homework",
@@ -353,7 +358,7 @@ fun AddScheduleBottomSheet(
                         Surface(
                             onClick = { showStartTimePicker = true },
                             shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
                             border = null,
                             modifier = Modifier.weight(1f)
                         ) {
@@ -388,7 +393,7 @@ fun AddScheduleBottomSheet(
                         Surface(
                             onClick = { showEndTimePicker = true },
                             shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
                             border = null,
                             modifier = Modifier.weight(1f)
                         ) {
@@ -429,8 +434,8 @@ fun AddScheduleBottomSheet(
 
                     // Repeat Frequency ButtonGroup
                     val isAll = selectedDays.size == 7
-                    val isWeekdays = selectedDays == setOf(0, 1, 2, 3, 4)
-                    val isWeekends = selectedDays == setOf(5, 6)
+                    val isWeekdays = selectedDays == setOf(0, 1, 2, 3, 6)
+                    val isWeekends = selectedDays == setOf(4, 5)
 
                     ButtonGroup(
                         overflowIndicator = { _ -> },
@@ -439,8 +444,8 @@ fun AddScheduleBottomSheet(
                     ) {
                         val frequencyOptions = listOf(
                             Triple(isAll, repeatAllLabel) { selectedDays = setOf(0, 1, 2, 3, 4, 5, 6) },
-                            Triple(isWeekdays, repeatWeekdaysLabel) { selectedDays = setOf(0, 1, 2, 3, 4) },
-                            Triple(isWeekends, repeatWeekendsLabel) { selectedDays = setOf(5, 6) }
+                            Triple(isWeekdays, repeatWeekdaysLabel) { selectedDays = setOf(0, 1, 2, 3, 6) },
+                            Triple(isWeekends, repeatWeekendsLabel) { selectedDays = setOf(4, 5) }
                         )
 
                         frequencyOptions.forEachIndexed { index, (isSelected, label, onSelect) ->
@@ -496,9 +501,10 @@ fun AddScheduleBottomSheet(
                     ) {
                         daysLabels.forEach { (label, dayIndex) ->
                             val isSelected = dayIndex in selectedDays
+                            val shape = if (isSelected) CircleShape else RoundedCornerShape(12.dp)
                             val dayBg by animateColorAsState(
                                 targetValue = if (isSelected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                else MaterialTheme.colorScheme.surfaceContainerLowest,
                                 label = "dayBg_$dayIndex"
                             )
                             val dayColor by animateColorAsState(
@@ -508,12 +514,12 @@ fun AddScheduleBottomSheet(
                             )
 
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = shape,
                                 color = dayBg,
                                 border = null,
                                 modifier = Modifier
-                                    .size(width = 42.dp, height = 44.dp)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .size(44.dp)
+                                    .clip(shape)
                                     .clickable {
                                         selectedRoutine = ScheduleRoutine.CUSTOM
                                         selectedDays = if (isSelected) {
@@ -536,6 +542,7 @@ fun AddScheduleBottomSheet(
                         }
                     }
                 }
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // ── 5. Primary Save Button (Borderless Pill) ──
                 Button(
@@ -653,6 +660,7 @@ private fun TimePickerDialog(
 /**
  * Formats a 24-hour "HH:mm" time string into standard 12-hour "hh:mm AM/PM" format.
  */
+@SuppressLint("DefaultLocale")
 private fun formatDisplayTime(time24: String): String {
     val parts = time24.split(":")
     if (parts.size != 2) return time24

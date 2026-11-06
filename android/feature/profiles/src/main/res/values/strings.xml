@@ -97,7 +97,6 @@
     <string name="child_profile_rule_blocked">Blocked</string>
     <string name="child_profile_rule_allowed">Allowed</string>
     <string name="child_profile_domain_placeholder">e.g. youtube.com or *.roblox.com</string>
-    <string name="child_profile_schedule_name_label">Schedule Name</string>
     <string name="child_profile_schedule_start_time">Start Time</string>
     <string name="child_profile_schedule_end_time">End Time</string>
     <string name="child_profile_schedule_active_days">Active Days</string>
