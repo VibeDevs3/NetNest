@@ -130,6 +130,10 @@
     <string name="child_profile_service_facebook">Facebook</string>
     <string name="child_profile_service_roblox">Roblox</string>
     <string name="child_profile_service_discord">Discord</string>
+    <string name="child_profile_service_pubg">PUBG Mobile</string>
+    <string name="child_profile_service_freefire">Free Fire</string>
+    <string name="child_profile_service_fcmobile">FC Mobile</string>
+    <string name="child_profile_service_efootball">eFootball</string>
     <string name="child_profile_category_streaming">Video Streaming</string>
 
     <!-- Layer 3: Bonus Time & Schedules -->
@@ -154,11 +158,16 @@
     <string name="child_profile_sheet_popular_suggestions">POPULAR PRESETS</string>
     <string name="child_profile_sheet_popular_block_suggestions">FREQUENTLY BLOCKED SITES</string>
     <string name="child_profile_sheet_popular_allow_suggestions">FREQUENTLY WHITELISTED SITES</string>
+    <string name="child_profile_sheet_tap_to_autofill">Tap to autofill</string>
     <string name="child_profile_sheet_preview_blocking">Will block all DNS requests to %1$s</string>
     <string name="child_profile_sheet_preview_allowing">Will always permit and whitelist %1$s</string>
     <string name="child_profile_sheet_cta_block">Confirm &amp; Block Domain</string>
     <string name="child_profile_sheet_cta_allow">Confirm &amp; Allow Domain</string>
     <string name="child_profile_sheet_clear_input">Clear input</string>
+    <string name="child_profile_sheet_dismiss">Close</string>
+    <string name="child_profile_sheet_section_rule_type">Rule Action</string>
+    <string name="child_profile_sheet_section_domain">Target Domain</string>
+    <string name="child_profile_sheet_section_presets">Quick Presets</string>
     <string name="child_profile_sheet_add_schedule_title">New Internet Schedule</string>
     <string name="child_profile_sheet_add_schedule_subtitle">Set up bedtime or study curfews</string>
     <string name="child_profile_sheet_add_schedule_cta">Save Schedule</string>

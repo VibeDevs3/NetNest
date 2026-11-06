@@ -1760,6 +1760,33 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, and `:app:assembleDebug` passed cleanly.
 
+- **Date:** 2026-11-06
+- **Decision/Reference:** UX & Layout Optimization for `AddDomainRuleBottomSheet` (Height Reduction & Horizontal Preset Carousel).
+- **What Changed:**
+  - **Height Optimization (~210dp reduction):**
+    - Reduced top hero card height from 160dp to a sleek 96dp banner (`RoundedCornerShape(20.dp)`), keeping central shield artwork focused while prioritizing form controls.
+    - Compacted action decision cards (Block vs Allow) with refined padding (12dp) and 32dp circular icons.
+    - Reduced vertical gaps and content padding (`Arrangement.spacedBy(12.dp)`, bottom padding 24dp).
+  - **Frequently Blocked Sites UI/UX Redesign:**
+    - Replaced the clunky multi-line `FlowRow` with a horizontal scrolling `LazyRow` carousel.
+    - Each preset now features brand identity emoji badges (`▶` YouTube, `🎵` TikTok, `🎮` Roblox, `💬` Discord, etc.), bold service labels, clean domain subtitles, and smooth animated selection states.
+    - Added clean header with subtle "Tap to autofill" hint.
+- **Why It Changed:** User request: reduce bottom sheet height slightly (around 200–220dp) to give visual priority to the form and domain presets, and redesign the frequently blocked sites flow row with better UI and UX.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
+
+- **Date:** 2026-11-06
+- **Decision/Reference:** Clean UI Redesign of `AddDomainRuleBottomSheet` (Hero Image Removal, Header Dismiss, Section Headers, Authentic Logos) & Game Expansion in `ChildProfileScreen`.
+- **What Changed:**
+  - **Removed Hero Image:** Deleted `img_domain_rule_hero.jpg` from core and profiles drawables and eliminated the top banner from `AddDomainRuleBottomSheet` to maximize form prominence and clean visibility.
+  - **Header Dismiss Action:** Placed an accessible, circular close button (`Icons.Default.Close`) on the right side of the sheet's title and subtitle.
+  - **Structured Section Headers & Expressive Spacing:** Implemented `SheetSectionHeader` components ("RULE ACTION", "TARGET DOMAIN", "QUICK PRESETS") with generous padding and container contrast.
+  - **Authentic Vector Logos for Presets:** Created 22 sharp Android vector drawables for popular platforms (Reddit, Twitch, Netflix, Snapchat, X, Pinterest, Spotify, Steam, Epic Games, ChatGPT, Kick, 9GAG, Khan Academy, Wikipedia, Duolingo, PBS Kids, Scratch, Code.org, Classroom, Coolmath, BrainPOP, Quizlet) and rendered them with `Color.Unspecified` to preserve brand identity.
+  - **Expanded Games & Zero Duplication:** Added PUBG Mobile (`pubg`), Free Fire (`freefire`), FC Mobile (`fcmobile`), and eFootball (`efootball`) to `ChildProfileScreen`'s `BlockedServicesGroup`. Excluded all 10 toggleable services from `AddDomainRuleBottomSheet` to completely prevent UI duplication.
+- **Why It Changed:** User request: remove hero image, add right-side dismiss button, use section headers, improve padding and visibility, use actual logos for presets, add popular games to ChildProfileScreen, and avoid duplicating apps between screen and sheet.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 

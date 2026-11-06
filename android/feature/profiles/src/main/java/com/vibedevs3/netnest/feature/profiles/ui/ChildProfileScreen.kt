@@ -719,7 +719,11 @@ private fun BlockedServicesGroup(
             ServiceItem("instagram", R.string.child_profile_service_instagram, Color(0xFFE1306C), "IG"),
             ServiceItem("facebook", R.string.child_profile_service_facebook, Color(0xFF1877F2), "FB"),
             ServiceItem("roblox", R.string.child_profile_service_roblox, Color(0xFFE2231A), "RB"),
-            ServiceItem("discord", R.string.child_profile_service_discord, Color(0xFF5865F2), "DC")
+            ServiceItem("discord", R.string.child_profile_service_discord, Color(0xFF5865F2), "DC"),
+            ServiceItem("pubg", R.string.child_profile_service_pubg, Color(0xFFF3A000), "PB"),
+            ServiceItem("freefire", R.string.child_profile_service_freefire, Color(0xFFFF5722), "FF"),
+            ServiceItem("fcmobile", R.string.child_profile_service_fcmobile, Color(0xFF00B060), "FC"),
+            ServiceItem("efootball", R.string.child_profile_service_efootball, Color(0xFF003399), "eF")
         )
     }
 

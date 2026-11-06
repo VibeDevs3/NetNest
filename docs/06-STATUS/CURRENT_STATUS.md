@@ -1062,6 +1062,25 @@ This documentation structure adds:
   - Multi-module unit test suites passing: `:feature:profiles:testDebugUnitTest`, `:core:ui:testDebugUnitTest`.
   - Gradle `assembleDebug` completed with 0 errors.
 
+  - **UX & Layout Optimization of `AddDomainRuleBottomSheet` (Height Reduction & Horizontal Carousel):**
+    - Reduced top hero card height from 160dp to a sleek 96dp banner (`RoundedCornerShape(20.dp)`), keeping the focus squarely on the form controls and domain suggestions while eliminating over 64dp of excess top height.
+    - Replaced the clunky multi-line `FlowRow` with an ergonomic horizontal scrolling `LazyRow` carousel with brand emoji badges (`▶`, `🎵`, `🎮`, `💬`, etc.), service titles, domain subtitles, and smooth animated selection states. This saved an additional 110–120dp of vertical space.
+    - Compacted action decision cards (Block vs Allow) with 12dp padding and 32dp icons, and refined vertical spacing (`Arrangement.spacedBy(12.dp)`), achieving an overall sheet height reduction of ~210–220dp so the form and frequently blocked domains have immediate visual priority without screen overcrowding.
+- **Verification:**
+  - Multi-module unit test suites passing: `:feature:profiles:testDebugUnitTest`.
+  - Gradle `assembleDebug` completed with 0 errors.
+
+  - **Clean UI Redesign of `AddDomainRuleBottomSheet` & Service Expansion in `ChildProfileScreen`:**
+    - Removed hero image and deleted `img_domain_rule_hero.jpg` from drawable resources.
+    - Integrated right-side circular dismiss button (`Icons.Default.Close`) alongside title and subtitle.
+    - Added structured `SheetSectionHeader` components ("RULE ACTION", "TARGET DOMAIN", "QUICK PRESETS") with generous padding and clean visual hierarchy.
+    - Created 22 authentic Android vector drawables for popular platforms (Reddit, Twitch, Netflix, Snapchat, X, Pinterest, Spotify, Steam, Epic Games, ChatGPT, Kick, 9GAG, Khan Academy, Wikipedia, Duolingo, PBS Kids, Scratch, Code.org, Classroom, Coolmath, BrainPOP, Quizlet) preserving original brand colors.
+    - Expanded `BlockedServicesGroup` in `ChildProfileScreen` with popular games: PUBG Mobile, Free Fire, FC Mobile, and eFootball.
+    - Excluded all 10 services managed in `ChildProfileScreen` from `AddDomainRuleBottomSheet` presets to eliminate duplicate listings.
+- **Verification:**
+  - Multi-module unit test suites passing: `:feature:profiles:testDebugUnitTest`.
+  - Gradle `assembleDebug` completed with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.
