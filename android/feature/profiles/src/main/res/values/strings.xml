@@ -123,6 +123,9 @@
     <!-- Layer 2: Predefined Apps & Services -->
     <string name="child_profile_services_title">Blocked Apps &amp; Services</string>
     <string name="child_profile_services_desc">Toggle instant blocking for popular distracting apps and games.</string>
+    <string name="child_profile_service_category_social">Social &amp; Entertainment</string>
+    <string name="child_profile_service_category_gaming">Gaming</string>
+    <string name="child_profile_service_blocked_label">Blocked</string>
     <string name="child_profile_service_youtube">YouTube</string>
     <string name="child_profile_service_tiktok">TikTok</string>
     <string name="child_profile_service_instagram">Instagram</string>

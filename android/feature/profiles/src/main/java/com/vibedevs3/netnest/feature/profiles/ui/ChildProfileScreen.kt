@@ -715,54 +715,114 @@ private data class ServiceItem(
     val iconResId: Int
 )
 
+private data class ServiceCategory(
+    val labelRes: Int,
+    val items: List<ServiceItem>
+)
+
 @Composable
 private fun BlockedServicesGroup(
     uiState: ChildProfileUiState,
     onToggleService: (serviceKey: String, shouldBlock: Boolean) -> Unit
 ) {
-    val services = remember {
+    val categories = remember {
         listOf(
-            ServiceItem("youtube", R.string.child_profile_service_youtube, R.drawable.ic_logo_youtube),
-            ServiceItem("tiktok", R.string.child_profile_service_tiktok, R.drawable.ic_logo_tiktok),
-            ServiceItem("instagram", R.string.child_profile_service_instagram, R.drawable.ic_logo_instagram),
-            ServiceItem("facebook", R.string.child_profile_service_facebook, R.drawable.ic_logo_facebook),
-            ServiceItem("roblox", R.string.child_profile_service_roblox, R.drawable.ic_logo_roblox),
-            ServiceItem("discord", R.string.child_profile_service_discord, R.drawable.ic_logo_discord),
-            ServiceItem("pubg", R.string.child_profile_service_pubg, R.drawable.ic_logo_pubg_mobile),
-            ServiceItem("freefire", R.string.child_profile_service_freefire, R.drawable.ic_logo_freefire),
-            ServiceItem("fcmobile", R.string.child_profile_service_fcmobile, R.drawable.ic_logo_fc_mobile),
-            ServiceItem("efootball", R.string.child_profile_service_efootball, R.drawable.ic_logo_efootball)
+            ServiceCategory(
+                labelRes = R.string.child_profile_service_category_social,
+                items = listOf(
+                    ServiceItem("youtube",   R.string.child_profile_service_youtube,   R.drawable.ic_logo_youtube),
+                    ServiceItem("tiktok",    R.string.child_profile_service_tiktok,    R.drawable.ic_logo_tiktok),
+                    ServiceItem("instagram", R.string.child_profile_service_instagram, R.drawable.ic_logo_instagram),
+                    ServiceItem("facebook",  R.string.child_profile_service_facebook,  R.drawable.ic_logo_facebook),
+                    ServiceItem("discord",   R.string.child_profile_service_discord,   R.drawable.ic_logo_discord),
+                )
+            ),
+            ServiceCategory(
+                labelRes = R.string.child_profile_service_category_gaming,
+                items = listOf(
+                    ServiceItem("roblox",    R.string.child_profile_service_roblox,    R.drawable.ic_logo_roblox),
+                    ServiceItem("pubg",      R.string.child_profile_service_pubg,      R.drawable.ic_logo_pubg_mobile),
+                    ServiceItem("freefire",  R.string.child_profile_service_freefire,  R.drawable.ic_logo_freefire),
+                    ServiceItem("fcmobile",  R.string.child_profile_service_fcmobile,  R.drawable.ic_logo_fc_mobile),
+                    ServiceItem("efootball", R.string.child_profile_service_efootball, R.drawable.ic_logo_efootball),
+                )
+            )
         )
     }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        services.chunked(2).forEach { rowItems ->
+        categories.forEach { category ->
+            ServiceCategoryCard(
+                category = category,
+                uiState = uiState,
+                onToggleService = onToggleService
+            )
+        }
+    }
+}
+
+@Composable
+private fun ServiceCategoryCard(
+    category: ServiceCategory,
+    uiState: ChildProfileUiState,
+    onToggleService: (serviceKey: String, shouldBlock: Boolean) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = null
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Category header row
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                rowItems.forEach { svc ->
-                    val isBlocked = uiState.isServiceBlocked(svc.key)
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (isBlocked) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
-                                else MaterialTheme.colorScheme.surface,
-                        border = null,
-                        modifier = Modifier
-                            .weight(1f)
-                            .toggleable(
-                                value = isBlocked,
-                                role = Role.Switch,
-                                onValueChange = { onToggleService(svc.key, it) }
-                            )
-                    ) {
+                Text(
+                    text = stringResource(category.labelRes),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            category.items.forEachIndexed { index, svc ->
+                val isBlocked = uiState.isServiceBlocked(svc.key)
+
+                // Subtle tint for the blocked row background
+                val rowBg = if (isBlocked)
+                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.18f)
+                else
+                    Color.Transparent
+
+                Surface(
+                    color = rowBg,
+                    shape = when (index) {
+                        category.items.lastIndex -> RoundedCornerShape(
+                            bottomStart = 20.dp,
+                            bottomEnd = 20.dp
+                        )
+                        else -> RoundedCornerShape(0.dp)
+                    },
+                    border = null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = isBlocked,
+                            role = Role.Switch,
+                            onValueChange = { onToggleService(svc.key, it) }
+                        )
+                ) {
+                    Column {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -770,39 +830,58 @@ private fun BlockedServicesGroup(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.weight(1f)
                             ) {
+                                // App icon chip
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(10.dp),
                                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(40.dp),
+                                    border = null
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             painter = painterResource(id = svc.iconResId),
                                             contentDescription = null,
                                             tint = Color.Unspecified,
-                                            modifier = Modifier.size(22.dp)
+                                            modifier = Modifier.size(26.dp)
                                         )
                                     }
                                 }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(svc.nameRes),
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        text = stringResource(svc.nameRes),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (isBlocked)
+                                            MaterialTheme.colorScheme.error
+                                        else
+                                            MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (isBlocked) {
+                                        Text(
+                                            text = stringResource(R.string.child_profile_service_blocked_label),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.75f)
+                                        )
+                                    }
+                                }
                             }
                             Switch(
                                 checked = isBlocked,
                                 onCheckedChange = null,
-                                modifier = Modifier.padding(start = 4.dp)
+                                modifier = Modifier.padding(start = 8.dp)
+                            )
+                        }
+                        // Divider between rows, not after the last one
+                        if (index < category.items.lastIndex) {
+                            androidx.compose.material3.HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
                             )
                         }
                     }
-                }
-                if (rowItems.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
