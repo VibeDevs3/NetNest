@@ -784,10 +784,12 @@ private fun DeviceRenameDialog(
                     label = { Text(stringResource(R.string.devices_rename_dialog_label)) },
                     singleLine = true,
                     enabled = !isRenaming,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp)
                 )
             }
         },
+        shape = RoundedCornerShape(40.dp),
         confirmButton = {
             Button(
                 onClick = onConfirm,
