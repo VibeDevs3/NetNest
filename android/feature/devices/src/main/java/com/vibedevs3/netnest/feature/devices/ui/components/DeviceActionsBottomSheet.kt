@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,8 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +33,7 @@ import com.vibedevs3.netnest.feature.devices.model.DeviceUiModel
 
 /**
  * Clean action bottom sheet styled like modern Google/Messenger/Facebook sheets.
- * Contains only the device title, flat icon+label action rows, and a primary dismiss button.
+ * Contains only the device title and flat icon + label action rows.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,20 +57,20 @@ fun DeviceActionsBottomSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 24.dp)
-                .padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            // Just title (no icon, no subtitle)
+            // Title
             Text(
                 text = device.headline.ifBlank { stringResource(R.string.devices_fallback_name) },
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(vertical = 4.dp)
+                modifier = Modifier.padding(bottom = 8.dp)
             )
 
-            // Option 1: Assign to Child (flat row: icon and label, no card, no subtitle)
+            // Option 1: Assign to Child
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -99,7 +96,7 @@ fun DeviceActionsBottomSheet(
                 )
             }
 
-            // Option 2: Rename Device (flat row: icon and label, no card, no subtitle)
+            // Option 2: Rename Device
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -122,26 +119,6 @@ fun DeviceActionsBottomSheet(
                     text = stringResource(R.string.devices_action_rename),
                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                     color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Dismiss Button (Primary color)
-            Button(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            ) {
-                Text(
-                    text = stringResource(R.string.devices_action_dismiss),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
         }
