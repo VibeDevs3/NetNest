@@ -1,9 +1,7 @@
 package com.vibedevs3.netnest.feature.profiles.ui.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,10 +21,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -34,8 +36,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,13 +49,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
-import com.vibedevs3.netnest.core.ui.components.simpleVerticalScrollbar
 import com.vibedevs3.netnest.feature.profiles.R
 
 /**
@@ -71,7 +76,7 @@ private data class PresetDomain(
  * - Zero gradients and zero decorative badge icons
  * - 100% theme-driven colors using MaterialTheme.colorScheme (no hardcoded color literals)
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AddDomainRuleBottomSheet(
     onDismiss: () -> Unit,
@@ -133,7 +138,7 @@ fun AddDomainRuleBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp)
         ) {
             // ── Clean Header (Title + Subtitle + Close Button, No Gradient, No Icon) ──
@@ -166,9 +171,9 @@ fun AddDomainRuleBottomSheet(
                     modifier = Modifier.size(40.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(R.string.child_profile_sheet_dismiss),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -178,141 +183,87 @@ fun AddDomainRuleBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .simpleVerticalScrollbar(
-                        state = scrollState,
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    ),
+                    .verticalScroll(scrollState),
                 verticalArrangement = Arrangement.spacedBy(22.dp)
             ) {
-                // ── 1. Select a rule (Bigger Section Header & Borderless Selection Cards) ──
+                // ── 1. Select a rule (ButtonGroup) ──
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionHeader(
                         title = stringResource(R.string.child_profile_sheet_section_rule_type)
                     )
 
-                    Row(
+                    val blockLabel = stringResource(R.string.child_profile_sheet_block_title)
+                    val allowLabel = stringResource(R.string.child_profile_sheet_allow_title)
+
+                    ButtonGroup(
+                        overflowIndicator = { _ -> },
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
                     ) {
-                        // Block Card (No Border)
-                        val blockSelected = isBlock
-                        val blockBg by animateColorAsState(
-                            targetValue = if (blockSelected) {
-                                MaterialTheme.colorScheme.errorContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            },
-                            label = "blockCardBg"
-                        )
-                        val blockContentColor by animateColorAsState(
-                            targetValue = if (blockSelected) {
-                                MaterialTheme.colorScheme.onErrorContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            label = "blockCardText"
+                        val actions = listOf(
+                            Triple(true, blockLabel, R.drawable.ic_block),
+                            Triple(false, allowLabel, null)
                         )
 
-                        Surface(
-                            onClick = { isBlock = true },
-                            shape = RoundedCornerShape(16.dp),
-                            color = blockBg,
-                            border = null,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(64.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_block),
-                                    contentDescription = null,
-                                    tint = blockContentColor,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column {
-                                    Text(
-                                        text = stringResource(R.string.child_profile_sheet_block_title),
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontWeight = if (blockSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                            fontSize = 15.sp
-                                        ),
-                                        color = blockContentColor
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.child_profile_sheet_block_desc),
-                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                        color = blockContentColor.copy(alpha = 0.8f)
-                                    )
-                                }
-                            }
-                        }
-
-                        // Always Allow Card (No Border)
-                        val allowSelected = !isBlock
-                        val allowBg by animateColorAsState(
-                            targetValue = if (allowSelected) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            },
-                            label = "allowCardBg"
-                        )
-                        val allowContentColor by animateColorAsState(
-                            targetValue = if (allowSelected) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            label = "allowCardText"
-                        )
-
-                        Surface(
-                            onClick = { isBlock = false },
-                            shape = RoundedCornerShape(16.dp),
-                            color = allowBg,
-                            border = null,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(64.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = allowContentColor,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column {
-                                    Text(
-                                        text = stringResource(R.string.child_profile_sheet_allow_title),
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontWeight = if (allowSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                            fontSize = 15.sp
-                                        ),
-                                        color = allowContentColor
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.child_profile_sheet_allow_desc),
-                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                        color = allowContentColor.copy(alpha = 0.8f)
-                                    )
-                                }
-                            }
+                        actions.forEachIndexed { index, (isBlockOption, label, iconRes) ->
+                            val isSelected = isBlock == isBlockOption
+                            customItem(
+                                buttonGroupContent = {
+                                    val interactionSource = remember { MutableInteractionSource() }
+                                    val shapes = when (index) {
+                                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                        actions.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                    }
+                                    ToggleButton(
+                                        checked = isSelected,
+                                        onCheckedChange = { if (it) isBlock = isBlockOption },
+                                        shapes = shapes,
+                                        interactionSource = interactionSource,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .semantics { role = Role.RadioButton },
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                                        colors = ToggleButtonDefaults.colors(
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            checkedContainerColor = if (isBlockOption) {
+                                                MaterialTheme.colorScheme.errorContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.primaryContainer
+                                            },
+                                            checkedContentColor = if (isBlockOption) {
+                                                MaterialTheme.colorScheme.onErrorContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            }
+                                        )
+                                    ) {
+                                        if (iconRes != null) {
+                                            Icon(
+                                                painter = painterResource(id = iconRes),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        } else {
+                                            Icon(
+                                                imageVector = Icons.Default.Check,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                            ),
+                                            maxLines = 1
+                                        )
+                                    }
+                                },
+                                menuContent = { _ -> }
+                            )
                         }
                     }
                 }
