@@ -193,7 +193,7 @@ fun DevicesScreen(
 }
 
 enum class DeviceFilter {
-    ALL, UNASSIGNED, PROTECTED, PAUSED
+    ACTIVE, OFFLINE, UNASSIGNED, PROTECTED, PAUSED
 }
 
 @Composable
@@ -280,14 +280,17 @@ fun DevicesContent(
         }
 
         else -> {
-            var selectedFilter by remember { mutableStateOf(DeviceFilter.ALL) }
+            var selectedFilter by remember { mutableStateOf(DeviceFilter.ACTIVE) }
+            val activeCount = remember(uiState.devices) { uiState.devices.count { it.isOnline } }
+            val offlineCount = remember(uiState.devices) { uiState.devices.count { !it.isOnline } }
             val unassignedCount = remember(uiState.devices) { uiState.devices.count { it.assignedProfileName == null } }
             val protectedCount = remember(uiState.devices) { uiState.devices.count { it.isProtected } }
             val pausedCount = remember(uiState.devices) { uiState.devices.count { !it.isProtected } }
 
             val filteredDevices = remember(uiState.devices, selectedFilter) {
                 when (selectedFilter) {
-                    DeviceFilter.ALL -> uiState.devices
+                    DeviceFilter.ACTIVE -> uiState.devices.filter { it.isOnline }
+                    DeviceFilter.OFFLINE -> uiState.devices.filter { !it.isOnline }
                     DeviceFilter.UNASSIGNED -> uiState.devices.filter { it.assignedProfileName == null }
                     DeviceFilter.PROTECTED -> uiState.devices.filter { it.isProtected }
                     DeviceFilter.PAUSED -> uiState.devices.filter { !it.isProtected }
@@ -315,7 +318,8 @@ fun DevicesContent(
                 DeviceFilterRow(
                     selectedFilter = selectedFilter,
                     onFilterSelected = { selectedFilter = it },
-                    totalCount = uiState.devices.size,
+                    activeCount = activeCount,
+                    offlineCount = offlineCount,
                     unassignedCount = unassignedCount,
                     protectedCount = protectedCount,
                     pausedCount = pausedCount,
@@ -328,7 +332,7 @@ fun DevicesContent(
                 if (filteredDevices.isEmpty()) {
                     DeviceFilterEmptyState(
                         filter = selectedFilter,
-                        onClearFilter = { selectedFilter = DeviceFilter.ALL },
+                        onClearFilter = { selectedFilter = DeviceFilter.ACTIVE },
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
@@ -363,7 +367,8 @@ fun DevicesContent(
 private fun DeviceFilterRow(
     selectedFilter: DeviceFilter,
     onFilterSelected: (DeviceFilter) -> Unit,
-    totalCount: Int,
+    activeCount: Int,
+    offlineCount: Int,
     unassignedCount: Int,
     protectedCount: Int,
     pausedCount: Int,
@@ -377,10 +382,16 @@ private fun DeviceFilterRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         DeviceFilterPill(
-            label = stringResource(R.string.devices_filter_all),
-            count = totalCount,
-            isSelected = selectedFilter == DeviceFilter.ALL,
-            onClick = { onFilterSelected(DeviceFilter.ALL) }
+            label = stringResource(R.string.devices_filter_active),
+            count = activeCount,
+            isSelected = selectedFilter == DeviceFilter.ACTIVE,
+            onClick = { onFilterSelected(DeviceFilter.ACTIVE) }
+        )
+        DeviceFilterPill(
+            label = stringResource(R.string.devices_filter_offline),
+            count = offlineCount,
+            isSelected = selectedFilter == DeviceFilter.OFFLINE,
+            onClick = { onFilterSelected(DeviceFilter.OFFLINE) }
         )
         DeviceFilterPill(
             label = stringResource(R.string.devices_filter_unassigned),
@@ -549,7 +560,8 @@ private fun DeviceFilterEmptyState(
     modifier: Modifier = Modifier
 ) {
     val filterLabel = when (filter) {
-        DeviceFilter.ALL -> stringResource(R.string.devices_filter_all)
+        DeviceFilter.ACTIVE -> stringResource(R.string.devices_filter_active)
+        DeviceFilter.OFFLINE -> stringResource(R.string.devices_filter_offline)
         DeviceFilter.UNASSIGNED -> stringResource(R.string.devices_filter_unassigned)
         DeviceFilter.PROTECTED -> stringResource(R.string.devices_filter_protected)
         DeviceFilter.PAUSED -> stringResource(R.string.devices_filter_paused)

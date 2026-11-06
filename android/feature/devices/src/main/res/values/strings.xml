@@ -57,12 +57,14 @@
 
     <!-- Filter chips & States -->
     <string name="devices_filter_all">All</string>
+    <string name="devices_filter_active">Active</string>
+    <string name="devices_filter_offline">Offline</string>
     <string name="devices_filter_unassigned">Unassigned</string>
     <string name="devices_filter_protected">Protected</string>
     <string name="devices_filter_paused">Paused</string>
     <string name="devices_filter_empty_title">No %1$s Devices</string>
     <string name="devices_filter_empty_desc">No devices currently match the \"%1$s\" filter.</string>
-    <string name="devices_filter_empty_clear">Show All Devices</string>
+    <string name="devices_filter_empty_clear">Show Active Devices</string>
     <string name="devices_unassigned_banner_title">Unassigned Devices Discovered</string>
     <string name="devices_unassigned_banner_desc">%1$d devices need to be assigned to a child profile to activate protection rules.</string>
     <string name="devices_unassigned_banner_action">Review</string>
