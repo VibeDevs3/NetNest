@@ -770,118 +770,93 @@ private fun ServiceCategoryCard(
     uiState: ChildProfileUiState,
     onToggleService: (serviceKey: String, shouldBlock: Boolean) -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = null
+    val total = category.items.size
+
+    // Category label
+    Text(
+        text = stringResource(category.labelRes),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+    )
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // Category header row
-            Row(
+        category.items.forEachIndexed { index, svc ->
+            val isBlocked = uiState.isServiceBlocked(svc.key)
+            val rowShape = groupedCornerShape(index = index, totalCount = total)
+
+            Surface(
+                shape = rowShape,
+                color = if (isBlocked)
+                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.22f)
+                else
+                    MaterialTheme.colorScheme.surfaceContainerLow,
+                border = null,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .toggleable(
+                        value = isBlocked,
+                        role = Role.Switch,
+                        onValueChange = { onToggleService(svc.key, it) }
+                    )
             ) {
-                Text(
-                    text = stringResource(category.labelRes),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            category.items.forEachIndexed { index, svc ->
-                val isBlocked = uiState.isServiceBlocked(svc.key)
-
-                // Subtle tint for the blocked row background
-                val rowBg = if (isBlocked)
-                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.18f)
-                else
-                    Color.Transparent
-
-                Surface(
-                    color = rowBg,
-                    shape = when (index) {
-                        category.items.lastIndex -> RoundedCornerShape(
-                            bottomStart = 20.dp,
-                            bottomEnd = 20.dp
-                        )
-                        else -> RoundedCornerShape(0.dp)
-                    },
-                    border = null,
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .toggleable(
-                            value = isBlocked,
-                            role = Role.Switch,
-                            onValueChange = { onToggleService(svc.key, it) }
-                        )
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.size(40.dp),
+                            border = null
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                // App icon chip
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    modifier = Modifier.size(40.dp),
-                                    border = null
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            painter = painterResource(id = svc.iconResId),
-                                            contentDescription = null,
-                                            tint = Color.Unspecified,
-                                            modifier = Modifier.size(26.dp)
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column {
-                                    Text(
-                                        text = stringResource(svc.nameRes),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        color = if (isBlocked)
-                                            MaterialTheme.colorScheme.error
-                                        else
-                                            MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (isBlocked) {
-                                        Text(
-                                            text = stringResource(R.string.child_profile_service_blocked_label),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.75f)
-                                        )
-                                    }
-                                }
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(id = svc.iconResId),
+                                    contentDescription = null,
+                                    tint = Color.Unspecified,
+                                    modifier = Modifier.size(26.dp)
+                                )
                             }
-                            Switch(
-                                checked = isBlocked,
-                                onCheckedChange = null,
-                                modifier = Modifier.padding(start = 8.dp)
-                            )
                         }
-                        // Divider between rows, not after the last one
-                        if (index < category.items.lastIndex) {
-                            androidx.compose.material3.HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = stringResource(svc.nameRes),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = if (isBlocked)
+                                    MaterialTheme.colorScheme.error
+                                else
+                                    MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
+                            if (isBlocked) {
+                                Text(
+                                    text = stringResource(R.string.child_profile_service_blocked_label),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.75f)
+                                )
+                            }
                         }
                     }
+                    Switch(
+                        checked = isBlocked,
+                        onCheckedChange = null,
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
                 }
             }
         }
