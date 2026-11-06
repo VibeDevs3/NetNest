@@ -84,7 +84,7 @@ import com.vibedevs3.netnest.core.ui.avatar.KidAvatarPickerContent
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
 import com.vibedevs3.netnest.feature.profiles.R
-import com.vibedevs3.netnest.core.ui.model.AssignableDeviceUiModel
+import com.vibedevs3.netnest.feature.profiles.model.AssignableDeviceUiModel
 
 enum class ChildAgeStage(
     val titleResId: Int,

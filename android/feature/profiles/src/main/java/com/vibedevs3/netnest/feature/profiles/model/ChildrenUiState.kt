@@ -1,7 +1,6 @@
 package com.vibedevs3.netnest.feature.profiles.model
 
 import androidx.compose.runtime.Immutable
-import com.vibedevs3.netnest.core.ui.model.AssignableDeviceUiModel
 import com.vibedevs3.netnest.core.ui.text.UiText
 
 @Immutable

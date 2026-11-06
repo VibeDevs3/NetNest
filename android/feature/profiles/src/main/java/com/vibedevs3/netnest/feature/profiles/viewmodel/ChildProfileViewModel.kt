@@ -4,7 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
-import com.vibedevs3.netnest.core.ui.model.AssignableDeviceUiModel
+import com.vibedevs3.netnest.feature.profiles.model.AssignableDeviceUiModel
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
@@ -24,7 +24,6 @@ import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.PauseScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ResumeScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase
-import com.vibedevs3.netnest.feature.profiles.R
 import com.vibedevs3.netnest.feature.profiles.model.ChildProfileEvent
 import com.vibedevs3.netnest.feature.profiles.model.ChildProfileUiState
 import dagger.hilt.android.lifecycle.HiltViewModel

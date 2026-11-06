@@ -1,4 +1,4 @@
-package com.vibedevs3.netnest.core.ui.model
+package com.vibedevs3.netnest.feature.profiles.model
 
 data class AssignableDeviceUiModel(
     val id: Int,

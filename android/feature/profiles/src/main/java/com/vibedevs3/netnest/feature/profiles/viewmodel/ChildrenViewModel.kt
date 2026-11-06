@@ -3,7 +3,7 @@ package com.vibedevs3.netnest.feature.profiles.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
-import com.vibedevs3.netnest.core.ui.model.AssignableDeviceUiModel
+import com.vibedevs3.netnest.feature.profiles.model.AssignableDeviceUiModel
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.device.model.Device
