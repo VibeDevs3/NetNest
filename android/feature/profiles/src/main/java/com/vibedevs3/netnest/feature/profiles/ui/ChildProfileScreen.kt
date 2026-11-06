@@ -26,15 +26,18 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -44,6 +47,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -54,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -151,12 +156,15 @@ fun ChildProfileScreen(
                     .fillMaxSize()
                     .padding(innerPadding),
                 onToggleProtection = viewModel::toggleProtection,
+                onToggleService = viewModel::toggleService,
                 onToggleCategory = viewModel::toggleCategory,
                 onOpenAddRule = viewModel::openAddDomainRuleDialog,
                 onDeleteRule = viewModel::deleteRule,
                 onOpenAddSchedule = viewModel::openAddScheduleDialog,
                 onToggleSchedule = viewModel::toggleSchedule,
                 onDeleteSchedule = viewModel::deleteSchedule,
+                onGrantBonusTime = viewModel::grantBonusTime,
+                onResumeSchedule = viewModel::resumeScheduleProtection,
                 onOpenDeleteDialog = viewModel::openDeleteDialog,
                 onOpenAssignDevices = viewModel::openAssignDevicesDialog,
                 onEdit = viewModel::openEditDialog
@@ -221,66 +229,31 @@ fun ChildProfileScreen(
             }
         }
 
-        // Add domain rule dialog
+        // Add domain rule modal bottom sheet
         if (uiState.showAddDomainRuleDialog) {
-            AddDomainRuleDialog(
+            AddDomainRuleBottomSheet(
                 onDismiss = viewModel::dismissAddDomainRuleDialog,
                 onConfirm = { domain, isBlock -> viewModel.addDomainRule(domain, isBlock) },
                 isSubmitting = uiState.isSavingRule
             )
         }
 
-        // Add schedule dialog
+        // Add schedule modal bottom sheet
         if (uiState.showAddScheduleDialog) {
-            AddChildScheduleDialog(
+            AddScheduleBottomSheet(
                 onDismiss = viewModel::dismissAddScheduleDialog,
                 onConfirm = { name, start, end, days -> viewModel.addSchedule(name, start, end, days) },
                 isSubmitting = uiState.isSavingSchedule
             )
         }
 
-        // Delete confirm dialog
+        // Delete confirm modal bottom sheet
         if (uiState.showDeleteDialog) {
-            AlertDialog(
-                onDismissRequest = { if (!uiState.isDeleting) viewModel.dismissDeleteDialog() },
-                title = { Text(stringResource(R.string.child_profile_delete_confirm_title)) },
-                text = {
-                    Text(
-                        text = stringResource(
-                            R.string.child_profile_delete_confirm_desc,
-                            uiState.childName
-                        )
-                    )
-                },
-                confirmButton = {
-                    Button(
-                        onClick = viewModel::confirmDelete,
-                        enabled = !uiState.isDeleting,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error
-                        ),
-                        shape = RoundedCornerShape(50)
-                    ) {
-                        if (uiState.isDeleting) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                color = MaterialTheme.colorScheme.onError,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Text(stringResource(R.string.child_profile_delete_confirm_action))
-                        }
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = viewModel::dismissDeleteDialog,
-                        enabled = !uiState.isDeleting,
-                        shape = RoundedCornerShape(50)
-                    ) {
-                        Text(stringResource(R.string.profiles_create_dialog_cancel))
-                    }
-                }
+            DeleteProfileConfirmationBottomSheet(
+                childName = uiState.childName,
+                onDismiss = viewModel::dismissDeleteDialog,
+                onConfirm = viewModel::confirmDelete,
+                isDeleting = uiState.isDeleting
             )
         }
     }
@@ -295,12 +268,15 @@ private fun ChildProfileContent(
     uiState: ChildProfileUiState,
     modifier: Modifier = Modifier,
     onToggleProtection: (Boolean) -> Unit,
+    onToggleService: (serviceKey: String, shouldBlock: Boolean) -> Unit,
     onToggleCategory: (category: String, shouldBlock: Boolean) -> Unit,
     onOpenAddRule: () -> Unit,
     onDeleteRule: (Int) -> Unit,
     onOpenAddSchedule: () -> Unit,
     onToggleSchedule: (id: Int, enabled: Boolean) -> Unit,
     onDeleteSchedule: (Int) -> Unit,
+    onGrantBonusTime: (id: Int, durationMinutes: Int) -> Unit,
+    onResumeSchedule: (id: Int) -> Unit,
     onOpenDeleteDialog: () -> Unit,
     onOpenAssignDevices: () -> Unit,
     onEdit: () -> Unit
@@ -355,7 +331,19 @@ private fun ChildProfileContent(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // 3. Content filtering (Layer 2)
+        // 3. Blocked Apps & Services (Layer 2)
+        SectionHeaderRow(
+            title = stringResource(R.string.child_profile_services_title)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        BlockedServicesGroup(
+            uiState = uiState,
+            onToggleService = onToggleService
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // 4. Content filtering (Layer 2)
         SectionHeaderRow(
             title = stringResource(R.string.child_profile_content_filtering_title)
         )
@@ -385,7 +373,7 @@ private fun ChildProfileContent(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // 4. Internet schedules (Layer 3)
+        // 5. Internet schedules (Layer 3)
         SectionHeaderRow(
             title = stringResource(R.string.child_profile_internet_schedules_title)
         )
@@ -393,8 +381,11 @@ private fun ChildProfileContent(
         SchedulesGroup(
             schedules = uiState.schedules,
             isTogglingId = uiState.isTogglingScheduleId,
+            isPausingScheduleId = uiState.isPausingScheduleId,
             onToggleSchedule = onToggleSchedule,
-            onDeleteSchedule = onDeleteSchedule
+            onDeleteSchedule = onDeleteSchedule,
+            onGrantBonusTime = onGrantBonusTime,
+            onResumeSchedule = onResumeSchedule
         )
         Spacer(modifier = Modifier.height(10.dp))
         Button(
@@ -416,7 +407,7 @@ private fun ChildProfileContent(
 
         Spacer(modifier = Modifier.height(28.dp))
 
-        // 5. Delete child (last)
+        // 6. Delete child (last)
         OutlinedButton(
             onClick = onOpenDeleteDialog,
             enabled = !uiState.isDeleting,
@@ -712,6 +703,101 @@ private fun LinkedDevicesGroup(
 }
 
 // ---------------------------------------------------------------------------
+// Blocked apps & services (Layer 2)
+// ---------------------------------------------------------------------------
+
+private data class ServiceItem(
+    val key: String,
+    val nameRes: Int,
+    val brandColor: Color,
+    val abbreviation: String
+)
+
+@Composable
+private fun BlockedServicesGroup(
+    uiState: ChildProfileUiState,
+    onToggleService: (serviceKey: String, shouldBlock: Boolean) -> Unit
+) {
+    val services = remember {
+        listOf(
+            ServiceItem("youtube", R.string.child_profile_service_youtube, Color(0xFFFF0000), "YT"),
+            ServiceItem("tiktok", R.string.child_profile_service_tiktok, Color(0xFF111111), "TT"),
+            ServiceItem("instagram", R.string.child_profile_service_instagram, Color(0xFFE1306C), "IG"),
+            ServiceItem("facebook", R.string.child_profile_service_facebook, Color(0xFF1877F2), "FB"),
+            ServiceItem("roblox", R.string.child_profile_service_roblox, Color(0xFFE2231A), "RB"),
+            ServiceItem("discord", R.string.child_profile_service_discord, Color(0xFF5865F2), "DC")
+        )
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        services.chunked(2).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                rowItems.forEach { svc ->
+                    val isBlocked = uiState.isServiceBlocked(svc.key)
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (isBlocked) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
+                                else MaterialTheme.colorScheme.surface,
+                        border = if (isBlocked) BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f))
+                                 else null,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = svc.brandColor,
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = svc.abbreviation,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
+                                            color = Color.White
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(svc.nameRes),
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Switch(
+                                checked = isBlocked,
+                                onCheckedChange = { onToggleService(svc.key, it) },
+                                modifier = Modifier.padding(start = 4.dp)
+                            )
+                        }
+                    }
+                }
+                if (rowItems.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Content filtering (categories + custom domain rules)
 // ---------------------------------------------------------------------------
 
@@ -726,6 +812,7 @@ private fun ContentFilteringGroup(
         stringResource(R.string.child_profile_category_gambling) to "gambling",
         stringResource(R.string.child_profile_category_social) to "social",
         stringResource(R.string.child_profile_category_gaming) to "gaming",
+        stringResource(R.string.child_profile_category_streaming) to "streaming",
         stringResource(R.string.child_profile_category_p2p) to "p2p"
     )
 
@@ -839,15 +926,18 @@ private fun DomainRuleRow(
 }
 
 // ---------------------------------------------------------------------------
-// Internet schedules grouped list
+// Internet schedules grouped list (Layer 3)
 // ---------------------------------------------------------------------------
 
 @Composable
 private fun SchedulesGroup(
     schedules: List<Schedule>,
     isTogglingId: Int?,
+    isPausingScheduleId: Int?,
     onToggleSchedule: (id: Int, enabled: Boolean) -> Unit,
-    onDeleteSchedule: (Int) -> Unit
+    onDeleteSchedule: (Int) -> Unit,
+    onGrantBonusTime: (id: Int, durationMinutes: Int) -> Unit,
+    onResumeSchedule: (id: Int) -> Unit
 ) {
     if (schedules.isEmpty()) {
         Surface(
@@ -866,6 +956,8 @@ private fun SchedulesGroup(
     }
     Column(modifier = Modifier.fillMaxWidth()) {
         schedules.forEachIndexed { index, schedule ->
+            val isPaused = schedule.isPaused
+            val isOperating = isPausingScheduleId == schedule.id
             Surface(
                 shape = groupedCornerShape(index, schedules.size),
                 color = MaterialTheme.colorScheme.surface,
@@ -900,7 +992,7 @@ private fun SchedulesGroup(
                             Switch(
                                 checked = schedule.enabled,
                                 onCheckedChange = { onToggleSchedule(schedule.id, it) },
-                                enabled = isTogglingId != schedule.id
+                                enabled = isTogglingId != schedule.id && !isOperating
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             IconButton(
@@ -916,6 +1008,107 @@ private fun SchedulesGroup(
                             }
                         }
                     }
+
+                    // Bonus Time UI (Layer 3)
+                    if (isPaused) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Warning,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.tertiary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.child_profile_bonus_time_active),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    )
+                                }
+                                Surface(
+                                    onClick = { onResumeSchedule(schedule.id) },
+                                    shape = RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.tertiary,
+                                    enabled = !isOperating
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    ) {
+                                        if (isOperating) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(12.dp),
+                                                color = MaterialTheme.colorScheme.onTertiary,
+                                                strokeWidth = 1.5.dp
+                                            )
+                                        } else {
+                                            Text(
+                                                text = stringResource(R.string.child_profile_resume_protection),
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = MaterialTheme.colorScheme.onTertiary
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else if (schedule.enabled) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                onClick = { onGrantBonusTime(schedule.id, 30) },
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                enabled = !isOperating
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.child_profile_bonus_time_30m),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                            Surface(
+                                onClick = { onGrantBonusTime(schedule.id, 60) },
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                enabled = !isOperating
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.child_profile_bonus_time_1h),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                            if (isOperating) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(14.dp),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    strokeWidth = 2.dp
+                                )
+                            }
+                        }
+                    }
                 }
             }
             if (index < schedules.size - 1) Spacer(modifier = Modifier.height(2.dp))
@@ -924,11 +1117,12 @@ private fun SchedulesGroup(
 }
 
 // ---------------------------------------------------------------------------
-// Private dialogs
+// Modal Bottom Sheets (Replacing Rigid Dialogs)
 // ---------------------------------------------------------------------------
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddDomainRuleDialog(
+private fun AddDomainRuleBottomSheet(
     onDismiss: () -> Unit,
     onConfirm: (domain: String, isBlock: Boolean) -> Unit,
     isSubmitting: Boolean
@@ -936,147 +1130,354 @@ private fun AddDomainRuleDialog(
     var domainInput by remember { mutableStateOf("") }
     var isBlock by remember { mutableStateOf(true) }
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.child_profile_add_domain_rule)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = domainInput,
-                    onValueChange = { domainInput = it },
-                    label = { Text("Domain") },
-                    placeholder = { Text(stringResource(R.string.child_profile_domain_placeholder)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Column {
+                Text(
+                    text = stringResource(R.string.child_profile_sheet_add_rule_title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = isBlock,
-                        onClick = { isBlock = true },
-                        label = { Text(stringResource(R.string.child_profile_rule_blocked)) }
-                    )
-                    FilterChip(
-                        selected = !isBlock,
-                        onClick = { isBlock = false },
-                        label = { Text(stringResource(R.string.child_profile_rule_allowed)) }
-                    )
-                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.child_profile_sheet_add_rule_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-        },
-        confirmButton = {
+
+            OutlinedTextField(
+                value = domainInput,
+                onValueChange = { domainInput = it },
+                label = { Text("Domain or Website") },
+                placeholder = { Text(stringResource(R.string.child_profile_domain_placeholder)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = isBlock,
+                    onClick = { isBlock = true },
+                    label = { Text(stringResource(R.string.child_profile_rule_blocked)) }
+                )
+                FilterChip(
+                    selected = !isBlock,
+                    onClick = { isBlock = false },
+                    label = { Text(stringResource(R.string.child_profile_rule_allowed)) }
+                )
+            }
+
             val cleanDomain = domainInput.trim().lowercase().removePrefix("https://").removePrefix("http://").substringBefore("/").trim()
             Button(
                 onClick = { onConfirm(cleanDomain, isBlock) },
                 enabled = cleanDomain.isNotBlank() && !isSubmitting,
-                shape = RoundedCornerShape(50)
-            ) { Text(stringResource(R.string.profiles_create_dialog_confirm)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, shape = RoundedCornerShape(50)) {
-                Text(stringResource(R.string.profiles_create_dialog_cancel))
+                shape = RoundedCornerShape(50),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.child_profile_sheet_add_rule_cta),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
             }
         }
-    )
+    }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddChildScheduleDialog(
+private fun AddScheduleBottomSheet(
     onDismiss: () -> Unit,
     onConfirm: (name: String, start: String, end: String, days: String) -> Unit,
     isSubmitting: Boolean
 ) {
-    var scheduleName by remember { mutableStateOf("") }
+    var scheduleName by remember { mutableStateOf("Bedtime") }
     var startTime by remember { mutableStateOf("21:00") }
     var endTime by remember { mutableStateOf("07:00") }
     var selectedDays by remember { mutableStateOf(setOf(0, 1, 2, 3, 4, 5, 6)) }
+    var selectedPreset by remember { mutableStateOf<String?>("bedtime") }
 
     val daysLabels = listOf(
         "M" to 0, "T" to 1, "W" to 2, "T" to 3, "F" to 4, "S" to 5, "S" to 6
     )
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.child_profile_schedule_create_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = scheduleName,
-                    onValueChange = { scheduleName = it },
-                    label = { Text(stringResource(R.string.child_profile_schedule_name_label)) },
-                    placeholder = { Text("e.g. Bedtime") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = startTime,
-                        onValueChange = { startTime = it },
-                        label = { Text(stringResource(R.string.child_profile_schedule_start_time)) },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = endTime,
-                        onValueChange = { endTime = it },
-                        label = { Text(stringResource(R.string.child_profile_schedule_end_time)) },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Column {
                 Text(
-                    text = stringResource(R.string.child_profile_schedule_active_days),
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    text = stringResource(R.string.child_profile_sheet_add_schedule_title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.child_profile_sheet_add_schedule_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    daysLabels.forEach { (label, dayIndex) ->
-                        val isSelected = dayIndex in selectedDays
-                        Surface(
-                            shape = CircleShape,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .clickable {
-                                    selectedDays = if (isSelected) {
-                                        if (selectedDays.size > 1) selectedDays - dayIndex else selectedDays
-                                    } else {
-                                        selectedDays + dayIndex
-                                    }
+            // Presets
+            Text(
+                text = stringResource(R.string.child_profile_schedule_preset_label),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = selectedPreset == "bedtime",
+                    onClick = {
+                        selectedPreset = "bedtime"
+                        scheduleName = "Bedtime"
+                        startTime = "21:00"
+                        endTime = "07:00"
+                        selectedDays = setOf(0, 1, 2, 3, 4, 5, 6)
+                    },
+                    label = { Text("🌙 " + stringResource(R.string.child_profile_schedule_preset_bedtime)) }
+                )
+                FilterChip(
+                    selected = selectedPreset == "study",
+                    onClick = {
+                        selectedPreset = "study"
+                        scheduleName = "Study Hours"
+                        startTime = "16:00"
+                        endTime = "18:00"
+                        selectedDays = setOf(0, 1, 2, 3, 4)
+                    },
+                    label = { Text("📚 " + stringResource(R.string.child_profile_schedule_preset_study)) }
+                )
+                FilterChip(
+                    selected = selectedPreset == "custom",
+                    onClick = {
+                        selectedPreset = "custom"
+                    },
+                    label = { Text("⚙️ " + stringResource(R.string.child_profile_schedule_preset_custom)) }
+                )
+            }
+
+            OutlinedTextField(
+                value = scheduleName,
+                onValueChange = {
+                    scheduleName = it
+                    selectedPreset = "custom"
+                },
+                label = { Text(stringResource(R.string.child_profile_schedule_name_label)) },
+                placeholder = { Text("e.g. Bedtime") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = startTime,
+                    onValueChange = {
+                        startTime = it
+                        selectedPreset = "custom"
+                    },
+                    label = { Text(stringResource(R.string.child_profile_schedule_start_time)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = endTime,
+                    onValueChange = {
+                        endTime = it
+                        selectedPreset = "custom"
+                    },
+                    label = { Text(stringResource(R.string.child_profile_schedule_end_time)) },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Text(
+                text = stringResource(R.string.child_profile_schedule_active_days),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                daysLabels.forEach { (label, dayIndex) ->
+                    val isSelected = dayIndex in selectedDays
+                    Surface(
+                        shape = CircleShape,
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .clickable {
+                                selectedPreset = "custom"
+                                selectedDays = if (isSelected) {
+                                    if (selectedDays.size > 1) selectedDays - dayIndex else selectedDays
+                                } else {
+                                    selectedDays + dayIndex
                                 }
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                                )
                             }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                            )
                         }
                     }
                 }
             }
-        },
-        confirmButton = {
+
             Button(
                 onClick = {
                     val daysString = selectedDays.sorted().joinToString(",")
                     onConfirm(scheduleName, startTime, endTime, daysString)
                 },
                 enabled = scheduleName.isNotBlank() && selectedDays.isNotEmpty() && !isSubmitting,
-                shape = RoundedCornerShape(50)
-            ) { Text(stringResource(R.string.profiles_create_dialog_confirm)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, shape = RoundedCornerShape(50)) {
-                Text(stringResource(R.string.profiles_create_dialog_cancel))
+                shape = RoundedCornerShape(50),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.child_profile_sheet_add_schedule_cta),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
             }
         }
-    )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DeleteProfileConfirmationBottomSheet(
+    childName: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    isDeleting: Boolean
+) {
+    ModalBottomSheet(
+        onDismissRequest = { if (!isDeleting) onDismiss() },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.errorContainer,
+                modifier = Modifier.size(56.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.child_profile_delete_confirm_title),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+
+            Text(
+                text = stringResource(R.string.child_profile_delete_confirm_desc, childName),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Button(
+                onClick = onConfirm,
+                enabled = !isDeleting,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                shape = RoundedCornerShape(50),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
+                if (isDeleting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = MaterialTheme.colorScheme.onError,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.child_profile_delete_confirm_action),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
+            }
+
+            OutlinedButton(
+                onClick = onDismiss,
+                enabled = !isDeleting,
+                shape = RoundedCornerShape(50),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.profiles_create_dialog_cancel),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                )
+            }
+        }
+    }
 }

@@ -21,6 +21,8 @@ import com.vibedevs3.netnest.domain.schedule.model.Schedule
 import com.vibedevs3.netnest.domain.schedule.usecase.CreateScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.DeleteScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.PauseScheduleUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.ResumeScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase
 import com.vibedevs3.netnest.feature.profiles.R
 import com.vibedevs3.netnest.feature.profiles.model.ChildProfileEvent
@@ -58,6 +60,8 @@ class ChildProfileViewModel @Inject constructor(
     private val createScheduleUseCase: CreateScheduleUseCase,
     private val deleteScheduleUseCase: DeleteScheduleUseCase,
     private val toggleScheduleUseCase: ToggleScheduleUseCase,
+    private val pauseScheduleUseCase: PauseScheduleUseCase,
+    private val resumeScheduleUseCase: ResumeScheduleUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -300,6 +304,29 @@ class ChildProfileViewModel @Inject constructor(
         }
     }
 
+    fun toggleService(serviceKey: String, shouldBlock: Boolean) {
+        val currentPolicy = _uiState.value.policy ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSavingRule = true) }
+            val target = serviceKey.lowercase()
+            val existingRule = currentPolicy.rules.find {
+                it.type.equals("SERVICE", ignoreCase = true) &&
+                        it.target.equals(target, ignoreCase = true)
+            }
+            if (existingRule != null) {
+                if (shouldBlock) {
+                    deletePolicyRuleUseCase(existingRule.id)
+                    addPolicyRuleUseCase(currentPolicy.id, "SERVICE", target, "BLOCK")
+                } else {
+                    deletePolicyRuleUseCase(existingRule.id)
+                }
+            } else if (shouldBlock) {
+                addPolicyRuleUseCase(currentPolicy.id, "SERVICE", target, "BLOCK")
+            }
+            _uiState.update { it.copy(isSavingRule = false) }
+        }
+    }
+
     fun openAddDomainRuleDialog() {
         _uiState.update { it.copy(showAddDomainRuleDialog = true) }
     }
@@ -375,6 +402,32 @@ class ChildProfileViewModel @Inject constructor(
     fun deleteSchedule(scheduleId: Int) {
         viewModelScope.launch {
             deleteScheduleUseCase(scheduleId)
+        }
+    }
+
+    fun grantBonusTime(scheduleId: Int, durationMinutes: Int = 30) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPausingScheduleId = scheduleId) }
+            val result = pauseScheduleUseCase(scheduleId, durationMinutes)
+            _uiState.update { it.copy(isPausingScheduleId = null) }
+            if (result.isSuccess) {
+                _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString("Granted $durationMinutes min bonus time")))
+            } else {
+                _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString(result.exceptionOrNull()?.message ?: "Failed to grant bonus time")))
+            }
+        }
+    }
+
+    fun resumeScheduleProtection(scheduleId: Int) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPausingScheduleId = scheduleId) }
+            val result = resumeScheduleUseCase(scheduleId)
+            _uiState.update { it.copy(isPausingScheduleId = null) }
+            if (result.isSuccess) {
+                _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString("Schedule protection resumed")))
+            } else {
+                _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString(result.exceptionOrNull()?.message ?: "Failed to resume schedule")))
+            }
         }
     }
 }

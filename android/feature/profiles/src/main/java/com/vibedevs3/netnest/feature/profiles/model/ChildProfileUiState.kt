@@ -19,6 +19,7 @@ data class ChildProfileUiState(
     val isLoading: Boolean = true,
     val isUpdatingProtection: Boolean = false,
     val isTogglingScheduleId: Int? = null,
+    val isPausingScheduleId: Int? = null,
     val isSavingRule: Boolean = false,
     val isSavingSchedule: Boolean = false,
     val errorMessage: UiText? = null,
@@ -47,6 +48,23 @@ data class ChildProfileUiState(
                     it.enabled
         } == true
     }
+
+    fun isServiceBlocked(serviceKey: String): Boolean {
+        val target = serviceKey.lowercase()
+        return policy?.rules?.any {
+            it.type.equals("SERVICE", ignoreCase = true) &&
+                    it.target.equals(target, ignoreCase = true) &&
+                    it.action.equals("BLOCK", ignoreCase = true) &&
+                    it.enabled
+        } == true
+    }
+
+    val blockedServices: List<String>
+        get() = policy?.rules?.filter {
+            it.type.equals("SERVICE", ignoreCase = true) &&
+                    it.action.equals("BLOCK", ignoreCase = true) &&
+                    it.enabled
+        }?.map { it.target.lowercase() }.orEmpty()
 
     val customDomainRules: List<PolicyRule>
         get() = policy?.rules?.filter { it.type.equals("DOMAIN", ignoreCase = true) }.orEmpty()

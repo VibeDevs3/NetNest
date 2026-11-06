@@ -21,6 +21,8 @@ import com.vibedevs3.netnest.domain.schedule.repository.ScheduleRepository
 import com.vibedevs3.netnest.domain.schedule.usecase.CreateScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.DeleteScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.PauseScheduleUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.ResumeScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase
 import app.cash.turbine.test
 import com.vibedevs3.netnest.core.ui.text.UiText
@@ -185,6 +187,9 @@ class ChildProfileViewModelTest {
         var lastCreatedName: String? = null
         var lastDeletedId: Int? = null
         var lastToggledEnabled: Boolean? = null
+        var lastPausedId: Int? = null
+        var lastPausedDuration: Int? = null
+        var lastResumedId: Int? = null
 
         override fun observeSchedules(): Flow<List<Schedule>> = schedulesFlow.asStateFlow()
         override fun observeSchedule(id: Int): Flow<Schedule?> =
@@ -235,10 +240,22 @@ class ChildProfileViewModelTest {
             return Result.success(updated)
         }
 
-        override suspend fun pauseSchedule(id: Int, durationMinutes: Int): Result<Schedule> =
-            Result.success(schedulesFlow.value.first { it.id == id })
-        override suspend fun resumeSchedule(id: Int): Result<Schedule> =
-            Result.success(schedulesFlow.value.first { it.id == id })
+        override suspend fun pauseSchedule(id: Int, durationMinutes: Int): Result<Schedule> {
+            lastPausedId = id
+            lastPausedDuration = durationMinutes
+            val existing = schedulesFlow.value.first { it.id == id }
+            val updated = existing.copy(pausedUntil = System.currentTimeMillis() + durationMinutes * 60 * 1000L)
+            schedulesFlow.value = schedulesFlow.value.map { if (it.id == id) updated else it }
+            return Result.success(updated)
+        }
+
+        override suspend fun resumeSchedule(id: Int): Result<Schedule> {
+            lastResumedId = id
+            val existing = schedulesFlow.value.first { it.id == id }
+            val updated = existing.copy(pausedUntil = null)
+            schedulesFlow.value = schedulesFlow.value.map { if (it.id == id) updated else it }
+            return Result.success(updated)
+        }
     }
 
     private lateinit var profileRepo: FakeProfileRepository
@@ -317,6 +334,8 @@ class ChildProfileViewModelTest {
             createScheduleUseCase = CreateScheduleUseCase(scheduleRepo),
             deleteScheduleUseCase = DeleteScheduleUseCase(scheduleRepo),
             toggleScheduleUseCase = ToggleScheduleUseCase(scheduleRepo),
+            pauseScheduleUseCase = PauseScheduleUseCase(scheduleRepo),
+            resumeScheduleUseCase = ResumeScheduleUseCase(scheduleRepo),
             savedStateHandle = handle
         )
     }
@@ -581,5 +600,71 @@ class ChildProfileViewModelTest {
         }
 
         assertFalse(viewModel.uiState.value.showAssignDevicesDialog)
+    }
+
+    @Test
+    fun `toggleService adds service block rule when not blocked`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isServiceBlocked("youtube"))
+
+        viewModel.toggleService("youtube", true)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("youtube", policyRepo.lastAddedRuleTarget)
+        assertTrue(viewModel.uiState.value.isServiceBlocked("youtube"))
+        assertTrue(viewModel.uiState.value.blockedServices.contains("youtube"))
+    }
+
+    @Test
+    fun `toggleService removes service block rule when already blocked`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.toggleService("tiktok", true)
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isServiceBlocked("tiktok"))
+
+        viewModel.toggleService("tiktok", false)
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isServiceBlocked("tiktok"))
+        assertFalse(viewModel.uiState.value.blockedServices.contains("tiktok"))
+    }
+
+    @Test
+    fun `grantBonusTime pauses schedule and emits ShowMessage event`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.events.test {
+            viewModel.grantBonusTime(scheduleId = 20, durationMinutes = 30)
+            testScheduler.advanceUntilIdle()
+
+            val event = awaitItem()
+            assertTrue(event is ChildProfileEvent.ShowMessage)
+            assertEquals("Granted 30 min bonus time", ((event as ChildProfileEvent.ShowMessage).message as? UiText.DynamicString)?.value)
+        }
+
+        assertEquals(20, scheduleRepo.lastPausedId)
+        assertEquals(30, scheduleRepo.lastPausedDuration)
+    }
+
+    @Test
+    fun `resumeScheduleProtection resumes schedule and emits ShowMessage event`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.events.test {
+            viewModel.resumeScheduleProtection(scheduleId = 20)
+            testScheduler.advanceUntilIdle()
+
+            val event = awaitItem()
+            assertTrue(event is ChildProfileEvent.ShowMessage)
+            assertEquals("Schedule protection resumed", ((event as ChildProfileEvent.ShowMessage).message as? UiText.DynamicString)?.value)
+        }
+
+        assertEquals(20, scheduleRepo.lastResumedId)
     }
 }
