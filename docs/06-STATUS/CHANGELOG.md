@@ -1743,6 +1743,19 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:setup:testDebugUnitTest`, and `:app:assembleDebug` passed cleanly.
 
+- **Date:** 2026-11-06
+- **Decision/Reference:** Material 3 Expressive & UI/UX Pro Max Redesign of `AddDomainRuleBottomSheet`.
+- **What Changed:**
+  - **Hero Illustration:** Integrated the custom neon security artwork (`img_domain_rule_hero.jpg`) inside a glassmorphic container card (`RoundedCornerShape(20.dp)`, `Color(0xFF0C101A)`) at the head of the sheet.
+  - **Interactive Dual Action Cards (Block vs Allow):** Replaced tiny generic gray filter chips with two large Material 3 Expressive selectable cards featuring bold iconography (`ic_block.xml` and `ic_shield_check.xml`), stateful color transitions (`animateColorAsState`), clear titles ("Block Site" vs "Always Allow"), and explanatory subtitles.
+  - **Ergonomic Domain Input:** Added a globe leading icon (`ic_globe.xml`), a one-tap clear button (`Icons.Default.Close`), auto-sanitization of pasted URLs, and keyboard done action support.
+  - **Quick Preset Chips:** Added a horizontal scrollable row of popular websites (`youtube.com`, `roblox.com`, `tiktok.com`, `discord.com`, `instagram.com`, `reddit.com`) for one-tap auto-fill.
+  - **Live Protection Preview Banner:** Added an animated pill banner (`AnimatedVisibility`) showing real-time feedback of the rule that will be enforced on the child's profile (e.g., "Will block all DNS requests to youtube.com").
+  - **Expressive Pill Action CTA:** 52dp full-width pill button adapting in container color, icon, and label based on the selected action ("Confirm & Block Domain" vs "Confirm & Allow Domain").
+- **Why It Changed:** User request with visual design assets: redesign `AddDomainRuleBottomSheet` for significantly improved UI/UX following Material 3 Expressive and UI/UX Pro Max guidelines.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, and `:app:assembleDebug` passed cleanly.
+
 ## Change Log Rule
 
 

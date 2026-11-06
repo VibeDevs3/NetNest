@@ -1,8 +1,22 @@
 package com.vibedevs3.netnest.feature.profiles.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Card
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,9 +77,12 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -1129,16 +1146,69 @@ private fun AddDomainRuleBottomSheet(
     var domainInput by remember { mutableStateOf("") }
     var isBlock by remember { mutableStateOf(true) }
 
+    val cleanDomain = remember(domainInput) {
+        domainInput.trim().lowercase()
+            .removePrefix("https://")
+            .removePrefix("http://")
+            .substringBefore("/")
+            .substringBefore("?")
+            .trim()
+    }
+
+    val popularPresets = remember {
+        listOf(
+            "youtube.com",
+            "tiktok.com",
+            "roblox.com",
+            "discord.com",
+            "instagram.com",
+            "reddit.com"
+        )
+    }
+
+    val isDark = isSystemInDarkTheme()
+    val emeraldGreen = if (isDark) Color(0xFF4CAF50) else Color(0xFF2E7D32)
+    val emeraldContainer = if (isDark) Color(0xFF132F20) else Color(0xFFE8F5E9)
+
     NetNestModalBottomSheet(
         onDismissRequest = onDismiss
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // 1. Hero Artwork Card
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color(0xFF0C101A)
+                ),
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(145.dp)
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_domain_rule_hero),
+                        contentDescription = stringResource(R.string.child_profile_sheet_add_rule_title),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+
+            // 2. Header Text
             Column {
                 Text(
                     text = stringResource(R.string.child_profile_sheet_add_rule_title),
@@ -1153,48 +1223,330 @@ private fun AddDomainRuleBottomSheet(
                 )
             }
 
+            // 3. Action Decision Cards (Block vs Allow)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Block Action Card
+                val blockContainerColor by animateColorAsState(
+                    targetValue = if (isBlock) {
+                        MaterialTheme.colorScheme.errorContainer.copy(alpha = if (isDark) 0.6f else 0.85f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerLow
+                    },
+                    label = "blockCardContainer"
+                )
+                val blockBorderColor by animateColorAsState(
+                    targetValue = if (isBlock) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                    },
+                    label = "blockCardBorder"
+                )
+
+                Surface(
+                    onClick = { isBlock = true },
+                    shape = RoundedCornerShape(20.dp),
+                    color = blockContainerColor,
+                    border = BorderStroke(if (isBlock) 2.dp else 1.dp, blockBorderColor),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (isBlock) MaterialTheme.colorScheme.error
+                                        else MaterialTheme.colorScheme.surfaceContainerHigh
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_block),
+                                    contentDescription = null,
+                                    tint = if (isBlock) MaterialTheme.colorScheme.onError
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            if (isBlock) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.error)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = stringResource(R.string.child_profile_sheet_block_title),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = if (isBlock) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(R.string.child_profile_sheet_block_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                // Allow Action Card
+                val allowContainerColor by animateColorAsState(
+                    targetValue = if (!isBlock) {
+                        emeraldContainer.copy(alpha = if (isDark) 0.6f else 0.9f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerLow
+                    },
+                    label = "allowCardContainer"
+                )
+                val allowBorderColor by animateColorAsState(
+                    targetValue = if (!isBlock) {
+                        emeraldGreen
+                    } else {
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                    },
+                    label = "allowCardBorder"
+                )
+
+                Surface(
+                    onClick = { isBlock = false },
+                    shape = RoundedCornerShape(20.dp),
+                    color = allowContainerColor,
+                    border = BorderStroke(if (!isBlock) 2.dp else 1.dp, allowBorderColor),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (!isBlock) emeraldGreen
+                                        else MaterialTheme.colorScheme.surfaceContainerHigh
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = null,
+                                    tint = if (!isBlock) Color.White
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            if (!isBlock) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(emeraldGreen)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = stringResource(R.string.child_profile_sheet_allow_title),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = if (!isBlock) emeraldGreen
+                            else MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(R.string.child_profile_sheet_allow_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            // 4. Domain URL Input Field
             OutlinedTextField(
                 value = domainInput,
                 onValueChange = { domainInput = it },
-                label = { Text("Domain or Website") },
+                label = { Text(stringResource(R.string.child_profile_sheet_domain_label)) },
                 placeholder = { Text(stringResource(R.string.child_profile_domain_placeholder)) },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_globe),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                },
+                trailingIcon = {
+                    if (domainInput.isNotBlank()) {
+                        IconButton(onClick = { domainInput = "" }) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(R.string.child_profile_sheet_clear_input),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                },
+                shape = RoundedCornerShape(16.dp),
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        if (cleanDomain.isNotBlank() && !isSubmitting) {
+                            onConfirm(cleanDomain, isBlock)
+                        }
+                    }
+                ),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = isBlock,
-                    onClick = { isBlock = true },
-                    label = { Text(stringResource(R.string.child_profile_rule_blocked)) }
+            // 5. Popular Presets Chips
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.child_profile_sheet_popular_suggestions),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                FilterChip(
-                    selected = !isBlock,
-                    onClick = { isBlock = false },
-                    label = { Text(stringResource(R.string.child_profile_rule_allowed)) }
-                )
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(popularPresets) { preset ->
+                        val isSelectedPreset = cleanDomain == preset
+                        FilterChip(
+                            selected = isSelectedPreset,
+                            onClick = { domainInput = preset },
+                            label = { Text(preset) },
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    }
+                }
             }
 
-            val cleanDomain = domainInput.trim().lowercase().removePrefix("https://").removePrefix("http://").substringBefore("/").trim()
+            // 6. Live Sanitized Preview
+            AnimatedVisibility(
+                visible = cleanDomain.isNotBlank(),
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (isBlock) {
+                        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
+                    } else {
+                        emeraldContainer.copy(alpha = 0.45f)
+                    },
+                    border = BorderStroke(
+                        1.dp,
+                        if (isBlock) MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
+                        else emeraldGreen.copy(alpha = 0.4f)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                id = if (isBlock) R.drawable.ic_shield
+                                else R.drawable.ic_shield_check
+                            ),
+                            contentDescription = null,
+                            tint = if (isBlock) MaterialTheme.colorScheme.error else emeraldGreen,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = if (isBlock) {
+                                stringResource(R.string.child_profile_sheet_preview_blocking, cleanDomain)
+                            } else {
+                                stringResource(R.string.child_profile_sheet_preview_allowing, cleanDomain)
+                            },
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                            color = if (isBlock) {
+                                MaterialTheme.colorScheme.onErrorContainer
+                            } else {
+                                if (isDark) Color(0xFFA5D6A7) else Color(0xFF1B5E20)
+                            }
+                        )
+                    }
+                }
+            }
+
+            // 7. Confirm Button
             Button(
                 onClick = { onConfirm(cleanDomain, isBlock) },
                 enabled = cleanDomain.isNotBlank() && !isSubmitting,
                 shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (isBlock) MaterialTheme.colorScheme.error else emeraldGreen,
+                    contentColor = if (isBlock) MaterialTheme.colorScheme.onError else Color.White
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(52.dp)
             ) {
                 if (isSubmitting) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(22.dp),
+                        color = Color.White,
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text(
-                        text = stringResource(R.string.child_profile_sheet_add_rule_cta),
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = if (isBlock) R.drawable.ic_block else R.drawable.ic_shield_check),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = if (isBlock) {
+                                stringResource(R.string.child_profile_sheet_cta_block)
+                            } else {
+                                stringResource(R.string.child_profile_sheet_cta_allow)
+                            },
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                        )
+                    }
                 }
             }
         }

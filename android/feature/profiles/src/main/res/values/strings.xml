@@ -143,9 +143,20 @@
     <string name="child_profile_schedule_preset_label">Preset Quick Fill</string>
 
     <!-- Bottom Sheets -->
-    <string name="child_profile_sheet_add_rule_title">Add Custom Domain Rule</string>
+    <string name="child_profile_sheet_add_rule_title">Add Website Rule</string>
     <string name="child_profile_sheet_add_rule_subtitle">Block or allow a specific website or domain</string>
     <string name="child_profile_sheet_add_rule_cta">Add Rule</string>
+    <string name="child_profile_sheet_block_title">Block Site</string>
+    <string name="child_profile_sheet_block_desc">Prevent all visits</string>
+    <string name="child_profile_sheet_allow_title">Always Allow</string>
+    <string name="child_profile_sheet_allow_desc">Whitelist exception</string>
+    <string name="child_profile_sheet_domain_label">Website or Domain URL</string>
+    <string name="child_profile_sheet_popular_suggestions">POPULAR PRESETS</string>
+    <string name="child_profile_sheet_preview_blocking">Will block all DNS requests to %1$s</string>
+    <string name="child_profile_sheet_preview_allowing">Will always permit and whitelist %1$s</string>
+    <string name="child_profile_sheet_cta_block">Confirm &amp; Block Domain</string>
+    <string name="child_profile_sheet_cta_allow">Confirm &amp; Allow Domain</string>
+    <string name="child_profile_sheet_clear_input">Clear input</string>
     <string name="child_profile_sheet_add_schedule_title">New Internet Schedule</string>
     <string name="child_profile_sheet_add_schedule_subtitle">Set up bedtime or study curfews</string>
     <string name="child_profile_sheet_add_schedule_cta">Save Schedule</string>
