@@ -30,6 +30,10 @@
     <string name="devices_error_retry">Retry</string>
     <string name="devices_error_dismiss">Dismiss error</string>
     <string name="devices_action_more">Options for %1$s</string>
+    <string name="devices_details_title">Device Details</string>
+    <string name="devices_detail_model">Model</string>
+    <string name="devices_detail_ip">IP Address</string>
+    <string name="devices_detail_mac">MAC Address</string>
     <string name="devices_action_assign_to_child">Assign to Child</string>
     <string name="devices_action_rename">Rename Device</string>
     <string name="devices_rename_dialog_title">Rename Device</string>

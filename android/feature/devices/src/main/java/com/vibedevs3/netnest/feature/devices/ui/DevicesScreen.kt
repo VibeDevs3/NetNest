@@ -86,7 +86,7 @@ import com.vibedevs3.netnest.feature.devices.model.DeviceUiModel
 import com.vibedevs3.netnest.feature.devices.model.DevicesEvent
 import com.vibedevs3.netnest.feature.devices.model.DevicesUiState
 import com.vibedevs3.netnest.feature.devices.ui.components.AssignProfileBottomSheet
-import com.vibedevs3.netnest.feature.devices.ui.components.DeviceActionsBottomSheet
+import com.vibedevs3.netnest.feature.devices.ui.components.DeviceDetailsBottomSheet
 import com.vibedevs3.netnest.feature.devices.viewmodel.DevicesViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -155,9 +155,9 @@ fun DevicesScreen(
         devicesContent(innerPadding)
     }
 
-    // Device Actions Bottom Sheet: "Assign to child" and "Rename device"
+    // Device Details Bottom Sheet: Info (Model, IP, MAC) and Actions (Assign to child, Rename)
     uiState.selectedDeviceForDetail?.let { device ->
-        DeviceActionsBottomSheet(
+        DeviceDetailsBottomSheet(
             device = device,
             onAssignToChildClicked = { viewModel.onAssignProfileClicked(device) },
             onRenameClicked = { viewModel.onRenameClicked(device) },
@@ -626,7 +626,7 @@ private fun DeviceCard(
             // Row 1: Category Icon + Device Info + Trailing Right Arrow Button
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 // Category Icon Container (no dot)
                 Box(
@@ -646,52 +646,12 @@ private fun DeviceCard(
 
                 Spacer(modifier = Modifier.width(14.dp))
 
-                // Device Details: Headline, Model, IP, MAC (and Child if assigned)
+                // Device Details: Headline (and Child if assigned)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = device.headline.ifBlank { stringResource(R.string.devices_fallback_name) },
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    val modelValue = when {
-                        !device.brand.isNullOrBlank() && !device.model.isNullOrBlank() -> {
-                            if (device.model.startsWith(device.brand, ignoreCase = true)) {
-                                device.model
-                            } else {
-                                "${device.brand} ${device.model}"
-                            }
-                        }
-                        !device.model.isNullOrBlank() -> device.model
-                        !device.brand.isNullOrBlank() -> device.brand
-                        else -> stringResource(R.string.devices_unknown_value)
-                    }
-                    Text(
-                        text = stringResource(R.string.devices_card_model_line, modelValue),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    val ipValue = device.ipAddress ?: stringResource(R.string.devices_ip_pending)
-                    Text(
-                        text = stringResource(R.string.devices_card_ip_line, ipValue),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    val macValue = device.macAddress.ifBlank { stringResource(R.string.devices_unknown_value) }
-                    Text(
-                        text = stringResource(R.string.devices_card_mac_line, macValue),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
