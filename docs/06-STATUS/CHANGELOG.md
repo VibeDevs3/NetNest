@@ -1920,6 +1920,16 @@
 - **Affected Tests:** `DevicesViewModelTest`, `:feature:devices:testDebugUnitTest`, `:app:assembleDebug`.
 
 - **Date:** 2026-11-07
+- **Decision/Reference:** Redesign Assigned Child Display in DeviceCard to Pill with Profile Picture.
+- **What Changed:**
+  - Added `assignedProfileAvatarRes: Int?` to `DeviceUiModel`.
+  - Resolved child profile avatar drawable in `DevicesViewModel` via `KidAvatarHelper.getAvatarForProfile(profile.id, profile.description).drawableResId`.
+  - Replaced plain text child string in `DeviceCard` with a pill/chip (`Surface(shape = RoundedCornerShape(50))`) displaying the child's circular profile picture and name.
+- **Why It Changed:** User request: "in device card, redesign the assigned child text, make it chip/pill with child profile picture".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:devices:testDebugUnitTest`, `:app:assembleDebug`.
+
+- **Date:** 2026-11-07
 - **Decision/Reference:** Show Connected Time Below Device Headline in DeviceCard.
 - **What Changed:**
   - Added `connectedTime: String?` to `DeviceUiModel`.

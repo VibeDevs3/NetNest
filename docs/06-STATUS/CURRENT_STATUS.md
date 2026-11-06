@@ -1198,6 +1198,7 @@ This documentation structure adds:
       - Network & Hardware Info Card: Model, IP Address, and MAC Address with clean key-value rows and dividers.
       - Flat Action Rows: "Assign to Child" (showing current assignment status) and "Rename Device" with trailing chevrons.
     - Added `connectedTime` formatted timestamp display below device headline in `DeviceCard` matching `AssignDevicesDialog` pattern (`Connected: <Time>` or `Connected: Connected`).
+    - Redesigned assigned child profile display in `DeviceCard` from plain text to a compact chip/pill featuring the child's profile avatar (`KidAvatarHelper`) and name.
     - All unit tests passing (`:feature:devices:testDebugUnitTest`), debug APK assembled and installed to physical device `4C050DLAQ001CY`.
 
 ## Phase 8 Feature-by-Feature Implementation Rule
