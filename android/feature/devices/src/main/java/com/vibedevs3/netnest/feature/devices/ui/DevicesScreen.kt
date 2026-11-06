@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -587,10 +586,12 @@ private fun DeviceRenameDialog(
                     label = { Text(stringResource(R.string.devices_rename_dialog_label)) },
                     singleLine = true,
                     enabled = !isRenaming,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp)
                 )
             }
         },
+        shape = RoundedCornerShape(40.dp),
         confirmButton = {
             Button(
                 onClick = onConfirm,
