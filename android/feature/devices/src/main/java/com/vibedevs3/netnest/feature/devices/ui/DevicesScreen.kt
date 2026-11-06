@@ -1,6 +1,6 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
-package com.vibedevs3.netnest.feature.devices
+package com.vibedevs3.netnest.feature.devices.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,7 +49,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -83,6 +82,13 @@ import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
+import com.vibedevs3.netnest.feature.devices.ui.components.AssignProfileBottomSheet
+import com.vibedevs3.netnest.feature.devices.ui.components.DeviceDetailBottomSheet
+import com.vibedevs3.netnest.feature.devices.viewmodel.DevicesViewModel
+import com.vibedevs3.netnest.feature.devices.R
+import com.vibedevs3.netnest.feature.devices.model.DeviceUiModel
+import com.vibedevs3.netnest.feature.devices.model.DevicesEvent
+import com.vibedevs3.netnest.feature.devices.model.DevicesUiState
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable

@@ -16,7 +16,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -44,7 +43,7 @@ import com.vibedevs3.netnest.feature.auth.ui.ProfileSetupScreen
 import com.vibedevs3.netnest.feature.dashboard.navigation.DashboardRoute
 import com.vibedevs3.netnest.feature.dashboard.ui.DashboardScreen
 import androidx.navigation.toRoute
-import com.vibedevs3.netnest.feature.devices.DevicesScreen
+import com.vibedevs3.netnest.feature.devices.ui.DevicesScreen
 import com.vibedevs3.netnest.feature.profiles.ui.ChildProfileScreen
 import com.vibedevs3.netnest.feature.profiles.ui.ChildrenScreen
 import com.vibedevs3.netnest.feature.profiles.navigation.ChildProfileDetailRoute

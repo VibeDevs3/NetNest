@@ -1,4 +1,4 @@
-package com.vibedevs3.netnest.feature.devices
+package com.vibedevs3.netnest.feature.devices.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -47,6 +46,9 @@ import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import com.vibedevs3.netnest.core.ui.components.NetNestSectionHeader
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
+import com.vibedevs3.netnest.feature.devices.R
+import com.vibedevs3.netnest.feature.devices.model.DeviceUiModel
+import com.vibedevs3.netnest.feature.devices.ui.getCategoryIconRes
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

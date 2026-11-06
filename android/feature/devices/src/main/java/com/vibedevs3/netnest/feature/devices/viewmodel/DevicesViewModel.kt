@@ -1,4 +1,4 @@
-package com.vibedevs3.netnest.feature.devices
+package com.vibedevs3.netnest.feature.devices.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,6 +10,11 @@ import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.SyncDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
+import com.vibedevs3.netnest.feature.devices.R
+import com.vibedevs3.netnest.feature.devices.model.DeviceUiModel
+import com.vibedevs3.netnest.feature.devices.model.DevicesEvent
+import com.vibedevs3.netnest.feature.devices.model.DevicesUiState
+import com.vibedevs3.netnest.feature.devices.model.ProfileOptionUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +25,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.collections.get
 
 @HiltViewModel
 class DevicesViewModel @Inject constructor(

@@ -12,6 +12,9 @@ import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
+import com.vibedevs3.netnest.feature.devices.model.DeviceUiModel
+import com.vibedevs3.netnest.feature.devices.model.DevicesEvent
+import com.vibedevs3.netnest.feature.devices.viewmodel.DevicesViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

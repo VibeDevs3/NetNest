@@ -1,4 +1,4 @@
-package com.vibedevs3.netnest.feature.devices
+package com.vibedevs3.netnest.feature.devices.model
 
 import com.vibedevs3.netnest.core.ui.text.UiText
 

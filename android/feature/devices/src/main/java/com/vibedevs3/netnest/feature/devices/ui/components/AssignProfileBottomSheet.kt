@@ -1,4 +1,4 @@
-package com.vibedevs3.netnest.feature.devices
+package com.vibedevs3.netnest.feature.devices.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -45,6 +45,9 @@ import androidx.compose.ui.unit.dp
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
+import com.vibedevs3.netnest.feature.devices.R
+import com.vibedevs3.netnest.feature.devices.model.DeviceUiModel
+import com.vibedevs3.netnest.feature.devices.model.ProfileOptionUiModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
