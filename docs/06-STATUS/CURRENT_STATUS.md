@@ -1052,13 +1052,12 @@ This documentation structure adds:
   - Multi-module unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:setup:testDebugUnitTest`.
   - Gradle `assembleDebug` completed with 0 errors.
 
-  - **Material 3 Expressive & UI/UX Pro Max Redesign of `AddDomainRuleBottomSheet`:**
-    - Integrated the custom security artwork (`img_domain_rule_hero.jpg`) inside a hero card (`RoundedCornerShape(20.dp)`, `Color(0xFF0C101A)`).
-    - Added dual M3 Expressive Action Selection Cards ("Block Site" vs "Always Allow") with distinct stateful colors, bold iconography (`ic_block.xml` and `ic_shield_check.xml`), and animated borders (`animateColorAsState`).
-    - Added ergonomic URL input with globe leading icon (`ic_globe.xml`), one-tap clear button, auto-sanitization of pasted URLs, and keyboard done action support.
-    - Added quick suggestion chips for popular platforms (`youtube.com`, `roblox.com`, `tiktok.com`, `discord.com`, `instagram.com`, `reddit.com`).
-    - Added real-time animated live preview banner confirming exactly what DNS action will be taken.
-    - Updated primary action button to an expressive 52dp pill button with dynamic icon, color, and label based on action.
+  - **Material 3 Expressive & UI/UX Pro Max Redesign of `AddDomainRuleBottomSheet` (Borderless Refinement & Researched Presets):**
+    - Integrated the custom security artwork (`img_domain_rule_hero.jpg`) inside a borderless hero card (`RoundedCornerShape(24.dp)`, `Color(0xFF0C101A)`).
+    - Added borderless dual M3 Expressive Action Selection Cards ("Block Site" vs "Always Allow") relying strictly on color container contrast (`errorContainer` / `emeraldContainer` vs `surfaceContainerHigh`) and clean iconography with dots removed per M3 Expressive guidelines.
+    - Added dynamic internet-researched platform presets: 12 top blocked platforms for Block mode (`youtube.com`, `tiktok.com`, `roblox.com`, `discord.com`, `instagram.com`, `snapchat.com`, `reddit.com`, `twitch.tv`, `netflix.com`, `facebook.com`, `x.com`, `pinterest.com`) and 10 top whitelisted educational/safe platforms for Allow mode (`khanacademy.org`, `wikipedia.org`, `pbskids.org`, `duolingo.com`, `scratch.mit.edu`, `code.org`, `google.com`, `classroom.google.com`, `coolmathgames.com`, `brainpop.com`).
+    - Added borderless live protection preview banner confirming the exact DNS protection behavior.
+    - Updated primary action button to an expressive 52dp pill button adapting to the selected action.
 - **Verification:**
   - Multi-module unit test suites passing: `:feature:profiles:testDebugUnitTest`, `:core:ui:testDebugUnitTest`.
   - Gradle `assembleDebug` completed with 0 errors.

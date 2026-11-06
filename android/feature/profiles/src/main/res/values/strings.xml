@@ -152,6 +152,8 @@
     <string name="child_profile_sheet_allow_desc">Whitelist exception</string>
     <string name="child_profile_sheet_domain_label">Website or Domain URL</string>
     <string name="child_profile_sheet_popular_suggestions">POPULAR PRESETS</string>
+    <string name="child_profile_sheet_popular_block_suggestions">FREQUENTLY BLOCKED SITES</string>
+    <string name="child_profile_sheet_popular_allow_suggestions">FREQUENTLY WHITELISTED SITES</string>
     <string name="child_profile_sheet_preview_blocking">Will block all DNS requests to %1$s</string>
     <string name="child_profile_sheet_preview_allowing">Will always permit and whitelist %1$s</string>
     <string name="child_profile_sheet_cta_block">Confirm &amp; Block Domain</string>

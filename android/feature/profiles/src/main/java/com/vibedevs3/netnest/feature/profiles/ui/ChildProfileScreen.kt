@@ -47,6 +47,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -1155,20 +1156,42 @@ private fun AddDomainRuleBottomSheet(
             .trim()
     }
 
-    val popularPresets = remember {
-        listOf(
-            "youtube.com",
-            "tiktok.com",
-            "roblox.com",
-            "discord.com",
-            "instagram.com",
-            "reddit.com"
-        )
+    // Researched popular internet presets for parental controls
+    val popularPresets = remember(isBlock) {
+        if (isBlock) {
+            listOf(
+                "youtube.com",
+                "tiktok.com",
+                "roblox.com",
+                "discord.com",
+                "instagram.com",
+                "snapchat.com",
+                "reddit.com",
+                "twitch.tv",
+                "netflix.com",
+                "facebook.com",
+                "x.com",
+                "pinterest.com"
+            )
+        } else {
+            listOf(
+                "khanacademy.org",
+                "wikipedia.org",
+                "pbskids.org",
+                "duolingo.com",
+                "scratch.mit.edu",
+                "code.org",
+                "google.com",
+                "classroom.google.com",
+                "coolmathgames.com",
+                "brainpop.com"
+            )
+        }
     }
 
     val isDark = isSystemInDarkTheme()
     val emeraldGreen = if (isDark) Color(0xFF4CAF50) else Color(0xFF2E7D32)
-    val emeraldContainer = if (isDark) Color(0xFF132F20) else Color(0xFFE8F5E9)
+    val emeraldContainer = if (isDark) Color(0xFF1B3D2B) else Color(0xFFD4EED8)
 
     NetNestModalBottomSheet(
         onDismissRequest = onDismiss
@@ -1181,15 +1204,11 @@ private fun AddDomainRuleBottomSheet(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Hero Artwork Card
+            // 1. Hero Artwork Card (Border removed per M3 Expressive container principles)
             Card(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = Color(0xFF0C101A)
-                ),
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1223,7 +1242,7 @@ private fun AddDomainRuleBottomSheet(
                 )
             }
 
-            // 3. Action Decision Cards (Block vs Allow)
+            // 3. Action Decision Cards (Block vs Allow - Borderless, No Dots)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -1231,66 +1250,43 @@ private fun AddDomainRuleBottomSheet(
                 // Block Action Card
                 val blockContainerColor by animateColorAsState(
                     targetValue = if (isBlock) {
-                        MaterialTheme.colorScheme.errorContainer.copy(alpha = if (isDark) 0.6f else 0.85f)
+                        MaterialTheme.colorScheme.errorContainer.copy(alpha = if (isDark) 0.65f else 0.85f)
                     } else {
-                        MaterialTheme.colorScheme.surfaceContainerLow
+                        MaterialTheme.colorScheme.surfaceContainerHigh
                     },
                     label = "blockCardContainer"
-                )
-                val blockBorderColor by animateColorAsState(
-                    targetValue = if (isBlock) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                    },
-                    label = "blockCardBorder"
                 )
 
                 Surface(
                     onClick = { isBlock = true },
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = blockContainerColor,
-                    border = BorderStroke(if (isBlock) 2.dp else 1.dp, blockBorderColor),
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp)
+                            .padding(16.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isBlock) MaterialTheme.colorScheme.error
+                                    else MaterialTheme.colorScheme.surfaceContainerHighest
+                                ),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (isBlock) MaterialTheme.colorScheme.error
-                                        else MaterialTheme.colorScheme.surfaceContainerHigh
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_block),
-                                    contentDescription = null,
-                                    tint = if (isBlock) MaterialTheme.colorScheme.onError
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            if (isBlock) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.error)
-                                )
-                            }
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_block),
+                                contentDescription = null,
+                                tint = if (isBlock) MaterialTheme.colorScheme.onError
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = stringResource(R.string.child_profile_sheet_block_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -1311,66 +1307,43 @@ private fun AddDomainRuleBottomSheet(
                 // Allow Action Card
                 val allowContainerColor by animateColorAsState(
                     targetValue = if (!isBlock) {
-                        emeraldContainer.copy(alpha = if (isDark) 0.6f else 0.9f)
+                        emeraldContainer.copy(alpha = if (isDark) 0.65f else 0.9f)
                     } else {
-                        MaterialTheme.colorScheme.surfaceContainerLow
+                        MaterialTheme.colorScheme.surfaceContainerHigh
                     },
                     label = "allowCardContainer"
-                )
-                val allowBorderColor by animateColorAsState(
-                    targetValue = if (!isBlock) {
-                        emeraldGreen
-                    } else {
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                    },
-                    label = "allowCardBorder"
                 )
 
                 Surface(
                     onClick = { isBlock = false },
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = allowContainerColor,
-                    border = BorderStroke(if (!isBlock) 2.dp else 1.dp, allowBorderColor),
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp)
+                            .padding(16.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (!isBlock) emeraldGreen
+                                    else MaterialTheme.colorScheme.surfaceContainerHighest
+                                ),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (!isBlock) emeraldGreen
-                                        else MaterialTheme.colorScheme.surfaceContainerHigh
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = if (!isBlock) Color.White
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            if (!isBlock) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(emeraldGreen)
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = if (!isBlock) Color.White
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = stringResource(R.string.child_profile_sheet_allow_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -1430,10 +1403,14 @@ private fun AddDomainRuleBottomSheet(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // 5. Popular Presets Chips
+            // 5. Popular Presets Chips (Dynamic mode-specific suggestions, borderless)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = stringResource(R.string.child_profile_sheet_popular_suggestions),
+                    text = if (isBlock) {
+                        stringResource(R.string.child_profile_sheet_popular_block_suggestions)
+                    } else {
+                        stringResource(R.string.child_profile_sheet_popular_allow_suggestions)
+                    },
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp
@@ -1450,36 +1427,38 @@ private fun AddDomainRuleBottomSheet(
                             selected = isSelectedPreset,
                             onClick = { domainInput = preset },
                             label = { Text(preset) },
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            border = null,
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                selectedContainerColor = if (isBlock) MaterialTheme.colorScheme.errorContainer else emeraldContainer,
+                                selectedLabelColor = if (isBlock) MaterialTheme.colorScheme.onErrorContainer
+                                else if (isDark) Color(0xFFA5D6A7) else Color(0xFF1B5E20)
+                            )
                         )
                     }
                 }
             }
 
-            // 6. Live Sanitized Preview
+            // 6. Live Sanitized Preview (Borderless)
             AnimatedVisibility(
                 visible = cleanDomain.isNotBlank(),
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically()
             ) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = if (isBlock) {
-                        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
+                        MaterialTheme.colorScheme.errorContainer.copy(alpha = if (isDark) 0.55f else 0.8f)
                     } else {
-                        emeraldContainer.copy(alpha = 0.45f)
+                        emeraldContainer.copy(alpha = if (isDark) 0.55f else 0.85f)
                     },
-                    border = BorderStroke(
-                        1.dp,
-                        if (isBlock) MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
-                        else emeraldGreen.copy(alpha = 0.4f)
-                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -1490,7 +1469,7 @@ private fun AddDomainRuleBottomSheet(
                             ),
                             contentDescription = null,
                             tint = if (isBlock) MaterialTheme.colorScheme.error else emeraldGreen,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                         Text(
                             text = if (isBlock) {
