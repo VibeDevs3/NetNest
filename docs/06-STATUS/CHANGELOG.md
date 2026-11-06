@@ -1895,6 +1895,17 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `ChildProfileViewModelTest`, `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-06
+- **Decision/Reference:** Eliminate Device-Level Policy Override and Redundant Device Schedule Blocking.
+- **What Changed:**
+  - **Single Source of Truth:** Policy-based blocking (Layer 2) and schedule-based blocking (Layer 3) are now strictly profile-based (via Child Profiles).
+  - **DevicesScreen Simplification:** Removed policy override badges from `DeviceCard`, removed "Policy Override" from the device dropdown menu, and removed `AssignPolicyOverrideBottomSheet.kt`.
+  - **DeviceDetailBottomSheet Streamlining:** Removed the Filtering Policy section and override action button. Unified remaining cards to `RoundedCornerShape(24.dp)` and `containerColor = surface`.
+  - **Module Decoupling:** Removed `:domain:policy` dependency from `:feature:devices` `build.gradle.kts` and eliminated `ObservePoliciesUseCase` from `DevicesViewModel`.
+- **Why It Changed:** User request: "in devices screen you can see we have some features. we dont need device based policy blocking and device based schedule blocking. remove them. policy blocking and schedule blocking only should be child profile based that we already implemented into child profile screen."
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `DevicesViewModelTest`, `:feature:devices:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 
