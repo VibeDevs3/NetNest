@@ -1,9 +1,6 @@
 package com.vibedevs3.netnest.feature.profiles.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -49,12 +45,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
@@ -62,7 +55,7 @@ import com.vibedevs3.netnest.core.ui.components.simpleVerticalScrollbar
 import com.vibedevs3.netnest.feature.profiles.R
 
 /**
- * Quick-pick preset template for common child internet curfews.
+ * Curfew preset template.
  */
 private data class SchedulePreset(
     val id: String,
@@ -70,23 +63,15 @@ private data class SchedulePreset(
     val emoji: String,
     val startTime: String,
     val endTime: String,
-    val days: Set<Int>,
-    val timingHint: String,
-    val accentColor: Color
+    val days: Set<Int>
 )
 
 /**
- * Add Schedule bottom sheet applying the signature DIU Campus Schedule bottom sheet design pattern:
- * - Floating modal card with 40dp rounded corners
- * - Atmospheric top vertical gradient header with 40dp rounded icon badge and primary dismiss action
- * - Structured SectionBlocks with clear hierarchy
- * - Interactive side-by-side time window cards modeled on DIU ClassUpdateBottomSheet
- * - Presets carousel with tonal containers and subtle border accents
- * - Tonal input fields with surfaceContainerLow containers and custom borders
- * - Day pill selector with animated container colors
- * - Info preview banner with subtle tint and border
- * - 54dp pill primary action CTA with elevation and loading states
- * - Smooth vertical scrollbar
+ * Completely redesigned Add Schedule bottom sheet:
+ * - Clear, prominent instructional section headers ("Choose a schedule preset", "Name your schedule", "Set curfew time", "Select active days")
+ * - Zero borders on cards, buttons, and chips (borderless M3 Expressive design)
+ * - Zero gradients and zero decorative badge icons
+ * - 100% theme-driven colors using MaterialTheme.colorScheme (no hardcoded color literals)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -110,62 +95,14 @@ fun AddScheduleBottomSheet(
 
     val presets = remember {
         listOf(
-            SchedulePreset(
-                id = "bedtime",
-                name = "Bedtime",
-                emoji = "🌙",
-                startTime = "21:00",
-                endTime = "07:00",
-                days = setOf(0, 1, 2, 3, 4, 5, 6),
-                timingHint = "9:00 PM – 7:00 AM",
-                accentColor = Color(0xFF5C6BC0)
-            ),
-            SchedulePreset(
-                id = "study",
-                name = "Study Hours",
-                emoji = "📚",
-                startTime = "16:00",
-                endTime = "18:00",
-                days = setOf(0, 1, 2, 3, 4),
-                timingHint = "4:00 PM – 6:00 PM",
-                accentColor = Color(0xFF26A69A)
-            ),
-            SchedulePreset(
-                id = "school",
-                name = "School Hours",
-                emoji = "🎒",
-                startTime = "08:00",
-                endTime = "14:30",
-                days = setOf(0, 1, 2, 3, 4),
-                timingHint = "8:00 AM – 2:30 PM",
-                accentColor = Color(0xFFFFA726)
-            ),
-            SchedulePreset(
-                id = "dinner",
-                name = "Dinner Time",
-                emoji = "🍽️",
-                startTime = "19:00",
-                endTime = "20:30",
-                days = setOf(0, 1, 2, 3, 4, 5, 6),
-                timingHint = "7:00 PM – 8:30 PM",
-                accentColor = Color(0xFFEF5350)
-            ),
-            SchedulePreset(
-                id = "custom",
-                name = "Custom",
-                emoji = "⚙️",
-                startTime = "22:00",
-                endTime = "06:00",
-                days = setOf(0, 1, 2, 3, 4, 5, 6),
-                timingHint = "Customizable",
-                accentColor = Color(0xFF78909C)
-            )
+            SchedulePreset("bedtime", "Bedtime", "🌙", "21:00", "07:00", setOf(0, 1, 2, 3, 4, 5, 6)),
+            SchedulePreset("study", "Study Hours", "📚", "16:00", "18:00", setOf(0, 1, 2, 3, 4)),
+            SchedulePreset("school", "School Hours", "🎒", "08:00", "14:30", setOf(0, 1, 2, 3, 4)),
+            SchedulePreset("dinner", "Dinner Time", "🍽️", "19:00", "20:30", setOf(0, 1, 2, 3, 4, 5, 6))
         )
     }
 
-    val primaryAccent = MaterialTheme.colorScheme.primary
-
-    // Interactive Material 3 Time Picker Dialogs
+    // Material 3 Time Picker Dialogs
     if (showStartTimePicker) {
         val initialHour = startTime.substringBefore(":").toIntOrNull() ?: 21
         val initialMinute = startTime.substringAfter(":").toIntOrNull() ?: 0
@@ -179,7 +116,7 @@ fun AddScheduleBottomSheet(
             onDismiss = { showStartTimePicker = false },
             onConfirm = {
                 startTime = String.format("%02d:%02d", timeState.hour, timeState.minute)
-                selectedPreset = "custom"
+                selectedPreset = null
                 showStartTimePicker = false
             }
         ) {
@@ -200,7 +137,7 @@ fun AddScheduleBottomSheet(
             onDismiss = { showEndTimePicker = false },
             onConfirm = {
                 endTime = String.format("%02d:%02d", timeState.hour, timeState.minute)
-                selectedPreset = "custom"
+                selectedPreset = null
                 showEndTimePicker = false
             }
         ) {
@@ -213,202 +150,115 @@ fun AddScheduleBottomSheet(
     ) {
         val scrollState = rememberScrollState()
 
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // ── 1. Top Header with Atmospheric Gradient & Badge (DIU Pattern) ──
-            Box(
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 28.dp)
+        ) {
+            // ── Clean Header (Title + Subtitle + Close Button, No Gradient, No Icon) ──
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                primaryAccent.copy(alpha = 0.12f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-                    .padding(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)
+                    .padding(top = 4.dp, bottom = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(primaryAccent.copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_schedule),
-                                contentDescription = null,
-                                tint = primaryAccent,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(
-                            verticalArrangement = Arrangement.Center,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.child_profile_sheet_add_schedule_title),
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 19.sp,
-                                    lineHeight = 24.sp
-                                ),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = stringResource(R.string.child_profile_sheet_add_schedule_subtitle),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.child_profile_sheet_add_schedule_title),
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 22.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = stringResource(R.string.child_profile_sheet_add_schedule_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
 
-                    IconButton(onClick = onDismiss) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.child_profile_sheet_dismiss),
-                            tint = primaryAccent,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.child_profile_sheet_dismiss),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
 
-            // ── Scrollable Body ──
+            // ── Scrollable Form Body ──
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(scrollState)
                     .simpleVerticalScrollbar(
                         state = scrollState,
-                        color = primaryAccent.copy(alpha = 0.45f)
-                    )
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    ),
+                verticalArrangement = Arrangement.spacedBy(22.dp)
             ) {
-                // ── 2. Section: Quick Presets (DIU Carousel) ──
-                SectionBlock(
-                    title = stringResource(R.string.child_profile_sheet_section_schedule_type)
-                ) {
+                // ── 1. Choose a schedule preset (Bigger Header & Borderless Chips) ──
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionHeader(
+                        title = stringResource(R.string.child_profile_sheet_section_schedule_type)
+                    )
+
                     LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         contentPadding = PaddingValues(horizontal = 2.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         items(presets, key = { it.id }) { preset ->
                             val isSelected = selectedPreset == preset.id
-                            val itemBorderColor by animateColorAsState(
-                                targetValue = if (isSelected) {
-                                    primaryAccent.copy(alpha = 0.5f)
-                                } else {
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                                },
-                                label = "presetBorder_${preset.id}"
-                            )
-                            val itemContainerColor by animateColorAsState(
-                                targetValue = if (isSelected) {
-                                    primaryAccent.copy(alpha = 0.08f)
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainerLow
-                                },
-                                label = "presetCardContainer_${preset.id}"
-                            )
-                            val itemTextColor by animateColorAsState(
-                                targetValue = if (isSelected) {
-                                    primaryAccent
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                },
-                                label = "presetCardText_${preset.id}"
-                            )
 
-                            Surface(
+                            FilterChip(
+                                selected = isSelected,
                                 onClick = {
                                     selectedPreset = preset.id
-                                    if (preset.id != "custom") {
-                                        scheduleName = preset.name
-                                        startTime = preset.startTime
-                                        endTime = preset.endTime
-                                        selectedDays = preset.days
-                                    }
+                                    scheduleName = preset.name
+                                    startTime = preset.startTime
+                                    endTime = preset.endTime
+                                    selectedDays = preset.days
                                 },
-                                shape = RoundedCornerShape(16.dp),
-                                color = itemContainerColor,
-                                border = BorderStroke(1.dp, itemBorderColor),
-                                modifier = Modifier.animateContentSize()
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (isSelected) {
-                                                    primaryAccent.copy(alpha = 0.16f)
-                                                } else {
-                                                    preset.accentColor.copy(alpha = 0.14f)
-                                                }
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = preset.emoji,
-                                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp)
+                                label = {
+                                    Text(
+                                        text = "${preset.emoji} ${preset.name}",
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                         )
-                                    }
-                                    Column {
-                                        Text(
-                                            text = preset.name,
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontWeight = FontWeight.Bold
-                                            ),
-                                            color = itemTextColor
-                                        )
-                                        Text(
-                                            text = preset.timingHint,
-                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                            color = if (isSelected) {
-                                                primaryAccent.copy(alpha = 0.8f)
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            }
-                                        )
-                                    }
-                                }
-                            }
+                                    )
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                border = null,
+                                colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            )
                         }
                     }
                 }
 
-                // ── 3. Section: Schedule Name (DIU Styled Input) ──
-                SectionBlock(
-                    title = stringResource(R.string.child_profile_sheet_section_schedule_name)
-                ) {
+                // ── 2. Name your schedule (Bigger Header & Clear Input) ──
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionHeader(
+                        title = stringResource(R.string.child_profile_sheet_section_schedule_name)
+                    )
+
                     OutlinedTextField(
                         value = scheduleName,
                         onValueChange = {
                             scheduleName = it
-                            selectedPreset = "custom"
+                            selectedPreset = null
                         },
                         label = { Text(stringResource(R.string.child_profile_schedule_name_label)) },
                         placeholder = {
@@ -421,7 +271,7 @@ fun AddScheduleBottomSheet(
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_schedule),
                                 contentDescription = null,
-                                tint = primaryAccent,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )
                         },
@@ -438,142 +288,95 @@ fun AddScheduleBottomSheet(
                         },
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = primaryAccent,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            focusedLabelColor = primaryAccent
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                         ),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
 
-                // ── 4. Section: Time Window (DIU Tap-to-Pick Cards from ClassUpdateBottomSheet) ──
-                SectionBlock(
-                    title = stringResource(R.string.child_profile_sheet_section_time_window)
-                ) {
+                // ── 3. Set curfew time (Bigger Header & Borderless Time Pickers) ──
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionHeader(
+                        title = stringResource(R.string.child_profile_sheet_section_time_window)
+                    )
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Start Time Card (Downtime starts)
+                        // Start Time Card (Borderless)
                         Surface(
                             onClick = { showStartTimePicker = true },
                             shape = RoundedCornerShape(16.dp),
-                            color = primaryAccent.copy(alpha = 0.06f),
-                            border = BorderStroke(1.dp, primaryAccent.copy(alpha = 0.35f)),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = null,
                             modifier = Modifier.weight(1f)
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(14.dp)
+                                    .padding(horizontal = 16.dp, vertical = 14.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(primaryAccent.copy(alpha = 0.14f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_schedule),
-                                            contentDescription = null,
-                                            tint = primaryAccent,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                    Text(
-                                        text = stringResource(R.string.child_profile_schedule_start_time_label),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(10.dp))
+                                Text(
+                                    text = stringResource(R.string.child_profile_schedule_start_time_label),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = formatDisplayTime(startTime),
-                                    style = MaterialTheme.typography.titleLarge.copy(
+                                    style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 18.sp
                                     ),
                                     color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "($startTime 24h)",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                    color = MaterialTheme.colorScheme.outline
                                 )
                             }
                         }
 
-                        // End Time Card (Internet resumes)
+                        // End Time Card (Borderless)
                         Surface(
                             onClick = { showEndTimePicker = true },
                             shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = null,
                             modifier = Modifier.weight(1f)
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(14.dp)
+                                    .padding(horizontal = 16.dp, vertical = 14.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_schedule),
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.secondary,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                    Text(
-                                        text = stringResource(R.string.child_profile_schedule_end_time_label),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(10.dp))
+                                Text(
+                                    text = stringResource(R.string.child_profile_schedule_end_time_label),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = formatDisplayTime(endTime),
-                                    style = MaterialTheme.typography.titleLarge.copy(
+                                    style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 18.sp
                                     ),
                                     color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "($endTime 24h)",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                    color = MaterialTheme.colorScheme.outline
                                 )
                             }
                         }
                     }
                 }
 
-                // ── 5. Section: Active Repeating Days (DIU Day Filters & Pills) ──
-                SectionBlock(
-                    title = stringResource(R.string.child_profile_sheet_section_repeating_days)
-                ) {
-                    // Quick Day Group Filters (All / Weekdays / Weekends)
+                // ── 4. Select active days (Bigger Header, Borderless Day Pills) ──
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionHeader(
+                        title = stringResource(R.string.child_profile_sheet_section_repeating_days)
+                    )
+
+                    // Quick Group Filter Chips (Borderless)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val isAll = selectedDays.size == 7
                         val isWeekdays = selectedDays == setOf(0, 1, 2, 3, 4)
@@ -583,62 +386,50 @@ fun AddScheduleBottomSheet(
                             selected = isAll,
                             onClick = {
                                 selectedDays = setOf(0, 1, 2, 3, 4, 5, 6)
-                                selectedPreset = "custom"
+                                selectedPreset = null
                             },
                             label = { Text(stringResource(R.string.child_profile_schedule_days_all)) },
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(
-                                1.dp,
-                                if (isAll) primaryAccent.copy(alpha = 0.4f)
-                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            border = null,
                             colors = FilterChipDefaults.filterChipColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                selectedContainerColor = primaryAccent.copy(alpha = 0.12f),
-                                selectedLabelColor = primaryAccent
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         )
                         FilterChip(
                             selected = isWeekdays,
                             onClick = {
                                 selectedDays = setOf(0, 1, 2, 3, 4)
-                                selectedPreset = "custom"
+                                selectedPreset = null
                             },
                             label = { Text(stringResource(R.string.child_profile_schedule_days_weekdays)) },
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(
-                                1.dp,
-                                if (isWeekdays) primaryAccent.copy(alpha = 0.4f)
-                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            border = null,
                             colors = FilterChipDefaults.filterChipColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                selectedContainerColor = primaryAccent.copy(alpha = 0.12f),
-                                selectedLabelColor = primaryAccent
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         )
                         FilterChip(
                             selected = isWeekends,
                             onClick = {
                                 selectedDays = setOf(5, 6)
-                                selectedPreset = "custom"
+                                selectedPreset = null
                             },
                             label = { Text(stringResource(R.string.child_profile_schedule_days_weekends)) },
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(
-                                1.dp,
-                                if (isWeekends) primaryAccent.copy(alpha = 0.4f)
-                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            border = null,
                             colors = FilterChipDefaults.filterChipColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                selectedContainerColor = primaryAccent.copy(alpha = 0.12f),
-                                selectedLabelColor = primaryAccent
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         )
                     }
 
-                    // Individual 7-Day Pill Buttons
+                    // 7 Individual Day Pills (Borderless)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -647,8 +438,8 @@ fun AddScheduleBottomSheet(
                         daysLabels.forEach { (label, dayIndex) ->
                             val isSelected = dayIndex in selectedDays
                             val dayBg by animateColorAsState(
-                                targetValue = if (isSelected) primaryAccent
-                                else MaterialTheme.colorScheme.surfaceContainerLow,
+                                targetValue = if (isSelected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.surfaceContainerHigh,
                                 label = "dayBg_$dayIndex"
                             )
                             val dayColor by animateColorAsState(
@@ -656,21 +447,16 @@ fun AddScheduleBottomSheet(
                                 else MaterialTheme.colorScheme.onSurface,
                                 label = "dayColor_$dayIndex"
                             )
-                            val dayBorder by animateColorAsState(
-                                targetValue = if (isSelected) primaryAccent.copy(alpha = 0.5f)
-                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                                label = "dayBorder_$dayIndex"
-                            )
 
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = dayBg,
-                                border = BorderStroke(1.dp, dayBorder),
+                                border = null,
                                 modifier = Modifier
                                     .size(width = 42.dp, height = 44.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .clickable {
-                                        selectedPreset = "custom"
+                                        selectedPreset = null
                                         selectedDays = if (isSelected) {
                                             if (selectedDays.size > 1) selectedDays - dayIndex else selectedDays
                                         } else {
@@ -681,7 +467,9 @@ fun AddScheduleBottomSheet(
                                 Box(contentAlignment = Alignment.Center) {
                                     Text(
                                         text = label,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                        ),
                                         color = dayColor
                                     )
                                 }
@@ -690,75 +478,28 @@ fun AddScheduleBottomSheet(
                     }
                 }
 
-                // ── 6. Live Summary Preview Banner (DIU Info Banner Pattern) ──
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = primaryAccent.copy(alpha = 0.06f),
-                    border = BorderStroke(1.dp, primaryAccent.copy(alpha = 0.25f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(primaryAccent.copy(alpha = 0.15f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_schedule),
-                                contentDescription = null,
-                                tint = primaryAccent,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Text(
-                            text = stringResource(
-                                R.string.child_profile_schedule_summary_format,
-                                formatDisplayTime(startTime),
-                                formatDisplayTime(endTime),
-                                formatDaysSummary(selectedDays)
-                            ),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontWeight = FontWeight.Medium,
-                                lineHeight = 16.sp
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-
-                // ── 7. Save Schedule CTA Button (DIU Button Pattern) ──
+                // ── 5. Primary Save Button (Borderless Pill) ──
                 Button(
                     onClick = {
                         val daysString = selectedDays.sorted().joinToString(",")
                         onConfirm(scheduleName, startTime, endTime, daysString)
                     },
                     enabled = scheduleName.isNotBlank() && selectedDays.isNotEmpty() && !isSubmitting,
-                    shape = RoundedCornerShape(27.dp),
+                    shape = RoundedCornerShape(26.dp),
+                    border = null,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = primaryAccent,
-                        contentColor = Color.White,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                         disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                    ),
-                    elevation = ButtonDefaults.buttonElevation(
-                        defaultElevation = 2.dp,
-                        pressedElevation = 0.dp
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
+                        .height(52.dp)
                 ) {
                     if (isSubmitting) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             strokeWidth = 2.dp
                         )
                     } else {
@@ -773,7 +514,10 @@ fun AddScheduleBottomSheet(
                             )
                             Text(
                                 text = stringResource(R.string.child_profile_sheet_add_schedule_cta),
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp
+                                )
                             )
                         }
                     }
@@ -781,6 +525,25 @@ fun AddScheduleBottomSheet(
             }
         }
     }
+}
+
+/**
+ * Big, clear section header without subtitles.
+ */
+@Composable
+private fun SectionHeader(
+    title: String,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium.copy(
+            fontWeight = FontWeight.Bold,
+            fontSize = 17.sp
+        ),
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.fillMaxWidth()
+    )
 }
 
 /**
@@ -812,7 +575,8 @@ private fun TimePickerDialog(
         confirmButton = {
             Button(
                 onClick = onConfirm,
-                shape = RoundedCornerShape(50)
+                shape = RoundedCornerShape(50),
+                border = null
             ) {
                 Text(stringResource(android.R.string.ok))
             }
@@ -822,43 +586,9 @@ private fun TimePickerDialog(
                 Text(stringResource(R.string.dashboard_add_child_cancel))
             }
         },
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(24.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
     )
-}
-
-/**
- * Reusable section block component modeled after DIU Campus Schedule's SectionBlock.
- */
-@Composable
-private fun SectionBlock(
-    title: String,
-    modifier: Modifier = Modifier,
-    trailing: @Composable (() -> Unit)? = null,
-    content: @Composable () -> Unit
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
-                    letterSpacing = 0.2.sp
-                ),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            trailing?.invoke()
-        }
-        content()
-    }
 }
 
 /**
@@ -876,17 +606,4 @@ private fun formatDisplayTime(time24: String): String {
         else -> hour
     }
     return String.format("%02d:%02d %s", hour12, minute, period)
-}
-
-/**
- * Summarizes the selected day set into a concise human-readable phrase.
- */
-private fun formatDaysSummary(selectedDays: Set<Int>): String {
-    val dayNames = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-    return when {
-        selectedDays.size == 7 -> "Every Day"
-        selectedDays == setOf(0, 1, 2, 3, 4) -> "Weekdays"
-        selectedDays == setOf(5, 6) -> "Weekends"
-        else -> selectedDays.sorted().joinToString(", ") { dayNames.getOrElse(it) { "" } }
-    }
 }

@@ -1092,18 +1092,19 @@ This documentation structure adds:
   - Multi-module unit test suites passing: `:feature:profiles:testDebugUnitTest`.
   - Gradle `assembleDebug` completed with 0 errors.
 
-  - **DIU Campus Schedule Bottom Sheet Design Pattern Alignment:**
-    - Applied the DIU Campus Schedule design pattern across both `AddDomainRuleBottomSheet` and `AddScheduleBottomSheet`:
-      - **Atmospheric Gradient Headers:** Top vertical gradient background (`Brush.verticalGradient(listOf(accentColor.copy(alpha = 0.12f), Color.Transparent))`) with a 40dp rounded icon badge (`RoundedCornerShape(14.dp)`) and primary-tinted close icon.
-      - **DIU SectionBlock Pattern:** Clean `titleMedium` headers (SemiBold, 15sp) with 20dp spacing and trailing hint controls.
-      - **Tonal Option Cards with Border Strokes:** Refined 18dp cards with 1dp border strokes, subtle 8% alpha container tints, and 36dp rounded icon boxes.
-      - **Tonal Form Inputs:** `OutlinedTextField` with `surfaceContainerLow` container fills, dynamic accent focused borders, and 16dp rounded corners.
-      - **Interactive Time Window Cards:** Modeled directly after DIU's `ClassUpdateBottomSheet` time/room card pattern with 16dp corners, subtle border strokes, and embedded 12h display + 24h tags.
-      - **DIU Action Button Pattern:** 54dp height pill buttons with 27dp corners, subtle elevation (2dp default / 0dp pressed), progress indicators, and leading action icons.
-      - **Lightweight Vertical Scrollbar:** `simpleVerticalScrollbar` extension in `:core:ui` drawing a floating scroll indicator directly on scrollable bottom sheet bodies.
+  - **Instructional & Borderless Bottom Sheet Redesign (Zero Gradients, Zero Borders, 100% Material Theme):**
+    - Redesigned `AddDomainRuleBottomSheet` and `AddScheduleBottomSheet` to eliminate user confusion:
+      - **Big Instructional Section Headers (No Subtitles):** Prominent 17sp bold headers directly stating what to do without extra subtitle clutter:
+        - `AddDomainRuleBottomSheet`: "Select a rule", "Enter target domain", and "Or pick a popular website".
+        - `AddScheduleBottomSheet`: "Choose a schedule preset", "Name your schedule", "Set curfew time", and "Select active days".
+      - **Zero Gradients & Zero Decorative Header Badges:** Dropped gradient background boxes and icon badges. Clean, standard headline title and subtitle with a simple dismiss icon button on the right.
+      - **Zero Borders on Cards, Buttons, and Chips:** Set `border = null` on all cards, buttons, and chips across both bottom sheets, relying on M3 tonal surface containers (`surfaceContainerHigh`, `surfaceContainerLow`, `primaryContainer`, `errorContainer`) for clear, high-contrast visual grouping without border clutter.
+      - **100% Theme-Driven Colors:** Eliminated all hardcoded `Color(0x...)` constants. All styling strictly utilizes `MaterialTheme.colorScheme` tokens (`error`, `onError`, `errorContainer`, `onErrorContainer`, `primary`, `onPrimary`, `primaryContainer`, `onPrimaryContainer`, `surfaceContainerHigh`, `surfaceContainerLow`, `onSurface`, `onSurfaceVariant`, `outlineVariant`).
+      - **High-Contrast Side-by-Side Action Cards:** Replaced complex multi-layer cards with clean, borderless mode cards for "Block Website" vs "Always Allow" in `AddDomainRuleBottomSheet`.
+      - **Simplified Time Window Pickers:** Clean borderless tap cards for "Starts At" and "Resumes At" triggering standard Material 3 `TimePickerDialog`.
 - **Verification:**
   - Multi-module unit test suites passing: `:feature:profiles:testDebugUnitTest`.
-  - Gradle `assembleDebug` completed with 0 errors.
+  - Gradle compilation `:feature:profiles:compileDebugKotlin` and `assembleDebug` completed with 0 errors.
 
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).

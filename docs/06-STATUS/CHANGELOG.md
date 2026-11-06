@@ -1814,6 +1814,20 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-06
+- **Decision/Reference:** Complete Bottom Sheet Redesign with Big Instructional Headers, Zero Borders, Zero Gradients, and 100% Material Theme.
+- **What Changed:**
+  - **Big Instructional Section Headers (Zero Subtitle Clutter):** Added prominent 17sp bold instructional headers across both sheets (`"Select a rule"`, `"Enter target domain"`, `"Or pick a popular website"`, `"Choose a schedule preset"`, `"Name your schedule"`, `"Set curfew time"`, `"Select active days"`), directly telling the user what action to take without redundant subtitles or noise.
+  - **Zero Borders on Cards, Buttons, and Chips:** Set `border = null` on all cards, buttons, and chips across both bottom sheets, relying on M3 tonal surface containers (`surfaceContainerHigh`, `surfaceContainerLow`, `primaryContainer`, `errorContainer`) for clear, high-contrast visual grouping without border stroke clutter.
+  - **Removed All Gradients & Decorative Badges:** Stripped top atmospheric gradient background boxes and decorative icon badges from both bottom sheets. Replaced with clean, standard title and subtitle on the left and a simple close icon button on the right.
+  - **100% Material Theme Color Tokens (Zero Hardcoded Color Literals):** Eliminated all hardcoded `Color(0x...)` constants across both bottom sheets. All backgrounds, borders, typography, and icons now strictly source from `MaterialTheme.colorScheme` (`errorContainer`, `onErrorContainer`, `primaryContainer`, `onPrimaryContainer`, `surfaceContainerLow`, `surfaceContainerHigh`, `onSurface`, `onSurfaceVariant`, `outlineVariant`).
+  - **Crystal-Clear Rule Action Toggle:** Replaced complex multi-layer cards in `AddDomainRuleBottomSheet` with a high-contrast side-by-side mode toggle ("Block Website" vs "Always Allow"), eliminating user ambiguity.
+  - **Streamlined Quick Suggestions:** Replaced heavy nested cards with clean, lightweight borderless `FilterChip` suggestion pills for common platforms.
+  - **Intuitive Curfew Schedule Flow:** In `AddScheduleBottomSheet`, simplified time window into clean, recognizable borderless tap cards, simplified preset chips, and clear day selection pills.
+- **Why It Changed:** User feedback: bottom sheets were confusing to use; requested big instructional section headers ("Select a rule", "Enter target domain"), zero borders on cards/buttons, zero gradients/decorative icons, zero hardcoded colors, and strict adherence to clean Material Theme tokens.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 
