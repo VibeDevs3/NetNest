@@ -357,3 +357,62 @@ def test_compile_rules_parental_control_enforcement(db):
         assert f"||{adult_domain}^$client=192.168.0.90" in compiled
 
 
+def test_compile_rules_service_blocking(db):
+    from app.services.policy_reconciliation_service import SERVICE_DOMAINS
+
+    policy = Policy(name="Service Block Policy", enabled=True)
+    db.add(policy)
+    db.commit()
+
+    rule_tiktok = Rule(policy_id=policy.id, type="SERVICE", target="tiktok", action="BLOCK", enabled=True)
+    rule_youtube = Rule(policy_id=policy.id, type="SERVICE", target="youtube", action="BLOCK", enabled=True)
+    db.add_all([rule_tiktok, rule_youtube])
+    db.commit()
+
+    device = Device(
+        name="Kid Phone",
+        network_identifier="AA:11:22:33:44:55",
+        ip_address="192.168.0.77",
+        override_policy_id=policy.id,
+        enabled=True
+    )
+    db.add(device)
+    db.commit()
+
+    compiled = compile_adguard_rules(db)
+
+    for domain in SERVICE_DOMAINS["tiktok"]:
+        assert f"||{domain}^$client=192.168.0.77" in compiled
+    for domain in SERVICE_DOMAINS["youtube"]:
+        assert f"||{domain}^$client=192.168.0.77" in compiled
+
+
+def test_compile_rules_streaming_and_p2p_categories(db):
+    policy = Policy(name="Streaming and P2P Block", enabled=True)
+    db.add(policy)
+    db.commit()
+
+    rule_stream = Rule(policy_id=policy.id, type="CATEGORY", target="streaming", action="BLOCK", enabled=True)
+    rule_p2p = Rule(policy_id=policy.id, type="CATEGORY", target="p2p", action="BLOCK", enabled=True)
+    db.add_all([rule_stream, rule_p2p])
+    db.commit()
+
+    device = Device(
+        name="Kid Laptop",
+        network_identifier="BB:11:22:33:44:55",
+        ip_address="192.168.0.78",
+        override_policy_id=policy.id,
+        enabled=True
+    )
+    db.add(device)
+    db.commit()
+
+    compiled = compile_adguard_rules(db)
+
+    for domain in CATEGORY_DOMAINS["streaming"]:
+        assert f"||{domain}^$client=192.168.0.78" in compiled
+    for domain in CATEGORY_DOMAINS["p2p"]:
+        assert f"||{domain}^$client=192.168.0.78" in compiled
+
+
+

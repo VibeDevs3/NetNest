@@ -98,3 +98,24 @@ def test_evaluate_request_safe_browsing_shield(db):
     # Normal site should be allowed
     assert evaluate_request(db, "mac_threat", "google.com", ["search"]) == "ALLOW"
 
+
+def test_evaluate_request_service_block(db):
+    policy = Policy(name="Roblox Evaluator Policy", enabled=True)
+    rule_roblox = Rule(type="SERVICE", target="roblox", action="BLOCK", enabled=True)
+    rule_allow_domain = Rule(type="DOMAIN", target="rbxcdn.com", action="ALLOW", enabled=True)
+    policy.rules.extend([rule_roblox, rule_allow_domain])
+    db.add(policy)
+    db.commit()
+
+    device = Device(name="Gamer Tablet", network_identifier="mac_service", override_policy_id=policy.id)
+    db.add(device)
+    db.commit()
+
+    # Roblox domain blocked
+    assert evaluate_request(db, "mac_service", "roblox.com", []) == "BLOCK"
+    # Specific allow domain takes precedence over service block
+    assert evaluate_request(db, "mac_service", "rbxcdn.com", []) == "ALLOW"
+    # Other domains allowed
+    assert evaluate_request(db, "mac_service", "wikipedia.org", []) == "ALLOW"
+
+

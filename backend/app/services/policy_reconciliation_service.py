@@ -25,6 +25,34 @@ CATEGORY_DOMAINS: Dict[str, List[str]] = {
     ],
     "gaming": [
         "roblox.com", "steampowered.com", "epicgames.com", "twitch.tv", "discord.com"
+    ],
+    "streaming": [
+        "netflix.com", "nflxvideo.net", "disneyplus.com", "primevideo.com", "hulu.com", "spotify.com"
+    ],
+    "p2p": [
+        "thepiratebay.org", "1337x.to", "yts.mx", "rarbg.to", "torrentfreak.com", "tracker.opentrackr.org"
+    ]
+}
+
+# Authoritative domain bundles for specific popular child services (ADR-019)
+SERVICE_DOMAINS: Dict[str, List[str]] = {
+    "youtube": [
+        "youtube.com", "youtu.be", "ytimg.com", "googlevideo.com", "youtubei.googleapis.com"
+    ],
+    "tiktok": [
+        "tiktok.com", "tiktokv.com", "tiktokcdn.com", "byteoversea.com", "musical.ly", "ibytedtos.com"
+    ],
+    "instagram": [
+        "instagram.com", "cdninstagram.com", "igcdn.com"
+    ],
+    "facebook": [
+        "facebook.com", "fbcdn.net", "messenger.com", "fbsbx.com"
+    ],
+    "roblox": [
+        "roblox.com", "rbxcdn.com", "roblox.cn"
+    ],
+    "discord": [
+        "discord.com", "discordapp.com", "discord.gg", "discordapp.net"
     ]
 }
 
@@ -124,6 +152,12 @@ def compile_adguard_rules(db: Session, current_time_utc: datetime | None = None)
                     rule_str = f"{prefix}{cat_domain}^$client={ip}"
                     add_rule(rule_str, action_is_allow)
 
+            elif rule_type == "SERVICE":
+                service_key = rule.target.strip().lower()
+                for svc_domain in SERVICE_DOMAINS.get(service_key, []):
+                    rule_str = f"{prefix}{svc_domain}^$client={ip}"
+                    add_rule(rule_str, action_is_allow)
+
         # Safety shields compilation for active policy
         if active_policy.safe_search_enabled:
             for s_domain, s_rewrite in SAFE_SEARCH_REWRITES.items():
@@ -180,6 +214,12 @@ def compile_adguard_rules(db: Session, current_time_utc: datetime | None = None)
                 category_key = rule.target.strip().lower()
                 for cat_domain in CATEGORY_DOMAINS.get(category_key, []):
                     rule_str = f"{prefix}{cat_domain}^"
+                    add_rule(rule_str, action_is_allow)
+
+            elif rule_type == "SERVICE":
+                service_key = rule.target.strip().lower()
+                for svc_domain in SERVICE_DOMAINS.get(service_key, []):
+                    rule_str = f"{prefix}{svc_domain}^"
                     add_rule(rule_str, action_is_allow)
 
         # Safety shields compilation for global policy

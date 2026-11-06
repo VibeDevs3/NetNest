@@ -58,15 +58,28 @@ def evaluate_request(
     # BLOCK domain rule takes next highest precedence
     if any(r.action == "BLOCK" for r in domain_rules):
         return "BLOCK"
+
+    # 2. Specific Service rules evaluation (ADR-019)
+    from app.services.policy_reconciliation_service import SERVICE_DOMAINS
+    domain_lower = domain.strip().lower()
+    service_rules = [r for r in rules if r.type == "SERVICE"]
+    for s_rule in service_rules:
+        svc_key = s_rule.target.strip().lower()
+        svc_domains = SERVICE_DOMAINS.get(svc_key, [])
+        if any(domain_lower == d or domain_lower.endswith("." + d) for d in svc_domains):
+            if s_rule.action == "ALLOW":
+                return "ALLOW"
+            elif s_rule.action == "BLOCK":
+                return "BLOCK"
         
-    # 2. Category rules evaluation
+    # 3. Category rules evaluation
     category_rules = [r for r in rules if r.type == "CATEGORY" and r.target in categories]
     
     # BLOCK category takes precedence over ALLOW category (a blocked category means block, even if another category is allowed)
     if any(r.action == "BLOCK" for r in category_rules):
         return "BLOCK"
 
-    # 3. Policy-level Safety Shields evaluation (Parental Control & Safe Browsing)
+    # 4. Policy-level Safety Shields evaluation (Parental Control & Safe Browsing)
     from app.services.policy_reconciliation_service import CATEGORY_DOMAINS, SAFE_BROWSING_DOMAINS
 
     domain_lower = domain.strip().lower()
