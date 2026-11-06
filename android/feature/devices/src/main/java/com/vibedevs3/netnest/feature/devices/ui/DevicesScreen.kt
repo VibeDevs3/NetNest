@@ -2,7 +2,13 @@
 
 package com.vibedevs3.netnest.feature.devices.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,18 +26,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -65,6 +72,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -125,6 +133,7 @@ fun DevicesScreen(
             DevicesContent(
                 uiState = uiState,
                 onRefresh = { viewModel.refreshDevices(isInitial = false) },
+                onDismissError = viewModel::onDismissError,
                 onConnectBox = viewModel::onConnectBoxClicked,
                 onDeviceClicked = viewModel::onDeviceClicked,
                 onToggleProtection = viewModel::onToggleProtection,
@@ -180,13 +189,14 @@ fun DevicesScreen(
 }
 
 enum class DeviceFilter {
-    ALL, UNASSIGNED, ONLINE, PAUSED
+    ALL, UNASSIGNED, PROTECTED, PAUSED
 }
 
 @Composable
 fun DevicesContent(
     uiState: DevicesUiState,
     onRefresh: () -> Unit,
+    onDismissError: () -> Unit,
     onConnectBox: () -> Unit,
     onDeviceClicked: (DeviceUiModel) -> Unit,
     onToggleProtection: (DeviceUiModel, Boolean) -> Unit,
@@ -268,92 +278,333 @@ fun DevicesContent(
         else -> {
             var selectedFilter by remember { mutableStateOf(DeviceFilter.ALL) }
             val unassignedCount = remember(uiState.devices) { uiState.devices.count { it.assignedProfileName == null } }
-            val onlineCount = remember(uiState.devices) { uiState.devices.count { it.isOnline } }
+            val protectedCount = remember(uiState.devices) { uiState.devices.count { it.isProtected } }
             val pausedCount = remember(uiState.devices) { uiState.devices.count { !it.isProtected } }
 
             val filteredDevices = remember(uiState.devices, selectedFilter) {
                 when (selectedFilter) {
                     DeviceFilter.ALL -> uiState.devices
                     DeviceFilter.UNASSIGNED -> uiState.devices.filter { it.assignedProfileName == null }
-                    DeviceFilter.ONLINE -> uiState.devices.filter { it.isOnline }
+                    DeviceFilter.PROTECTED -> uiState.devices.filter { it.isProtected }
                     DeviceFilter.PAUSED -> uiState.devices.filter { !it.isProtected }
                 }
             }
 
-            LazyColumn(
-                modifier = modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                if (uiState.errorMessage != null) {
-                    item {
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                contentColor = MaterialTheme.colorScheme.error
-                            ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                            shape = RoundedCornerShape(24.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Warning,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = uiState.errorMessage.asString(),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
+            Column(modifier = modifier.fillMaxSize()) {
+                // 1. Redesigned Error Banner: Animated, prominent, with Retry & Dismiss
+                AnimatedVisibility(
+                    visible = uiState.errorMessage != null,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
+                    uiState.errorMessage?.let { errorText ->
+                        DeviceSyncErrorBanner(
+                            message = errorText.asString(),
+                            onRetry = onRefresh,
+                            onDismiss = onDismissError,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+
+                // 2. Redesigned Filter Row: Pinned, scrollable, custom pill chips with integrated badge counts
+                DeviceFilterRow(
+                    selectedFilter = selectedFilter,
+                    onFilterSelected = { selectedFilter = it },
+                    totalCount = uiState.devices.size,
+                    unassignedCount = unassignedCount,
+                    protectedCount = protectedCount,
+                    pausedCount = pausedCount,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp)
+                )
+
+                // 3. Filtered Devices List or Dedicated Empty State
+                if (filteredDevices.isEmpty()) {
+                    DeviceFilterEmptyState(
+                        filter = selectedFilter,
+                        onClearFilter = { selectedFilter = DeviceFilter.ALL },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        items(filteredDevices, key = { it.id }) { device ->
+                            DeviceCard(
+                                device = device,
+                                isUpdating = uiState.updatingDeviceId == device.id,
+                                onDeviceClicked = { onDeviceClicked(device) },
+                                onToggleProtection = { enabled -> onToggleProtection(device, enabled) }
+                            )
                         }
                     }
                 }
+            }
+        }
+    }
+}
 
-                // Filter chips row
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        FilterChip(
-                            selected = selectedFilter == DeviceFilter.ALL,
-                            onClick = { selectedFilter = DeviceFilter.ALL },
-                            label = { Text(stringResource(R.string.devices_filter_all, uiState.devices.size)) }
-                        )
-                        FilterChip(
-                            selected = selectedFilter == DeviceFilter.UNASSIGNED,
-                            onClick = { selectedFilter = DeviceFilter.UNASSIGNED },
-                            label = { Text(stringResource(R.string.devices_filter_unassigned, unassignedCount)) }
-                        )
-                        FilterChip(
-                            selected = selectedFilter == DeviceFilter.ONLINE,
-                            onClick = { selectedFilter = DeviceFilter.ONLINE },
-                            label = { Text(stringResource(R.string.devices_filter_online, onlineCount)) }
-                        )
-                        FilterChip(
-                            selected = selectedFilter == DeviceFilter.PAUSED,
-                            onClick = { selectedFilter = DeviceFilter.PAUSED },
-                            label = { Text(stringResource(R.string.devices_filter_paused, pausedCount)) }
-                        )
-                    }
+/**
+ * Pinned modern horizontal filter pills row with integrated badge counts.
+ */
+@Composable
+private fun DeviceFilterRow(
+    selectedFilter: DeviceFilter,
+    onFilterSelected: (DeviceFilter) -> Unit,
+    totalCount: Int,
+    unassignedCount: Int,
+    protectedCount: Int,
+    pausedCount: Int,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        DeviceFilterPill(
+            label = stringResource(R.string.devices_filter_all),
+            count = totalCount,
+            isSelected = selectedFilter == DeviceFilter.ALL,
+            onClick = { onFilterSelected(DeviceFilter.ALL) }
+        )
+        DeviceFilterPill(
+            label = stringResource(R.string.devices_filter_unassigned),
+            count = unassignedCount,
+            isSelected = selectedFilter == DeviceFilter.UNASSIGNED,
+            onClick = { onFilterSelected(DeviceFilter.UNASSIGNED) }
+        )
+        DeviceFilterPill(
+            label = stringResource(R.string.devices_filter_protected),
+            count = protectedCount,
+            isSelected = selectedFilter == DeviceFilter.PROTECTED,
+            onClick = { onFilterSelected(DeviceFilter.PROTECTED) }
+        )
+        DeviceFilterPill(
+            label = stringResource(R.string.devices_filter_paused),
+            count = pausedCount,
+            isSelected = selectedFilter == DeviceFilter.PAUSED,
+            onClick = { onFilterSelected(DeviceFilter.PAUSED) }
+        )
+    }
+}
+
+/**
+ * Modern pill chip with embedded count bubble for filter options.
+ */
+@Composable
+private fun DeviceFilterPill(
+    label: String,
+    count: Int,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSurface
                 }
-
-                items(filteredDevices, key = { it.id }) { device ->
-                    DeviceCard(
-                        device = device,
-                        isUpdating = uiState.updatingDeviceId == device.id,
-                        onDeviceClicked = { onDeviceClicked(device) },
-                        onToggleProtection = { enabled -> onToggleProtection(device, enabled) }
+            )
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(
+                        if (isSelected) {
+                            MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        }
                     )
-                }
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = count.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Modern error banner with distinct errorContainer background, retry CTA, and dismiss action.
+ */
+@Composable
+private fun DeviceSyncErrorBanner(
+    message: String,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.devices_error_sync_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.width(6.dp))
+
+            // Retry action
+            TextButton(
+                onClick = onRetry,
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error
+                )
+            ) {
+                Text(
+                    text = stringResource(R.string.devices_error_retry),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            // Dismiss action
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.devices_error_dismiss),
+                    tint = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.7f),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Clean empty state displayed when a filter has 0 matching devices, with a clear filter CTA.
+ */
+@Composable
+private fun DeviceFilterEmptyState(
+    filter: DeviceFilter,
+    onClearFilter: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val filterLabel = when (filter) {
+        DeviceFilter.ALL -> stringResource(R.string.devices_filter_all)
+        DeviceFilter.UNASSIGNED -> stringResource(R.string.devices_filter_unassigned)
+        DeviceFilter.PROTECTED -> stringResource(R.string.devices_filter_protected)
+        DeviceFilter.PAUSED -> stringResource(R.string.devices_filter_paused)
+    }
+
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+            Text(
+                text = stringResource(R.string.devices_filter_empty_title, filterLabel),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(R.string.devices_filter_empty_desc, filterLabel),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            OutlinedButton(
+                onClick = onClearFilter,
+                shape = RoundedCornerShape(50)
+            ) {
+                Text(stringResource(R.string.devices_filter_empty_clear))
             }
         }
     }
@@ -386,12 +637,12 @@ private fun DeviceCard(
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            // Row 1: Category Icon (without dot) + Device Info + Trailing Right Arrow Button
+            // Row 1: Category Icon + Device Info + Trailing Right Arrow Button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top
             ) {
-                // Category Icon Container (Green status dot removed per user requirement)
+                // Category Icon Container (no dot)
                 Box(
                     modifier = Modifier
                         .size(44.dp)
@@ -473,19 +724,19 @@ private fun DeviceCard(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                // Trailing Right Arrow Button (Rename icon button removed per user requirement)
+                // Trailing Right Arrow Button
                 IconButton(
                     onClick = onDeviceClicked,
                     modifier = Modifier
                         .height(36.dp)
-                        .width(30.dp),
+                        .width(36.dp),
                     colors = IconButtonDefaults.iconButtonColors(
                         containerColor = MaterialTheme.colorScheme.background,
                         contentColor = MaterialTheme.colorScheme.onBackground
                     )
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.MoreVert,
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                         contentDescription = stringResource(R.string.devices_action_more, device.headline),
                         modifier = Modifier.size(20.dp)
                     )
@@ -586,12 +837,10 @@ private fun DeviceRenameDialog(
                     label = { Text(stringResource(R.string.devices_rename_dialog_label)) },
                     singleLine = true,
                     enabled = !isRenaming,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp)
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         },
-        shape = RoundedCornerShape(40.dp),
         confirmButton = {
             Button(
                 onClick = onConfirm,

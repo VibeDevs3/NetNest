@@ -132,6 +132,10 @@ class DevicesViewModel @Inject constructor(
         }
     }
 
+    fun onDismissError() {
+        _uiState.update { it.copy(errorMessage = null) }
+    }
+
     fun onRenameClicked(device: DeviceUiModel) {
         _uiState.update {
             it.copy(

@@ -259,6 +259,9 @@ class DevicesViewModelTest {
         assertNotNull(state.errorMessage)
         val error = state.errorMessage as UiText.StringResource
         assertEquals(R.string.devices_error_sync_failed, error.resId)
+
+        viewModel.onDismissError()
+        assertNull(viewModel.uiState.value.errorMessage)
     }
 
     @Test
