@@ -57,7 +57,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
-import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 import com.vibedevs3.netnest.feature.profiles.R
 
 /**
@@ -365,23 +364,22 @@ fun AddScheduleBottomSheet(
                             ) {
                                 Text(
                                     text = stringResource(R.string.child_profile_schedule_pause_time_label),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp,
+                                        letterSpacing = 0.3.sp
+                                    ),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = formatDisplayTime(startTime),
-                                    style = MaterialTheme.typography.titleMedium.copy(
+                                    style = MaterialTheme.typography.titleLarge.copy(
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 18.sp
+                                        fontSize = 20.sp,
+                                        letterSpacing = 0.2.sp
                                     ),
                                     color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = stringResource(R.string.child_profile_schedule_turns_off_hint),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.error
                                 )
                             }
                         }
@@ -401,81 +399,24 @@ fun AddScheduleBottomSheet(
                             ) {
                                 Text(
                                     text = stringResource(R.string.child_profile_schedule_resume_time_label),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp,
+                                        letterSpacing = 0.3.sp
+                                    ),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = formatDisplayTime(endTime),
-                                    style = MaterialTheme.typography.titleMedium.copy(
+                                    style = MaterialTheme.typography.titleLarge.copy(
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 18.sp
+                                        fontSize = 20.sp,
+                                        letterSpacing = 0.2.sp
                                     ),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = stringResource(R.string.child_profile_schedule_turns_on_hint),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.netnestExtendedColors.statusOnline
-                                )
                             }
-                        }
-                    }
-                }
-
-                // ── Live Meaningful Impact Summary Card (Borderless) ──
-                val isOvernight = isCrossMidnight(startTime, endTime)
-                val daysSummary = when {
-                    selectedDays.size == 7 -> repeatAllLabel
-                    selectedDays == setOf(0, 1, 2, 3, 4) -> repeatWeekdaysLabel
-                    selectedDays == setOf(5, 6) -> repeatWeekendsLabel
-                    else -> "${selectedDays.size} days active"
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = null,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_schedule),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (isOvernight) {
-                                    stringResource(
-                                        R.string.child_profile_schedule_impact_overnight,
-                                        formatDisplayTime(startTime),
-                                        formatDisplayTime(endTime)
-                                    )
-                                } else {
-                                    stringResource(
-                                        R.string.child_profile_schedule_impact_daytime,
-                                        formatDisplayTime(startTime),
-                                        formatDisplayTime(endTime)
-                                    )
-                                },
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = stringResource(R.string.child_profile_schedule_repeats_on, daysSummary),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
                     }
                 }
@@ -724,24 +665,4 @@ private fun formatDisplayTime(time24: String): String {
         else -> hour
     }
     return String.format("%02d:%02d %s", hour12, minute, period)
-}
-
-/**
- * Checks if the time range crosses midnight (e.g. 21:00 to 07:00).
- */
-private fun isCrossMidnight(start: String, end: String): Boolean {
-    val startMin = parseMinutes(start)
-    val endMin = parseMinutes(end)
-    return endMin <= startMin
-}
-
-/**
- * Parses "HH:mm" time string to minutes from start of day.
- */
-private fun parseMinutes(time: String): Int {
-    val parts = time.split(":")
-    if (parts.size != 2) return 0
-    val h = parts[0].toIntOrNull() ?: 0
-    val m = parts[1].toIntOrNull() ?: 0
-    return h * 60 + m
 }

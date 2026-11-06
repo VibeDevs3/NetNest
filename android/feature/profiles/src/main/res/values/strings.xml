@@ -179,8 +179,8 @@
     <string name="child_profile_sheet_section_presets">Or pick a popular website</string>
     <string name="child_profile_sheet_section_schedule_type">Select a routine</string>
     <string name="child_profile_sheet_section_routine">Select a routine</string>
-    <string name="child_profile_schedule_pause_time_label">Pause internet at</string>
-    <string name="child_profile_schedule_resume_time_label">Resume internet at</string>
+    <string name="child_profile_schedule_pause_time_label">Pause Internet</string>
+    <string name="child_profile_schedule_resume_time_label">Resume Internet</string>
     <string name="child_profile_schedule_turns_off_hint">Internet turns OFF</string>
     <string name="child_profile_schedule_turns_on_hint">Internet restored</string>
     <string name="child_profile_schedule_impact_overnight">Internet pauses overnight (%1$s – %2$s)</string>

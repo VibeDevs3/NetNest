@@ -1852,6 +1852,15 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-06
+- **Decision/Reference:** Streamline Time Cards & Remove Overnight Summary Card in `AddScheduleBottomSheet`.
+- **What Changed:**
+  - **Refined Time Card Typography:** Replaced the two stacked label/hint texts with a single, clear header label ("Pause Internet" / "Resume Internet") using semi-bold typography, paired with prominent 20sp bold time displays. Removed secondary hint texts ("Internet turns OFF" / "Internet restored").
+  - **Removed Overnight Summary Card:** Removed the "Internet pauses overnight" summary banner and associated helper functions to declutter the sheet and keep the layout focused.
+- **Why It Changed:** User request: "there is two texts into pause and resume button, show one better text with better font design. remove the Internet pauses overnight card".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 

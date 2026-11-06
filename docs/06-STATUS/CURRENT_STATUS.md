@@ -1135,6 +1135,15 @@ This documentation structure adds:
   - Multi-module unit test suites passing: `:feature:profiles:testDebugUnitTest`.
   - Full app debug build passing: `:app:assembleDebug` with 0 errors.
 
+  - **Refined Time Cards & Clutter Removal in `AddScheduleBottomSheet`:**
+    - Streamlined Pause and Resume time cards to a single, elegant header label with enhanced typography:
+      - Clean semi-bold label text ("Pause Internet" / "Resume Internet") with prominent 20sp bold time displays (`09:00 PM` / `07:00 AM`).
+      - Removed redundant secondary hint texts ("Internet turns OFF" / "Internet restored") from the buttons.
+    - Removed the redundant "Internet pauses overnight" summary card to keep the sheet compact and distraction-free.
+- **Verification:**
+  - Multi-module unit test suites passing: `:feature:profiles:testDebugUnitTest`.
+  - Full app debug build passing: `:app:assembleDebug` with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.
