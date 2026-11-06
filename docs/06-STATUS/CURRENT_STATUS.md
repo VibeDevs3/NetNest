@@ -1144,6 +1144,19 @@ This documentation structure adds:
   - Multi-module unit test suites passing: `:feature:profiles:testDebugUnitTest`.
   - Full app debug build passing: `:app:assembleDebug` with 0 errors.
 
+  - **Fix Action Buttons in Add Domain Rule & Add Schedule Bottom Sheets via TDD:**
+    - Root cause: In `ChildProfileViewModel`, `addDomainRule()` and `addSchedule()` bailed out early with `val currentPolicy = _uiState.value.policy ?: return`. Because child profiles created via `ChildrenViewModel` initially have `policyId = null` and policies were not synced, `_uiState.value.policy` was null on physical devices and fresh runs, causing the CTA action buttons to silently return without creating rules or schedules.
+    - Solution:
+      - Injected `SyncPoliciesUseCase`, `SyncSchedulesUseCase`, and `CreatePolicyUseCase` into `ChildProfileViewModel`.
+      - Added `syncInitialData()` in `init` and `initProfileId()` to synchronize policies and schedules on startup.
+      - Implemented `ensurePolicy()`: returns existing policy, syncs policies if null, or automatically creates a dedicated parental control policy (`"${profileName} Policy"`) and links it to the profile via `updateProfileUseCase`.
+      - Updated `addDomainRule()`, `addSchedule()`, `toggleCategory()`, and `toggleService()` to use `ensurePolicy()`.
+      - Updated `observeChildData()` to match schedules by `childPolicy.id` even before `profile.policyId` finishes propagating in Room.
+      - Applied TDD: wrote failing reproduction unit tests (`addDomainRule auto-creates policy and adds rule...` and `addSchedule auto-creates policy and creates schedule...`) verifying failure before fix, then verified pass after implementation.
+- **Verification:**
+  - Full profiles unit test suite passing: `:feature:profiles:testDebugUnitTest`.
+  - Full app debug build passing: `:app:assembleDebug` with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

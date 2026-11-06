@@ -1861,6 +1861,17 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-06
+- **Decision/Reference:** Fix Action Buttons in Add Domain Rule & Add Schedule Bottom Sheets via TDD.
+- **What Changed:**
+  - **Auto-create & Link Dedicated Policy:** Implemented `ensurePolicy()` in `ChildProfileViewModel` which checks for an existing policy, syncs from the repository, or creates a new dedicated parental control policy and links it to the profile.
+  - **Initial Sync on Profile Screen:** Added initial synchronization of policies and schedules (`syncPoliciesUseCase` and `syncSchedulesUseCase`) when opening child profiles.
+  - **Schedule Filter Enhancement:** Updated `observeChildData()` to ensure schedules matching `childPolicy.id` are visible immediately without waiting for profile entity reload.
+  - **TDD Unit Tests:** Added unit tests verifying auto-creation and linking of policies when adding domain rules and schedules for child profiles with null `policyId`.
+- **Why It Changed:** User request: "/ponytail-audit /test-driven-development the action buttons of AddWebsiteRuleBottomSheet and AddScheduleBottomSheet doesnt work. fix".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `ChildProfileViewModelTest`, `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 

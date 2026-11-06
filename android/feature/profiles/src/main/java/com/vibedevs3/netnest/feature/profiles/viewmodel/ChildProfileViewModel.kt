@@ -11,8 +11,10 @@ import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.policy.model.Policy
 import com.vibedevs3.netnest.domain.policy.usecase.AddPolicyRuleUseCase
+import com.vibedevs3.netnest.domain.policy.usecase.CreatePolicyUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.DeletePolicyRuleUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
+import com.vibedevs3.netnest.domain.policy.usecase.SyncPoliciesUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.usecase.DeleteProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfileUseCase
@@ -23,6 +25,7 @@ import com.vibedevs3.netnest.domain.schedule.usecase.DeleteScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.PauseScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ResumeScheduleUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.SyncSchedulesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase
 import com.vibedevs3.netnest.feature.profiles.model.ChildProfileEvent
 import com.vibedevs3.netnest.feature.profiles.model.ChildProfileUiState
@@ -51,6 +54,9 @@ class ChildProfileViewModel @Inject constructor(
     private val observeDevicesUseCase: ObserveDevicesUseCase,
     private val observePoliciesUseCase: ObservePoliciesUseCase,
     private val observeSchedulesUseCase: ObserveSchedulesUseCase,
+    private val syncPoliciesUseCase: SyncPoliciesUseCase,
+    private val syncSchedulesUseCase: SyncSchedulesUseCase,
+    private val createPolicyUseCase: CreatePolicyUseCase,
     private val updateProfileUseCase: UpdateProfileUseCase,
     private val deleteProfileUseCase: DeleteProfileUseCase,
     private val updateDeviceUseCase: UpdateDeviceUseCase,
@@ -73,14 +79,27 @@ class ChildProfileViewModel @Inject constructor(
     val events = _events.receiveAsFlow()
 
     init {
+        syncInitialData()
         if (profileId > 0) {
             observeChildData(profileId)
+        }
+    }
+
+    private fun syncInitialData() {
+        viewModelScope.launch {
+            try {
+                syncPoliciesUseCase()
+            } catch (_: Exception) {}
+            try {
+                syncSchedulesUseCase()
+            } catch (_: Exception) {}
         }
     }
 
     fun initProfileId(id: Int) {
         if (profileId == 0 && id > 0) {
             _uiState.update { it.copy(profileId = id) }
+            syncInitialData()
             observeChildData(id)
         }
     }
@@ -100,7 +119,8 @@ class ChildProfileViewModel @Inject constructor(
                     policies.firstOrNull()
                 }
                 val childSchedules = schedules.filter {
-                    profile?.policyId != null && it.policyId == profile.policyId
+                    (profile?.policyId != null && it.policyId == profile.policyId) ||
+                            (childPolicy != null && it.policyId == childPolicy.id)
                 }
                 ChildCombinedData(profile, assigned, devices, childPolicy, childSchedules)
             }.collect { data ->
@@ -280,10 +300,60 @@ class ChildProfileViewModel @Inject constructor(
 
     // --- Policy rules ---
 
+    private suspend fun ensurePolicy(): Policy? {
+        val currentProfile = _uiState.value.profile
+        val targetProfileId = currentProfile?.id ?: profileId
+
+        val existingPolicy = _uiState.value.policy
+        if (existingPolicy != null) {
+            if (currentProfile != null && currentProfile.policyId == null && targetProfileId > 0) {
+                updateProfileUseCase(id = targetProfileId, policyId = existingPolicy.id)
+            }
+            return existingPolicy
+        }
+
+        try {
+            syncPoliciesUseCase()
+        } catch (_: Exception) {}
+
+        val policyAfterSync = _uiState.value.policy
+        if (policyAfterSync != null) {
+            if (currentProfile != null && currentProfile.policyId == null && targetProfileId > 0) {
+                updateProfileUseCase(id = targetProfileId, policyId = policyAfterSync.id)
+            }
+            return policyAfterSync
+        }
+
+        val profileName = currentProfile?.name?.ifBlank { null }
+            ?: _uiState.value.childName.ifBlank { "Child" }
+        val createResult = createPolicyUseCase(
+            name = "$profileName Policy",
+            safeSearch = false,
+            safeBrowsing = false,
+            parentalControl = true
+        )
+
+        val createdPolicy = createResult.getOrNull()
+        if (createdPolicy != null) {
+            if (targetProfileId > 0) {
+                updateProfileUseCase(id = targetProfileId, policyId = createdPolicy.id)
+            }
+            _uiState.update { it.copy(policy = createdPolicy) }
+            return createdPolicy
+        }
+
+        return null
+    }
+
     fun toggleCategory(category: String, shouldBlock: Boolean) {
-        val currentPolicy = _uiState.value.policy ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(isSavingRule = true) }
+            val currentPolicy = ensurePolicy()
+            if (currentPolicy == null) {
+                _uiState.update { it.copy(isSavingRule = false) }
+                _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString("Failed to configure policy")))
+                return@launch
+            }
             val target = category.lowercase()
             val existingRule = currentPolicy.rules.find {
                 it.type.equals("CATEGORY", ignoreCase = true) &&
@@ -304,9 +374,14 @@ class ChildProfileViewModel @Inject constructor(
     }
 
     fun toggleService(serviceKey: String, shouldBlock: Boolean) {
-        val currentPolicy = _uiState.value.policy ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(isSavingRule = true) }
+            val currentPolicy = ensurePolicy()
+            if (currentPolicy == null) {
+                _uiState.update { it.copy(isSavingRule = false) }
+                _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString("Failed to configure policy")))
+                return@launch
+            }
             val target = serviceKey.lowercase()
             val existingRule = currentPolicy.rules.find {
                 it.type.equals("SERVICE", ignoreCase = true) &&
@@ -335,7 +410,6 @@ class ChildProfileViewModel @Inject constructor(
     }
 
     fun addDomainRule(domain: String, isBlock: Boolean) {
-        val currentPolicy = _uiState.value.policy ?: return
         val normalized = domain.trim().lowercase()
             .removePrefix("https://")
             .removePrefix("http://")
@@ -345,6 +419,12 @@ class ChildProfileViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSavingRule = true) }
+            val currentPolicy = ensurePolicy()
+            if (currentPolicy == null) {
+                _uiState.update { it.copy(isSavingRule = false) }
+                _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString("Failed to configure policy for this profile")))
+                return@launch
+            }
             val action = if (isBlock) "BLOCK" else "ALLOW"
             val result = addPolicyRuleUseCase(currentPolicy.id, "DOMAIN", normalized, action)
             if (result.isFailure) {
@@ -371,12 +451,19 @@ class ChildProfileViewModel @Inject constructor(
     }
 
     fun addSchedule(name: String, startTime: String, endTime: String, days: String) {
-        val currentPolicy = _uiState.value.policy ?: return
+        val trimmedName = name.trim()
+        if (trimmedName.isBlank()) return
         val currentProfileId = _uiState.value.profileId
         viewModelScope.launch {
             _uiState.update { it.copy(isSavingSchedule = true) }
+            val currentPolicy = ensurePolicy()
+            if (currentPolicy == null) {
+                _uiState.update { it.copy(isSavingSchedule = false) }
+                _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString("Failed to configure policy for schedule")))
+                return@launch
+            }
             val result = createScheduleUseCase(
-                name = name,
+                name = trimmedName,
                 policyId = currentPolicy.id,
                 days = days,
                 startTime = startTime,

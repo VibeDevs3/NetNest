@@ -9,8 +9,10 @@ import com.vibedevs3.netnest.domain.policy.model.Policy
 import com.vibedevs3.netnest.domain.policy.model.PolicyRule
 import com.vibedevs3.netnest.domain.policy.repository.PolicyRepository
 import com.vibedevs3.netnest.domain.policy.usecase.AddPolicyRuleUseCase
+import com.vibedevs3.netnest.domain.policy.usecase.CreatePolicyUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.DeletePolicyRuleUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
+import com.vibedevs3.netnest.domain.policy.usecase.SyncPoliciesUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
 import com.vibedevs3.netnest.domain.profile.usecase.DeleteProfileUseCase
@@ -23,6 +25,7 @@ import com.vibedevs3.netnest.domain.schedule.usecase.DeleteScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.PauseScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ResumeScheduleUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.SyncSchedulesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase
 import app.cash.turbine.test
 import com.vibedevs3.netnest.core.ui.text.UiText
@@ -55,6 +58,7 @@ class ChildProfileViewModelTest {
     private class FakeProfileRepository : ProfileRepository {
         val profilesFlow = MutableStateFlow<List<Profile>>(emptyList())
         var lastUpdatedEnabled: Boolean? = null
+        var lastUpdatedPolicyId: Int? = null
 
         override fun observeProfiles(): Flow<List<Profile>> = profilesFlow.asStateFlow()
 
@@ -82,6 +86,7 @@ class ChildProfileViewModelTest {
             policyId: Int?
         ): Result<Profile> {
             lastUpdatedEnabled = enabled
+            lastUpdatedPolicyId = policyId
             val existing = profilesFlow.value.find { it.id == id }
                 ?: Profile(id, name ?: "Child", description, enabled ?: true, policyId, "", "")
             val updated = existing.copy(
@@ -133,6 +138,7 @@ class ChildProfileViewModelTest {
         val policiesFlow = MutableStateFlow<List<Policy>>(emptyList())
         var lastAddedRuleTarget: String? = null
         var lastDeletedRuleId: Int? = null
+        var createPolicyCalled = false
 
         override fun observePolicies(): Flow<List<Policy>> = policiesFlow.asStateFlow()
         override fun observePolicy(id: Int): Flow<Policy?> =
@@ -145,6 +151,7 @@ class ChildProfileViewModelTest {
             parentalControl: Boolean,
             rules: List<PolicyRule>
         ): Result<Policy> {
+            createPolicyCalled = true
             val p = Policy(10, name, safeSearch, safeBrowsing, parentalControl, true, rules)
             policiesFlow.value = policiesFlow.value + p
             return Result.success(p)
@@ -326,6 +333,9 @@ class ChildProfileViewModelTest {
             observeDevicesUseCase = ObserveDevicesUseCase(deviceRepo),
             observePoliciesUseCase = ObservePoliciesUseCase(policyRepo),
             observeSchedulesUseCase = ObserveSchedulesUseCase(scheduleRepo),
+            syncPoliciesUseCase = SyncPoliciesUseCase(policyRepo),
+            syncSchedulesUseCase = SyncSchedulesUseCase(scheduleRepo),
+            createPolicyUseCase = CreatePolicyUseCase(policyRepo),
             updateProfileUseCase = UpdateProfileUseCase(profileRepo),
             deleteProfileUseCase = DeleteProfileUseCase(profileRepo),
             updateDeviceUseCase = UpdateDeviceUseCase(deviceRepo),
@@ -403,6 +413,25 @@ class ChildProfileViewModelTest {
     }
 
     @Test
+    fun `addDomainRule auto-creates policy and adds rule when profile has null policyId and policy repo is empty`() = runTest(testDispatcher) {
+        val childWithoutPolicy = Profile(id = 2, name = "Bob", description = "Age 8", enabled = true, policyId = null, createdAt = "", updatedAt = "")
+        profileRepo.profilesFlow.value = listOf(childWithoutPolicy)
+        policyRepo.policiesFlow.value = emptyList()
+
+        val viewModel = createViewModel(2)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.addDomainRule("youtube.com", true)
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(policyRepo.createPolicyCalled)
+        assertEquals(10, profileRepo.lastUpdatedPolicyId)
+        assertEquals("youtube.com", policyRepo.lastAddedRuleTarget)
+        assertFalse(viewModel.uiState.value.isSavingRule)
+        assertFalse(viewModel.uiState.value.showAddDomainRuleDialog)
+    }
+
+    @Test
     fun `deleteRule deletes policy rule`() = runTest(testDispatcher) {
         val viewModel = createViewModel(1)
         testScheduler.advanceUntilIdle()
@@ -422,6 +451,25 @@ class ChildProfileViewModelTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals("Study Time", scheduleRepo.lastCreatedName)
+    }
+
+    @Test
+    fun `addSchedule auto-creates policy and creates schedule when profile has null policyId and policy repo is empty`() = runTest(testDispatcher) {
+        val childWithoutPolicy = Profile(id = 2, name = "Bob", description = "Age 8", enabled = true, policyId = null, createdAt = "", updatedAt = "")
+        profileRepo.profilesFlow.value = listOf(childWithoutPolicy)
+        policyRepo.policiesFlow.value = emptyList()
+
+        val viewModel = createViewModel(2)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.addSchedule("Bedtime", "21:00", "07:00", "0,1,2,3,4,5,6")
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(policyRepo.createPolicyCalled)
+        assertEquals(10, profileRepo.lastUpdatedPolicyId)
+        assertEquals("Bedtime", scheduleRepo.lastCreatedName)
+        assertFalse(viewModel.uiState.value.isSavingSchedule)
+        assertFalse(viewModel.uiState.value.showAddScheduleDialog)
     }
 
     @Test
