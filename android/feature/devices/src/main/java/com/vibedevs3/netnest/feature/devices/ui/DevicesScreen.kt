@@ -30,7 +30,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.MoreVert
@@ -332,7 +331,6 @@ fun DevicesContent(
                 if (filteredDevices.isEmpty()) {
                     DeviceFilterEmptyState(
                         filter = selectedFilter,
-                        onClearFilter = { selectedFilter = DeviceFilter.ACTIVE },
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
@@ -556,7 +554,6 @@ private fun DeviceSyncErrorBanner(
 @Composable
 private fun DeviceFilterEmptyState(
     filter: DeviceFilter,
-    onClearFilter: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val filterLabel = when (filter) {
@@ -601,13 +598,6 @@ private fun DeviceFilterEmptyState(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            OutlinedButton(
-                onClick = onClearFilter,
-                shape = RoundedCornerShape(50)
-            ) {
-                Text(stringResource(R.string.devices_filter_empty_clear))
-            }
         }
     }
 }
@@ -694,7 +684,7 @@ private fun DeviceCard(
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         ) {
                             Row(
-                                modifier = Modifier.padding(start = 4.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
+                                modifier = Modifier.padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
