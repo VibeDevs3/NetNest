@@ -1919,6 +1919,16 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `DevicesViewModelTest`, `:feature:devices:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-07
+- **Decision/Reference:** Show Connected Time Below Device Headline in DeviceCard.
+- **What Changed:**
+  - Added `connectedTime: String?` to `DeviceUiModel`.
+  - Mapped formatted ISO timestamp from `Device.lastSeen` (fallback `updatedAt`) using `NetNestTimeFormat.formatIsoDateTime` in `DevicesViewModel`.
+  - Displayed `Connected: <connectedDisplay>` text below device name in `DeviceCard` matching the pattern used in `AssignDevicesDialog`.
+- **Why It Changed:** User request: "in device card show device Connected data below to device name like \"Connected: \". see AssignDevicesDialog, you can see how we showed connected data."
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:devices:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 
