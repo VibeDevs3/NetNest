@@ -1190,7 +1190,7 @@ private fun AddDomainRuleBottomSheet(
     }
 
     val isDark = isSystemInDarkTheme()
-    val emeraldGreen = if (isDark) Color(0xFF4CAF50) else Color(0xFF2E7D32)
+    val emeraldGreen = if (isDark) Color(0xFF388E3C) else Color(0xFF2E7D32)
     val emeraldContainer = if (isDark) Color(0xFF1B3D2B) else Color(0xFFD4EED8)
 
     NetNestModalBottomSheet(
@@ -1204,7 +1204,7 @@ private fun AddDomainRuleBottomSheet(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Hero Artwork Card (Border removed per M3 Expressive container principles)
+            // 1. Hero Artwork Card (Cropped per user specification)
             Card(
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(
@@ -1212,7 +1212,7 @@ private fun AddDomainRuleBottomSheet(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(145.dp)
+                    .height(160.dp)
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -1221,7 +1221,7 @@ private fun AddDomainRuleBottomSheet(
                     Image(
                         painter = painterResource(id = R.drawable.img_domain_rule_hero),
                         contentDescription = stringResource(R.string.child_profile_sheet_add_rule_title),
-                        contentScale = ContentScale.Fit,
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -1242,19 +1242,27 @@ private fun AddDomainRuleBottomSheet(
                 )
             }
 
-            // 3. Action Decision Cards (Block vs Allow - Borderless, No Dots)
+            // 3. Action Decision Cards (Block vs Allow - Filled Solid Color when selected, borderless)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Block Action Card
+                // Block Action Card (Solid filled error color when selected)
                 val blockContainerColor by animateColorAsState(
                     targetValue = if (isBlock) {
-                        MaterialTheme.colorScheme.errorContainer.copy(alpha = if (isDark) 0.65f else 0.85f)
+                        MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.surfaceContainerHigh
                     },
                     label = "blockCardContainer"
+                )
+                val blockContentColor by animateColorAsState(
+                    targetValue = if (isBlock) {
+                        MaterialTheme.colorScheme.onError
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    label = "blockCardContent"
                 )
 
                 Surface(
@@ -1273,7 +1281,7 @@ private fun AddDomainRuleBottomSheet(
                                 .size(36.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (isBlock) MaterialTheme.colorScheme.error
+                                    if (isBlock) MaterialTheme.colorScheme.onError.copy(alpha = 0.22f)
                                     else MaterialTheme.colorScheme.surfaceContainerHighest
                                 ),
                             contentAlignment = Alignment.Center
@@ -1282,7 +1290,7 @@ private fun AddDomainRuleBottomSheet(
                                 painter = painterResource(id = R.drawable.ic_block),
                                 contentDescription = null,
                                 tint = if (isBlock) MaterialTheme.colorScheme.onError
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                else MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -1290,28 +1298,36 @@ private fun AddDomainRuleBottomSheet(
                         Text(
                             text = stringResource(R.string.child_profile_sheet_block_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = if (isBlock) MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.onSurface
+                            color = blockContentColor
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = stringResource(R.string.child_profile_sheet_block_desc),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (isBlock) MaterialTheme.colorScheme.onError.copy(alpha = 0.85f)
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
-                // Allow Action Card
+                // Allow Action Card (Solid filled emerald green when selected)
                 val allowContainerColor by animateColorAsState(
                     targetValue = if (!isBlock) {
-                        emeraldContainer.copy(alpha = if (isDark) 0.65f else 0.9f)
+                        emeraldGreen
                     } else {
                         MaterialTheme.colorScheme.surfaceContainerHigh
                     },
                     label = "allowCardContainer"
+                )
+                val allowContentColor by animateColorAsState(
+                    targetValue = if (!isBlock) {
+                        Color.White
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    label = "allowCardContent"
                 )
 
                 Surface(
@@ -1330,7 +1346,7 @@ private fun AddDomainRuleBottomSheet(
                                 .size(36.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (!isBlock) emeraldGreen
+                                    if (!isBlock) Color.White.copy(alpha = 0.22f)
                                     else MaterialTheme.colorScheme.surfaceContainerHighest
                                 ),
                             contentAlignment = Alignment.Center
@@ -1339,7 +1355,7 @@ private fun AddDomainRuleBottomSheet(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = null,
                                 tint = if (!isBlock) Color.White
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                else emeraldGreen,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -1347,14 +1363,14 @@ private fun AddDomainRuleBottomSheet(
                         Text(
                             text = stringResource(R.string.child_profile_sheet_allow_title),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = if (!isBlock) emeraldGreen
-                            else MaterialTheme.colorScheme.onSurface
+                            color = allowContentColor
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = stringResource(R.string.child_profile_sheet_allow_desc),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (!isBlock) Color.White.copy(alpha = 0.85f)
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

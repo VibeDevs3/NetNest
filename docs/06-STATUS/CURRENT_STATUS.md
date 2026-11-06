@@ -1052,9 +1052,9 @@ This documentation structure adds:
   - Multi-module unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:setup:testDebugUnitTest`.
   - Gradle `assembleDebug` completed with 0 errors.
 
-  - **Material 3 Expressive & UI/UX Pro Max Redesign of `AddDomainRuleBottomSheet` (Borderless Refinement & Researched Presets):**
-    - Integrated the custom security artwork (`img_domain_rule_hero.jpg`) inside a borderless hero card (`RoundedCornerShape(24.dp)`, `Color(0xFF0C101A)`).
-    - Added borderless dual M3 Expressive Action Selection Cards ("Block Site" vs "Always Allow") relying strictly on color container contrast (`errorContainer` / `emeraldContainer` vs `surfaceContainerHigh`) and clean iconography with dots removed per M3 Expressive guidelines.
+  - **Material 3 Expressive & UI/UX Pro Max Redesign of `AddDomainRuleBottomSheet` (Hero Crop & Solid Filled Action Buttons):**
+    - Configured hero artwork (`img_domain_rule_hero.jpg`) with `ContentScale.Crop` inside a 160dp borderless hero card (`RoundedCornerShape(24.dp)`), highlighting the central browser and shield securely.
+    - Updated "Block Site" and "Always Allow" buttons to solid, vibrant filled colors when selected (`error` solid red with crisp white `onError` text; `emeraldGreen` with white text) and `surfaceContainerHigh` when unselected, without borders or dots per M3 Expressive guidelines.
     - Added dynamic internet-researched platform presets: 12 top blocked platforms for Block mode (`youtube.com`, `tiktok.com`, `roblox.com`, `discord.com`, `instagram.com`, `snapchat.com`, `reddit.com`, `twitch.tv`, `netflix.com`, `facebook.com`, `x.com`, `pinterest.com`) and 10 top whitelisted educational/safe platforms for Allow mode (`khanacademy.org`, `wikipedia.org`, `pbskids.org`, `duolingo.com`, `scratch.mit.edu`, `code.org`, `google.com`, `classroom.google.com`, `coolmathgames.com`, `brainpop.com`).
     - Added borderless live protection preview banner confirming the exact DNS protection behavior.
     - Updated primary action button to an expressive 52dp pill button adapting to the selected action.

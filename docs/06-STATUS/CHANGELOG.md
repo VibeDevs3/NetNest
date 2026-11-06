@@ -1744,16 +1744,19 @@
 - **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:setup:testDebugUnitTest`, and `:app:assembleDebug` passed cleanly.
 
 - **Date:** 2026-11-06
-- **Decision/Reference:** Material 3 Expressive & UI/UX Pro Max Redesign of `AddDomainRuleBottomSheet` (Borderless Refinement & Researched Presets).
+- **Decision/Reference:** Material 3 Expressive & UI/UX Pro Max Redesign of `AddDomainRuleBottomSheet` (Borderless Refinement, Solid Filled Action Buttons & Researched Presets).
 - **What Changed:**
-  - **Hero Illustration:** Integrated the custom neon security artwork (`img_domain_rule_hero.jpg`) inside a borderless container card (`RoundedCornerShape(24.dp)`, `Color(0xFF0C101A)`) per Material 3 Expressive guidelines.
-  - **Borderless M3 Expressive Action Cards (Block vs Allow):** Replaced bordered surfaces and indicator dots with pure tonal container contrast (`errorContainer` / `emeraldContainer` when selected vs `surfaceContainerHigh` when unselected), bold circular iconography, and clean titles/descriptions.
+  - **Hero Artwork Crop:** Configured `contentScale = ContentScale.Crop` inside a 160dp rounded container (`RoundedCornerShape(24.dp)`), zooming into the central browser and security shield artwork seamlessly.
+  - **Solid Filled Action Cards:** Styled "Block Site" and "Always Allow" action buttons with solid, vibrant filled colors when selected:
+    - *Block Site:* Solid filled `MaterialTheme.colorScheme.error` container with crisp white text (`onError`) and translucent white circular icon badge.
+    - *Always Allow:* Solid filled vibrant emerald green container with crisp white text and translucent white circular icon badge.
+  - **Borderless M3 Expressive Architecture:** All cards, surfaces, and preset chips rendered completely borderless per M3 Expressive container fill and tonal depth specifications.
   - **Researched Dynamic Presets:** Added internet-researched platform presets tailored to user intent:
     - *Block mode:* 12 top blocked distraction/social platforms (`youtube.com`, `tiktok.com`, `roblox.com`, `discord.com`, `instagram.com`, `snapchat.com`, `reddit.com`, `twitch.tv`, `netflix.com`, `facebook.com`, `x.com`, `pinterest.com`).
     - *Allow mode:* 10 top whitelisted educational/safe learning platforms (`khanacademy.org`, `wikipedia.org`, `pbskids.org`, `duolingo.com`, `scratch.mit.edu`, `code.org`, `google.com`, `classroom.google.com`, `coolmathgames.com`, `brainpop.com`).
   - **Borderless Preview Banner:** Real-time feedback banner rendered with rounded borderless surface (`RoundedCornerShape(16.dp)`).
   - **Ergonomic Domain Input & Expressive Action CTA:** Globe leading icon (`ic_globe.xml`), one-tap clear button (`Icons.Default.Close`), URL auto-sanitization, and 52dp pill button adapting to action.
-- **Why It Changed:** User request & design audit: remove borders per M3 Expressive specifications, remove card indicator dots, and add comprehensive internet-researched domain presets.
+- **Why It Changed:** User request & design audit: crop the hero image, style Block Site and Always Allow buttons with solid filled colors, remove borders and dots, and add comprehensive internet-researched presets.
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, and `:app:assembleDebug` passed cleanly.
 
