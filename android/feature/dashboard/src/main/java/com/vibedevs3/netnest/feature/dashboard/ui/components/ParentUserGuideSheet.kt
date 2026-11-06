@@ -19,7 +19,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
+import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.feature.dashboard.R
 
@@ -47,14 +47,12 @@ import com.vibedevs3.netnest.feature.dashboard.R
 fun ParentUserGuideSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    @Suppress("DEPRECATION")
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 ) {
-    ModalBottomSheet(
+    NetNestModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
         modifier = modifier
     ) {
         Column(

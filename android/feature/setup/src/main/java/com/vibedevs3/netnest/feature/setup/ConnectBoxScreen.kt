@@ -46,7 +46,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ModalBottomSheet
+import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.material3.Button
@@ -2016,7 +2016,7 @@ private fun ChangePasscodeBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    ModalBottomSheet(
+    NetNestModalBottomSheet(
         onDismissRequest = {
             if (!isLoading) {
                 keyboardController?.hide()
@@ -2024,8 +2024,6 @@ private fun ChangePasscodeBottomSheet(
             }
         },
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surface,
         modifier = modifier
     ) {
         Column(

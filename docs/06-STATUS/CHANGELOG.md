@@ -1726,6 +1726,23 @@
 - **Affected Documents:** `docs/00-START-HERE/DECISIONS.md`, `docs/01-REQUIREMENTS/SRS.md`, `docs/02-ARCHITECTURE/DNS.md`, `docs/02-ARCHITECTURE/BACKEND.md`, `docs/02-ARCHITECTURE/ANDROID_SCREEN_INVENTORY_AND_UX_PLAN.md`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** Backend (121 tests passed), `:feature:profiles:testDebugUnitTest`, `:domain:schedule:testDebugUnitTest`, `:data:schedule:testDebugUnitTest`, and `:app:assembleDebug` passed cleanly.
 
+- **Date:** 2026-11-06
+- **Decision/Reference:** Universal Modal Bottom Sheet Design System (`NetNestModalBottomSheet`).
+- **What Changed:**
+  - **Reusable Shared Component (`NetNestModalBottomSheet.kt` in `:core:ui`):**
+    - Created `NetNestModalBottomSheet` in `com.vibedevs3.netnest.core.ui.components` encapsulating the unified design: floating 8dp margin padding (`.padding(8.dp).statusBarsPadding().navigationBarsPadding()`), 40dp rounded corners (`RoundedCornerShape(40.dp)`), flat 0dp elevation, `surface` container color, and a standardized pill drag handle (`Box` 40x4dp, 2dp corner radius, `Color.Gray.copy(alpha = 0.3f)`).
+    - Updated `NetNestBottomSheetShape = RoundedCornerShape(40.dp)` in `com.vibedevs3.netnest.core.ui.theme.Shape.kt`.
+    - Added design system token test suite `NetNestModalBottomSheetTokensTest.kt` in `:core:ui`.
+  - **Full-App Bottom Sheet Standardization:**
+    - Migrated `NetNestHelpSheet` in `:core:ui`.
+    - Migrated `ParentUserGuideSheet` in `:feature:dashboard`.
+    - Migrated `AssignPolicyOverrideBottomSheet`, `AssignProfileBottomSheet`, and `DeviceDetailBottomSheet` in `:feature:devices`.
+    - Migrated `AddDomainRuleBottomSheet`, `AddScheduleBottomSheet`, and `DeleteProfileConfirmationBottomSheet` in `:feature:profiles`.
+    - Migrated `AdminAuthBottomSheet` and `ChangePasscodeBottomSheet` in `:feature:setup`.
+- **Why It Changed:** User request: "create a universal bottom sheet design, sothat we can use it to all bottom sheets. and after that use into all bottom sheets".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:setup:testDebugUnitTest`, and `:app:assembleDebug` passed cleanly.
+
 ## Change Log Rule
 
 

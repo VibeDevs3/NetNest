@@ -1037,6 +1037,21 @@ This documentation structure adds:
   - Multi-module unit test suites passing: `:core:common:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:domain:schedule:testDebugUnitTest`, `:data:schedule:testDebugUnitTest`.
   - Gradle `assembleDebug` completed with 0 errors.
 
+  - **Universal Modal Bottom Sheet Design System (`NetNestModalBottomSheet`):**
+    - Created `NetNestModalBottomSheet` in `:core:ui:components` adhering strictly to M3 Expressive floating specifications: 8dp margin padding (`.padding(8.dp).statusBarsPadding().navigationBarsPadding()`), 40dp rounded corners (`RoundedCornerShape(40.dp)`), flat 0dp elevation, `surface` container color, and a standardized 40x4dp pill drag handle (`Color.Gray.copy(alpha = 0.3f)`).
+    - Standardized `NetNestBottomSheetShape = RoundedCornerShape(40.dp)` in `:core:ui:theme:Shape.kt`.
+    - Added design token verification unit tests in `NetNestModalBottomSheetTokensTest.kt` (`:core:ui`).
+    - Standardized all 8 bottom sheet implementations across the application to `NetNestModalBottomSheet`:
+      - `NetNestHelpSheet` (`:core:ui`)
+      - `ParentUserGuideSheet` (`:feature:dashboard`)
+      - `AssignPolicyOverrideBottomSheet`, `AssignProfileBottomSheet`, and `DeviceDetailBottomSheet` (`:feature:devices`)
+      - `AddDomainRuleBottomSheet`, `AddScheduleBottomSheet`, and `DeleteProfileConfirmationBottomSheet` (`:feature:profiles`)
+      - `AdminAuthBottomSheet` and `ChangePasscodeBottomSheet` (`:feature:setup`)
+    - Preserved full-screen dialogs for `AssignDevicesDialog` and `AddChildProfileDialog` for dense multi-item scrollable workflows.
+- **Verification:**
+  - Multi-module unit test suites passing: `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:devices:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:feature:setup:testDebugUnitTest`.
+  - Gradle `assembleDebug` completed with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

@@ -18,7 +18,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,17 +48,15 @@ fun NetNestHelpSheet(
     description: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    sheetState: SheetState = rememberModalBottomSheetState(),
+    @Suppress("DEPRECATION")
+    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     icon: Painter? = null,
     bulletPoints: List<HelpBulletPoint> = emptyList(),
     dismissButtonText: String = "Got it"
 ) {
-    ModalBottomSheet(
+    NetNestModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
         modifier = modifier
     ) {
         Column(

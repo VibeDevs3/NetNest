@@ -29,7 +29,7 @@ val NetNestShapes = Shapes(
 val NetNestHeroShape = RoundedCornerShape(24.dp)
 val NetNestCardShape = RoundedCornerShape(20.dp)
 val NetNestDialogShape = RoundedCornerShape(24.dp)
-val NetNestBottomSheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+val NetNestBottomSheetShape = RoundedCornerShape(40.dp)
 val NetNestPillShape = CircleShape
 val NetNestInputShape = RoundedCornerShape(16.dp)
 val NetNestChipShape = RoundedCornerShape(12.dp)

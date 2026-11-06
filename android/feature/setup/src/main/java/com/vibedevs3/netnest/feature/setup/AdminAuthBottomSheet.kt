@@ -30,7 +30,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -69,12 +69,9 @@ fun AdminAuthBottomSheet(
 
     val isSetup = uiState.adminAuthMode == AdminAuthMode.SETUP
 
-    ModalBottomSheet(
+    NetNestModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
         modifier = modifier.testTag("admin_auth_bottom_sheet")
     ) {
         Column(
