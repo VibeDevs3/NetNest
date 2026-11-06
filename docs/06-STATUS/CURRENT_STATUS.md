@@ -1189,6 +1189,16 @@ This documentation structure adds:
   - Full profiles unit test suite passing: `:feature:profiles:testDebugUnitTest`.
   - Full app debug build passing: `:app:assembleDebug` with 0 errors.
 
+  - **Devices Screen Streamlining & DeviceDetailsBottomSheet Redesign:**
+    - Removed technical hardware details (`Model`, `IP`, `MAC`) from `DeviceCard` to keep the device list clean, scannable, and clutter-free.
+    - Card now displays: 44dp category icon, device headline, assigned child indicator (if assigned), right chevron button, and anchored DNS Protection switch card.
+    - Created `DeviceDetailsBottomSheet.kt` replacing `DeviceActionsBottomSheet.kt`.
+    - `DeviceDetailsBottomSheet` displays:
+      - Header: device type icon, device headline, and primary-tinted dismiss close icon button.
+      - Network & Hardware Info Card: Model, IP Address, and MAC Address with clean key-value rows and dividers.
+      - Flat Action Rows: "Assign to Child" (showing current assignment status) and "Rename Device" with trailing chevrons.
+    - All unit tests passing (`:feature:devices:testDebugUnitTest`), debug APK assembled and installed to physical device `4C050DLAQ001CY`.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

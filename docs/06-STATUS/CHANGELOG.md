@@ -1906,6 +1906,19 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `DevicesViewModelTest`, `:feature:devices:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-06
+- **Decision/Reference:** Streamline DeviceCard and Redesign DeviceDetailsBottomSheet.
+- **What Changed:**
+  - **DeviceCard Clutter Elimination:** Removed `Model`, `IP`, and `MAC` text lines from `DeviceCard` in `DevicesScreen.kt`. Card now neatly shows device category icon, name, assigned child (if assigned), right chevron button, and anchored DNS Protection toggle.
+  - **DeviceDetailsBottomSheet Implementation:** Created `DeviceDetailsBottomSheet.kt` replacing `DeviceActionsBottomSheet.kt`.
+    - Header: Device type vector icon (`DeviceIconHelper`), device headline name, and dismiss close (X) icon button with primary tint.
+    - Info Container: Structured key-value rows with dividers for `Model`, `IP Address`, and `MAC Address`.
+    - Action Rows: "Assign to Child" (displaying current profile or "Unassigned") and "Rename Device" with trailing chevrons.
+  - **Strings & Resources:** Added `devices_detail_model`, `devices_detail_ip`, `devices_detail_mac`, and `devices_details_title` string resources.
+- **Why It Changed:** User request: "remove Model, IP, MAC from device card. redesign and rename DeviceActionsBottomSheet and there show device type icon, name, model, ip, mac, assigned to child, rename".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `DevicesViewModelTest`, `:feature:devices:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 
