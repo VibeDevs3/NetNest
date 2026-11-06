@@ -1828,6 +1828,18 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-06
+- **Decision/Reference:** Decouple Rule Button Color from Form & Apply Green Theme Token for "Always Allow" in `AddDomainRuleBottomSheet`.
+- **What Changed:**
+  - **M3 Expressive `ButtonGroup` Rule Selector:** Utilized Compose Material 3 1.5 built-in `ButtonGroup` with `ToggleButton` and connected shape styling for the rule selection ("Block" vs "Always Allow").
+  - **Decoupled Form Colors:** Form elements (`OutlinedTextField`, `FilterChip` suggestion pills, and the primary submit `Button`) now strictly use brand `primary` colors instead of dynamically shifting to error-red when "Block" is selected.
+  - **Green Theme Color for "Always Allow":** Assigned `MaterialTheme.netnestExtendedColors.statusOnline` (green) and `onStatusOnline` as checked colors for the "Always Allow" toggle button.
+  - **Error Color for "Block":** Assigned `MaterialTheme.colorScheme.error` and `onError` for the "Block" toggle button.
+  - **Preserved User Modifications:** Retained user layout adjustments (20dp horizontal padding, `Icons.Rounded.Close` with primary tint, removal of custom scrollbar).
+- **Why It Changed:** User requested: "remove rule button based color for AddWbsiteRuleBottomSheet, and for Always Allow use green color" and "dont touch my changes. use ButtonGroup() in built function for Select a rule buttons".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 

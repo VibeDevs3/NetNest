@@ -1106,6 +1106,17 @@ This documentation structure adds:
   - Multi-module unit test suites passing: `:feature:profiles:testDebugUnitTest`.
   - Gradle compilation `:feature:profiles:compileDebugKotlin` and `assembleDebug` completed with 0 errors.
 
+  - **M3 Expressive ButtonGroup Rule Selector & Green Color for "Always Allow":**
+    - Updated `AddDomainRuleBottomSheet` to use Compose Material 3 1.5 Expressive built-in `ButtonGroup` with connected leading/trailing `ToggleButton`s for rule selection.
+    - Decoupled rule-based dynamic colors from the rest of the form:
+      - The domain input field (`OutlinedTextField`), suggested domain chips (`FilterChip`), and primary action submit `Button` now consistently use brand `primary` theme tokens rather than switching to error red when Block is selected.
+      - "Block" option in `ButtonGroup` displays standard theme `error` / `onError`.
+      - "Always Allow" option in `ButtonGroup` displays semantic theme green from `MaterialTheme.netnestExtendedColors.statusOnline` / `onStatusOnline`.
+    - Preserved user modifications including 20dp horizontal screen padding, `Icons.Rounded.Close` with primary tint, and clean layout structure.
+- **Verification:**
+  - Multi-module unit test suites passing: `:feature:profiles:testDebugUnitTest`.
+  - Full app debug build passing: `:app:assembleDebug` with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

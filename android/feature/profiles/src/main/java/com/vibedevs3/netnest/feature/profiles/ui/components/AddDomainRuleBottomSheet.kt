@@ -58,6 +58,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
+import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 import com.vibedevs3.netnest.feature.profiles.R
 
 /**
@@ -228,14 +229,14 @@ fun AddDomainRuleBottomSheet(
                                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                             checkedContainerColor = if (isBlockOption) {
-                                                MaterialTheme.colorScheme.errorContainer
+                                                MaterialTheme.colorScheme.error
                                             } else {
-                                                MaterialTheme.colorScheme.primaryContainer
+                                                MaterialTheme.netnestExtendedColors.statusOnline
                                             },
                                             checkedContentColor = if (isBlockOption) {
-                                                MaterialTheme.colorScheme.onErrorContainer
+                                                MaterialTheme.colorScheme.onError
                                             } else {
-                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                                MaterialTheme.netnestExtendedColors.onStatusOnline
                                             }
                                         )
                                     ) {
@@ -288,7 +289,7 @@ fun AddDomainRuleBottomSheet(
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_globe),
                                 contentDescription = null,
-                                tint = if (isBlock) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
                             )
                         },
@@ -307,7 +308,7 @@ fun AddDomainRuleBottomSheet(
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            focusedBorderColor = if (isBlock) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
                             unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                         ),
                         singleLine = true,
@@ -363,16 +364,8 @@ fun AddDomainRuleBottomSheet(
                                 border = null,
                                 colors = FilterChipDefaults.filterChipColors(
                                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    selectedContainerColor = if (isBlock) {
-                                        MaterialTheme.colorScheme.errorContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.primaryContainer
-                                    },
-                                    selectedLabelColor = if (isBlock) {
-                                        MaterialTheme.colorScheme.onErrorContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    }
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             )
                         }
@@ -380,17 +373,14 @@ fun AddDomainRuleBottomSheet(
                 }
 
                 // ── 4. Primary CTA Button (Borderless Pill) ──
-                val buttonColor = if (isBlock) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                val buttonTextColor = if (isBlock) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary
-
                 Button(
                     onClick = { onConfirm(cleanDomain, isBlock) },
                     enabled = cleanDomain.isNotBlank() && !isSubmitting,
                     shape = RoundedCornerShape(26.dp),
                     border = null,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = buttonColor,
-                        contentColor = buttonTextColor,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                         disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest
                     ),
                     modifier = Modifier
@@ -400,7 +390,7 @@ fun AddDomainRuleBottomSheet(
                     if (isSubmitting) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
-                            color = buttonTextColor,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             strokeWidth = 2.dp
                         )
                     } else {
