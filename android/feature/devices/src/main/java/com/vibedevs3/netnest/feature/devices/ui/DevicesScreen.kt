@@ -647,12 +647,22 @@ private fun DeviceCard(
 
                 Spacer(modifier = Modifier.width(14.dp))
 
-                // Device Details: Headline (and Child if assigned)
+                // Device Details: Headline, Connected, and Child if assigned
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = device.headline.ifBlank { stringResource(R.string.devices_fallback_name) },
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    val connectedDisplay = device.connectedTime?.ifBlank { null }
+                        ?: stringResource(R.string.devices_status_connected)
+                    Text(
+                        text = stringResource(R.string.devices_card_connected_format, connectedDisplay),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

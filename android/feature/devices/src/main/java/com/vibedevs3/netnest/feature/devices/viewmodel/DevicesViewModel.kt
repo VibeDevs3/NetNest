@@ -2,6 +2,7 @@ package com.vibedevs3.netnest.feature.devices.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.device.model.Device
@@ -231,6 +232,10 @@ class DevicesViewModel @Inject constructor(
     }
 
     private fun Device.toUiModel(profileName: String?): DeviceUiModel {
+        val formattedTime = lastSeen?.let { NetNestTimeFormat.formatIsoDateTime(it) }
+            ?: if (updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoDateTime(updatedAt)
+            else null
+
         return DeviceUiModel(
             id = id,
             name = name,
@@ -245,7 +250,8 @@ class DevicesViewModel @Inject constructor(
             isProtected = enabled,
             isBlocked = !enabled,
             assignedProfileId = profileId,
-            assignedProfileName = profileName
+            assignedProfileName = profileName,
+            connectedTime = formattedTime
         )
     }
 }

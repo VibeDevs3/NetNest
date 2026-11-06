@@ -28,7 +28,8 @@ data class DeviceUiModel(
     val isProtected: Boolean,
     val isBlocked: Boolean,
     val assignedProfileId: Int? = null,
-    val assignedProfileName: String? = null
+    val assignedProfileName: String? = null,
+    val connectedTime: String? = null
 ) {
     val headline: String
         get() = if (!customName.isNullOrBlank()) {
