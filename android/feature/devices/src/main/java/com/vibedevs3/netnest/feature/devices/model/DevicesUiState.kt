@@ -29,6 +29,7 @@ data class DeviceUiModel(
     val isBlocked: Boolean,
     val assignedProfileId: Int? = null,
     val assignedProfileName: String? = null,
+    val assignedProfileAvatarRes: Int? = null,
     val connectedTime: String? = null
 ) {
     val headline: String

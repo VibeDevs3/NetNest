@@ -3,6 +3,7 @@ package com.vibedevs3.netnest.feature.devices.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
+import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.device.model.Device
@@ -72,8 +73,12 @@ class DevicesViewModel @Inject constructor(
                     ProfileOptionUiModel(id = it.id, name = it.name, description = it.description)
                 }
                 val uiModels = domainDevices.map { device ->
+                    val profile = profileMap[device.profileId]
                     device.toUiModel(
-                        profileName = profileMap[device.profileId]?.name
+                        profileName = profile?.name,
+                        profileAvatarRes = profile?.let {
+                            KidAvatarHelper.getAvatarForProfile(it.id, it.description).drawableResId
+                        }
                     )
                 }
                 Pair(uiModels, profileOptions)
@@ -231,7 +236,10 @@ class DevicesViewModel @Inject constructor(
         }
     }
 
-    private fun Device.toUiModel(profileName: String?): DeviceUiModel {
+    private fun Device.toUiModel(
+        profileName: String?,
+        profileAvatarRes: Int? = null
+    ): DeviceUiModel {
         val formattedTime = lastSeen?.let { NetNestTimeFormat.formatIsoDateTime(it) }
             ?: if (updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoDateTime(updatedAt)
             else null
@@ -251,6 +259,7 @@ class DevicesViewModel @Inject constructor(
             isBlocked = !enabled,
             assignedProfileId = profileId,
             assignedProfileName = profileName,
+            assignedProfileAvatarRes = profileAvatarRes,
             connectedTime = formattedTime
         )
     }
