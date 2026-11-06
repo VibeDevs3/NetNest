@@ -349,18 +349,67 @@ private fun ChildProfileCard(
                 }
             }
 
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Row 2: Assigned Devices (directly under child details, no noisy headers)
+            val hasLinkedDevices = profile.linkedDevices.isNotEmpty() || profile.linkedDeviceNames.isNotEmpty()
+            if (hasLinkedDevices) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (profile.linkedDevices.isNotEmpty()) {
+                        profile.linkedDevices.forEach { device ->
+                            val iconRes = DeviceIconHelper.getDeviceIconRes(device.category)
+                            AssignedDeviceChip(
+                                name = device.name,
+                                iconRes = iconRes
+                            )
+                        }
+                    } else {
+                        profile.linkedDeviceNames.forEach { deviceName ->
+                            AssignedDeviceChip(
+                                name = deviceName,
+                                iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic
+                            )
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(vertical = 2.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.profiles_assigned_devices_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Row 2: DNS Protection (Shield Icon + "DNS Protection" + On/Off Switch)
+            // Row 3: DNS Protection (Anchored at the bottom)
             Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.background,
-                modifier = Modifier.fillMaxWidth()
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -380,7 +429,7 @@ private fun ChildProfileCard(
                             tint = if (profile.isProtected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(20.dp)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = stringResource(R.string.profiles_dns_protection),
                             style = MaterialTheme.typography.bodyMedium,
@@ -395,7 +444,7 @@ private fun ChildProfileCard(
                     ) {
                         if (isUpdating) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(22.dp),
                                 strokeWidth = 2.dp,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -406,99 +455,6 @@ private fun ChildProfileCard(
                                 modifier = Modifier.semantics {
                                     contentDescription = "DNS Protection for ${profile.name}"
                                 }
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Row 3: Assigned Devices Section
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.profiles_assigned_devices),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    if (profile.linkedDeviceCount > 0) {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                        ) {
-                            Text(
-                                text = "${profile.linkedDeviceCount}",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                val hasLinkedDevices = profile.linkedDevices.isNotEmpty() || profile.linkedDeviceNames.isNotEmpty()
-                if (hasLinkedDevices) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        if (profile.linkedDevices.isNotEmpty()) {
-                            profile.linkedDevices.forEach { device ->
-                                val iconRes = DeviceIconHelper.getDeviceIconRes(device.category)
-                                AssignedDeviceChip(
-                                    name = device.name,
-                                    iconRes = iconRes
-                                )
-                            }
-                        } else {
-                            profile.linkedDeviceNames.forEach { deviceName ->
-                                AssignedDeviceChip(
-                                    name = deviceName,
-                                    iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = stringResource(R.string.profiles_assigned_devices_empty),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -521,23 +477,15 @@ private fun AssignedDeviceChip(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 6.dp, end = 10.dp, top = 5.dp, bottom = 5.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.size(24.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(id = iconRes),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(15.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = name,
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
