@@ -1157,6 +1157,25 @@ This documentation structure adds:
   - Full profiles unit test suite passing: `:feature:profiles:testDebugUnitTest`.
   - Full app debug build passing: `:app:assembleDebug` with 0 errors.
 
+  - **Real App Logos & 2-Line Wrapping for Blocked Apps and Services:**
+    - Applied vector drawable logo icons for all 10 blocked apps/services in `ChildProfileScreen.kt`:
+      - `youtube` -> `R.drawable.ic_logo_youtube`
+      - `tiktok` -> `R.drawable.ic_logo_tiktok`
+      - `instagram` -> `R.drawable.ic_logo_instagram`
+      - `facebook` -> `R.drawable.ic_logo_facebook`
+      - `roblox` -> `R.drawable.ic_logo_roblox`
+      - `discord` -> `R.drawable.ic_logo_discord`
+      - `pubg` -> `R.drawable.ic_logo_pubg_mobile`
+      - `freefire` -> `R.drawable.ic_logo_freefire`
+      - `fcmobile` -> `R.drawable.ic_logo_fc_mobile`
+      - `efootball` -> `R.drawable.ic_logo_efootball`
+    - Replaced initial placeholder letter badges with authentic, brand-colored vector icons rendered inside an 8dp rounded `surfaceContainerHigh` container.
+    - Updated service label typography to `maxLines = 2` with `TextOverflow.Ellipsis` to cleanly support multi-word titles ("PUBG Mobile", "Free Fire", "FC Mobile", "eFootball") without truncation.
+    - Enforced zero borders (`border = null`) on service cards.
+- **Verification:**
+  - Full profiles unit test suite passing: `:feature:profiles:testDebugUnitTest`.
+  - Full app debug build passing: `:app:assembleDebug` with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

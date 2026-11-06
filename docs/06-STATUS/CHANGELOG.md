@@ -1872,6 +1872,17 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `ChildProfileViewModelTest`, `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-06
+- **Decision/Reference:** Real App Logos & 2-Line Wrapping for Blocked Apps and Services in `ChildProfileScreen`.
+- **What Changed:**
+  - **Applied Drawable Logos:** Linked vector drawable logo resources (`ic_logo_youtube`, `ic_logo_tiktok`, `ic_logo_instagram`, `ic_logo_facebook`, `ic_logo_roblox`, `ic_logo_discord`, `ic_logo_pubg_mobile`, `ic_logo_freefire`, `ic_logo_fc_mobile`, `ic_logo_efootball`) into `BlockedServicesGroup` in place of placeholder abbreviation text badges.
+  - **Clean Icon Container:** Rendered each logo centered inside an 8dp rounded `surfaceContainerHigh` container with `Color.Unspecified` tint to preserve original brand colors.
+  - **2-Line Text Wrapping:** Updated service labels to `maxLines = 2` with `TextOverflow.Ellipsis` for optimal readability and graceful wrapping across screen densities.
+  - **Zero Border Compliance:** Removed outline borders (`border = null`) on blocked service cards.
+- **Why It Changed:** User request: "i have added icons in drawable for Blocked Apps and Services in ChildProfileScreen, apply those icons and for label use max line 2".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 

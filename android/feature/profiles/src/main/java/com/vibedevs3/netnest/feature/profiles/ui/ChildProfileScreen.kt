@@ -703,8 +703,7 @@ private fun LinkedDevicesGroup(
 private data class ServiceItem(
     val key: String,
     val nameRes: Int,
-    val brandColor: Color,
-    val abbreviation: String
+    val iconResId: Int
 )
 
 @Composable
@@ -714,16 +713,16 @@ private fun BlockedServicesGroup(
 ) {
     val services = remember {
         listOf(
-            ServiceItem("youtube", R.string.child_profile_service_youtube, Color(0xFFFF0000), "YT"),
-            ServiceItem("tiktok", R.string.child_profile_service_tiktok, Color(0xFF111111), "TT"),
-            ServiceItem("instagram", R.string.child_profile_service_instagram, Color(0xFFE1306C), "IG"),
-            ServiceItem("facebook", R.string.child_profile_service_facebook, Color(0xFF1877F2), "FB"),
-            ServiceItem("roblox", R.string.child_profile_service_roblox, Color(0xFFE2231A), "RB"),
-            ServiceItem("discord", R.string.child_profile_service_discord, Color(0xFF5865F2), "DC"),
-            ServiceItem("pubg", R.string.child_profile_service_pubg, Color(0xFFF3A000), "PB"),
-            ServiceItem("freefire", R.string.child_profile_service_freefire, Color(0xFFFF5722), "FF"),
-            ServiceItem("fcmobile", R.string.child_profile_service_fcmobile, Color(0xFF00B060), "FC"),
-            ServiceItem("efootball", R.string.child_profile_service_efootball, Color(0xFF003399), "eF")
+            ServiceItem("youtube", R.string.child_profile_service_youtube, R.drawable.ic_logo_youtube),
+            ServiceItem("tiktok", R.string.child_profile_service_tiktok, R.drawable.ic_logo_tiktok),
+            ServiceItem("instagram", R.string.child_profile_service_instagram, R.drawable.ic_logo_instagram),
+            ServiceItem("facebook", R.string.child_profile_service_facebook, R.drawable.ic_logo_facebook),
+            ServiceItem("roblox", R.string.child_profile_service_roblox, R.drawable.ic_logo_roblox),
+            ServiceItem("discord", R.string.child_profile_service_discord, R.drawable.ic_logo_discord),
+            ServiceItem("pubg", R.string.child_profile_service_pubg, R.drawable.ic_logo_pubg_mobile),
+            ServiceItem("freefire", R.string.child_profile_service_freefire, R.drawable.ic_logo_freefire),
+            ServiceItem("fcmobile", R.string.child_profile_service_fcmobile, R.drawable.ic_logo_fc_mobile),
+            ServiceItem("efootball", R.string.child_profile_service_efootball, R.drawable.ic_logo_efootball)
         )
     }
 
@@ -742,8 +741,7 @@ private fun BlockedServicesGroup(
                         shape = RoundedCornerShape(16.dp),
                         color = if (isBlocked) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
                                 else MaterialTheme.colorScheme.surface,
-                        border = if (isBlocked) BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f))
-                                 else null,
+                        border = null,
                         modifier = Modifier.weight(1f)
                     ) {
                         Row(
@@ -758,15 +756,16 @@ private fun BlockedServicesGroup(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Surface(
-                                    shape = CircleShape,
-                                    color = svc.brandColor,
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                     modifier = Modifier.size(32.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Text(
-                                            text = svc.abbreviation,
-                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
-                                            color = Color.White
+                                        Icon(
+                                            painter = painterResource(id = svc.iconResId),
+                                            contentDescription = null,
+                                            tint = Color.Unspecified,
+                                            modifier = Modifier.size(22.dp)
                                         )
                                     }
                                 }
@@ -775,7 +774,7 @@ private fun BlockedServicesGroup(
                                     text = stringResource(svc.nameRes),
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
