@@ -15,27 +15,22 @@
     <string name="devices_status_paused">Paused</string>
     <string name="devices_status_online">Online</string>
     <string name="devices_status_offline">Offline</string>
+    <string name="devices_dns_protection">DNS Protection</string>
     <string name="devices_ip_mac">%1$s • %2$s</string>
     <string name="devices_model_label">Model: %1$s</string>
     <string name="devices_assigned_to">Profile: %1$s</string>
     <string name="devices_unassigned">Unassigned</string>
+    <string name="devices_unassigned_tap_to_assign">Unassigned • Tap to assign</string>
     <string name="devices_error_sync_failed">Unable to refresh devices from NetNest Box.</string>
     <string name="devices_action_more">More options for %1$s</string>
     <string name="devices_action_rename">Rename Device</string>
-    <string name="devices_action_delete">Delete Device</string>
     <string name="devices_rename_dialog_title">Rename Device</string>
     <string name="devices_rename_dialog_label">Device Name</string>
     <string name="devices_rename_dialog_cancel">Cancel</string>
     <string name="devices_rename_dialog_save">Save</string>
-    <string name="devices_delete_dialog_title">Delete Device</string>
-    <string name="devices_delete_dialog_desc">Are you sure you want to remove \"%1$s\" from NetNest? It will be rediscovered if it connects to the network again.</string>
-    <string name="devices_delete_dialog_cancel">Cancel</string>
-    <string name="devices_delete_dialog_confirm">Delete</string>
     <string name="devices_toggle_protection_desc">Toggle protection for %1$s</string>
     <string name="devices_error_update_failed">Failed to update device. Please try again.</string>
-    <string name="devices_error_delete_failed">Failed to delete device. Please try again.</string>
     <string name="devices_success_renamed">Device renamed successfully.</string>
-    <string name="devices_success_deleted">Device removed successfully.</string>
     <string name="devices_success_profile_assigned">Device profile updated successfully.</string>
     <string name="devices_fallback_name">Unknown Device</string>
     <string name="devices_ip_pending">IP Pending</string>
@@ -70,6 +65,5 @@
     <string name="device_detail_dns_notice_title">DNS Protection Requirement</string>
     <string name="device_detail_dns_notice_body">Protection applies when this device routes its DNS queries through NetNest Box (via your home router settings).</string>
     <string name="device_detail_rename_cta">Rename Device</string>
-    <string name="device_detail_delete_cta">Forget Device</string>
     <string name="device_detail_close">Close</string>
 </resources>

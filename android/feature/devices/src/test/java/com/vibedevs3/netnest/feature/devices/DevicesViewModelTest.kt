@@ -5,7 +5,6 @@ import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
-import com.vibedevs3.netnest.domain.device.usecase.DeleteDeviceUseCase
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.SyncDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
@@ -165,7 +164,6 @@ class DevicesViewModelTest {
             observeProfilesUseCase = ObserveProfilesUseCase(profileRepository),
             syncDevicesUseCase = SyncDevicesUseCase(deviceRepository),
             updateDeviceUseCase = UpdateDeviceUseCase(deviceRepository),
-            deleteDeviceUseCase = DeleteDeviceUseCase(deviceRepository),
             appSettingsRepository = appSettingsRepository
         )
     }
@@ -460,41 +458,6 @@ class DevicesViewModelTest {
         assertEquals(false, deviceRepository.lastUpdatedEnabled)
     }
 
-    @Test
-    fun `onDeleteClicked, dismiss, and onConfirmDelete manage delete flow properly`() = runTest {
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-
-        val deviceUi = DeviceUiModel(
-            id = 99,
-            name = "Guest Device",
-            ipAddress = "192.168.0.99",
-            macAddress = "FF:EE:DD:CC:BB:AA",
-            isOnline = false,
-            isProtected = false,
-            isBlocked = false
-        )
-
-        viewModel.onDeleteClicked(deviceUi)
-        assertEquals(deviceUi, viewModel.uiState.value.selectedDeviceForDelete)
-
-        viewModel.onDismissDelete()
-        assertNull(viewModel.uiState.value.selectedDeviceForDelete)
-
-        viewModel.onDeleteClicked(deviceUi)
-        viewModel.events.test {
-            viewModel.onConfirmDelete()
-            advanceUntilIdle()
-
-            assertEquals(99, deviceRepository.lastDeletedId)
-            assertNull(viewModel.uiState.value.selectedDeviceForDelete)
-
-            val event = awaitItem()
-            assertTrue(event is DevicesEvent.ShowMessage)
-            val msg = (event as DevicesEvent.ShowMessage).message as UiText.StringResource
-            assertEquals(R.string.devices_success_deleted, msg.resId)
-        }
-    }
 
     @Test
     fun `device model recognition hierarchy and rename correctly updates both name and customName`() = runTest {

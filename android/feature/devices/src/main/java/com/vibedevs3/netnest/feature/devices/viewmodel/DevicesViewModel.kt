@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.device.model.Device
-import com.vibedevs3.netnest.domain.device.usecase.DeleteDeviceUseCase
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.SyncDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
@@ -33,7 +32,6 @@ class DevicesViewModel @Inject constructor(
     private val observeProfilesUseCase: ObserveProfilesUseCase,
     private val syncDevicesUseCase: SyncDevicesUseCase,
     private val updateDeviceUseCase: UpdateDeviceUseCase,
-    private val deleteDeviceUseCase: DeleteDeviceUseCase,
     private val appSettingsRepository: AppSettingsRepository
 ) : ViewModel() {
 
@@ -224,40 +222,6 @@ class DevicesViewModel @Inject constructor(
             _uiState.update { it.copy(updatingDeviceId = null) }
             if (result.isFailure) {
                 _events.send(DevicesEvent.ShowMessage(UiText.StringResource(R.string.devices_error_update_failed)))
-            }
-        }
-    }
-
-    fun onDeleteClicked(device: DeviceUiModel) {
-        _uiState.update { it.copy(selectedDeviceForDelete = device) }
-    }
-
-    fun onDismissDelete() {
-        _uiState.update {
-            it.copy(
-                selectedDeviceForDelete = null,
-                isDeleting = false
-            )
-        }
-    }
-
-    fun onConfirmDelete() {
-        val device = _uiState.value.selectedDeviceForDelete ?: return
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(isDeleting = true) }
-            val result = deleteDeviceUseCase(id = device.id)
-            _uiState.update {
-                it.copy(
-                    isDeleting = false,
-                    selectedDeviceForDelete = null,
-                    selectedDeviceForDetail = null
-                )
-            }
-            if (result.isSuccess) {
-                _events.send(DevicesEvent.ShowMessage(UiText.StringResource(R.string.devices_success_deleted)))
-            } else {
-                _events.send(DevicesEvent.ShowMessage(UiText.StringResource(R.string.devices_error_delete_failed)))
             }
         }
     }

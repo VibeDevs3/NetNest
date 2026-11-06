@@ -8,7 +8,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,24 +24,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LoadingIndicatorDefaults
 import androidx.compose.material3.MaterialTheme
@@ -82,13 +78,13 @@ import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
-import com.vibedevs3.netnest.feature.devices.ui.components.AssignProfileBottomSheet
-import com.vibedevs3.netnest.feature.devices.ui.components.DeviceDetailBottomSheet
-import com.vibedevs3.netnest.feature.devices.viewmodel.DevicesViewModel
 import com.vibedevs3.netnest.feature.devices.R
 import com.vibedevs3.netnest.feature.devices.model.DeviceUiModel
 import com.vibedevs3.netnest.feature.devices.model.DevicesEvent
 import com.vibedevs3.netnest.feature.devices.model.DevicesUiState
+import com.vibedevs3.netnest.feature.devices.ui.components.AssignProfileBottomSheet
+import com.vibedevs3.netnest.feature.devices.ui.components.DeviceDetailBottomSheet
+import com.vibedevs3.netnest.feature.devices.viewmodel.DevicesViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -139,7 +135,6 @@ fun DevicesScreen(
                 onRenameClicked = viewModel::onRenameClicked,
                 onAssignProfileClicked = viewModel::onAssignProfileClicked,
                 onToggleProtection = viewModel::onToggleProtection,
-                onDeleteClicked = viewModel::onDeleteClicked,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -158,51 +153,40 @@ fun DevicesScreen(
         devicesContent(innerPadding)
     }
 
-        // Device Detail Bottom Sheet
-        uiState.selectedDeviceForDetail?.let { device ->
-            DeviceDetailBottomSheet(
-                device = device,
-                isUpdating = uiState.updatingDeviceId == device.id,
-                onToggleProtection = { enabled -> viewModel.onToggleProtection(device, enabled) },
-                onChangeProfileClicked = { viewModel.onAssignProfileClicked(device) },
-                onRenameClicked = { viewModel.onRenameClicked(device) },
-                onDeleteClicked = { viewModel.onDeleteClicked(device) },
-                onDismiss = viewModel::onDismissDetail
-            )
-        }
-
-        // Rename Device Dialog
-        if (uiState.selectedDeviceForRename != null) {
-            DeviceRenameDialog(
-                currentName = uiState.renameInput,
-                isRenaming = uiState.isRenaming,
-                onNameChange = viewModel::onRenameInputChanged,
-                onConfirm = viewModel::onConfirmRename,
-                onDismiss = viewModel::onDismissRename
-            )
-        }
-
-        // Profile Assignment Bottom Sheet
-        uiState.selectedDeviceForProfileAssignment?.let { device ->
-            AssignProfileBottomSheet(
-                device = device,
-                profiles = uiState.profiles,
-                isAssigning = uiState.isAssigningProfile,
-                onProfileSelected = viewModel::onConfirmAssignProfile,
-                onDismiss = viewModel::onDismissAssignProfile
-            )
-        }
-
-        // Delete Device Dialog
-        uiState.selectedDeviceForDelete?.let { device ->
-            DeviceDeleteDialog(
-                deviceName = device.headline.ifBlank { stringResource(R.string.devices_fallback_name) },
-                isDeleting = uiState.isDeleting,
-                onConfirm = viewModel::onConfirmDelete,
-                onDismiss = viewModel::onDismissDelete
-            )
-        }
+    // Device Detail Bottom Sheet
+    uiState.selectedDeviceForDetail?.let { device ->
+        DeviceDetailBottomSheet(
+            device = device,
+            isUpdating = uiState.updatingDeviceId == device.id,
+            onToggleProtection = { enabled -> viewModel.onToggleProtection(device, enabled) },
+            onChangeProfileClicked = { viewModel.onAssignProfileClicked(device) },
+            onRenameClicked = { viewModel.onRenameClicked(device) },
+            onDismiss = viewModel::onDismissDetail
+        )
     }
+
+    // Rename Device Dialog
+    if (uiState.selectedDeviceForRename != null) {
+        DeviceRenameDialog(
+            currentName = uiState.renameInput,
+            isRenaming = uiState.isRenaming,
+            onNameChange = viewModel::onRenameInputChanged,
+            onConfirm = viewModel::onConfirmRename,
+            onDismiss = viewModel::onDismissRename
+        )
+    }
+
+    // Profile Assignment Bottom Sheet
+    uiState.selectedDeviceForProfileAssignment?.let { device ->
+        AssignProfileBottomSheet(
+            device = device,
+            profiles = uiState.profiles,
+            isAssigning = uiState.isAssigningProfile,
+            onProfileSelected = viewModel::onConfirmAssignProfile,
+            onDismiss = viewModel::onDismissAssignProfile
+        )
+    }
+}
 
 enum class DeviceFilter {
     ALL, UNASSIGNED, ONLINE, PAUSED
@@ -217,7 +201,6 @@ fun DevicesContent(
     onRenameClicked: (DeviceUiModel) -> Unit,
     onAssignProfileClicked: (DeviceUiModel) -> Unit,
     onToggleProtection: (DeviceUiModel, Boolean) -> Unit,
-    onDeleteClicked: (DeviceUiModel) -> Unit,
     modifier: Modifier = Modifier
 ) {
     when {
@@ -239,20 +222,21 @@ fun DevicesContent(
             }
         }
 
-        uiState.isLoading -> {
+        uiState.isLoading && uiState.devices.isEmpty() -> {
             Box(
                 modifier = modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.Center
                 ) {
                     LoadingIndicator(
                         modifier = Modifier.size(48.dp),
                         color = MaterialTheme.colorScheme.primary,
                         polygons = LoadingIndicatorDefaults.IndeterminateIndicatorPolygons
                     )
+                    Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = stringResource(R.string.devices_syncing),
                         style = MaterialTheme.typography.bodyMedium,
@@ -309,8 +293,8 @@ fun DevicesContent(
 
             LazyColumn(
                 modifier = modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 if (uiState.errorMessage != null) {
                     item {
@@ -321,9 +305,7 @@ fun DevicesContent(
                             ),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                             shape = RoundedCornerShape(24.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
                                 modifier = Modifier.padding(12.dp),
@@ -349,8 +331,7 @@ fun DevicesContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp),
+                            .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         FilterChip(
@@ -383,9 +364,7 @@ fun DevicesContent(
                         onDeviceClicked = { onDeviceClicked(device) },
                         onRenameClicked = { onRenameClicked(device) },
                         onAssignProfileClicked = { onAssignProfileClicked(device) },
-                        onToggleProtection = { enabled -> onToggleProtection(device, enabled) },
-                        onDeleteClicked = { onDeleteClicked(device) },
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                        onToggleProtection = { enabled -> onToggleProtection(device, enabled) }
                     )
                 }
             }
@@ -405,30 +384,26 @@ private fun DeviceCard(
     onRenameClicked: () -> Unit,
     onAssignProfileClicked: () -> Unit,
     onToggleProtection: (Boolean) -> Unit,
-    onDeleteClicked: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
-
     NetNestCard(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
+        onClick = onDeviceClicked,
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .clickable(onClick = onDeviceClicked)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(16.dp)
         ) {
+            // Row 1: Category Icon with status dot + Device Name/Info + Trailing Action Buttons
             Row(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Category Icon with status badge in an M3 Expressive container
@@ -446,7 +421,11 @@ private fun DeviceCard(
                         Icon(
                             painter = painterResource(id = getCategoryIconRes(device.deviceCategory)),
                             contentDescription = null,
-                            tint = if (device.isOnline) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            tint = if (device.isOnline) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            },
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -476,9 +455,9 @@ private fun DeviceCard(
                     // Headline: Custom name or detected hardware model
                     Text(
                         text = device.headline.ifBlank { stringResource(R.string.devices_fallback_name) },
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
 
@@ -489,7 +468,7 @@ private fun DeviceCard(
                             text = stringResource(R.string.devices_model_label, modelName),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                             color = MaterialTheme.colorScheme.primary,
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -505,158 +484,175 @@ private fun DeviceCard(
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.width(8.dp))
 
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                // Trailing Action Buttons: Rename Button & Arrow Button
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    IconButton(
+                        onClick = onRenameClicked,
+                        modifier = Modifier
+                            .height(36.dp)
+                            .width(36.dp),
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.background,
+                            contentColor = MaterialTheme.colorScheme.onBackground
+                        )
                     ) {
-                        val assignedName = device.assignedProfileName
-                        if (assignedName != null) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable(onClick = onAssignProfileClicked)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Person,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(12.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = stringResource(R.string.devices_assigned_to, assignedName),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                }
-                            }
-                        } else {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable(onClick = onAssignProfileClicked)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.devices_unassigned),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = stringResource(R.string.devices_action_rename),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onDeviceClicked,
+                        modifier = Modifier
+                            .height(36.dp)
+                            .width(30.dp),
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.background,
+                            contentColor = MaterialTheme.colorScheme.onBackground
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = stringResource(R.string.device_detail_title),
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
             }
 
-            // Controls on the right: Protection switch & More options menu
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                // Protection switch
-                val toggleDesc = stringResource(
-                    R.string.devices_toggle_protection_desc,
-                    device.headline.ifBlank { stringResource(R.string.devices_fallback_name) }
-                )
-                Box(
-                    modifier = Modifier.size(48.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Switch(
-                        checked = device.isProtected,
-                        onCheckedChange = onToggleProtection,
-                        enabled = !isUpdating,
-                        modifier = Modifier.semantics { contentDescription = toggleDesc }
-                    )
-                }
+            Spacer(modifier = Modifier.height(12.dp))
 
-                // More Options Menu
-                Box {
-                    val moreOptionsDesc = stringResource(
-                        R.string.devices_action_more,
-                        device.headline.ifBlank { stringResource(R.string.devices_fallback_name) }
-                    )
-                    IconButton(
-                        onClick = { menuExpanded = true },
-                        modifier = Modifier
-                            .size(48.dp)
-                            .semantics { contentDescription = moreOptionsDesc }
+            // Row 2: Assigned Child Profile Chip
+            val assignedName = device.assignedProfileName
+            if (assignedName != null) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.background,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable(onClick = onAssignProfileClicked)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.MoreVert,
+                            imageVector = Icons.Default.Person,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.devices_assigned_to, assignedName),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            } else {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.background,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable(onClick = onAssignProfileClicked)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.devices_unassigned_tap_to_assign),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Row 3: DNS Protection Surface (Anchored at the bottom)
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.background,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                id = if (device.isProtected) {
+                                    com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check
+                                } else {
+                                    com.vibedevs3.netnest.core.ui.R.drawable.ic_shield
+                                }
+                            ),
+                            contentDescription = null,
+                            tint = if (device.isProtected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.devices_dns_protection),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
 
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
+                    Box(
+                        modifier = Modifier.size(48.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.devices_action_assign_profile)) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Person,
-                                    contentDescription = null
-                                )
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onAssignProfileClicked()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.devices_action_rename)) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Edit,
-                                    contentDescription = null
-                                )
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onRenameClicked()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = stringResource(R.string.devices_action_delete),
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error
-                                )
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onDeleteClicked()
-                            }
-                        )
+                        if (isUpdating) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            val toggleDesc = stringResource(
+                                R.string.devices_toggle_protection_desc,
+                                device.headline.ifBlank { stringResource(R.string.devices_fallback_name) }
+                            )
+                            Switch(
+                                checked = device.isProtected,
+                                onCheckedChange = onToggleProtection,
+                                modifier = Modifier.semantics { contentDescription = toggleDesc }
+                            )
+                        }
                     }
                 }
             }
@@ -716,60 +712,6 @@ private fun DeviceRenameDialog(
                 shape = RoundedCornerShape(50)
             ) {
                 Text(stringResource(R.string.devices_rename_dialog_cancel))
-            }
-        }
-    )
-}
-
-@Composable
-private fun DeviceDeleteDialog(
-    deviceName: String,
-    isDeleting: Boolean,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = { if (!isDeleting) onDismiss() },
-        title = {
-            Text(
-                text = stringResource(R.string.devices_delete_dialog_title),
-                style = MaterialTheme.typography.titleLarge
-            )
-        },
-        text = {
-            Text(
-                text = stringResource(R.string.devices_delete_dialog_desc, deviceName),
-                style = MaterialTheme.typography.bodyMedium
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                enabled = !isDeleting,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
-                ),
-                shape = RoundedCornerShape(50)
-            ) {
-                if (isDeleting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onError
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
-                Text(stringResource(R.string.devices_delete_dialog_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                enabled = !isDeleting,
-                shape = RoundedCornerShape(50)
-            ) {
-                Text(stringResource(R.string.devices_delete_dialog_cancel))
             }
         }
     )
