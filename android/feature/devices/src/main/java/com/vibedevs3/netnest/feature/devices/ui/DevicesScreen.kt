@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -478,14 +479,14 @@ private fun DeviceCard(
                     onClick = onDeviceClicked,
                     modifier = Modifier
                         .height(36.dp)
-                        .width(36.dp),
+                        .width(30.dp),
                     colors = IconButtonDefaults.iconButtonColors(
                         containerColor = MaterialTheme.colorScheme.background,
                         contentColor = MaterialTheme.colorScheme.onBackground
                     )
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        imageVector = Icons.Rounded.MoreVert,
                         contentDescription = stringResource(R.string.devices_action_more, device.headline),
                         modifier = Modifier.size(20.dp)
                     )
