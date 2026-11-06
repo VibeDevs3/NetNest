@@ -96,24 +96,26 @@ This file tracks verified outstanding work.
 
 ## Layer 2 & Layer 3 Granular Enhancements (ADR-019 Roadmap)
 
-- [ ] **Phase 1: Backend Layer 2 Service Blocking & Category Expansion:**
-  - [ ] Add `SERVICE_DOMAINS` for YouTube, TikTok, Instagram, Facebook, Roblox, Discord in `policy_reconciliation_service.py`.
-  - [ ] Add `streaming` and `p2p` domains to `CATEGORY_DOMAINS`.
-  - [ ] Support `rule.type == "SERVICE"` in `compile_adguard_rules()` and `policy_evaluator.py`.
-  - [ ] Add backend unit test suite in `tests/services/test_policy_reconciliation_service.py`.
-- [ ] **Phase 2: Android Domain & Data Layer Integration:**
-  - [ ] Add `isServiceBlocked(serviceKey)` and `blockedServices` in `ChildProfileUiState.kt`.
-  - [ ] Add `toggleService(serviceKey, shouldBlock)` in `ChildProfileViewModel.kt` using `AddPolicyRuleUseCase`.
-  - [ ] Inject `PauseScheduleUseCase` and `ResumeScheduleUseCase` into `ChildProfileViewModel.kt` for `grantBonusTime()` and `resumeScheduleProtection()`.
-  - [ ] Add unit tests in `ChildProfileViewModelTest.kt`.
-- [ ] **Phase 3: Android Presentation Layer on ChildProfileScreen:**
-  - [ ] Add "Blocked Apps & Services" group with YouTube, TikTok, Instagram, Facebook, Roblox, and Discord one-tap cards.
-  - [ ] Add "+30 min" / "+1 hr" bonus time chips and paused indicator on schedule cards.
-  - [ ] Add Bedtime vs. Study Mode preset selector in `AddScheduleDialog.kt`.
-- [ ] **Phase 4: Build & Regression Verification:**
-  - [ ] Run backend `pytest` suite.
-  - [ ] Run Android `:feature:profiles:testDebugUnitTest`.
-  - [ ] Run Android `:app:assembleDebug`.
+- [x] **Phase 1: Backend Layer 2 Service Blocking & Category Expansion:**
+  - [x] Add `SERVICE_DOMAINS` for YouTube, TikTok, Instagram, Facebook, Roblox, Discord in `policy_reconciliation_service.py`.
+  - [x] Add `streaming` and `p2p` domains to `CATEGORY_DOMAINS`.
+  - [x] Support `rule.type == "SERVICE"` in `compile_adguard_rules()` and `policy_evaluator.py`.
+  - [x] Add backend unit test suite in `tests/services/test_policy_reconciliation_service.py`.
+- [x] **Phase 2: Android Domain & Data Layer Integration:**
+  - [x] Add `isServiceBlocked(serviceKey)` and `blockedServices` in `ChildProfileUiState.kt`.
+  - [x] Add `toggleService(serviceKey, shouldBlock)` in `ChildProfileViewModel.kt` using `AddPolicyRuleUseCase`.
+  - [x] Inject `PauseScheduleUseCase` and `ResumeScheduleUseCase` into `ChildProfileViewModel.kt` for `grantBonusTime()` and `resumeScheduleProtection()`.
+  - [x] Add unit tests in `ChildProfileViewModelTest.kt`.
+- [x] **Phase 3: Android Presentation Layer on ChildProfileScreen:**
+  - [x] Add "Blocked Apps & Services" group with YouTube, TikTok, Instagram, Facebook, Roblox, and Discord one-tap cards.
+  - [x] Add "+30 min" / "+1 hr" bonus time chips and paused indicator on schedule cards.
+  - [x] Add Bedtime vs. Study Mode preset selector in `AddScheduleBottomSheet`.
+  - [x] Modernize dialogs to Material 3 Modal Bottom Sheets (`AddDomainRuleBottomSheet`, `AddScheduleBottomSheet`, `DeleteProfileConfirmationBottomSheet`) while preserving full-screen dialogs for `AssignDevicesDialog` and `AddChildProfileDialog`.
+- [x] **Phase 4: Build & Regression Verification:**
+  - [x] Run backend `pytest` suite (121/121 passed).
+  - [x] Run Android `:feature:profiles:testDebugUnitTest` (all passed).
+  - [x] Run Android `:domain:schedule:testDebugUnitTest` and `:data:schedule:testDebugUnitTest` (all passed).
+  - [x] Run Android `:app:assembleDebug` (0 errors).
 
 ## Verification
 

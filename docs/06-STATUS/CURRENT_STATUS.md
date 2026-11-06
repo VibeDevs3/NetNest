@@ -1014,6 +1014,29 @@ This documentation structure adds:
   - Multi-module unit test suites passing: `:core:common:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest` (32 tests passing), `:feature:devices:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`, `:feature:setup:testDebugUnitTest`.
   - Gradle `assembleDebug` completed with 0 errors.
 
+  - **Layer 2 Service-Specific Blocking & Layer 3 Bonus Time (ADR-019):**
+    - **Backend:**
+      - Added `SERVICE_DOMAINS` dictionary in `policy_reconciliation_service.py` covering 6 services: YouTube, TikTok, Instagram, Facebook, Roblox, and Discord.
+      - Added category domain lists for `streaming` (Netflix, Disney+, Prime Video, Hulu, Spotify) and `p2p` (ThePirateBay, 1337x, YTS, RARBG).
+      - Compiled AdGuard block rules with client IP scoping `{prefix}{svc_domain}^$client={ip}`.
+      - Added service rule evaluation to `policy_evaluator.py`.
+      - 121/121 backend pytest tests passing.
+    - **Android Domain & ViewModel:**
+      - Extended `ChildProfileUiState` with `isServiceBlocked(serviceKey)` and `blockedServices: List<String>`.
+      - Injected `PauseScheduleUseCase` and `ResumeScheduleUseCase` into `ChildProfileViewModel`.
+      - Added `toggleService(serviceKey, shouldBlock)`, `grantBonusTime(scheduleId, durationMinutes)`, and `resumeScheduleProtection(scheduleId)`.
+      - Added comprehensive unit tests in `ChildProfileViewModelTest.kt` asserting all paths with Turbine.
+    - **Android UI/UX Modernization (`ChildProfileScreen.kt`):**
+      - Added 2-column grid "Blocked Apps & Services" section with colored brand badges, title, and one-tap switches.
+      - Added context-aware schedule controls: amber active banner with "Resume" CTA when paused, and "+30m Bonus" / "+1h Bonus" chips when active.
+      - Replaced `AddDomainRuleDialog` with `AddDomainRuleBottomSheet` (`ModalBottomSheet`, drag handle, filter chips, pill CTA).
+      - Replaced `AddChildScheduleDialog` with `AddScheduleBottomSheet` (`ModalBottomSheet`, drag handle, Bedtime/Study Hours presets, time fields, day selectors, pill CTA).
+      - Replaced center `AlertDialog` delete confirm with `DeleteProfileConfirmationBottomSheet` (warning icon, disclaimer, dual pill buttons).
+      - Preserved full-screen dialogs for `AssignDevicesDialog` and `AddChildProfileDialog`.
+- **Verification:**
+  - Multi-module unit test suites passing: `:core:common:testDebugUnitTest`, `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, `:domain:schedule:testDebugUnitTest`, `:data:schedule:testDebugUnitTest`.
+  - Gradle `assembleDebug` completed with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

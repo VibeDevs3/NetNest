@@ -1699,6 +1699,33 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug` passed.
 
+- **Date:** 2026-11-06
+- **Decision/Reference:** ADR-019 (Layer 2 Service-Specific Blocking, Layer 3 Bonus Time & Schedule Presets, and Modal Bottom Sheet Hybrid Navigation).
+- **What Changed:**
+  - **Backend Layer 2 Service Blocking & Category Expansion (`policy_reconciliation_service.py` & `policy_evaluator.py`):**
+    - Added `SERVICE_DOMAINS` dictionary covering 6 key child services: YouTube, TikTok, Instagram, Facebook, Roblox, and Discord.
+    - Added category domain lists for `streaming` (Netflix, Disney+, Prime Video, Hulu, Spotify) and `p2p` (ThePirateBay, 1337x, YTS, RARBG).
+    - Updated `compile_adguard_rules()` to compile `rule_type == "SERVICE"` with client IP scoping `{prefix}{svc_domain}^$client={ip}`.
+    - Updated pure `evaluate_request()` in `policy_evaluator.py` to evaluate service rules matching `SERVICE_DOMAINS`.
+    - Added comprehensive pytest test cases in `test_policy_reconciliation_service.py` and `test_evaluator.py`. 121/121 backend tests passing.
+  - **Android Layer 2 & Layer 3 Integration (`ChildProfileUiState.kt` & `ChildProfileViewModel.kt`):**
+    - Added `isServiceBlocked(serviceKey)` and `blockedServices: List<String>` to `ChildProfileUiState`.
+    - Injected `PauseScheduleUseCase` and `ResumeScheduleUseCase` into `ChildProfileViewModel`.
+    - Added `toggleService(serviceKey, shouldBlock)` for one-tap service rules (`Rule(type = "SERVICE", target = serviceKey, action = "BLOCK")`).
+    - Added `grantBonusTime(scheduleId, durationMinutes = 30)` and `resumeScheduleProtection(scheduleId)`.
+    - Added comprehensive unit tests in `ChildProfileViewModelTest.kt` covering service toggling, bonus time granting, and schedule resuming.
+  - **Android UI / UX Modernization (`ChildProfileScreen.kt`):**
+    - **Blocked Apps & Services (Layer 2):** Added a dedicated 2-column grid section with 6 services (YouTube, TikTok, Instagram, Facebook, Roblox, Discord), brand-colored badges, title, and direct switch toggles.
+    - **Context-Aware Schedules & Bonus Time (Layer 3):** Added active amber warning banner with "Resume" CTA when schedule is paused, and quick-action "+30m Bonus" and "+1h Bonus" chips when schedule is active and unpaused.
+    - **Modal Bottom Sheets (Modern Bottom-Anchored Ergonomics):**
+      - Replaced `AddDomainRuleDialog` with `AddDomainRuleBottomSheet` (`ModalBottomSheet`, drag handle, filter chips, pill CTA).
+      - Replaced `AddChildScheduleDialog` with `AddScheduleBottomSheet` (`ModalBottomSheet`, drag handle, Bedtime/Study Hours preset quick-fill chips, time fields, day selectors, pill CTA).
+      - Replaced center `AlertDialog` delete confirm with `DeleteProfileConfirmationBottomSheet` (warning icon, disclaimer, dual pill buttons).
+    - **Preserved Full-Screen Dialogs:** Retained `AssignDevicesDialog` and `AddChildProfileDialog` as edge-to-edge full-screen dialogs to optimize scroll-heavy multi-item workflows.
+- **Why It Changed:** User request & research document (`Self_Hosted_Parental_Network_Guardian_Project_Document.docx`): Expanded Layer 2 and Layer 3 parental controls and updated dialog UX to beautiful Material 3 Modal Bottom Sheets.
+- **Affected Documents:** `docs/00-START-HERE/DECISIONS.md`, `docs/01-REQUIREMENTS/SRS.md`, `docs/02-ARCHITECTURE/DNS.md`, `docs/02-ARCHITECTURE/BACKEND.md`, `docs/02-ARCHITECTURE/ANDROID_SCREEN_INVENTORY_AND_UX_PLAN.md`, `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** Backend (121 tests passed), `:feature:profiles:testDebugUnitTest`, `:domain:schedule:testDebugUnitTest`, `:data:schedule:testDebugUnitTest`, and `:app:assembleDebug` passed cleanly.
+
 ## Change Log Rule
 
 
