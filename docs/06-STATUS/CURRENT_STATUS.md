@@ -1117,6 +1117,24 @@ This documentation structure adds:
   - Multi-module unit test suites passing: `:feature:profiles:testDebugUnitTest`.
   - Full app debug build passing: `:app:assembleDebug` with 0 errors.
 
+  - **Use-Case Focused Redesign of `AddScheduleBottomSheet` with M3 Expressive `ButtonGroup`:**
+    - Replaced disjointed chip list with built-in Material 3 Expressive `ButtonGroup()` featuring connected `ToggleButton`s for primary schedule routines:
+      - **Bedtime (🌙)**: Automatically configures 09:00 PM – 07:00 AM overnight curfew on Every Day.
+      - **Study (📚)**: Automatically configures 04:00 PM – 06:30 PM focus downtime on Weekdays.
+      - **Custom (⚙️)**: Unlocks full customization of schedule name, times, and repeating days.
+    - Added second `ButtonGroup()` for repeat recurrence:
+      - Connected toggle between **Every Day**, **Weekdays**, and **Weekends**.
+      - Underneath, 7 individual day toggle pills (`Mon`–`Sun`) allow one-tap fine-tuning of active days.
+    - Redesigned Curfew Time Window with explicit cause-and-effect indicators:
+      - **Pause internet at**: Displays formatted 12-hour time with clear red "Internet turns OFF" status cue.
+      - **Resume internet at**: Displays formatted 12-hour time with green "Internet restored" status cue.
+    - Added a live borderless Schedule Impact Summary Card:
+      - Clearly outlines the schedule's real-world behavior (e.g. "Internet pauses overnight (09:00 PM – 07:00 AM) • Repeats on Every Day").
+    - Adheres to all user constraints: zero borders on cards/buttons (`border = null`), zero gradients/decorative badge icons, clean right-aligned dismiss button (`Icons.Rounded.Close` with primary tint), and 100% theme color tokens.
+- **Verification:**
+  - Multi-module unit test suites passing: `:feature:profiles:testDebugUnitTest`.
+  - Full app debug build passing: `:app:assembleDebug` with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

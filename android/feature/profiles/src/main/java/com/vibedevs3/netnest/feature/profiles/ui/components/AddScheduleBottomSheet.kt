@@ -2,6 +2,7 @@ package com.vibedevs3.netnest.feature.profiles.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,20 +14,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +37,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,44 +50,48 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
-import com.vibedevs3.netnest.core.ui.components.simpleVerticalScrollbar
+import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 import com.vibedevs3.netnest.feature.profiles.R
 
 /**
- * Curfew preset template.
+ * Schedule routine template.
  */
-private data class SchedulePreset(
-    val id: String,
-    val name: String,
-    val emoji: String,
-    val startTime: String,
-    val endTime: String,
-    val days: Set<Int>
-)
+private enum class ScheduleRoutine {
+    BEDTIME,
+    STUDY,
+    CUSTOM
+}
 
 /**
- * Completely redesigned Add Schedule bottom sheet:
- * - Clear, prominent instructional section headers ("Choose a schedule preset", "Name your schedule", "Set curfew time", "Select active days")
- * - Zero borders on cards, buttons, and chips (borderless M3 Expressive design)
- * - Zero gradients and zero decorative badge icons
- * - 100% theme-driven colors using MaterialTheme.colorScheme (no hardcoded color literals)
+ * Meaningful, use-case focused Add Schedule bottom sheet:
+ * - Clear routine selector using Compose Material 3 1.5 Expressive built-in ButtonGroup()
+ * - Explicit curfew impact: "Pause internet at" (turns off) vs "Resume internet at" (turns on)
+ * - Live impact preview card explaining schedule behavior
+ * - Active days selection with quick ButtonGroup presets (Every Day, Weekdays, Weekends) + 7 individual day pills
+ * - Zero borders on cards, buttons, or chips (borderless M3 Expressive design)
+ * - Zero gradients or decorative badge icons; clean dismiss button
+ * - 100% theme-driven colors (no hardcoded color literals)
+ * - Big, clear section headers without subtitles
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AddScheduleBottomSheet(
     onDismiss: () -> Unit,
     onConfirm: (name: String, start: String, end: String, days: String) -> Unit,
     isSubmitting: Boolean
 ) {
+    var selectedRoutine by remember { mutableStateOf(ScheduleRoutine.BEDTIME) }
     var scheduleName by remember { mutableStateOf("Bedtime") }
     var startTime by remember { mutableStateOf("21:00") }
     var endTime by remember { mutableStateOf("07:00") }
     var selectedDays by remember { mutableStateOf(setOf(0, 1, 2, 3, 4, 5, 6)) }
-    var selectedPreset by remember { mutableStateOf<String?>("bedtime") }
 
     var showStartTimePicker by remember { mutableStateOf(false) }
     var showEndTimePicker by remember { mutableStateOf(false) }
@@ -93,14 +100,14 @@ fun AddScheduleBottomSheet(
         "Mon" to 0, "Tue" to 1, "Wed" to 2, "Thu" to 3, "Fri" to 4, "Sat" to 5, "Sun" to 6
     )
 
-    val presets = remember {
-        listOf(
-            SchedulePreset("bedtime", "Bedtime", "🌙", "21:00", "07:00", setOf(0, 1, 2, 3, 4, 5, 6)),
-            SchedulePreset("study", "Study Hours", "📚", "16:00", "18:00", setOf(0, 1, 2, 3, 4)),
-            SchedulePreset("school", "School Hours", "🎒", "08:00", "14:30", setOf(0, 1, 2, 3, 4)),
-            SchedulePreset("dinner", "Dinner Time", "🍽️", "19:00", "20:30", setOf(0, 1, 2, 3, 4, 5, 6))
-        )
-    }
+    // Pre-resolve strings outside non-composable scopes
+    val bedtimeLabel = stringResource(R.string.child_profile_schedule_preset_bedtime)
+    val studyLabel = stringResource(R.string.child_profile_schedule_preset_study)
+    val customLabel = stringResource(R.string.child_profile_schedule_preset_custom)
+
+    val repeatAllLabel = stringResource(R.string.child_profile_schedule_days_all)
+    val repeatWeekdaysLabel = stringResource(R.string.child_profile_schedule_days_weekdays)
+    val repeatWeekendsLabel = stringResource(R.string.child_profile_schedule_days_weekends)
 
     // Material 3 Time Picker Dialogs
     if (showStartTimePicker) {
@@ -112,11 +119,11 @@ fun AddScheduleBottomSheet(
             is24Hour = false
         )
         TimePickerDialog(
-            title = stringResource(R.string.child_profile_schedule_start_time_label),
+            title = stringResource(R.string.child_profile_schedule_pause_time_label),
             onDismiss = { showStartTimePicker = false },
             onConfirm = {
                 startTime = String.format("%02d:%02d", timeState.hour, timeState.minute)
-                selectedPreset = null
+                selectedRoutine = ScheduleRoutine.CUSTOM
                 showStartTimePicker = false
             }
         ) {
@@ -133,11 +140,11 @@ fun AddScheduleBottomSheet(
             is24Hour = false
         )
         TimePickerDialog(
-            title = stringResource(R.string.child_profile_schedule_end_time_label),
+            title = stringResource(R.string.child_profile_schedule_resume_time_label),
             onDismiss = { showEndTimePicker = false },
             onConfirm = {
                 endTime = String.format("%02d:%02d", timeState.hour, timeState.minute)
-                selectedPreset = null
+                selectedRoutine = ScheduleRoutine.CUSTOM
                 showEndTimePicker = false
             }
         ) {
@@ -153,7 +160,7 @@ fun AddScheduleBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp)
         ) {
             // ── Clean Header (Title + Subtitle + Close Button, No Gradient, No Icon) ──
@@ -183,13 +190,13 @@ fun AddScheduleBottomSheet(
 
                 IconButton(
                     onClick = onDismiss,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(R.string.child_profile_sheet_dismiss),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp)
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
@@ -198,57 +205,92 @@ fun AddScheduleBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .simpleVerticalScrollbar(
-                        state = scrollState,
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    ),
+                    .verticalScroll(scrollState),
                 verticalArrangement = Arrangement.spacedBy(22.dp)
             ) {
-                // ── 1. Choose a schedule preset (Bigger Header & Borderless Chips) ──
+                // ── 1. Select a routine (M3 Expressive ButtonGroup) ──
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionHeader(
-                        title = stringResource(R.string.child_profile_sheet_section_schedule_type)
+                        title = stringResource(R.string.child_profile_sheet_section_routine)
                     )
 
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(horizontal = 2.dp),
-                        modifier = Modifier.fillMaxWidth()
+                    ButtonGroup(
+                        overflowIndicator = { _ -> },
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
                     ) {
-                        items(presets, key = { it.id }) { preset ->
-                            val isSelected = selectedPreset == preset.id
+                        val routines = listOf(
+                            Triple(ScheduleRoutine.BEDTIME, bedtimeLabel, "🌙"),
+                            Triple(ScheduleRoutine.STUDY, studyLabel, "📚"),
+                            Triple(ScheduleRoutine.CUSTOM, customLabel, "⚙️")
+                        )
 
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = {
-                                    selectedPreset = preset.id
-                                    scheduleName = preset.name
-                                    startTime = preset.startTime
-                                    endTime = preset.endTime
-                                    selectedDays = preset.days
-                                },
-                                label = {
-                                    Text(
-                                        text = "${preset.emoji} ${preset.name}",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                        routines.forEachIndexed { index, (routine, label, emoji) ->
+                            val isSelected = selectedRoutine == routine
+                            customItem(
+                                buttonGroupContent = {
+                                    val interactionSource = remember { MutableInteractionSource() }
+                                    val shapes = when (index) {
+                                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                        routines.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                    }
+
+                                    ToggleButton(
+                                        checked = isSelected,
+                                        onCheckedChange = { checked ->
+                                            if (checked) {
+                                                selectedRoutine = routine
+                                                when (routine) {
+                                                    ScheduleRoutine.BEDTIME -> {
+                                                        scheduleName = "Bedtime"
+                                                        startTime = "21:00"
+                                                        endTime = "07:00"
+                                                        selectedDays = setOf(0, 1, 2, 3, 4, 5, 6)
+                                                    }
+                                                    ScheduleRoutine.STUDY -> {
+                                                        scheduleName = "Study Hours"
+                                                        startTime = "16:00"
+                                                        endTime = "18:30"
+                                                        selectedDays = setOf(0, 1, 2, 3, 4)
+                                                    }
+                                                    ScheduleRoutine.CUSTOM -> {
+                                                        if (scheduleName.isBlank() || scheduleName == "Bedtime" || scheduleName == "Study Hours") {
+                                                            scheduleName = "Custom Schedule"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        shapes = shapes,
+                                        interactionSource = interactionSource,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .semantics { role = Role.RadioButton },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+                                        colors = ToggleButtonDefaults.colors(
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                                         )
-                                    )
+                                    ) {
+                                        Text(
+                                            text = "$emoji $label",
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                            ),
+                                            maxLines = 1
+                                        )
+                                    }
                                 },
-                                shape = RoundedCornerShape(12.dp),
-                                border = null,
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
+                                menuContent = { _ -> }
                             )
                         }
                     }
                 }
 
-                // ── 2. Name your schedule (Bigger Header & Clear Input) ──
+                // ── 2. Name your schedule ──
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionHeader(
                         title = stringResource(R.string.child_profile_sheet_section_schedule_name)
@@ -258,7 +300,7 @@ fun AddScheduleBottomSheet(
                         value = scheduleName,
                         onValueChange = {
                             scheduleName = it
-                            selectedPreset = null
+                            selectedRoutine = ScheduleRoutine.CUSTOM
                         },
                         label = { Text(stringResource(R.string.child_profile_schedule_name_label)) },
                         placeholder = {
@@ -298,7 +340,7 @@ fun AddScheduleBottomSheet(
                     )
                 }
 
-                // ── 3. Set curfew time (Bigger Header & Borderless Time Pickers) ──
+                // ── 3. Set curfew time (Meaningful Cause & Effect) ──
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionHeader(
                         title = stringResource(R.string.child_profile_sheet_section_time_window)
@@ -308,7 +350,7 @@ fun AddScheduleBottomSheet(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Start Time Card (Borderless)
+                        // Pause Time Card (Borderless)
                         Surface(
                             onClick = { showStartTimePicker = true },
                             shape = RoundedCornerShape(16.dp),
@@ -322,7 +364,7 @@ fun AddScheduleBottomSheet(
                                     .padding(horizontal = 16.dp, vertical = 14.dp)
                             ) {
                                 Text(
-                                    text = stringResource(R.string.child_profile_schedule_start_time_label),
+                                    text = stringResource(R.string.child_profile_schedule_pause_time_label),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -335,10 +377,16 @@ fun AddScheduleBottomSheet(
                                     ),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(R.string.child_profile_schedule_turns_off_hint),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
                             }
                         }
 
-                        // End Time Card (Borderless)
+                        // Resume Time Card (Borderless)
                         Surface(
                             onClick = { showEndTimePicker = true },
                             shape = RoundedCornerShape(16.dp),
@@ -352,7 +400,7 @@ fun AddScheduleBottomSheet(
                                     .padding(horizontal = 16.dp, vertical = 14.dp)
                             ) {
                                 Text(
-                                    text = stringResource(R.string.child_profile_schedule_end_time_label),
+                                    text = stringResource(R.string.child_profile_schedule_resume_time_label),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -365,68 +413,138 @@ fun AddScheduleBottomSheet(
                                     ),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(R.string.child_profile_schedule_turns_on_hint),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.netnestExtendedColors.statusOnline
+                                )
                             }
                         }
                     }
                 }
 
-                // ── 4. Select active days (Bigger Header, Borderless Day Pills) ──
+                // ── Live Meaningful Impact Summary Card (Borderless) ──
+                val isOvernight = isCrossMidnight(startTime, endTime)
+                val daysSummary = when {
+                    selectedDays.size == 7 -> repeatAllLabel
+                    selectedDays == setOf(0, 1, 2, 3, 4) -> repeatWeekdaysLabel
+                    selectedDays == setOf(5, 6) -> repeatWeekendsLabel
+                    else -> "${selectedDays.size} days active"
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = null,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_schedule),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isOvernight) {
+                                    stringResource(
+                                        R.string.child_profile_schedule_impact_overnight,
+                                        formatDisplayTime(startTime),
+                                        formatDisplayTime(endTime)
+                                    )
+                                } else {
+                                    stringResource(
+                                        R.string.child_profile_schedule_impact_daytime,
+                                        formatDisplayTime(startTime),
+                                        formatDisplayTime(endTime)
+                                    )
+                                },
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(R.string.child_profile_schedule_repeats_on, daysSummary),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                // ── 4. Select active days (ButtonGroup + Day Pills) ──
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionHeader(
                         title = stringResource(R.string.child_profile_sheet_section_repeating_days)
                     )
 
-                    // Quick Group Filter Chips (Borderless)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val isAll = selectedDays.size == 7
-                        val isWeekdays = selectedDays == setOf(0, 1, 2, 3, 4)
-                        val isWeekends = selectedDays == setOf(5, 6)
+                    // Repeat Frequency ButtonGroup
+                    val isAll = selectedDays.size == 7
+                    val isWeekdays = selectedDays == setOf(0, 1, 2, 3, 4)
+                    val isWeekends = selectedDays == setOf(5, 6)
 
-                        FilterChip(
-                            selected = isAll,
-                            onClick = {
-                                selectedDays = setOf(0, 1, 2, 3, 4, 5, 6)
-                                selectedPreset = null
-                            },
-                            label = { Text(stringResource(R.string.child_profile_schedule_days_all)) },
-                            shape = RoundedCornerShape(12.dp),
-                            border = null,
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
+                    ButtonGroup(
+                        overflowIndicator = { _ -> },
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+                    ) {
+                        val frequencyOptions = listOf(
+                            Triple(isAll, repeatAllLabel) { selectedDays = setOf(0, 1, 2, 3, 4, 5, 6) },
+                            Triple(isWeekdays, repeatWeekdaysLabel) { selectedDays = setOf(0, 1, 2, 3, 4) },
+                            Triple(isWeekends, repeatWeekendsLabel) { selectedDays = setOf(5, 6) }
                         )
-                        FilterChip(
-                            selected = isWeekdays,
-                            onClick = {
-                                selectedDays = setOf(0, 1, 2, 3, 4)
-                                selectedPreset = null
-                            },
-                            label = { Text(stringResource(R.string.child_profile_schedule_days_weekdays)) },
-                            shape = RoundedCornerShape(12.dp),
-                            border = null,
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+
+                        frequencyOptions.forEachIndexed { index, (isSelected, label, onSelect) ->
+                            customItem(
+                                buttonGroupContent = {
+                                    val interactionSource = remember { MutableInteractionSource() }
+                                    val shapes = when (index) {
+                                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                        frequencyOptions.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                    }
+
+                                    ToggleButton(
+                                        checked = isSelected,
+                                        onCheckedChange = { checked ->
+                                            if (checked) {
+                                                onSelect()
+                                                selectedRoutine = ScheduleRoutine.CUSTOM
+                                            }
+                                        },
+                                        shapes = shapes,
+                                        interactionSource = interactionSource,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .semantics { role = Role.RadioButton },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                                        colors = ToggleButtonDefaults.colors(
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                            ),
+                                            maxLines = 1
+                                        )
+                                    }
+                                },
+                                menuContent = { _ -> }
                             )
-                        )
-                        FilterChip(
-                            selected = isWeekends,
-                            onClick = {
-                                selectedDays = setOf(5, 6)
-                                selectedPreset = null
-                            },
-                            label = { Text(stringResource(R.string.child_profile_schedule_days_weekends)) },
-                            shape = RoundedCornerShape(12.dp),
-                            border = null,
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        )
+                        }
                     }
 
                     // 7 Individual Day Pills (Borderless)
@@ -456,7 +574,7 @@ fun AddScheduleBottomSheet(
                                     .size(width = 42.dp, height = 44.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .clickable {
-                                        selectedPreset = null
+                                        selectedRoutine = ScheduleRoutine.CUSTOM
                                         selectedDays = if (isSelected) {
                                             if (selectedDays.size > 1) selectedDays - dayIndex else selectedDays
                                         } else {
@@ -606,4 +724,24 @@ private fun formatDisplayTime(time24: String): String {
         else -> hour
     }
     return String.format("%02d:%02d %s", hour12, minute, period)
+}
+
+/**
+ * Checks if the time range crosses midnight (e.g. 21:00 to 07:00).
+ */
+private fun isCrossMidnight(start: String, end: String): Boolean {
+    val startMin = parseMinutes(start)
+    val endMin = parseMinutes(end)
+    return endMin <= startMin
+}
+
+/**
+ * Parses "HH:mm" time string to minutes from start of day.
+ */
+private fun parseMinutes(time: String): Int {
+    val parts = time.split(":")
+    if (parts.size != 2) return 0
+    val h = parts[0].toIntOrNull() ?: 0
+    val m = parts[1].toIntOrNull() ?: 0
+    return h * 60 + m
 }

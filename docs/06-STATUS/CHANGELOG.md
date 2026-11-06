@@ -1840,6 +1840,18 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-06
+- **Decision/Reference:** Meaningful, Use-Case Focused Redesign of `AddScheduleBottomSheet` with M3 Expressive `ButtonGroup`.
+- **What Changed:**
+  - **M3 Expressive `ButtonGroup` Routine Selector:** Replaced loose chip list with built-in `ButtonGroup` connected toggle buttons for primary routines (Bedtime 🌙, Study Hours 📚, and Custom ⚙️), instantly pre-populating smart defaults for curfew hours, days, and naming.
+  - **M3 Expressive `ButtonGroup` Repeat Recurrence:** Replaced loose frequency chips with a second connected `ButtonGroup` (Every Day, Weekdays, Weekends) paired with individual day toggle pills underneath.
+  - **Clear Cause-and-Effect Time Cards:** Labeled pickers as "Pause internet at" (with red "Internet turns OFF" status cue) and "Resume internet at" (with green "Internet restored" status cue).
+  - **Live Impact Preview Card:** Displays a plain-English preview banner summarizing the schedule's active impact (e.g. "Internet pauses overnight (09:00 PM – 07:00 AM) • Repeats on Every Day").
+  - **Strict Constraint Adherence:** Zero card/button borders (`border = null`), zero gradient headers or decorative badge icons, clean right-aligned dismiss button (`Icons.Rounded.Close` with primary tint), and 100% MaterialTheme color tokens.
+- **Why It Changed:** User request: "redesign the add schedule bottom sheet content. use ButtonGroup() function. make the design meaningful, better use case focusing".
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 

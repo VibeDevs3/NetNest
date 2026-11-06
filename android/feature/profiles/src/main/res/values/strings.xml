@@ -177,7 +177,15 @@
     <string name="child_profile_sheet_section_rule_type">Select a rule</string>
     <string name="child_profile_sheet_section_domain">Enter target domain</string>
     <string name="child_profile_sheet_section_presets">Or pick a popular website</string>
-    <string name="child_profile_sheet_section_schedule_type">Choose a schedule preset</string>
+    <string name="child_profile_sheet_section_schedule_type">Select a routine</string>
+    <string name="child_profile_sheet_section_routine">Select a routine</string>
+    <string name="child_profile_schedule_pause_time_label">Pause internet at</string>
+    <string name="child_profile_schedule_resume_time_label">Resume internet at</string>
+    <string name="child_profile_schedule_turns_off_hint">Internet turns OFF</string>
+    <string name="child_profile_schedule_turns_on_hint">Internet restored</string>
+    <string name="child_profile_schedule_impact_overnight">Internet pauses overnight (%1$s – %2$s)</string>
+    <string name="child_profile_schedule_impact_daytime">Internet pauses during the day (%1$s – %2$s)</string>
+    <string name="child_profile_schedule_repeats_on">Repeats on %1$s</string>
     <string name="child_profile_sheet_section_schedule_name">Name your schedule</string>
     <string name="child_profile_sheet_section_time_window">Set curfew time</string>
     <string name="child_profile_sheet_section_repeating_days">Select active days</string>
