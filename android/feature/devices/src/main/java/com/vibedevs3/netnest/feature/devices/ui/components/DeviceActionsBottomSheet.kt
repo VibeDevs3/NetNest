@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -32,8 +34,8 @@ import com.vibedevs3.netnest.feature.devices.R
 import com.vibedevs3.netnest.feature.devices.model.DeviceUiModel
 
 /**
- * Clean action bottom sheet styled like modern Google/Messenger/Facebook sheets.
- * Contains only the device title and flat icon + label action rows.
+ * Clean action bottom sheet styled like other NetNest bottom sheets.
+ * Contains title with dismiss icon button and flat action rows.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,17 +62,33 @@ fun DeviceActionsBottomSheet(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            // Title
-            Text(
-                text = device.headline.ifBlank { stringResource(R.string.devices_fallback_name) },
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
+            // Header: Title and Dismiss icon button (X)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = device.headline.ifBlank { stringResource(R.string.devices_fallback_name) },
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
 
-            // Option 1: Assign to Child
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.devices_rename_dialog_cancel),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            // Option 1: Assign to Child (flat row: icon + label)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -96,7 +114,7 @@ fun DeviceActionsBottomSheet(
                 )
             }
 
-            // Option 2: Rename Device
+            // Option 2: Rename Device (flat row: icon + label)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
