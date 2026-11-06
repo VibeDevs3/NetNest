@@ -1081,6 +1081,17 @@ This documentation structure adds:
   - Multi-module unit test suites passing: `:feature:profiles:testDebugUnitTest`.
   - Gradle `assembleDebug` completed with 0 errors.
 
+  - **Material 3 Expressive Redesign of `AddScheduleBottomSheet`:**
+    - Integrated right-side circular dismiss button (`Icons.Default.Close`) alongside title and subtitle for instant sheet dismissal.
+    - Added curated preset carousel with 5 presets: Bedtime 🌙, Study Hours 📚, School Hours 🎒, Dinner Time 🍽️, and Custom ⚙️ with timing hints and smooth animated selection container states.
+    - Integrated interactive Material 3 `TimePickerDialog` featuring analog clock dial and digital inputs triggered from 20dp rounded tap-to-pick cards ("Starts At" and "Resumes At") displaying 12-hour formatted time (`09:00 PM`) and 24-hour tag (`(21:00 24h)`).
+    - Added quick repeating day filter chips (`Every Day`, `Weekdays`, `Weekends`) and 7 distinct day pill toggle buttons (`Mon` to `Sun`) with minimum 1-day safety guard.
+    - Added live schedule summary preview card (e.g. "Internet pauses from 09:00 PM to 07:00 AM on Every Day").
+    - Complies strictly with M3 Expressive tokens: no card borders, generous padding, responsive touch targets (>= 48dp), and clean English-only string resources in `values/strings.xml`.
+- **Verification:**
+  - Multi-module unit test suites passing: `:feature:profiles:testDebugUnitTest`.
+  - Gradle `assembleDebug` completed with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

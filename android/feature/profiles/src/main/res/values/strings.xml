@@ -143,8 +143,17 @@
     <string name="child_profile_resume_protection">Resume</string>
     <string name="child_profile_schedule_preset_bedtime">Bedtime</string>
     <string name="child_profile_schedule_preset_study">Study Hours</string>
+    <string name="child_profile_schedule_preset_school">School Hours</string>
+    <string name="child_profile_schedule_preset_dinner">Dinner Time</string>
     <string name="child_profile_schedule_preset_custom">Custom</string>
     <string name="child_profile_schedule_preset_label">Preset Quick Fill</string>
+    <string name="child_profile_schedule_days_all">Every Day</string>
+    <string name="child_profile_schedule_days_weekdays">Weekdays</string>
+    <string name="child_profile_schedule_days_weekends">Weekends</string>
+    <string name="child_profile_schedule_start_time_label">Starts At</string>
+    <string name="child_profile_schedule_end_time_label">Resumes At</string>
+    <string name="child_profile_schedule_summary_format">Internet pauses from %1$s to %2$s on %3$s</string>
+    <string name="child_profile_schedule_time_picker_title">Select Time</string>
 
     <!-- Bottom Sheets -->
     <string name="child_profile_sheet_add_rule_title">Add Website Rule</string>
@@ -168,6 +177,10 @@
     <string name="child_profile_sheet_section_rule_type">Rule Action</string>
     <string name="child_profile_sheet_section_domain">Target Domain</string>
     <string name="child_profile_sheet_section_presets">Quick Presets</string>
+    <string name="child_profile_sheet_section_schedule_type">Schedule Preset</string>
+    <string name="child_profile_sheet_section_schedule_name">Schedule Name</string>
+    <string name="child_profile_sheet_section_time_window">Time Window</string>
+    <string name="child_profile_sheet_section_repeating_days">Active Days</string>
     <string name="child_profile_sheet_add_schedule_title">New Internet Schedule</string>
     <string name="child_profile_sheet_add_schedule_subtitle">Set up bedtime or study curfews</string>
     <string name="child_profile_sheet_add_schedule_cta">Save Schedule</string>

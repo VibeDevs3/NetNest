@@ -1787,6 +1787,19 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-06
+- **Decision/Reference:** Material 3 Expressive Redesign of `AddScheduleBottomSheet` (Header Dismiss, Time Picker Dialogs, Presets Carousel, Repeating Days & Summary Banner).
+- **What Changed:**
+  - **Header Dismiss Action:** Placed a 36dp circular close button (`Icons.Default.Close`) on the right of title and subtitle, matching `AddDomainRuleBottomSheet`.
+  - **Curated Curfew Presets Carousel:** Introduced horizontal `LazyRow` offering 5 presets (Bedtime 🌙, Study Hours 📚, School Hours 🎒, Dinner Time 🍽️, Custom ⚙️) with animated color highlights and timing hints.
+  - **Interactive Material 3 Time Picker Dialogs:** Replaced raw text inputs with 20dp rounded tap-to-pick cards ("Starts At" and "Resumes At") displaying 12-hour formatted time (`09:00 PM`) and 24-hour raw tag. Tapping triggers native Compose Material 3 `TimePickerDialog` with analog clock dial and digital modes.
+  - **Repeating Days Selection:** Added quick group chips (`Every Day`, `Weekdays`, `Weekends`) and 7 distinct 42x44dp pill toggle buttons (`Mon` through `Sun`) with animated states and minimum 1-day safety guard.
+  - **Live Summary Preview Banner:** Dynamic borderless card displaying real-time summary (e.g., "Internet pauses from 09:00 PM to 07:00 AM on Every Day").
+  - **M3 Expressive Compliance:** No card borders, rich tonal contrast with `surfaceContainerHigh` and `primaryContainer`, generous 48dp+ touch targets, and full English string resources in `values/strings.xml`.
+- **Why It Changed:** User request: redesign the `AddSchedule` bottom sheet with clean UI, better UX, and consistency with `AddDomainRuleBottomSheet`.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 
