@@ -1800,6 +1800,20 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-06
+- **Decision/Reference:** Adoption of DIU Campus Schedule Bottom Sheet Design Patterns in `AddDomainRuleBottomSheet` and `AddScheduleBottomSheet`.
+- **What Changed:**
+  - **Atmospheric Gradient Headers:** Applied vertical gradient header background (`Brush.verticalGradient(listOf(accentColor.copy(alpha = 0.12f), Color.Transparent))`) paired with a 40dp rounded icon badge (`RoundedCornerShape(14.dp)`) and primary-tinted dismiss close button (`Icons.Default.Close`).
+  - **DIU SectionBlock Architecture:** Replaced flat text headers with DIU-styled `SectionBlock` components featuring `titleMedium` (SemiBold, 15sp), generous 20dp inter-section spacing, and optional trailing controls.
+  - **Tonal Option Cards with Refined Border Strokes:** Replaced solid color blocks in Rule Action selection with DIU's signature card style (`RoundedCornerShape(18.dp)`, 1dp `BorderStroke`, 36dp inner icon box, subtle 8% alpha container tint when selected, and crisp typography).
+  - **Tonal Outlined Inputs:** Styled text fields with `surfaceContainerLow` container fills, dynamic accent focused borders, and rounded 16dp corners.
+  - **Interactive Time Window Cards:** Modeled directly after DIU's `ClassUpdateBottomSheet` time/room card pattern with 16dp corners, subtle border strokes, and embedded 12h display + 24h tags.
+  - **DIU Action Button Pattern:** Elevated primary submit buttons to 54dp height with 27dp rounded pill shapes, subtle elevation (2dp default / 0dp pressed), progress indicators, and leading action icons.
+  - **Lightweight Vertical Scrollbar:** Introduced `simpleVerticalScrollbar` extension in `:core:ui` drawing an elegant floating scroll indicator directly on scrollable bottom sheet bodies.
+- **Why It Changed:** User request: examine the bottom sheet design pattern in the DIU Campus Schedule project directory and apply those exact patterns across both bottom sheets.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:profiles:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 

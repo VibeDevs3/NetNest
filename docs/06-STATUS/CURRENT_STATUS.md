@@ -1092,6 +1092,19 @@ This documentation structure adds:
   - Multi-module unit test suites passing: `:feature:profiles:testDebugUnitTest`.
   - Gradle `assembleDebug` completed with 0 errors.
 
+  - **DIU Campus Schedule Bottom Sheet Design Pattern Alignment:**
+    - Applied the DIU Campus Schedule design pattern across both `AddDomainRuleBottomSheet` and `AddScheduleBottomSheet`:
+      - **Atmospheric Gradient Headers:** Top vertical gradient background (`Brush.verticalGradient(listOf(accentColor.copy(alpha = 0.12f), Color.Transparent))`) with a 40dp rounded icon badge (`RoundedCornerShape(14.dp)`) and primary-tinted close icon.
+      - **DIU SectionBlock Pattern:** Clean `titleMedium` headers (SemiBold, 15sp) with 20dp spacing and trailing hint controls.
+      - **Tonal Option Cards with Border Strokes:** Refined 18dp cards with 1dp border strokes, subtle 8% alpha container tints, and 36dp rounded icon boxes.
+      - **Tonal Form Inputs:** `OutlinedTextField` with `surfaceContainerLow` container fills, dynamic accent focused borders, and 16dp rounded corners.
+      - **Interactive Time Window Cards:** Modeled directly after DIU's `ClassUpdateBottomSheet` time/room card pattern with 16dp corners, subtle border strokes, and embedded 12h display + 24h tags.
+      - **DIU Action Button Pattern:** 54dp height pill buttons with 27dp corners, subtle elevation (2dp default / 0dp pressed), progress indicators, and leading action icons.
+      - **Lightweight Vertical Scrollbar:** `simpleVerticalScrollbar` extension in `:core:ui` drawing a floating scroll indicator directly on scrollable bottom sheet bodies.
+- **Verification:**
+  - Multi-module unit test suites passing: `:feature:profiles:testDebugUnitTest`.
+  - Gradle `assembleDebug` completed with 0 errors.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

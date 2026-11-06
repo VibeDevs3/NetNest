@@ -7,6 +7,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -59,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
+import com.vibedevs3.netnest.core.ui.components.simpleVerticalScrollbar
 import com.vibedevs3.netnest.feature.profiles.R
 
 /**
@@ -71,6 +75,18 @@ private data class PresetDomain(
     val brandTint: Color
 )
 
+/**
+ * Add Domain Rule bottom sheet applying the signature DIU Campus Schedule bottom sheet design pattern:
+ * - Floating modal card with 40dp rounded corners
+ * - Atmospheric top vertical gradient header with 40dp rounded icon badge and primary/accent dismiss action
+ * - Structured SectionBlocks with clear hierarchy
+ * - Action cards with subtle border stroke, tonal background, and icon badge
+ * - Tonal input fields with surfaceContainerLow containers and custom borders
+ * - Carousel with authentic vector logos in branded circular containers
+ * - Info preview banner with subtle tint and border
+ * - 54dp pill primary action CTA with elevation and loading states
+ * - Smooth vertical scrollbar
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddDomainRuleBottomSheet(
@@ -91,7 +107,6 @@ fun AddDomainRuleBottomSheet(
     }
 
     // Popular presets excluding the 10 services managed in ChildProfileScreen
-    // (YouTube, TikTok, Instagram, Facebook, Roblox, Discord, PUBG, Free Fire, FC Mobile, eFootball)
     val popularPresets = remember(isBlock) {
         if (isBlock) {
             listOf(
@@ -126,247 +141,335 @@ fun AddDomainRuleBottomSheet(
 
     val isDark = isSystemInDarkTheme()
     val emeraldGreen = if (isDark) Color(0xFF388E3C) else Color(0xFF2E7D32)
-    val emeraldContainer = if (isDark) Color(0xFF1B3D2B) else Color(0xFFD4EED8)
+
+    val currentAccent by animateColorAsState(
+        targetValue = if (isBlock) MaterialTheme.colorScheme.error else emeraldGreen,
+        label = "currentAccent"
+    )
 
     NetNestModalBottomSheet(
         onDismissRequest = onDismiss
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
-            // 1. Header with Title, Subtitle, and Right-Aligned Dismiss Button
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+        val scrollState = rememberScrollState()
+
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // ── 1. Top Header with Atmospheric Gradient & Badge (DIU Pattern) ──
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                currentAccent.copy(alpha = 0.12f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+                    .padding(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.child_profile_sheet_add_rule_title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(R.string.child_profile_sheet_add_rule_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.child_profile_sheet_dismiss),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-
-            // 2. Section: Rule Action
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SheetSectionHeader(
-                    title = stringResource(R.string.child_profile_sheet_section_rule_type)
-                )
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // Block Action Card
-                    val blockContainerColor by animateColorAsState(
-                        targetValue = if (isBlock) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        },
-                        label = "blockCardContainer"
-                    )
-                    val blockContentColor by animateColorAsState(
-                        targetValue = if (isBlock) {
-                            MaterialTheme.colorScheme.onError
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                        label = "blockCardContent"
-                    )
-
-                    Surface(
-                        onClick = { isBlock = true },
-                        shape = RoundedCornerShape(20.dp),
-                        color = blockContainerColor,
-                        modifier = Modifier.weight(1f)
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp)
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(currentAccent.copy(alpha = 0.15f)),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (isBlock) MaterialTheme.colorScheme.onError.copy(alpha = 0.22f)
-                                        else MaterialTheme.colorScheme.surfaceContainerHighest
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_block),
-                                    contentDescription = null,
-                                    tint = if (isBlock) MaterialTheme.colorScheme.onError
-                                    else MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Icon(
+                                painter = painterResource(
+                                    id = if (isBlock) R.drawable.ic_block else R.drawable.ic_shield_check
+                                ),
+                                contentDescription = null,
+                                tint = currentAccent,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Text(
-                                text = stringResource(R.string.child_profile_sheet_block_title),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = blockContentColor
+                                text = stringResource(R.string.child_profile_sheet_add_rule_title),
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 19.sp,
+                                    lineHeight = 24.sp
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = stringResource(R.string.child_profile_sheet_block_desc),
+                                text = stringResource(R.string.child_profile_sheet_add_rule_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (isBlock) MaterialTheme.colorScheme.onError.copy(alpha = 0.85f)
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
 
-                    // Allow Action Card
-                    val allowContainerColor by animateColorAsState(
-                        targetValue = if (!isBlock) {
-                            emeraldGreen
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        },
-                        label = "allowCardContainer"
-                    )
-                    val allowContentColor by animateColorAsState(
-                        targetValue = if (!isBlock) {
-                            Color.White
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                        label = "allowCardContent"
-                    )
-
-                    Surface(
-                        onClick = { isBlock = false },
-                        shape = RoundedCornerShape(20.dp),
-                        color = allowContainerColor,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (!isBlock) Color.White.copy(alpha = 0.22f)
-                                        else MaterialTheme.colorScheme.surfaceContainerHighest
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = if (!isBlock) Color.White
-                                    else emeraldGreen,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Text(
-                                text = stringResource(R.string.child_profile_sheet_allow_title),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = allowContentColor
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = stringResource(R.string.child_profile_sheet_allow_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (!isBlock) Color.White.copy(alpha = 0.85f)
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.child_profile_sheet_dismiss),
+                            tint = currentAccent,
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
                 }
             }
 
-            // 3. Section: Target Domain
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SheetSectionHeader(
-                    title = stringResource(R.string.child_profile_sheet_section_domain)
-                )
-
-                OutlinedTextField(
-                    value = domainInput,
-                    onValueChange = { domainInput = it },
-                    label = { Text(stringResource(R.string.child_profile_sheet_domain_label)) },
-                    placeholder = { Text(stringResource(R.string.child_profile_domain_placeholder)) },
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_globe),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
+            // ── Scrollable Body ──
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState)
+                    .simpleVerticalScrollbar(
+                        state = scrollState,
+                        color = currentAccent.copy(alpha = 0.45f)
+                    )
+                    .padding(horizontal = 24.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                // ── 2. Section: Rule Action (DIU Option Cards) ──
+                SectionBlock(
+                    title = stringResource(R.string.child_profile_sheet_section_rule_type)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // Block Site Card
+                        val isBlockSelected = isBlock
+                        val blockBorderColor by animateColorAsState(
+                            targetValue = if (isBlockSelected) {
+                                MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            },
+                            label = "blockBorder"
                         )
-                    },
-                    trailingIcon = {
-                        if (domainInput.isNotBlank()) {
-                            IconButton(onClick = { domainInput = "" }) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.child_profile_sheet_clear_input),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        val blockBgColor by animateColorAsState(
+                            targetValue = if (isBlockSelected) {
+                                MaterialTheme.colorScheme.error.copy(alpha = 0.08f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLowest
+                            },
+                            label = "blockBg"
+                        )
+
+                        Surface(
+                            onClick = { isBlock = true },
+                            shape = RoundedCornerShape(18.dp),
+                            color = blockBgColor,
+                            border = BorderStroke(1.dp, blockBorderColor),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 14.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(
+                                            if (isBlockSelected) {
+                                                MaterialTheme.colorScheme.error.copy(alpha = 0.16f)
+                                            } else {
+                                                MaterialTheme.colorScheme.surfaceContainerHigh
+                                            }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_block),
+                                        contentDescription = null,
+                                        tint = if (isBlockSelected) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Text(
+                                    text = stringResource(R.string.child_profile_sheet_block_title),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 15.sp
+                                    ),
+                                    color = if (isBlockSelected) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    }
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(R.string.child_profile_sheet_block_desc),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Uri,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            if (cleanDomain.isNotBlank() && !isSubmitting) {
-                                onConfirm(cleanDomain, isBlock)
+
+                        // Always Allow Card
+                        val isAllowSelected = !isBlock
+                        val allowBorderColor by animateColorAsState(
+                            targetValue = if (isAllowSelected) {
+                                emeraldGreen.copy(alpha = 0.5f)
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            },
+                            label = "allowBorder"
+                        )
+                        val allowBgColor by animateColorAsState(
+                            targetValue = if (isAllowSelected) {
+                                emeraldGreen.copy(alpha = 0.08f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLowest
+                            },
+                            label = "allowBg"
+                        )
+
+                        Surface(
+                            onClick = { isBlock = false },
+                            shape = RoundedCornerShape(18.dp),
+                            color = allowBgColor,
+                            border = BorderStroke(1.dp, allowBorderColor),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 14.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(
+                                            if (isAllowSelected) {
+                                                emeraldGreen.copy(alpha = 0.16f)
+                                            } else {
+                                                MaterialTheme.colorScheme.surfaceContainerHigh
+                                            }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        tint = if (isAllowSelected) {
+                                            emeraldGreen
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Text(
+                                    text = stringResource(R.string.child_profile_sheet_allow_title),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 15.sp
+                                    ),
+                                    color = if (isAllowSelected) {
+                                        emeraldGreen
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    }
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(R.string.child_profile_sheet_allow_desc),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+                    }
+                }
 
-            // 4. Section: Frequently Blocked / Recommended Sites with Actual Logos
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SheetSectionHeader(
+                // ── 3. Section: Target Domain (DIU Styled Input) ──
+                SectionBlock(
+                    title = stringResource(R.string.child_profile_sheet_section_domain)
+                ) {
+                    OutlinedTextField(
+                        value = domainInput,
+                        onValueChange = { domainInput = it },
+                        label = { Text(stringResource(R.string.child_profile_sheet_domain_label)) },
+                        placeholder = {
+                            Text(
+                                text = stringResource(R.string.child_profile_domain_placeholder),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_globe),
+                                contentDescription = null,
+                                tint = currentAccent,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        },
+                        trailingIcon = {
+                            if (domainInput.isNotBlank()) {
+                                IconButton(onClick = { domainInput = "" }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(R.string.child_profile_sheet_clear_input),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = currentAccent,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            focusedLabelColor = currentAccent
+                        ),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                if (cleanDomain.isNotBlank() && !isSubmitting) {
+                                    onConfirm(cleanDomain, isBlock)
+                                }
+                            }
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                // ── 4. Section: Frequently Blocked / Recommended Presets (DIU Carousel) ──
+                SectionBlock(
                     title = if (isBlock) {
                         stringResource(R.string.child_profile_sheet_popular_block_suggestions)
                     } else {
@@ -379,173 +482,194 @@ fun AddDomainRuleBottomSheet(
                             color = MaterialTheme.colorScheme.outline
                         )
                     }
-                )
-
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(horizontal = 2.dp),
-                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    items(popularPresets, key = { it.domain }) { preset ->
-                        val isSelectedPreset = cleanDomain == preset.domain
-                        val itemContainerColor by animateColorAsState(
-                            targetValue = if (isSelectedPreset) {
-                                if (isBlock) MaterialTheme.colorScheme.errorContainer else emeraldContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            },
-                            label = "presetBg_${preset.domain}"
-                        )
-                        val itemTextColor by animateColorAsState(
-                            targetValue = if (isSelectedPreset) {
-                                if (isBlock) MaterialTheme.colorScheme.onErrorContainer
-                                else if (isDark) Color(0xFFA5D6A7) else Color(0xFF1B5E20)
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                            label = "presetText_${preset.domain}"
-                        )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(horizontal = 2.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(popularPresets, key = { it.domain }) { preset ->
+                            val isSelectedPreset = cleanDomain == preset.domain
+                            val itemBorderColor by animateColorAsState(
+                                targetValue = if (isSelectedPreset) {
+                                    currentAccent.copy(alpha = 0.5f)
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                },
+                                label = "presetBorder_${preset.domain}"
+                            )
+                            val itemContainerColor by animateColorAsState(
+                                targetValue = if (isSelectedPreset) {
+                                    currentAccent.copy(alpha = 0.08f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerLow
+                                },
+                                label = "presetBg_${preset.domain}"
+                            )
+                            val itemTextColor by animateColorAsState(
+                                targetValue = if (isSelectedPreset) {
+                                    currentAccent
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                label = "presetText_${preset.domain}"
+                            )
 
-                        Surface(
-                            onClick = { domainInput = preset.domain },
-                            shape = RoundedCornerShape(16.dp),
-                            color = itemContainerColor,
-                            modifier = Modifier.animateContentSize()
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                            Surface(
+                                onClick = { domainInput = preset.domain },
+                                shape = RoundedCornerShape(16.dp),
+                                color = itemContainerColor,
+                                border = BorderStroke(1.dp, itemBorderColor),
+                                modifier = Modifier.animateContentSize()
                             ) {
-                                // Actual Service Logo with subtle branded circular backdrop
-                                Box(
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (isSelectedPreset) {
-                                                (if (isBlock) MaterialTheme.colorScheme.error else emeraldGreen).copy(alpha = 0.22f)
-                                            } else {
-                                                preset.brandTint.copy(alpha = 0.14f)
-                                            }
-                                        ),
-                                    contentAlignment = Alignment.Center
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                                 ) {
-                                    Icon(
-                                        painter = painterResource(id = preset.iconResId),
-                                        contentDescription = preset.name,
-                                        tint = Color.Unspecified,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (isSelectedPreset) {
+                                                    currentAccent.copy(alpha = 0.16f)
+                                                } else {
+                                                    preset.brandTint.copy(alpha = 0.14f)
+                                                }
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(id = preset.iconResId),
+                                            contentDescription = preset.name,
+                                            tint = Color.Unspecified,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
 
-                                Column {
-                                    Text(
-                                        text = preset.name,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = itemTextColor
-                                    )
-                                    Text(
-                                        text = preset.domain,
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                        color = if (isSelectedPreset) {
-                                            (if (isBlock) MaterialTheme.colorScheme.onErrorContainer else emeraldGreen).copy(alpha = 0.75f)
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        }
-                                    )
+                                    Column {
+                                        Text(
+                                            text = preset.name,
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = itemTextColor
+                                        )
+                                        Text(
+                                            text = preset.domain,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                            color = if (isSelectedPreset) {
+                                                currentAccent.copy(alpha = 0.8f)
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            // 5. Live Protection Preview Banner (Clean & High Contrast)
-            AnimatedVisibility(
-                visible = cleanDomain.isNotBlank(),
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (isBlock) {
-                        MaterialTheme.colorScheme.errorContainer.copy(alpha = if (isDark) 0.55f else 0.85f)
-                    } else {
-                        emeraldContainer.copy(alpha = if (isDark) 0.55f else 0.85f)
-                    },
-                    modifier = Modifier.fillMaxWidth()
+                // ── 5. Live Protection Preview Banner (DIU Info Banner Pattern) ──
+                AnimatedVisibility(
+                    visible = cleanDomain.isNotBlank(),
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = currentAccent.copy(alpha = 0.06f),
+                        border = BorderStroke(1.dp, currentAccent.copy(alpha = 0.25f)),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Icon(
-                            painter = painterResource(
-                                id = if (isBlock) R.drawable.ic_shield
-                                else R.drawable.ic_shield_check
-                            ),
-                            contentDescription = null,
-                            tint = if (isBlock) MaterialTheme.colorScheme.error else emeraldGreen,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = if (isBlock) {
-                                stringResource(R.string.child_profile_sheet_preview_blocking, cleanDomain)
-                            } else {
-                                stringResource(R.string.child_profile_sheet_preview_allowing, cleanDomain)
-                            },
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                            color = if (isBlock) {
-                                MaterialTheme.colorScheme.onErrorContainer
-                            } else {
-                                if (isDark) Color(0xFFA5D6A7) else Color(0xFF1B5E20)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(currentAccent.copy(alpha = 0.15f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(
+                                        id = if (isBlock) R.drawable.ic_shield else R.drawable.ic_shield_check
+                                    ),
+                                    contentDescription = null,
+                                    tint = currentAccent,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
-                        )
+                            Text(
+                                text = if (isBlock) {
+                                    stringResource(R.string.child_profile_sheet_preview_blocking, cleanDomain)
+                                } else {
+                                    stringResource(R.string.child_profile_sheet_preview_allowing, cleanDomain)
+                                },
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontWeight = FontWeight.Medium,
+                                    lineHeight = 16.sp
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
-            }
 
-            // 6. Action Confirmation CTA
-            Button(
-                onClick = { onConfirm(cleanDomain, isBlock) },
-                enabled = cleanDomain.isNotBlank() && !isSubmitting,
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isBlock) MaterialTheme.colorScheme.error else emeraldGreen,
-                    contentColor = if (isBlock) MaterialTheme.colorScheme.onError else Color.White
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            ) {
-                if (isSubmitting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = if (isBlock) R.drawable.ic_block else R.drawable.ic_shield_check),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                // ── 6. Primary Action CTA Button (DIU Button Pattern) ──
+                Button(
+                    onClick = { onConfirm(cleanDomain, isBlock) },
+                    enabled = cleanDomain.isNotBlank() && !isSubmitting,
+                    shape = RoundedCornerShape(27.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = currentAccent,
+                        contentColor = Color.White,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(
+                        defaultElevation = 2.dp,
+                        pressedElevation = 0.dp
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                ) {
+                    if (isSubmitting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
                         )
-                        Text(
-                            text = if (isBlock) {
-                                stringResource(R.string.child_profile_sheet_cta_block)
-                            } else {
-                                stringResource(R.string.child_profile_sheet_cta_allow)
-                            },
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                        )
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(
+                                    id = if (isBlock) R.drawable.ic_block else R.drawable.ic_shield_check
+                                ),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = if (isBlock) {
+                                    stringResource(R.string.child_profile_sheet_cta_block)
+                                } else {
+                                    stringResource(R.string.child_profile_sheet_cta_allow)
+                                },
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                        }
                     }
                 }
             }
@@ -554,27 +678,35 @@ fun AddDomainRuleBottomSheet(
 }
 
 /**
- * Reusable section header with clean typography and optional trailing content.
+ * Reusable section block component modeled after DIU Campus Schedule's SectionBlock.
  */
 @Composable
-private fun SheetSectionHeader(
+private fun SectionBlock(
     title: String,
     modifier: Modifier = Modifier,
-    trailing: @Composable (() -> Unit)? = null
+    trailing: @Composable (() -> Unit)? = null,
+    content: @Composable () -> Unit
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier.fillMaxWidth()
     ) {
-        Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp
-            ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        trailing?.invoke()
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    letterSpacing = 0.2.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            trailing?.invoke()
+        }
+        content()
     }
 }
