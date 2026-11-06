@@ -521,8 +521,8 @@ private fun ChildHeaderCard(
             Spacer(modifier = Modifier.height(14.dp))
 
             Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.background,
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .fillMaxWidth()
                     .toggleable(
@@ -591,7 +591,7 @@ private fun LinkedDevicesGroup(
 ) {
     if (devices.isEmpty()) {
         NetNestCard(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -794,7 +794,7 @@ private fun ServiceCategoryCard(
                 color = if (isBlocked)
                     MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.22f)
                 else
-                    MaterialTheme.colorScheme.surfaceContainerLow,
+                    MaterialTheme.colorScheme.surface,
                 border = null,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1014,7 +1014,7 @@ private fun SchedulesGroup(
 ) {
     if (schedules.isEmpty()) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth()
         ) {
