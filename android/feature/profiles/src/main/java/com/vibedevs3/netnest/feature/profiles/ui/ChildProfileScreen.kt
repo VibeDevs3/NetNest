@@ -310,7 +310,9 @@ private fun ChildProfileContent(
             Button(
                 onClick = onOpenAssignDevices,
                 shape = RoundedCornerShape(50),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(50))
             ) {
                 Icon(
                     imageVector = Icons.Default.Edit,
@@ -353,7 +355,9 @@ private fun ChildProfileContent(
         Button(
             onClick = onOpenAddRule,
             shape = RoundedCornerShape(50),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(50))
         ) {
             Icon(
                 imageVector = Icons.Default.Add,
@@ -387,7 +391,9 @@ private fun ChildProfileContent(
         Button(
             onClick = onOpenAddSchedule,
             shape = RoundedCornerShape(50),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(50))
         ) {
             Icon(
                 imageVector = Icons.Default.Add,
@@ -412,7 +418,9 @@ private fun ChildProfileContent(
             ),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
             shape = RoundedCornerShape(50),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(50))
         ) {
             Icon(
                 imageVector = Icons.Default.Delete,
@@ -496,7 +504,8 @@ private fun ChildHeaderCard(
                 Surface(
                     onClick = onEdit,
                     shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clip(RoundedCornerShape(24.dp))
                 ) {
                    Row(
                        verticalAlignment = Alignment.CenterVertically,
@@ -525,6 +534,7 @@ private fun ChildHeaderCard(
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
                     .toggleable(
                         value = isProtected,
                         enabled = !isUpdatingProtection,
@@ -635,6 +645,7 @@ private fun LinkedDevicesGroup(
                 Button(
                     onClick = onAssignDevices,
                     shape = RoundedCornerShape(50),
+                    modifier = Modifier.clip(RoundedCornerShape(50)),
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
                 ) {
                     Icon(
@@ -798,6 +809,7 @@ private fun ServiceCategoryCard(
                 border = null,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(rowShape)
                     .toggleable(
                         value = isBlocked,
                         role = Role.Switch,
@@ -891,6 +903,7 @@ private fun ContentFilteringGroup(
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(groupedCornerShape(i, categories.size))
                     .toggleable(
                         value = isBlocked,
                         role = Role.Switch,
@@ -1118,7 +1131,8 @@ private fun SchedulesGroup(
                                     onClick = { onResumeSchedule(schedule.id) },
                                     shape = RoundedCornerShape(50),
                                     color = MaterialTheme.colorScheme.tertiary,
-                                    enabled = !isOperating
+                                    enabled = !isOperating,
+                                    modifier = Modifier.clip(RoundedCornerShape(50))
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -1151,7 +1165,8 @@ private fun SchedulesGroup(
                                 onClick = { onGrantBonusTime(schedule.id, 30) },
                                 shape = RoundedCornerShape(50),
                                 color = MaterialTheme.colorScheme.surfaceVariant,
-                                enabled = !isOperating
+                                enabled = !isOperating,
+                                modifier = Modifier.clip(RoundedCornerShape(50))
                             ) {
                                 Text(
                                     text = stringResource(R.string.child_profile_bonus_time_30m),
@@ -1164,7 +1179,8 @@ private fun SchedulesGroup(
                                 onClick = { onGrantBonusTime(schedule.id, 60) },
                                 shape = RoundedCornerShape(50),
                                 color = MaterialTheme.colorScheme.surfaceVariant,
-                                enabled = !isOperating
+                                enabled = !isOperating,
+                                modifier = Modifier.clip(RoundedCornerShape(50))
                             ) {
                                 Text(
                                     text = stringResource(R.string.child_profile_bonus_time_1h),
@@ -1247,6 +1263,7 @@ private fun DeleteProfileConfirmationBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
+                    .clip(RoundedCornerShape(50))
             ) {
                 if (isDeleting) {
                     CircularProgressIndicator(
@@ -1269,6 +1286,7 @@ private fun DeleteProfileConfirmationBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
+                    .clip(RoundedCornerShape(50))
             ) {
                 Text(
                     text = stringResource(R.string.profiles_create_dialog_cancel),
