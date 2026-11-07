@@ -118,13 +118,12 @@ class ActivityViewModel @Inject constructor(
                     )
                 }
             } else {
-                val errorMsg = eventsResult.exceptionOrNull()?.message
+                val errorThrowable = eventsResult.exceptionOrNull()
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        errorMessage = if (errorMsg != null) UiText.DynamicString(errorMsg)
-                        else UiText.StringResource(R.string.activity_error_loading)
+                        errorMessage = errorThrowable.toUserFriendlyError()
                     )
                 }
             }
@@ -193,13 +192,12 @@ class ActivityViewModel @Inject constructor(
                 }
                 loadActivityData(isPullToRefresh = true)
             } else {
-                val errorMsg = result.exceptionOrNull()?.message
+                val errorThrowable = result.exceptionOrNull()
                 _uiState.update {
                     it.copy(
                         isClearing = false,
                         showClearDialog = false,
-                        errorMessage = if (errorMsg != null) UiText.DynamicString(errorMsg)
-                        else UiText.StringResource(R.string.activity_clear_error)
+                        errorMessage = errorThrowable.toUserFriendlyError()
                     )
                 }
             }
@@ -210,8 +208,50 @@ class ActivityViewModel @Inject constructor(
         _uiState.update { it.copy(userMessage = null) }
     }
 
+    fun dismissErrorMessage() {
+        _uiState.update { it.copy(errorMessage = null) }
+    }
+
     fun retry() {
         loadActivityData(isPullToRefresh = false)
+    }
+
+    private fun Throwable?.toUserFriendlyError(): UiText {
+        if (this == null) return UiText.StringResource(R.string.activity_error_generic)
+        val name = this::class.java.name
+        val message = this.message.orEmpty()
+        return when {
+            this is java.net.ConnectException ||
+            this is java.net.UnknownHostException ||
+            name.contains("ConnectException") ||
+            name.contains("UnknownHostException") ||
+            message.contains("Failed to connect", ignoreCase = true) ||
+            message.contains("Connection refused", ignoreCase = true) -> {
+                UiText.StringResource(R.string.activity_error_box_unreachable)
+            }
+            this is java.net.SocketTimeoutException ||
+            this is java.io.InterruptedIOException ||
+            name.contains("SocketTimeoutException") ||
+            message.contains("timeout", ignoreCase = true) -> {
+                UiText.StringResource(R.string.activity_error_timeout)
+            }
+            message.contains("401", ignoreCase = true) ||
+            message.contains("403", ignoreCase = true) ||
+            message.contains("Unauthorized", ignoreCase = true) -> {
+                UiText.StringResource(R.string.activity_error_auth_failed)
+            }
+            message.contains("500", ignoreCase = true) ||
+            message.contains("502", ignoreCase = true) ||
+            message.contains("503", ignoreCase = true) -> {
+                UiText.StringResource(R.string.activity_error_server)
+            }
+            message.isNotBlank() && !message.contains("Exception") && !message.contains("error", ignoreCase = true) -> {
+                UiText.DynamicString(message)
+            }
+            else -> {
+                UiText.StringResource(R.string.activity_error_generic)
+            }
+        }
     }
 }
 

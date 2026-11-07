@@ -1995,6 +1995,21 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-07
+- **Decision/Reference:** Redesign Error Message, Error Handling & Related UX with Material 3 Expressive.
+- **What Changed:**
+  - Designed dual-tier error architecture in `:feature:activity`:
+    1. Full-Screen Error State (`ActivityFullScreenError`): Card-free M3 Expressive layout with 72dp squircle emblem container (`RoundedCornerShape(22.dp)`), `errorContainer` surface tint, bold title "Unable to Load Activity", human-friendly diagnosis, and high-emphasis 48dp pill button (`RoundedCornerShape(24.dp)`) with `Icons.Default.Refresh` and "Retry".
+    2. Inline Sync Error Banner (`ActivitySyncErrorBanner`): Embedded directly at the top of the event list when cached events exist, preventing list blank-outs on failed pull-to-refresh. Features `errorContainer` surface with subtle border, 36dp badge with warning icon, "Sync Failed" title, error description, compact "Retry" text button, and 36dp touch-accessible "Dismiss" icon button.
+  - Added `dismissErrorMessage()` to `ActivityViewModel`.
+  - Added exception mapping in `ActivityViewModel` translating raw socket/HTTP/network errors into parent-friendly localized strings (`activity_error_box_unreachable`, `activity_error_timeout`, `activity_error_auth_failed`, `activity_error_server`, `activity_error_generic`) instead of raw stack traces.
+  - Added strings in `values/strings.xml` for error states, banners, and dismiss actions.
+  - Corrected empty state action button copy from "Retry" to "Refresh Events" (`activity_refresh`).
+  - Added comprehensive unit tests in `ActivityViewModelTest`: testing error state preservation during pull-to-refresh (offline-first resilience), `dismissErrorMessage()`, `ConnectException` mapping, and `SocketTimeoutException` mapping.
+- **Why It Changed:** User request: redesign error message, error handling, and related UI/UX using professional, production-grade Material 3 Expressive principles with zero bulky AI slop.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 

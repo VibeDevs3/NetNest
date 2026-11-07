@@ -17,6 +17,7 @@ import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
+import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.feature.activity.model.ActivityFilterType
 import com.vibedevs3.netnest.feature.activity.model.ClearActivityScope
 
@@ -72,6 +73,7 @@ class ActivityViewModelTest {
 
     private class FakeActivityRepository : ActivityRepository {
         var shouldFailEvents = false
+        var eventsFailureException: Throwable = IOException("Network error fetching events")
         var shouldFailSummary = false
 
         val testEvents = mutableListOf(
@@ -135,7 +137,7 @@ class ActivityViewModelTest {
             lastRequestedDeviceId = deviceId
             lastRequestedProfileId = profileId
             if (shouldFailEvents) {
-                return Result.failure(IOException("Network error fetching events"))
+                return Result.failure(eventsFailureException)
             }
             return Result.success(testEvents)
         }
@@ -498,6 +500,65 @@ class ActivityViewModelTest {
             assertFalse(state.isClearing)
             assertNotNull(state.userMessage)
         }
+    }
+
+    @Test
+    fun `dismissErrorMessage clears errorMessage from uiState`() = runTest {
+        activityRepository.shouldFailEvents = true
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertNotNull(viewModel.uiState.value.errorMessage)
+
+        viewModel.dismissErrorMessage()
+
+        assertNull(viewModel.uiState.value.errorMessage)
+    }
+
+    @Test
+    fun `error during pull-to-refresh preserves existing events and sets errorMessage`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertEquals(3, viewModel.uiState.value.events.size)
+        assertNull(viewModel.uiState.value.errorMessage)
+
+        // Induce error on subsequent pull to refresh
+        activityRepository.shouldFailEvents = true
+        viewModel.loadActivityData(isPullToRefresh = true)
+        advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertFalse(state.isRefreshing)
+            // Existing events are preserved (offline-first resilience)
+            assertEquals(3, state.events.size)
+            assertNotNull(state.errorMessage)
+        }
+    }
+
+    @Test
+    fun `ConnectException maps to box unreachable user-friendly error string`() = runTest {
+        activityRepository.shouldFailEvents = true
+        activityRepository.eventsFailureException = java.net.ConnectException("Failed to connect to /192.168.1.100:8000")
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val error = viewModel.uiState.value.errorMessage as? UiText.StringResource
+        assertNotNull(error)
+        assertEquals(R.string.activity_error_box_unreachable, error?.resId)
+    }
+
+    @Test
+    fun `SocketTimeoutException maps to timeout user-friendly error string`() = runTest {
+        activityRepository.shouldFailEvents = true
+        activityRepository.eventsFailureException = java.net.SocketTimeoutException("Read timed out")
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val error = viewModel.uiState.value.errorMessage as? UiText.StringResource
+        assertNotNull(error)
+        assertEquals(R.string.activity_error_timeout, error?.resId)
     }
 }
 

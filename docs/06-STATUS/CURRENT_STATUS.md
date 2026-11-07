@@ -1216,6 +1216,13 @@ This documentation structure adds:
     - Replaced generic placeholder with custom empty state artwork `img_empty_activity.png` housed directly in `:feature:activity:res:drawable`.
     - Connected deep-links from Home and More tabs directly to select `AppTab.ACTIVITY`.
     - Fully tested with `:feature:dashboard:testDebugUnitTest`, `:feature:activity:testDebugUnitTest`, and clean `:app:assembleDebug`.
+  - **Material 3 Expressive Error Handling & UI/UX Redesign:**
+    - Replaced raw exception dump and duplicate empty state illustration with a dedicated full-screen error state (`ActivityFullScreenError`) featuring an M3 Expressive squircle emblem container (`72dp`, `RoundedCornerShape(22.dp)`), `errorContainer` tonal background, bold title "Unable to Load Activity", clear non-technical diagnostic explanation, and a 48dp pill button (`RoundedCornerShape(24.dp)`) with Retry action.
+    - Implemented top-of-stream inline error banner (`ActivitySyncErrorBanner`) when cached events exist and refresh fails. Prevents list disruption or whiteout screens (offline-first resilience), providing clear status with immediate "Retry" text button and dismiss close button.
+    - Added `dismissErrorMessage()` to `ActivityViewModel`.
+    - Added user-friendly exception mapping in `ActivityViewModel` transforming technical socket, timeout, and HTTP exceptions into clean, parent-focused localized strings.
+    - Corrected empty state action CTA button text from "Retry" to "Refresh Events" (`activity_refresh`).
+    - Added 4 unit tests covering error dismiss, offline-first cached event preservation during failed refresh, and exception mapping (`ConnectException`, `SocketTimeoutException`). 100% tests passing and clean `:app:assembleDebug`.
 
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
