@@ -308,34 +308,6 @@ class ActivityViewModelTest {
         }
     }
 
-    @Test
-    fun `search query filters events by domain`() = runTest {
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-
-        viewModel.onSearchQueryChanged("tracker")
-
-        viewModel.uiState.test {
-            val state = awaitItem()
-            assertEquals("tracker", state.searchQuery)
-            assertEquals(1, state.filteredEvents.size)
-            assertEquals("tracker.ads.com", state.filteredEvents.first().domain)
-        }
-    }
-
-    @Test
-    fun `search query filters events by client info`() = runTest {
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-
-        viewModel.onSearchQueryChanged("192.168.1.50")
-
-        viewModel.uiState.test {
-            val state = awaitItem()
-            assertEquals(2, state.filteredEvents.size)
-            assertTrue(state.filteredEvents.all { it.clientInfo.contains("192.168.1.50") })
-        }
-    }
 
     @Test
     fun `filter BLOCKED_ONLY returns only blocked events`() = runTest {
@@ -396,19 +368,6 @@ class ActivityViewModelTest {
         }
     }
 
-    @Test
-    fun `isSearchEmpty is true when search query yields no matches`() = runTest {
-        val viewModel = createViewModel()
-        advanceUntilIdle()
-
-        viewModel.onSearchQueryChanged("nonexistentdomain12345.xyz")
-
-        viewModel.uiState.test {
-            val state = awaitItem()
-            assertTrue(state.isSearchEmpty)
-            assertEquals(0, state.filteredEvents.size)
-        }
-    }
 
     @Test
     fun `error when loading events updates errorMessage and stops loading`() = runTest {

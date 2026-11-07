@@ -14,7 +14,6 @@ data class ActivityUiState(
     val isClearing: Boolean = false,
     val summary: ActivitySummaryUiModel? = null,
     val events: List<ActivityEventUiModel> = emptyList(),
-    val searchQuery: String = "",
     val selectedFilter: ActivityFilterType = ActivityFilterType.ALL,
     val selectedCategory: String? = null,
     val availableCategories: List<String> = emptyList(),
@@ -37,15 +36,12 @@ data class ActivityUiState(
                 ActivityFilterType.ALLOWED_ONLY -> !event.isBlocked
             }
             val matchesCategory = selectedCategory == null || event.category.equals(selectedCategory, ignoreCase = true)
-            val matchesSearch = searchQuery.isBlank() ||
-                event.domain.contains(searchQuery, ignoreCase = true) ||
-                event.clientInfo.contains(searchQuery, ignoreCase = true)
 
-            event.isBlocked && matchesFilter && matchesCategory && matchesSearch
+            event.isBlocked && matchesFilter && matchesCategory
         }
 
     val isFiltered: Boolean
-        get() = selectedChildId != null || selectedDeviceId != null || selectedCategory != null || searchQuery.isNotBlank()
+        get() = selectedChildId != null || selectedDeviceId != null || selectedCategory != null
 
     val isContentEmpty: Boolean
         get() = events.isEmpty() && !isLoading && isBoxConnected && errorMessage == null
@@ -56,6 +52,4 @@ data class ActivityUiState(
     val isFilteredEmpty: Boolean
         get() = filteredEvents.isEmpty() && isFiltered && !isLoading && isBoxConnected && errorMessage == null
 
-    val isSearchEmpty: Boolean
-        get() = filteredEvents.isEmpty() && searchQuery.isNotBlank()
 }

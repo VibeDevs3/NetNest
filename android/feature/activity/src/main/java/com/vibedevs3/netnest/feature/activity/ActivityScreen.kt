@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -214,54 +213,7 @@ fun ActivityScreen(
                             }
                         }
 
-                        // 2. Search Field (ALWAYS VISIBLE - NEVER DISAPPEARS)
-                        item(key = "search_bar") {
-                            OutlinedTextField(
-                                value = uiState.searchQuery,
-                                onValueChange = { viewModel.onSearchQueryChanged(it) },
-                                placeholder = {
-                                    Text(
-                                        text = stringResource(R.string.activity_search_placeholder),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Search,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                },
-                                trailingIcon = {
-                                    if (uiState.searchQuery.isNotEmpty()) {
-                                        IconButton(
-                                            onClick = { viewModel.onSearchQueryChanged("") },
-                                            modifier = Modifier.size(48.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Close,
-                                                contentDescription = stringResource(R.string.activity_search_clear),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                },
-                                singleLine = true,
-                                shape = RoundedCornerShape(24.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                                    focusedBorderColor = Color.Transparent,
-                                    unfocusedBorderColor = Color.Transparent
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp)
-                            )
-                        }
-
-                        // 3. Segmented Scope Selector (Children vs Devices)
+                        // 2. Segmented Scope Selector (Children vs Devices)
                         if (showScopeToggle) {
                             item(key = "scope_segmented_toggle") {
                                 ActivityScopeSegmentedBar(
@@ -436,14 +388,10 @@ fun ActivityScreen(
                                 }
                             }
 
-                            // A specific filter is selected (Device, Child, Category, or Search) but has 0 events!
+                            // A specific filter is selected (Device, Child, or Category) but has 0 events!
                             uiState.filteredEvents.isEmpty() -> {
                                 item(key = "filtered_empty_state") {
                                     val (emptyTitle, emptyDesc) = when {
-                                        uiState.searchQuery.isNotBlank() -> {
-                                            stringResource(R.string.activity_empty_search_title) to
-                                                stringResource(R.string.activity_empty_search_desc, uiState.searchQuery)
-                                        }
                                         uiState.selectedDeviceId != null -> {
                                             val devName = uiState.deviceOptions.firstOrNull { it.id == uiState.selectedDeviceId }?.name ?: "Selected Device"
                                             stringResource(R.string.activity_empty_filtered_title) to
@@ -464,15 +412,9 @@ fun ActivityScreen(
                                     ActivityFilteredEmptyCard(
                                         title = emptyTitle,
                                         description = emptyDesc,
-                                        buttonText = if (uiState.searchQuery.isNotBlank()) {
-                                            stringResource(R.string.activity_search_clear)
-                                        } else {
-                                            stringResource(R.string.activity_empty_show_all)
-                                        },
+                                        buttonText = stringResource(R.string.activity_empty_show_all),
                                         onClearFilter = {
-                                            if (uiState.searchQuery.isNotBlank()) {
-                                                viewModel.onSearchQueryChanged("")
-                                            } else if (uiState.selectedDeviceId != null) {
+                                            if (uiState.selectedDeviceId != null) {
                                                 viewModel.onDeviceFilterSelected(null)
                                             } else if (uiState.selectedChildId != null) {
                                                 viewModel.onChildFilterSelected(null)
@@ -568,8 +510,8 @@ fun ActivityScreen(
 }
 
 /**
- * Filtered Empty Card displayed below the persistent search and filter chips
- * when the selected child, device, category, or search query yields 0 blocked events.
+ * Filtered Empty Card displayed below the persistent filter chips
+ * when the selected child, device, or category yields 0 blocked events.
  * Keeps all filter chips immediately accessible so the user is never trapped.
  */
 @Composable

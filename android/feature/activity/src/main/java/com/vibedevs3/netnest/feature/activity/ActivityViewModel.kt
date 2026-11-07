@@ -135,9 +135,6 @@ class ActivityViewModel @Inject constructor(
         }
     }
 
-    fun onSearchQueryChanged(query: String) {
-        _uiState.update { it.copy(searchQuery = query) }
-    }
 
     fun onFilterSelected(filter: ActivityFilterType) {
         _uiState.update { it.copy(selectedFilter = filter) }

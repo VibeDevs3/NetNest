@@ -6,15 +6,11 @@
     <string name="activity_hero_allowed">Allowed</string>
     <string name="activity_hero_block_rate">%1$d%% Blocked</string>
     <string name="activity_top_category">Top Blocked: %1$s</string>
-    <string name="activity_search_placeholder">Search domains or devices...</string>
-    <string name="activity_search_clear">Clear search</string>
     <string name="activity_filter_all">All Events</string>
     <string name="activity_filter_blocked">Blocked</string>
     <string name="activity_filter_allowed">Allowed</string>
     <string name="activity_empty_title">No Protection Events Yet</string>
     <string name="activity_empty_desc">When NetNest blocks harmful domains, bedtime restrictions, or restricted apps, they will appear here.</string>
-    <string name="activity_empty_search_title">No Matching Events</string>
-    <string name="activity_empty_search_desc">No protection events matched \"%1$s\".</string>
     <string name="activity_unconnected_title">NetNest Box Not Connected</string>
     <string name="activity_unconnected_desc">Connect to your NetNest Box to view protection and safety events.</string>
     <string name="activity_connect_button">Connect NetNest Box</string>
