@@ -273,6 +273,10 @@ class DevicesViewModel @Inject constructor(
         } ?: if (updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoDateTime(updatedAt)
         else null
 
+        val formattedFirstSeen = if (createdAt.isNotBlank()) {
+            NetNestTimeFormat.formatIsoDateTime(createdAt)
+        } else null
+
         return DeviceUiModel(
             id = id,
             name = name,
@@ -289,7 +293,9 @@ class DevicesViewModel @Inject constructor(
             assignedProfileId = profileId,
             assignedProfileName = profileName,
             assignedProfileAvatarRes = profileAvatarRes,
-            connectedTime = formattedTime
+            connectedTime = formattedTime,
+            firstSeenTime = formattedFirstSeen,
+            originalHostname = name
         )
     }
 }

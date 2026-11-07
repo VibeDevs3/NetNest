@@ -30,8 +30,12 @@ data class DeviceUiModel(
     val assignedProfileId: Int? = null,
     val assignedProfileName: String? = null,
     val assignedProfileAvatarRes: Int? = null,
-    val connectedTime: String? = null
+    val connectedTime: String? = null,
+    val firstSeenTime: String? = null,
+    val originalHostname: String = name
 ) {
+    val categoryLabel: String
+        get() = formatDeviceCategory(deviceCategory)
     val headline: String
         get() = if (!customName.isNullOrBlank()) {
             customName
@@ -74,4 +78,27 @@ data class DevicesUiState(
 sealed interface DevicesEvent {
     data object NavigateToConnectBox : DevicesEvent
     data class ShowMessage(val message: UiText) : DevicesEvent
+}
+
+
+/**
+ * Formats machine category string into clean human-readable title.
+ */
+fun formatDeviceCategory(category: String): String {
+    return when (category.lowercase()) {
+        "smartphone", "phone" -> "Smartphone"
+        "smart_tv", "tv" -> "Smart TV"
+        "laptop" -> "Laptop"
+        "tablet" -> "Tablet"
+        "desktop", "pc", "computer" -> "Computer"
+        "gaming_console", "console" -> "Gaming Console"
+        "smart_speaker", "speaker", "audio" -> "Smart Speaker"
+        "iot", "iot_device" -> "IoT Device"
+        "printer" -> "Printer"
+        "router", "gateway", "access_point" -> "Network Device"
+        "generic", "unknown" -> "Generic Device"
+        else -> category.replace('_', ' ').split(' ')
+            .joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
+            .ifBlank { "Generic Device" }
+    }
 }

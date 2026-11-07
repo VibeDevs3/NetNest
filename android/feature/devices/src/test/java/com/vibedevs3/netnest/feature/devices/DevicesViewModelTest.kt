@@ -227,6 +227,8 @@ class DevicesViewModelTest {
         assertFalse(deviceUi.isBlocked)
         assertEquals(10, deviceUi.assignedProfileId)
         assertEquals("Tanvir", deviceUi.assignedProfileName)
+        assertEquals("Tanvir's Phone", deviceUi.originalHostname)
+        assertNotNull(deviceUi.firstSeenTime)
     }
 
     @Test
@@ -656,5 +658,20 @@ class DevicesViewModelTest {
 
         assertEquals("Updated Phone Name", viewModel.uiState.value.selectedDeviceForDetail?.headline)
     }
-}
 
+    @Test
+    fun `formatDeviceCategory returns clean human-friendly titles for all hardware categories`() {
+        assertEquals("Smartphone", com.vibedevs3.netnest.feature.devices.model.formatDeviceCategory("smartphone"))
+        assertEquals("Smart TV", com.vibedevs3.netnest.feature.devices.model.formatDeviceCategory("smart_tv"))
+        assertEquals("Laptop", com.vibedevs3.netnest.feature.devices.model.formatDeviceCategory("laptop"))
+        assertEquals("Tablet", com.vibedevs3.netnest.feature.devices.model.formatDeviceCategory("tablet"))
+        assertEquals("Computer", com.vibedevs3.netnest.feature.devices.model.formatDeviceCategory("desktop"))
+        assertEquals("Gaming Console", com.vibedevs3.netnest.feature.devices.model.formatDeviceCategory("gaming_console"))
+        assertEquals("Smart Speaker", com.vibedevs3.netnest.feature.devices.model.formatDeviceCategory("smart_speaker"))
+        assertEquals("IoT Device", com.vibedevs3.netnest.feature.devices.model.formatDeviceCategory("iot"))
+        assertEquals("Printer", com.vibedevs3.netnest.feature.devices.model.formatDeviceCategory("printer"))
+        assertEquals("Network Device", com.vibedevs3.netnest.feature.devices.model.formatDeviceCategory("router"))
+        assertEquals("Generic Device", com.vibedevs3.netnest.feature.devices.model.formatDeviceCategory("generic"))
+    }
+
+}

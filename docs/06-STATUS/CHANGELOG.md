@@ -1,5 +1,25 @@
 # NetNest — Changelog
 
+## 1.1.9 — Rich Commercial Device Identity & Network Specifications in Device Details Sheet
+
+### Added / Changed
+
+- **Commercial-Grade Device Details Redesign (`DeviceDetailsBottomSheet.kt`)**:
+  - Restructured device details into 4 clear, modern Material 3 Expressive cards modeled after eero and Google Home:
+    1. **Header**: Device category icon, device headline, live connection status badge (green/grey dot with "Online"/"Offline" label), and device type label.
+    2. **Parental Control**: If assigned, displays the child's avatar, name, "Protection Active", and an inline "Change" CTA. If unassigned, provides an explicit explanation and direct "Assign" button.
+    3. **Hardware & Identity**: Displays Manufacturer/Brand, Hardware Model, Original Network Hostname (allowing parents to verify technical host names like `LGwebOSTV` even when renamed), and Human-readable Device Type.
+    4. **Network Specifications**: Displays IP Address, MAC Address, First Discovered timestamp (when the device joined the home network), and Last Active timestamp.
+  - Added native **Tap-to-Copy** actions with a custom Material copy icon (`ic_copy.xml`) and toast feedback for both IP and MAC addresses.
+  - Added smooth vertical scrolling (`verticalScroll(rememberScrollState())`) to comfortably accommodate rich hardware details on all screen sizes.
+- **UI State & Domain Model Enhancements (`DevicesUiState.kt`, `DevicesViewModel.kt`)**:
+  - Added `firstSeenTime: String?` and `originalHostname: String` to `DeviceUiModel`.
+  - Added `formatDeviceCategory(category: String)` utility supporting 11 consumer hardware categories (Smartphone, Smart TV, Laptop, Tablet, Computer, Gaming Console, Smart Speaker, IoT Device, Printer, Network Device, Generic Device).
+  - Populated `firstSeenTime` via `NetNestTimeFormat.formatIsoDateTime(createdAt)`.
+- **Unit Testing & Build Verification**:
+  - Added unit test in `DevicesViewModelTest.kt` verifying `firstSeenTime` and `originalHostname` mapping, plus category formatting across all consumer hardware types.
+  - Clean test run and `:app:assembleDebug` build verified.
+
 ## 1.1.8 — Profile-Centric Device Assignment UX & Elimination of Device-Level Blocking
 
 ### Added / Changed
