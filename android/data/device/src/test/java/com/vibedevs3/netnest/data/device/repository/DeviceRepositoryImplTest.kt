@@ -327,6 +327,27 @@ class DeviceRepositoryImplTest {
     }
 
     @Test
+    fun `discoverDevices within debounce window falls back to lightweight syncDevices`() = runTest {
+        val repository = DeviceRepositoryImpl(fakeApi, dao)
+
+        // First call triggers full discovery
+        val result1 = repository.discoverDevices()
+        assertTrue(result1.isSuccess)
+        assertTrue(fakeApi.discoverCalled)
+        assertEquals(1, repository.observeDevices().first().size)
+
+        // Reset flags
+        fakeApi.discoverCalled = false
+        fakeApi.getCalled = false
+
+        // Immediate second call should be debounced and fall back to getDevices (syncDevices)
+        val result2 = repository.discoverDevices()
+        assertTrue(result2.isSuccess)
+        org.junit.Assert.assertFalse(fakeApi.discoverCalled)
+        assertTrue(fakeApi.getCalled)
+    }
+
+    @Test
     fun `syncDevices prunes stale local devices that no longer exist on server`() = runTest {
         val repository = DeviceRepositoryImpl(fakeApi, dao)
 

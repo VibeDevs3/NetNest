@@ -1,5 +1,18 @@
 # NetNest — Changelog
 
+## 1.1.2 — SWR Device Revalidation & Offline-Resilient Assignment
+
+### Added
+
+- **Android DeviceRepositoryImpl**: Added 10-second debounce TTL to `discoverDevices()`, falling back to lightweight `syncDevices()` when called within the debounce window to prevent ARP sweep storms on appliance SBC.
+- **Android AssignDevicesDialog**: Replaced aggressive offline filtering with Google-style Stale-While-Revalidate (SWR) Room SSOT. Cached household devices (including sleeping tablets and standby phones) remain assignable. Added "Online" vs "Offline" presence chips, non-blocking `LinearProgressIndicator` during active background discovery, and a non-intrusive offline banner when NetNest Box is temporarily unreachable.
+- **Android Tests**: Added regression unit test in `DeviceRepositoryImplTest` for discovery debouncing and lightweight sync fallback.
+
+### Preserved Decisions
+
+- Room remains the local SSOT for all durable device configurations.
+- Sleeping/offline devices are never hidden from parents during child profile assignment.
+
 ## 1.1.1 — Device Presence Tracking
 
 ### Added

@@ -58,10 +58,11 @@ This documentation structure adds:
 - **Device Presence Fields**: Added `isOnline` and `presenceUpdatedAt` to `Device`, `DeviceEntity`, and `DeviceDto`. Room database schema bumped to version 8 with migration `MIGRATION_7_8`.
 - **DevicesScreen**: Shows "Connected now" vs "Last seen" vs "Not seen yet" based on presence. Added unconfigured vs unreachable vs empty states with retry actions. Skip-first resume to avoid duplicate scans.
 - **DevicesViewModel**: Tracks reachability/freshness, clears online flags on failure, uses `onScreenResumed()` for foreground refresh.
-- **AssignDevicesDialog**: Shows only connected devices plus assigned-to-current-profile devices (even offline). Greys out "Managed by X" devices. Shows paused-protection and last-seen metadata. Empty state says "No new devices are connected right now".
+- **AssignDevicesDialog**: Implemented Google-style Stale-While-Revalidate (SWR) backed by Room SSOT. Cached household devices (including sleeping tablets and standby phones) remain assignable rather than being artificially hidden. Added "Online" vs "Offline" presence chips, non-blocking `LinearProgressIndicator` during background revalidation, and a graceful offline banner when the appliance is temporarily unreachable.
+- **DeviceRepositoryImpl**: Added 10-second debounce TTL to `discoverDevices()`, falling back to lightweight `syncDevices()` to protect the appliance from ARP sweep storms during rapid screen/dialog transitions.
 - **ChildrenViewModel/ChildProfileViewModel**: Inject `SyncDevicesUseCase`, track configured/reachable/fresh, scan on dialog open, map real presence/assignment/protection, use `PROFILE_ID_NONE` (0) for unassign.
 - **Strings**: Added presence-related strings for both devices and profiles screens.
-- **Tests**: Updated all affected viewmodel tests for new constructors, fields, and sentinel value.
+- **Tests**: Added debounce tests in `DeviceRepositoryImplTest`, and verified all unit tests in `:feature:profiles`, `:feature:devices`, and `:data:device` pass.
 
 **Build Status**: ✅ Backend tests pass, Android unit tests pass, assembleDebug succeeds.
 **Next**: Physical device testing to verify mDNS/HTTP connectivity and presence behavior.
