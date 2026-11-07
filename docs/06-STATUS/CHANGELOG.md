@@ -4,6 +4,8 @@
 
 ### Added
 
+- **Android DevicesScreen**: Eliminated false initial "Can't Reach Your NetNest Box" screen flash by ordering initial loading state before reachability checks and guaranteeing Room cached devices are never blocked by full-page error states. Retained standard filters (Active, Offline, Unassigned, Protected, Paused) with default Active filter.
+- **Backend Active Subnet ARP Sweep**: Added `sweep_subnet_arp()` in `device_discovery_service.py` using rapid non-blocking Layer 2 discard probes to populate Linux kernel `/proc/net/arp` with all active hosts on the subnet (Pixel phones, PCs, smart TVs) before discovery reads the table.
 - **Android DeviceRepositoryImpl**: Added 10-second debounce TTL to `discoverDevices()`, falling back to lightweight `syncDevices()` when called within the debounce window to prevent ARP sweep storms on appliance SBC.
 - **Android AssignDevicesDialog**: Replaced aggressive offline filtering with Google-style Stale-While-Revalidate (SWR) Room SSOT. Cached household devices (including sleeping tablets and standby phones) remain assignable. Added "Online" vs "Offline" presence chips, non-blocking `LinearProgressIndicator` during active background discovery, and a non-intrusive offline banner when NetNest Box is temporarily unreachable.
 - **Android Tests**: Added regression unit test in `DeviceRepositoryImplTest` for discovery debouncing and lightweight sync fallback.

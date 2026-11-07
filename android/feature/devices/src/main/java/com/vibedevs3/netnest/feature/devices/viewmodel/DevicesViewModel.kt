@@ -53,11 +53,12 @@ class DevicesViewModel @Inject constructor(
             appSettingsRepository.boxBaseUrl.collect { result ->
                 val configuredUrl = result.getOrNull()
                 val isConfigured = !configuredUrl.isNullOrBlank()
-                _uiState.update {
-                    it.copy(
+                _uiState.update { current ->
+                    current.copy(
                         isBoxConfigured = isConfigured,
-                        isBoxConnected = if (isConfigured) it.isBoxConnected else false,
-                        isBoxReachable = if (isConfigured) it.isBoxReachable else false
+                        isBoxConnected = if (isConfigured) current.isBoxConnected else false,
+                        isBoxReachable = if (isConfigured) current.isBoxReachable else false,
+                        isLoading = if (isConfigured && current.devices.isEmpty()) true else current.isLoading
                     )
                 }
 

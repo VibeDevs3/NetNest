@@ -1,5 +1,6 @@
 import os
 import re
+import time
 import socket
 import logging
 import subprocess
@@ -37,6 +38,40 @@ class DeviceFingerprint:
     model: Optional[str] = None
     device_category: str = "generic"
     confidence_score: float = 0.0
+
+def sweep_subnet_arp(box_ip: Optional[str] = None) -> None:
+    """
+    Actively triggers kernel ARP discovery across the local /24 subnet by dispatching
+    rapid non-blocking UDP discard probes. The Linux network stack automatically issues
+    Layer 2 ARP requests for all IP targets, ensuring /proc/net/arp is freshly populated
+    with all active devices on the home network (including Pixel phones, laptops, and smart TVs).
+    """
+    if not box_ip:
+        box_ip = get_local_ip()
+    if not box_ip or box_ip.startswith("127.") or is_special_ip(box_ip):
+        return
+    parts = box_ip.split(".")
+    if len(parts) != 4:
+        return
+    base_prefix = f"{parts[0]}.{parts[1]}.{parts[2]}."
+
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.setblocking(False)
+        try:
+            for i in range(1, 255):
+                target_ip = f"{base_prefix}{i}"
+                if target_ip != box_ip:
+                    try:
+                        sock.sendto(b"\x00", (target_ip, 9))
+                    except Exception:
+                        pass
+        finally:
+            sock.close()
+        # Brief pause to allow kernel network driver to receive ARP replies
+        time.sleep(0.3)
+    except Exception as e:
+        logger.debug(f"Subnet ARP sweep error: {e}")
 
 def read_proc_net_arp() -> str:
     """Reads Linux kernel ARP table from /proc/net/arp if available, or falls back to arp -a."""
@@ -555,6 +590,10 @@ def discover_devices(
     """
     box_ip = box_ip or get_local_ip()
     gateway_ip = gateway_ip or get_default_gateway_ip()
+
+    # Trigger active Layer 2 ARP resolution so /proc/net/arp is fresh
+    if arp_content is None:
+        sweep_subnet_arp(box_ip)
 
     # 1. Ingest ARP table
     raw_arp = arp_content if arp_content is not None else read_proc_net_arp()
