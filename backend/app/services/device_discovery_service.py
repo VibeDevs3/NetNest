@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import List, Optional, Set, Dict, Tuple
 from concurrent.futures import ThreadPoolExecutor
+from sqlalchemy import not_
 from sqlalchemy.orm import Session
 
 from app.models.device import Device
@@ -624,37 +625,30 @@ def discover_devices(
     raw_arp = arp_content if arp_content is not None else read_proc_net_arp()
     arp_entries = parse_arp_table(raw_arp)
 
-    # 2. Query AdGuard Home clients
+    # 2. Query AdGuard Home client names (friendly aliases)
     adguard_ip_names: Dict[str, str] = {}
     adguard_mac_names: Dict[str, str] = {}
-    adguard_known_ips: Set[str] = set()
 
     if client is not None:
         try:
             clients_resp = client.get_clients()
             for auto_c in getattr(clients_resp, "auto_clients", []):
-                if auto_c.ip:
-                    adguard_known_ips.add(auto_c.ip)
-                    if auto_c.name:
-                        adguard_ip_names[auto_c.ip] = auto_c.name
+                if auto_c.ip and auto_c.name and not is_special_ip(auto_c.ip):
+                    adguard_ip_names[auto_c.ip] = auto_c.name
             for c in getattr(clients_resp, "clients", []):
                 for cid in getattr(c, "ids", []):
                     if MAC_REGEX.match(cid):
                         adguard_mac_names[cid.lower()] = c.name
-                    elif not is_special_ip(cid):
-                        adguard_known_ips.add(cid)
+                    elif not is_special_ip(cid) and c.name:
                         adguard_ip_names[cid] = c.name
         except Exception as e:
             logger.warning(f"AdGuard client discovery failed: {e}")
 
-    # Active IP address collection
-    active_ips: List[str] = []
-    for arp in arp_entries:
-        if arp.ip_address != box_ip and not is_special_ip(arp.ip_address):
-            active_ips.append(arp.ip_address)
-    for ip in adguard_known_ips:
-        if ip != box_ip and not is_special_ip(ip) and ip not in active_ips:
-            active_ips.append(ip)
+    # Active IP address collection for multi-vector probing
+    active_ips: List[str] = [
+        arp.ip_address for arp in arp_entries
+        if arp.ip_address != box_ip and not is_special_ip(arp.ip_address)
+    ]
 
     # 3. Multi-Protocol Ingestion (SSDP, mDNS, HTTP, DNS Telemetry)
     upnp_data = probe_upnp_devices()
@@ -663,6 +657,7 @@ def discover_devices(
     dns_data = harvest_dns_telemetry(client)
 
     # Map candidate identities: MAC -> (IP, data)
+    # Strict rule: candidates MUST possess a real hardware Layer 2 MAC address.
     candidate_devices: Dict[str, Tuple[str, Optional[str]]] = {}
     for arp in arp_entries:
         if arp.ip_address == box_ip or (box_mac and arp.mac_address == box_mac.lower()):
@@ -671,15 +666,10 @@ def discover_devices(
             continue
         if gateway_ip and arp.ip_address == gateway_ip:
             continue
+        if not MAC_REGEX.match(arp.mac_address) or arp.mac_address == "00:00:00:00:00:00":
+            continue
         ag_name = adguard_mac_names.get(arp.mac_address) or adguard_ip_names.get(arp.ip_address)
         candidate_devices[arp.mac_address] = (arp.ip_address, ag_name)
-
-    for ip in adguard_known_ips:
-        if ip == box_ip or is_special_ip(ip) or (gateway_ip and ip == gateway_ip):
-            continue
-        if not any(entry[0] == ip for entry in candidate_devices.values()):
-            synthetic_mac = f"ip-{ip.replace('.', '-')}"
-            candidate_devices[synthetic_mac] = (ip, adguard_ip_names.get(ip))
 
     # 4. Synchronize with Database
     now = datetime.now(timezone.utc)
@@ -687,22 +677,24 @@ def discover_devices(
     existing_devices = db.query(Device).all()
     has_changes = False
 
-    # Prune routers, gateways, NetNest appliance, and obsolete test devices
-    infrastructure_devices = [
+    # Prune routers, gateways, NetNest appliance, synthetic phantom devices, and obsolete test devices
+    phantom_and_infra_devices = [
         d for d in existing_devices
         if d.device_category in ("router", "gateway", "access_point")
         or (gateway_ip and d.ip_address == gateway_ip)
         or (box_ip and d.ip_address == box_ip)
         or (box_mac and d.network_identifier.lower() == box_mac.lower())
         or (d.name and any(kw in d.name.lower() for kw in ("router", "gateway", "netnest", "access point", "linux appliance")))
-        or d.name in ("Test Pixel 9", "Test Device", "localhost", "ip6-allnodes", "ip6-allrouters")
+        or d.name in ("Test Pixel 9", "Test Device", "localhost", "ip6-allnodes", "ip6-allrouters", "none")
+        or d.network_identifier.startswith("ip-")
+        or not MAC_REGEX.match(d.network_identifier)
         or d.network_identifier in ("00:11:22:33:44:55", "test-device-id")
         or (d.ip_address and (":" in d.ip_address or d.ip_address.startswith("127.")))
     ]
-    for infra in infrastructure_devices:
-        db.delete(infra)
-        if infra in existing_devices:
-            existing_devices.remove(infra)
+    for junk in phantom_and_infra_devices:
+        db.delete(junk)
+        if junk in existing_devices:
+            existing_devices.remove(junk)
         has_changes = True
 
     devices_by_mac = {d.network_identifier.lower(): d for d in existing_devices}
@@ -813,5 +805,6 @@ def discover_devices(
     return (
         db.query(Device)
         .filter(Device.device_category.notin_(["router", "gateway", "access_point"]))
+        .filter(not_(Device.network_identifier.like("ip-%")))
         .all()
     )

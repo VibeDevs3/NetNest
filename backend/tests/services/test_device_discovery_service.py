@@ -271,3 +271,58 @@ def test_discover_devices_keeps_presence_when_arp_snapshot_failed(db):
     assert unchanged.is_online is True
 
 
+
+def test_discover_devices_prunes_synthetic_devices_and_rejects_unverified_ips(db):
+    db.query(Device).delete()
+    db.commit()
+
+    synthetic_dev = Device(
+        name="Device (.99)",
+        network_identifier="ip-192-168-0-99",
+        ip_address="192.168.0.99",
+        enabled=True,
+        is_online=False,
+    )
+    invalid_mac_dev = Device(
+        name="none",
+        network_identifier="invalid-mac",
+        ip_address="192.168.0.200",
+        enabled=True,
+        is_online=False,
+    )
+    valid_dev = Device(
+        name="Valid Client",
+        network_identifier="b4:2e:99:aa:bb:cc",
+        ip_address="192.168.0.105",
+        enabled=True,
+        is_online=True,
+    )
+    db.add_all([synthetic_dev, invalid_mac_dev, valid_dev])
+    db.commit()
+
+    mock_adguard = MagicMock()
+    mock_adguard.get_clients.return_value = AdGuardClientsResponse(
+        clients=[],
+        auto_clients=[
+            AdGuardAutoClient(ip="192.168.0.88", name="", source="arp"),
+            AdGuardAutoClient(ip="192.168.0.89", name="", source="rdns"),
+        ]
+    )
+
+    devices = discover_devices(
+        db=db,
+        client=mock_adguard,
+        arp_content=SAMPLE_ARP_TABLE,
+        box_ip="192.168.0.171",
+        gateway_ip="192.168.0.1",
+    )
+
+    all_db_devices = db.query(Device).all()
+    all_net_ids = [d.network_identifier for d in all_db_devices]
+    assert "ip-192-168-0-99" not in all_net_ids
+    assert "invalid-mac" not in all_net_ids
+    assert not any(nid.startswith("ip-") for nid in all_net_ids)
+
+    all_ips = [d.ip_address for d in all_db_devices]
+    assert "192.168.0.88" not in all_ips
+    assert "192.168.0.89" not in all_ips

@@ -1,5 +1,6 @@
 from typing import List
 from fastapi import APIRouter, HTTPException, Depends
+from sqlalchemy import not_
 from sqlalchemy.orm import Session
 from app.api.deps import SessionDep, AdminDep
 from app.models.device import Device
@@ -52,6 +53,7 @@ def read_devices(db: SessionDep, current_admin: AdminDep, skip: int = 0, limit: 
     return (
         db.query(Device)
         .filter(Device.device_category.notin_(["router", "gateway", "access_point"]))
+        .filter(not_(Device.network_identifier.like("ip-%")))
         .offset(skip)
         .limit(limit)
         .all()

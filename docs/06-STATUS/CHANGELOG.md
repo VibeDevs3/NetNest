@@ -1,5 +1,21 @@
 # NetNest — Changelog
 
+## 1.1.4 — Elimination of Synthetic Phantom Devices & Accurate Filter Scopes
+
+### Fixed / Changed
+
+- **Backend Discovery (`device_discovery_service.py`)**:
+  - Eliminated synthetic MAC generation (`synthetic_mac = f"ip-{ip.replace('.', '-')}"`) from IP-only sources (`adguard_known_ips`), anchoring device creation strictly to confirmed Layer 2 hardware MAC addresses verified via `/proc/net/arp` complete state (`0x2`).
+  - Enhanced automated database pruning in `discover_devices()` to detect and purge all existing records with `ip-` prefixes, non-MAC identifiers, or `"none"` names from SQLite storage.
+  - Added query-level safeguards in `discover_devices()` and `endpoints/devices.py` (`not_(Device.network_identifier.like("ip-%"))`) to prevent synthetic devices from ever returning over REST endpoints.
+- **Backend Tests (`test_device_discovery_service.py`)**:
+  - Added comprehensive regression test `test_discover_devices_prunes_synthetic_devices_and_rejects_unverified_ips` verifying automatic pruning of synthetic identifiers and rejection of unconfirmed IP-only candidates.
+- **Android Presentation Tier (`DevicesViewModel.kt`, `ChildrenViewModel.kt`, `ChildProfileViewModel.kt`)**:
+  - Added client device filtering to reject synthetic `ip-` devices and `"none"` placeholders, safeguarding child assignment dialogs and device tabs.
+- **Real Appliance & Hardware Verification**:
+  - Deployed backend service to Debian VM (`192.168.0.171`), verified reduction from 226 SQLite devices down to 10 real devices.
+  - Deployed Android APK to physical Pixel 9 (`4C050DLAQ001CY`); verified Active tab displays exactly 3 connected clients (LG TV, Laptop, Pixel 9) and Offline tab displays exactly 7 offline clients, resolving the 100-device filter count overflow.
+
 ## 1.1.3 — Infrastructure Device Filtering (Routers, Gateways & NetNest Box)
 
 ### Added / Changed

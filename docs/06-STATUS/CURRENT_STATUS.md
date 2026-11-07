@@ -1274,6 +1274,13 @@ This documentation structure adds:
     - Added defense-in-depth UI filtering in Android ViewModels (`DevicesViewModel`, `ChildrenViewModel`, `ChildProfileViewModel`) ensuring infrastructure devices are never emitted to client lists or `AssignDevicesDialog`.
     - Deployed backend update to Debian VM (`192.168.0.171`), verified clean database pruning, and verified live on physical Pixel 9 (`4C050DLAQ001CY`) with exactly 3 active client devices displayed (LG TV, Laptop, Pixel 9) and zero network infrastructure devices shown.
 
+  - **Elimination of Synthetic Phantom Devices & Accurate Filter Counts (Offline, Unassigned, Protected):**
+    - Root Cause Analysis: AdGuard Home's runtime auto-client discovery (`/control/clients`) returns ephemeral IP artifacts populated by kernel ARP and rDNS sweeps. Previous logic in `device_discovery_service.py` iterated through `adguard_known_ips` and synthesized fake hardware records (`synthetic_mac = f"ip-{ip.replace('.', '-')}"`), creating over 200 phantom devices (`Device (.66)`, `Device (.139)`, etc.) with `is_online=False`, `profile_id=None`, and `enabled=True`. This caused the Android Offline, Unassigned, and Protected tabs to flood with 100 fake items.
+    - Backend Resolution: Removed synthetic MAC generation entirely. Enforced strict Layer 2 MAC address verification (`MAC_REGEX.match(mac)`) anchored to confirmed kernel ARP entries (`0x2`). Enhanced database pruning in `discover_devices()` to permanently purge all existing records with synthetic network identifiers (`ip-*`), invalid MAC formats, or placeholder names (`none`).
+    - API & Query Hardening: Added `not_(Device.network_identifier.like("ip-%"))` filters to both `read_devices()` endpoint and `discover_devices()` return queries.
+    - Android UI Defense-in-Depth: Filtered out synthetic `ip-` and `none` devices in `DevicesViewModel`, `ChildrenViewModel`, and `ChildProfileViewModel`.
+    - Real Hardware Verification on Pixel 9: Deployed backend fix to Debian VM (`192.168.0.171`) and updated Android APK on physical Pixel 9 (`4C050DLAQ001CY`). Verified live counts: Active = 3 (LG TV, Laptop, Pixel 9), Offline = 7, Unassigned = 10, Protected = 10, completely eliminating the 216 phantom records.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

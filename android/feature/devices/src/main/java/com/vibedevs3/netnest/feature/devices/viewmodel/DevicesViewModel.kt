@@ -86,7 +86,9 @@ class DevicesViewModel @Inject constructor(
                         !name.contains("router") &&
                         !name.contains("gateway") &&
                         !name.contains("netnest") &&
-                        !name.contains("linux appliance")
+                        !name.contains("linux appliance") &&
+                        !device.networkIdentifier.startsWith("ip-") &&
+                        name != "none"
                 }
                 val uiModels = clientDevices.map { device ->
                     val profile = profileMap[device.profileId]

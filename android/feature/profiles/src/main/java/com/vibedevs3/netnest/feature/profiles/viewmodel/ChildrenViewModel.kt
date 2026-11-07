@@ -99,7 +99,9 @@ class ChildrenViewModel @Inject constructor(
                         !name.contains("router") &&
                         !name.contains("gateway") &&
                         !name.contains("netnest") &&
-                        !name.contains("linux appliance")
+                        !name.contains("linux appliance") &&
+                        !device.networkIdentifier.startsWith("ip-") &&
+                        name != "none"
                 }
                 val assignable = clientDevices.map { device ->
                     val assignedProfile = profiles.find { it.id == device.profileId }
