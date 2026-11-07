@@ -1245,6 +1245,7 @@ This documentation structure adds:
     - Removed redundant Protection Engine hero card from the Activity screen, keeping the focus squarely on the timeline log feed.
     - Fixed the empty state trap: Search field, Child filter chips, and Device filter chips are now permanently visible at the top of the stream. When selecting a device without DNS protection or with 0 events, only the content area displays a contextual `ActivityFilteredEmptyCard` with a "Show All Activity" button; all filter chips remain immediately clickable so users are never trapped.
     - Implemented burst query aggregation (`toAggregatedUiModels`): Consolidated rapid-fire duplicate blocked queries occurring within the same second/burst into a single timeline card with attempt counts (`repeatCount` and `×N` badge), eliminating duplicate log floods.
+    - Redesigned Filter UI and Chips (`ActivityFilterPill`): Replaced bare transparent filter chips with custom tactile pill containers using `surfaceContainerHigh` when unselected and vibrant accent containers (`primary`, `tertiary`, `secondary`, `error`) when selected, adding embedded count bubbles and preventing chips from appearing as plain text.
     - All 21 unit tests in `:feature:activity:testDebugUnitTest` passing, clean `:app:assembleDebug`, and delivered debug build to Google Drive via Ditto.
 
 ## Phase 8 Feature-by-Feature Implementation Rule

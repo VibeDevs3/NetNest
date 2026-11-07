@@ -2,6 +2,7 @@ package com.vibedevs3.netnest.feature.activity
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,8 +38,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -261,26 +260,22 @@ fun ActivityScreen(
                                         } else {
                                             stringResource(R.string.activity_filter_child, child.name)
                                         }
-                                        FilterChip(
-                                            selected = isSelected,
+                                        ActivityFilterPill(
+                                            label = label,
+                                            isSelected = isSelected,
                                             onClick = { viewModel.onChildFilterSelected(child.id) },
-                                            label = { Text(label) },
-                                            shape = RoundedCornerShape(24.dp),
-                                            border = null,
                                             leadingIcon = if (child.id != null) {
                                                 {
                                                     Icon(
                                                         imageVector = Icons.Default.Person,
                                                         contentDescription = null,
+                                                        tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                                         modifier = Modifier.size(16.dp)
                                                     )
                                                 }
                                             } else null,
-                                            colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                            ),
-                                            modifier = Modifier.height(36.dp)
+                                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                            selectedContentColor = MaterialTheme.colorScheme.onPrimary
                                         )
                                     }
 
@@ -291,26 +286,22 @@ fun ActivityScreen(
                                         } else {
                                             stringResource(R.string.activity_filter_device, dev.name)
                                         }
-                                        FilterChip(
-                                            selected = isSelected,
+                                        ActivityFilterPill(
+                                            label = label,
+                                            isSelected = isSelected,
                                             onClick = { viewModel.onDeviceFilterSelected(dev.id) },
-                                            label = { Text(label) },
-                                            shape = RoundedCornerShape(24.dp),
-                                            border = null,
                                             leadingIcon = if (dev.id != null) {
                                                 {
                                                     Icon(
                                                         painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_router),
                                                         contentDescription = null,
+                                                        tint = if (isSelected) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant,
                                                         modifier = Modifier.size(16.dp)
                                                     )
                                                 }
                                             } else null,
-                                            colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                                selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer
-                                            ),
-                                            modifier = Modifier.height(36.dp)
+                                            selectedContainerColor = MaterialTheme.colorScheme.tertiary,
+                                            selectedContentColor = MaterialTheme.colorScheme.onTertiary
                                         )
                                     }
                                 }
@@ -327,32 +318,25 @@ fun ActivityScreen(
                                         .horizontalScroll(rememberScrollState())
                                         .padding(horizontal = 16.dp)
                                 ) {
-                                    FilterChip(
-                                        selected = uiState.selectedCategory == null,
+                                    ActivityFilterPill(
+                                        label = stringResource(R.string.activity_filter_all),
+                                        isSelected = uiState.selectedCategory == null,
+                                        count = uiState.events.size,
                                         onClick = { viewModel.onCategorySelected(null) },
-                                        label = { Text(stringResource(R.string.activity_filter_all)) },
-                                        shape = RoundedCornerShape(24.dp),
-                                        border = null,
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                        ),
-                                        modifier = Modifier.height(36.dp)
+                                        selectedContainerColor = MaterialTheme.colorScheme.secondary,
+                                        selectedContentColor = MaterialTheme.colorScheme.onSecondary
                                     )
 
                                     uiState.availableCategories.forEach { category ->
                                         val isSelected = uiState.selectedCategory.equals(category, ignoreCase = true)
-                                        FilterChip(
-                                            selected = isSelected,
+                                        val count = uiState.events.count { it.category.equals(category, ignoreCase = true) }
+                                        ActivityFilterPill(
+                                            label = category,
+                                            isSelected = isSelected,
+                                            count = count,
                                             onClick = { viewModel.onCategorySelected(category) },
-                                            label = { Text(category) },
-                                            shape = RoundedCornerShape(24.dp),
-                                            border = null,
-                                            colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
-                                                selectedLabelColor = MaterialTheme.colorScheme.onErrorContainer
-                                            ),
-                                            modifier = Modifier.height(36.dp)
+                                            selectedContainerColor = MaterialTheme.colorScheme.error,
+                                            selectedContentColor = MaterialTheme.colorScheme.onError
                                         )
                                     }
                                 }
@@ -1007,6 +991,70 @@ private fun ActivitySyncErrorBanner(
                     tint = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.7f),
                     modifier = Modifier.size(18.dp)
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Modern tactile pill chip for activity filter options.
+ * Renders a distinct pill container in both selected (accent) and unselected (surfaceContainerHigh)
+ * states with crisp typography, smooth touch feedback, and optional embedded count bubble.
+ * Never renders as bare floating text.
+ */
+@Composable
+private fun ActivityFilterPill(
+    label: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    count: Int? = null,
+    selectedContainerColor: Color = MaterialTheme.colorScheme.primary,
+    selectedContentColor: Color = MaterialTheme.colorScheme.onPrimary
+) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = if (isSelected) selectedContainerColor else MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = if (isSelected) selectedContentColor else MaterialTheme.colorScheme.onSurface,
+        border = null,
+        modifier = modifier
+            .height(36.dp)
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+        ) {
+            if (leadingIcon != null) {
+                leadingIcon()
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                color = if (isSelected) selectedContentColor else MaterialTheme.colorScheme.onSurface
+            )
+            if (count != null && count > 0) {
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(
+                            if (isSelected) selectedContentColor.copy(alpha = 0.22f)
+                            else MaterialTheme.colorScheme.surfaceContainerHighest
+                        )
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = count.toString(),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isSelected) selectedContentColor else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

@@ -2050,6 +2050,18 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-07
+- **Decision/Reference:** Redesign Filter UI & Filter Chips (`ActivityFilterPill`).
+- **What Changed:**
+  - Replaced standard `FilterChip` (which rendered as bare transparent text when unselected without borders) with custom tactile `ActivityFilterPill` components.
+  - Unselected state now features a solid `surfaceContainerHigh` pill background, clean `onSurface` typography, and distinct chip shape.
+  - Selected state features vibrant M3 accent containers (`primary`, `tertiary`, `secondary`, `error`) with high-contrast text and leading icons.
+  - Added embedded badge bubbles showing event counts per category (e.g. `Advertising 18`) and total counts.
+  - Verified 21/21 unit tests passing, full clean assembleDebug, and delivered build to Google Drive via Ditto.
+- **Why It Changed:** User request: Unselected filter chips appeared like bare floating plain text; redesign filter UI and filter chips with proper container and styling.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 
