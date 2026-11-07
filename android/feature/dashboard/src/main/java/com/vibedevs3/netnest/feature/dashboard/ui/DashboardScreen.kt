@@ -112,6 +112,7 @@ fun DashboardScreen(
     onManageBoxProfile: () -> Unit = onConnectBox,
     devicesTabContent: (@Composable () -> Unit)? = null,
     childrenTabContent: (@Composable () -> Unit)? = null,
+    activityTabContent: (@Composable () -> Unit)? = null,
     onNavigateToChildDetail: (Int) -> Unit = {},
     onNavigateToActivity: () -> Unit = {},
     onNavigateToDiagnostics: () -> Unit = {},
@@ -167,6 +168,11 @@ fun DashboardScreen(
                         title = stringResource(AppTab.DEVICES.topBarTitleResId)
                     )
                 }
+                AppTab.ACTIVITY -> if (activityTabContent == null) {
+                    NetNestTopAppBar(
+                        title = stringResource(AppTab.ACTIVITY.topBarTitleResId)
+                    )
+                }
                 AppTab.MORE -> NetNestTopAppBar(
                     title = stringResource(AppTab.MORE.topBarTitleResId)
                 )
@@ -203,7 +209,7 @@ fun DashboardScreen(
                     onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
                     onNavigateToChildren = { viewModel.selectTab(AppTab.CHILDREN) },
                     onNavigateToChildDetail = onNavigateToChildDetail,
-                    onNavigateToActivity = onNavigateToActivity,
+                    onNavigateToActivity = { viewModel.selectTab(AppTab.ACTIVITY) },
                     onPauseProtection = { minutes -> viewModel.pauseProtection(minutes) },
                     onResumeProtection = { viewModel.resumeProtection() },
                     onToggleSchedule = { id, enabled -> viewModel.toggleSchedule(id, enabled) },
@@ -260,11 +266,18 @@ fun DashboardScreen(
                         )
                     }
                 }
+                AppTab.ACTIVITY -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = innerPadding.calculateBottomPadding())
+                ) {
+                    activityTabContent?.invoke()
+                }
                 AppTab.MORE -> MoreTabContent(
                     isLoading = uiState.isLoading,
                     onSignOut = { viewModel.signOut() },
                     onManageBoxProfile = onManageBoxProfile,
-                    onNavigateToActivity = onNavigateToActivity,
+                    onNavigateToActivity = { viewModel.selectTab(AppTab.ACTIVITY) },
                     onNavigateToDiagnostics = onNavigateToDiagnostics,
                     onNavigateToRouterGuide = onNavigateToRouterGuide,
                     modifier = Modifier.padding(innerPadding)

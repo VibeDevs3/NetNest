@@ -34,6 +34,8 @@ class DeviceUpdate(BaseModel):
 class DeviceResponse(DeviceBase):
     id: int
     last_seen: Optional[datetime] = None
+    is_online: bool = False
+    presence_updated_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
     model_config = ConfigDict(from_attributes=True)

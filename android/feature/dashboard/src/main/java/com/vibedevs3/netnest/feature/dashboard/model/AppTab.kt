@@ -5,8 +5,8 @@ import androidx.annotation.StringRes
 import com.vibedevs3.netnest.feature.dashboard.R
 
 /**
- * The four primary top-level navigation destinations of the application:
- * Home | Children | Devices | More.
+ * The five primary top-level navigation destinations of the application:
+ * Home | Children | Devices | Activity | More.
  *
  * Supports distinct outlined and filled icon drawables for active
  * and inactive navigation states, and screen-specific TopAppBar title string resources.
@@ -34,6 +34,12 @@ enum class AppTab(
         selectedIcon = R.drawable.ic_nav_devices_filled,
         unselectedIcon = R.drawable.ic_nav_devices_outlined,
         topBarTitleResId = R.string.dashboard_topbar_devices_title
+    ),
+    ACTIVITY(
+        labelResId = R.string.dashboard_tab_activity,
+        selectedIcon = R.drawable.ic_nav_activity_filled,
+        unselectedIcon = R.drawable.ic_nav_activity_outlined,
+        topBarTitleResId = R.string.dashboard_topbar_activity_title
     ),
     MORE(
         labelResId = R.string.dashboard_tab_more,

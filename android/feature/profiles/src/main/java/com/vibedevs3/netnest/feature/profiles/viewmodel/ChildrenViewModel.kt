@@ -2,12 +2,14 @@ package com.vibedevs3.netnest.feature.profiles.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.feature.profiles.model.AssignableDeviceUiModel
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
+import com.vibedevs3.netnest.domain.device.usecase.SyncDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.policy.model.Policy
 import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
@@ -43,6 +45,7 @@ class ChildrenViewModel @Inject constructor(
     private val updateProfileUseCase: UpdateProfileUseCase,
     private val deleteProfileUseCase: DeleteProfileUseCase,
     private val observeDevicesUseCase: ObserveDevicesUseCase,
+    private val syncDevicesUseCase: SyncDevicesUseCase,
     private val updateDeviceUseCase: UpdateDeviceUseCase,
     private val observePoliciesUseCase: ObservePoliciesUseCase,
     private val appSettingsRepository: AppSettingsRepository
@@ -63,10 +66,16 @@ class ChildrenViewModel @Inject constructor(
         viewModelScope.launch {
             appSettingsRepository.boxBaseUrl.collect { result ->
                 val configuredUrl = result.getOrNull()
-                val isConnected = !configuredUrl.isNullOrBlank()
-                _uiState.update { it.copy(isBoxConnected = isConnected) }
+                val isConfigured = !configuredUrl.isNullOrBlank()
+                _uiState.update {
+                    it.copy(
+                        isBoxConfigured = isConfigured,
+                        isBoxConnected = if (isConfigured) it.isBoxConnected else false,
+                        isBoxReachable = if (isConfigured) it.isBoxReachable else false
+                    )
+                }
 
-                if (isConnected) {
+                if (isConfigured) {
                     refreshProfiles(isInitial = true)
                 }
             }
@@ -83,16 +92,33 @@ class ChildrenViewModel @Inject constructor(
                 val policyMap = policies.associateBy { it.id }
                 val uiModels = mapToUiModels(profiles, devices, policyMap)
                 val policyOptions = policies.map { PolicyUiOption(it.id, it.name) }
-                val assignable = devices.map { device ->
+                val clientDevices = devices.filter { device ->
+                    val cat = device.deviceCategory?.lowercase().orEmpty()
+                    val name = device.name.lowercase()
+                    cat !in setOf("router", "gateway", "access_point") &&
+                        !name.contains("router") &&
+                        !name.contains("gateway") &&
+                        !name.contains("netnest") &&
+                        !name.contains("linux appliance") &&
+                        !device.networkIdentifier.startsWith("ip-") &&
+                        name != "none"
+                }
+                val assignable = clientDevices.map { device ->
+                    val assignedProfile = profiles.find { it.id == device.profileId }
                     AssignableDeviceUiModel(
                         id = device.id,
                         name = device.customName?.ifBlank { null } ?: device.name,
                         ipAddress = device.ipAddress ?: "Unknown IP",
                         macAddress = device.networkIdentifier,
                         category = device.deviceCategory,
-                        connectedTime = "",
-                        isConnected = device.enabled,
-                        currentProfileName = profiles.find { it.id == device.profileId }?.name,
+                        connectedTime = (device.presenceUpdatedAt ?: device.lastSeen)?.let {
+                            NetNestTimeFormat.formatIsoDateTime(it)
+                        }.orEmpty(),
+                        isConnected = device.isOnline,
+                        assignedProfileId = device.profileId,
+                        currentProfileName = assignedProfile?.name,
+                        isAssignedToCurrentProfile = false,
+                        isProtectionEnabled = device.enabled,
                         isSelected = false
                     )
                 }
@@ -119,7 +145,7 @@ class ChildrenViewModel @Inject constructor(
     }
 
     fun refreshProfiles(isInitial: Boolean = false) {
-        if (!_uiState.value.isBoxConnected) return
+        if (!_uiState.value.isBoxConfigured) return
 
         viewModelScope.launch {
             _uiState.update {
@@ -131,11 +157,14 @@ class ChildrenViewModel @Inject constructor(
             }
 
             val syncResult = syncProfilesUseCase()
+            val reachable = syncResult.isSuccess
             _uiState.update {
                 it.copy(
                     isLoading = false,
                     isRefreshing = false,
-                    errorMessage = if (syncResult.isFailure && !isInitial) {
+                    isBoxConnected = reachable,
+                    isBoxReachable = reachable,
+                    errorMessage = if (!reachable && !isInitial) {
                         UiText.StringResource(R.string.profiles_error_sync_failed)
                     } else {
                         null
@@ -162,6 +191,10 @@ class ChildrenViewModel @Inject constructor(
                 assignableDevices = resetDevices,
                 isCreating = false
             )
+        }
+        // Scan before the dialog can be used so the list is never stale.
+        if (_uiState.value.isBoxConfigured) {
+            refreshAssignableDevices()
         }
     }
 
@@ -194,7 +227,30 @@ class ChildrenViewModel @Inject constructor(
     }
 
     fun refreshAssignableDevices() {
-        refreshProfiles(isInitial = false)
+        if (!_uiState.value.isBoxConfigured) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSyncingDevices = true) }
+            val result = try {
+                syncDevicesUseCase(forceDiscovery = true)
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+            val reachable = result.isSuccess
+            _uiState.update { current ->
+                current.copy(
+                    isSyncingDevices = false,
+                    isBoxConnected = reachable,
+                    isBoxReachable = reachable,
+                    isDeviceListFresh = reachable,
+                    assignableDevices = if (reachable) {
+                        current.assignableDevices
+                    } else {
+                        current.assignableDevices.map { it.copy(isConnected = false) }
+                    }
+                )
+            }
+        }
     }
 
     fun createChildProfile(

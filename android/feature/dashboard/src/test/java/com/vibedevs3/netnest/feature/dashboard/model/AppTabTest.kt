@@ -8,14 +8,15 @@ import org.junit.jupiter.api.Test
 class AppTabTest {
 
     @Test
-    fun `verify exactly four primary destinations exist in locked navigation order`() {
+    fun `verify exactly five primary destinations exist in locked navigation order`() {
         val tabs = AppTab.entries
-        assertEquals(4, tabs.size)
+        assertEquals(5, tabs.size)
         assertEquals(
             listOf(
                 AppTab.HOME,
                 AppTab.CHILDREN,
                 AppTab.DEVICES,
+                AppTab.ACTIVITY,
                 AppTab.MORE
             ),
             tabs.toList()
@@ -50,6 +51,15 @@ class AppTabTest {
     }
 
     @Test
+    fun `activity destination provides activity title and distinct icon pair`() {
+        val activity = AppTab.ACTIVITY
+        assertEquals(R.string.dashboard_topbar_activity_title, activity.topBarTitleResId)
+        assertEquals(R.string.dashboard_tab_activity, activity.labelResId)
+        assertEquals(R.drawable.ic_nav_activity_filled, activity.selectedIcon)
+        assertEquals(R.drawable.ic_nav_activity_outlined, activity.unselectedIcon)
+    }
+
+    @Test
     fun `more destination defines distinct screen-specific title and icon pair`() {
         val more = AppTab.MORE
         assertEquals(R.string.dashboard_topbar_more_title, more.topBarTitleResId)
@@ -64,9 +74,9 @@ class AppTabTest {
         val selectedIcons = AppTab.entries.map { it.selectedIcon }
         val unselectedIcons = AppTab.entries.map { it.unselectedIcon }
 
-        assertEquals(4, titles.toSet().size, "Each tab must have a unique top bar title resource")
-        assertEquals(4, selectedIcons.toSet().size, "Each tab must have a unique selected icon")
-        assertEquals(4, unselectedIcons.toSet().size, "Each tab must have a unique unselected icon")
+        assertEquals(5, titles.toSet().size, "Each tab must have a unique top bar title resource")
+        assertEquals(5, selectedIcons.toSet().size, "Each tab must have a unique selected icon")
+        assertEquals(5, unselectedIcons.toSet().size, "Each tab must have a unique unselected icon")
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.vibedevs3.netnest.feature.activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.core.ui.text.UiText
+import com.vibedevs3.netnest.domain.activity.model.QueryAction
 import com.vibedevs3.netnest.domain.activity.usecase.ClearActivityUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivityEventsUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivitySummaryUseCase
@@ -13,6 +14,7 @@ import com.vibedevs3.netnest.feature.activity.model.ActivityFilterType
 import com.vibedevs3.netnest.feature.activity.model.ChildFilterOption
 import com.vibedevs3.netnest.feature.activity.model.ClearActivityScope
 import com.vibedevs3.netnest.feature.activity.model.DeviceFilterOption
+import com.vibedevs3.netnest.feature.activity.model.toAggregatedUiModels
 import com.vibedevs3.netnest.feature.activity.model.toUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -91,15 +93,18 @@ class ActivityViewModel @Inject constructor(
                 deviceId = currentDeviceId,
                 profileId = currentChildId
             )
+            // Option A: Only fetch and stream BLOCKED protection events into RAM (zero storage overhead)
             val eventsResult = getActivityEventsUseCase(
                 limit = 200,
                 deviceId = currentDeviceId,
-                profileId = currentChildId
+                profileId = currentChildId,
+                action = QueryAction.BLOCK
             )
 
             if (eventsResult.isSuccess) {
                 val rawEvents = eventsResult.getOrNull().orEmpty()
-                val uiEvents = rawEvents.map { it.toUiModel() }
+                    .filter { it.action == QueryAction.BLOCK }
+                val uiEvents = rawEvents.toAggregatedUiModels()
                 val summaryUi = summaryResult.getOrNull()?.toUiModel()
 
                 val distinctCategories = rawEvents.mapNotNull { it.category }
@@ -118,13 +123,12 @@ class ActivityViewModel @Inject constructor(
                     )
                 }
             } else {
-                val errorMsg = eventsResult.exceptionOrNull()?.message
+                val errorThrowable = eventsResult.exceptionOrNull()
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        errorMessage = if (errorMsg != null) UiText.DynamicString(errorMsg)
-                        else UiText.StringResource(R.string.activity_error_loading)
+                        errorMessage = errorThrowable.toUserFriendlyError()
                     )
                 }
             }
@@ -147,14 +151,14 @@ class ActivityViewModel @Inject constructor(
     }
 
     fun onChildFilterSelected(childId: Long?) {
-        if (_uiState.value.selectedChildId == childId) return
+        if (_uiState.value.selectedChildId == childId && _uiState.value.selectedDeviceId == null) return
         _uiState.update { it.copy(selectedChildId = childId, selectedDeviceId = null) }
         loadActivityData(isPullToRefresh = false)
     }
 
     fun onDeviceFilterSelected(deviceId: Long?) {
-        if (_uiState.value.selectedDeviceId == deviceId) return
-        _uiState.update { it.copy(selectedDeviceId = deviceId) }
+        if (_uiState.value.selectedDeviceId == deviceId && _uiState.value.selectedChildId == null) return
+        _uiState.update { it.copy(selectedDeviceId = deviceId, selectedChildId = null) }
         loadActivityData(isPullToRefresh = false)
     }
 
@@ -193,13 +197,12 @@ class ActivityViewModel @Inject constructor(
                 }
                 loadActivityData(isPullToRefresh = true)
             } else {
-                val errorMsg = result.exceptionOrNull()?.message
+                val errorThrowable = result.exceptionOrNull()
                 _uiState.update {
                     it.copy(
                         isClearing = false,
                         showClearDialog = false,
-                        errorMessage = if (errorMsg != null) UiText.DynamicString(errorMsg)
-                        else UiText.StringResource(R.string.activity_clear_error)
+                        errorMessage = errorThrowable.toUserFriendlyError()
                     )
                 }
             }
@@ -210,8 +213,50 @@ class ActivityViewModel @Inject constructor(
         _uiState.update { it.copy(userMessage = null) }
     }
 
+    fun dismissErrorMessage() {
+        _uiState.update { it.copy(errorMessage = null) }
+    }
+
     fun retry() {
         loadActivityData(isPullToRefresh = false)
+    }
+
+    private fun Throwable?.toUserFriendlyError(): UiText {
+        if (this == null) return UiText.StringResource(R.string.activity_error_generic)
+        val name = this::class.java.name
+        val message = this.message.orEmpty()
+        return when {
+            this is java.net.ConnectException ||
+            this is java.net.UnknownHostException ||
+            name.contains("ConnectException") ||
+            name.contains("UnknownHostException") ||
+            message.contains("Failed to connect", ignoreCase = true) ||
+            message.contains("Connection refused", ignoreCase = true) -> {
+                UiText.StringResource(R.string.activity_error_box_unreachable)
+            }
+            this is java.net.SocketTimeoutException ||
+            this is java.io.InterruptedIOException ||
+            name.contains("SocketTimeoutException") ||
+            message.contains("timeout", ignoreCase = true) -> {
+                UiText.StringResource(R.string.activity_error_timeout)
+            }
+            message.contains("401", ignoreCase = true) ||
+            message.contains("403", ignoreCase = true) ||
+            message.contains("Unauthorized", ignoreCase = true) -> {
+                UiText.StringResource(R.string.activity_error_auth_failed)
+            }
+            message.contains("500", ignoreCase = true) ||
+            message.contains("502", ignoreCase = true) ||
+            message.contains("503", ignoreCase = true) -> {
+                UiText.StringResource(R.string.activity_error_server)
+            }
+            message.isNotBlank() && !message.contains("Exception") && !message.contains("error", ignoreCase = true) -> {
+                UiText.DynamicString(message)
+            }
+            else -> {
+                UiText.StringResource(R.string.activity_error_generic)
+            }
+        }
     }
 }
 

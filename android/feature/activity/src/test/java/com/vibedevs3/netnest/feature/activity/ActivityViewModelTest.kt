@@ -17,6 +17,7 @@ import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
+import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.feature.activity.model.ActivityFilterType
 import com.vibedevs3.netnest.feature.activity.model.ClearActivityScope
 
@@ -72,6 +73,7 @@ class ActivityViewModelTest {
 
     private class FakeActivityRepository : ActivityRepository {
         var shouldFailEvents = false
+        var eventsFailureException: Throwable = IOException("Network error fetching events")
         var shouldFailSummary = false
 
         val testEvents = mutableListOf(
@@ -118,6 +120,7 @@ class ActivityViewModelTest {
 
         var lastRequestedDeviceId: Long? = null
         var lastRequestedProfileId: Long? = null
+        var lastRequestedAction: QueryAction? = null
         var clearResult: Result<Int> = Result.success(3)
         var lastClearedDeviceId: Long? = null
         var lastClearedProfileId: Long? = null
@@ -134,10 +137,16 @@ class ActivityViewModelTest {
         ): Result<List<ActivityEvent>> {
             lastRequestedDeviceId = deviceId
             lastRequestedProfileId = profileId
+            lastRequestedAction = action
             if (shouldFailEvents) {
-                return Result.failure(IOException("Network error fetching events"))
+                return Result.failure(eventsFailureException)
             }
-            return Result.success(testEvents)
+            val filtered = testEvents.filter { event ->
+                (action == null || event.action == action) &&
+                (deviceId == null || event.deviceId == deviceId) &&
+                (category == null || event.category.equals(category, ignoreCase = true))
+            }
+            return Result.success(filtered)
         }
 
         override suspend fun getActivitySummary(
@@ -277,7 +286,8 @@ class ActivityViewModelTest {
             val state = awaitItem()
             assertTrue(state.isBoxConnected)
             assertFalse(state.isLoading)
-            assertEquals(3, state.events.size)
+            assertEquals(2, state.events.size)
+            assertTrue(state.events.all { it.isBlocked })
             assertNotNull(state.summary)
             assertEquals("3", state.summary?.totalQueries)
             assertEquals("2", state.summary?.blockedQueries)
@@ -303,13 +313,13 @@ class ActivityViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        viewModel.onSearchQueryChanged("google")
+        viewModel.onSearchQueryChanged("tracker")
 
         viewModel.uiState.test {
             val state = awaitItem()
-            assertEquals("google", state.searchQuery)
+            assertEquals("tracker", state.searchQuery)
             assertEquals(1, state.filteredEvents.size)
-            assertEquals("google.com", state.filteredEvents.first().domain)
+            assertEquals("tracker.ads.com", state.filteredEvents.first().domain)
         }
     }
 
@@ -318,12 +328,12 @@ class ActivityViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        viewModel.onSearchQueryChanged("192.168.1.51")
+        viewModel.onSearchQueryChanged("192.168.1.50")
 
         viewModel.uiState.test {
             val state = awaitItem()
-            assertEquals(1, state.filteredEvents.size)
-            assertEquals("google.com", state.filteredEvents.first().domain)
+            assertEquals(2, state.filteredEvents.size)
+            assertTrue(state.filteredEvents.all { it.clientInfo.contains("192.168.1.50") })
         }
     }
 
@@ -343,7 +353,7 @@ class ActivityViewModelTest {
     }
 
     @Test
-    fun `filter ALLOWED_ONLY returns only allowed events`() = runTest {
+    fun `under Option A only blocked events are retained and allowed query filter returns empty`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
@@ -352,8 +362,7 @@ class ActivityViewModelTest {
         viewModel.uiState.test {
             val state = awaitItem()
             assertEquals(ActivityFilterType.ALLOWED_ONLY, state.selectedFilter)
-            assertEquals(1, state.filteredEvents.size)
-            assertFalse(state.filteredEvents.first().isBlocked)
+            assertEquals(0, state.filteredEvents.size)
         }
     }
 
@@ -383,7 +392,7 @@ class ActivityViewModelTest {
         viewModel.uiState.test {
             val state = awaitItem()
             assertNull(state.selectedCategory)
-            assertEquals(3, state.filteredEvents.size)
+            assertEquals(2, state.filteredEvents.size)
         }
     }
 
@@ -428,7 +437,7 @@ class ActivityViewModelTest {
         viewModel.uiState.test {
             val state = awaitItem()
             assertNull(state.errorMessage)
-            assertEquals(3, state.events.size)
+            assertEquals(2, state.events.size)
         }
     }
 
@@ -497,6 +506,110 @@ class ActivityViewModelTest {
             assertFalse(state.showClearDialog)
             assertFalse(state.isClearing)
             assertNotNull(state.userMessage)
+        }
+    }
+
+    @Test
+    fun `dismissErrorMessage clears errorMessage from uiState`() = runTest {
+        activityRepository.shouldFailEvents = true
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertNotNull(viewModel.uiState.value.errorMessage)
+
+        viewModel.dismissErrorMessage()
+
+        assertNull(viewModel.uiState.value.errorMessage)
+    }
+
+    @Test
+    fun `error during pull-to-refresh preserves existing events and sets errorMessage`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertEquals(2, viewModel.uiState.value.events.size)
+        assertNull(viewModel.uiState.value.errorMessage)
+
+        // Induce error on subsequent pull to refresh
+        activityRepository.shouldFailEvents = true
+        viewModel.loadActivityData(isPullToRefresh = true)
+        advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertFalse(state.isRefreshing)
+            // Existing events are preserved (offline-first resilience)
+            assertEquals(2, state.events.size)
+            assertNotNull(state.errorMessage)
+        }
+    }
+
+    @Test
+    fun `loadActivityData requests QueryAction BLOCK and never stores allowed events`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertEquals(QueryAction.BLOCK, activityRepository.lastRequestedAction)
+        val events = viewModel.uiState.value.events
+        assertTrue(events.isNotEmpty())
+        assertTrue(events.all { it.isBlocked })
+        assertFalse(events.any { it.domain == "google.com" })
+    }
+
+    @Test
+    fun `ConnectException maps to box unreachable user-friendly error string`() = runTest {
+        activityRepository.shouldFailEvents = true
+        activityRepository.eventsFailureException = java.net.ConnectException("Failed to connect to /192.168.1.100:8000")
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val error = viewModel.uiState.value.errorMessage as? UiText.StringResource
+        assertNotNull(error)
+        assertEquals(R.string.activity_error_box_unreachable, error?.resId)
+    }
+
+    @Test
+    fun `SocketTimeoutException maps to timeout user-friendly error string`() = runTest {
+        activityRepository.shouldFailEvents = true
+        activityRepository.eventsFailureException = java.net.SocketTimeoutException("Read timed out")
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val error = viewModel.uiState.value.errorMessage as? UiText.StringResource
+        assertNotNull(error)
+        assertEquals(R.string.activity_error_timeout, error?.resId)
+    }
+
+    @Test
+    fun `rapid duplicate blocked queries in same burst are aggregated into single event with repeatCount`() = runTest {
+        activityRepository.testEvents.clear()
+        // Simulate an app bursting 15 queries to the same ad tracker in the same second
+        repeat(15) { index ->
+            activityRepository.testEvents.add(
+                ActivityEvent(
+                    id = index + 1L,
+                    timestamp = "2026-10-16T10:00:00Z",
+                    deviceId = 101L,
+                    clientIp = "192.168.1.50",
+                    domain = "burst.adserver.com",
+                    action = QueryAction.BLOCK,
+                    category = "Advertising",
+                    ruleSource = "AdGuard Default",
+                    matchedRule = "||burst.adserver.com^"
+                )
+            )
+        }
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            // Aggregated into 1 timeline event instead of 15 identical duplicate cards!
+            assertEquals(1, state.events.size)
+            val event = state.events.first()
+            assertEquals("burst.adserver.com", event.domain)
+            assertEquals(15, event.repeatCount)
         }
     }
 }

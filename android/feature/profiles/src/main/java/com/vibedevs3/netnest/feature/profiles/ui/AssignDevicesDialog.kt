@@ -37,8 +37,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -78,12 +80,18 @@ fun AssignDevicesContent(
     val isUnpaired = !isBoxConfigured
     val isOffline = isBoxConfigured && !isBoxReachable
 
-    // Strictly show ONLY latest connected devices when box is online; never show stale/last known devices when offline or unpaired
-    val availableDevices = remember(devices, isUnpaired, isOffline) {
-        if (isUnpaired || isOffline) {
+    // Room SSOT + Stale-While-Revalidate: All discovered household devices remain visible
+    // and assignable even if sleeping or offline.
+    // Order: assigned to current profile first, then connected, then alphabetically.
+    val availableDevices = remember(devices, isUnpaired) {
+        if (isUnpaired) {
             emptyList()
         } else {
-            devices.filter { (it.currentProfileName == null || it.isSelected) && it.isConnected }
+            devices.sortedWith(
+                compareByDescending<AssignableDeviceUiModel> { it.isAssignedToCurrentProfile }
+                    .thenByDescending { it.isConnected }
+                    .thenBy { it.name.lowercase() }
+            )
         }
     }
 
@@ -149,7 +157,7 @@ fun AssignDevicesContent(
 
 
         // 2. SUBHEADER (Dynamic Selection Counter + Deselect Coral Pill)
-        if (!isUnpaired && !isOffline) {
+        if (!isUnpaired && availableDevices.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -211,6 +219,49 @@ fun AssignDevicesContent(
         }
         }
 
+        // Offline Banner: When appliance is temporarily unreachable but Room has cached devices
+        if (isOffline && availableDevices.isNotEmpty()) {
+            Surface(
+                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 4.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_router),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.dashboard_assign_devices_offline_banner),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (onRefresh != null) {
+                        IconButton(
+                            onClick = onRefresh,
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = stringResource(R.string.dashboard_assign_devices_retry_button),
+                                tint = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         // 3. SCROLLABLE MIDDLE CONTENT (CourseOfferingCard Pattern)
         Box(
             modifier = Modifier
@@ -262,71 +313,6 @@ fun AssignDevicesContent(
                         }
                     }
                 }
-            } else if (isOffline) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_router),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = stringResource(R.string.dashboard_assign_devices_offline_title),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(R.string.dashboard_assign_devices_offline_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                        if (onRefresh != null) {
-                            Spacer(modifier = Modifier.height(20.dp))
-                            Button(
-                                onClick = onRefresh,
-                                enabled = !isSyncing,
-                                shape = RoundedCornerShape(50),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                )
-                            ) {
-                                if (isSyncing) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(16.dp),
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        strokeWidth = 2.dp
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = stringResource(R.string.dashboard_assign_devices_syncing_title),
-                                        style = MaterialTheme.typography.labelLarge
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Default.Refresh,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = stringResource(R.string.dashboard_assign_devices_retry_button),
-                                        style = MaterialTheme.typography.labelLarge
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
             } else if (availableDevices.isEmpty()) {
                 Box(
                     modifier = Modifier
@@ -355,6 +341,51 @@ fun AssignDevicesContent(
                                 textAlign = TextAlign.Center
                             )
                         }
+                    } else if (isOffline) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_router),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(48.dp)
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = stringResource(R.string.dashboard_assign_devices_offline_title),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = stringResource(R.string.dashboard_assign_devices_offline_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                            if (onRefresh != null) {
+                                Spacer(modifier = Modifier.height(20.dp))
+                                Button(
+                                    onClick = onRefresh,
+                                    enabled = !isSyncing,
+                                    shape = RoundedCornerShape(50),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Refresh,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = stringResource(R.string.dashboard_assign_devices_retry_button),
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
+                            }
+                        }
                     } else {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
@@ -365,13 +396,13 @@ fun AssignDevicesContent(
                             )
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = stringResource(R.string.dashboard_add_child_no_devices_title),
+                                text = stringResource(R.string.dashboard_assign_devices_empty_title),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = stringResource(R.string.dashboard_add_child_no_devices_desc),
+                                text = stringResource(R.string.dashboard_assign_devices_empty_desc),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -415,24 +446,29 @@ fun AssignDevicesContent(
                         items = availableDevices,
                         key = { _, device -> device.id }
                     ) { index, device ->
+                        val isManagedByOther = !device.isAssignedToCurrentProfile &&
+                            device.currentProfileName != null
                         DeviceOfferingCard(
                             device = device,
                             isSelected = device.isSelected,
+                            isSelectable = !isManagedByOther,
                             shape = groupedCornerShape(
                                 index = index,
                                 totalCount = availableDevices.size,
                                 largeCorner = 24.dp,
                                 smallCorner = 6.dp
                             ),
-                            onClick = { onToggleDevice(device.id) }
+                            onClick = {
+                                if (!isManagedByOther) onToggleDevice(device.id)
+                            }
                         )
                     }
                 }
             }
         }
 
-        // 4. FOOTER (Single Rounded Full-Width Blue Button) - only shown when box is online
-        if (!isUnpaired && !isOffline) {
+        // 4. FOOTER (Single Rounded Full-Width Blue Button) - shown whenever devices are available
+        if (!isUnpaired && availableDevices.isNotEmpty()) {
             Surface(
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxWidth()
@@ -493,7 +529,8 @@ fun DeviceOfferingCard(
     isSelected: Boolean,
     shape: Shape,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isSelectable: Boolean = true
 ) {
     val deviceIconRes = DeviceIconHelper.getDeviceIconRes(device.category)
 
@@ -513,8 +550,10 @@ fun DeviceOfferingCard(
 
     Surface(
         onClick = onClick,
+        enabled = isSelectable,
         modifier = modifier
             .fillMaxWidth()
+            .alpha(if (isSelectable) 1f else 0.55f)
             .padding(vertical = 1.5.dp),
         shape = shape,
         color = if (isSelected) {
@@ -551,26 +590,61 @@ fun DeviceOfferingCard(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // Device Type Chip
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (isSelected) {
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.35f)
-                    } else {
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                    }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = deviceTypeLabel,
-                        style = MaterialTheme.typography.labelSmall,
+                    // Device Type Chip
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
                         color = if (isSelected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.35f)
                         } else {
-                            MaterialTheme.colorScheme.primary
-                        },
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                        }
+                    ) {
+                        Text(
+                            text = deviceTypeLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+
+                    // Presence Badge
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.25f)
+                        } else if (device.isConnected) {
+                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        }
+                    ) {
+                        Text(
+                            text = if (device.isConnected) {
+                                stringResource(R.string.dashboard_assign_device_status_online)
+                            } else {
+                                stringResource(R.string.dashboard_assign_device_status_offline)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else if (device.isConnected) {
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -597,11 +671,39 @@ fun DeviceOfferingCard(
                             color = metaTextColor
                         )
                     }
-                    val connectedDisplay = device.connectedTime.ifBlank {
-                        stringResource(R.string.dashboard_home_status_connected)
+                    if (!isSelectable && device.currentProfileName != null) {
+                        Text(
+                            text = stringResource(
+                                R.string.dashboard_assign_devices_managed_by,
+                                device.currentProfileName
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    if (!device.isProtectionEnabled) {
+                        Text(
+                            text = stringResource(R.string.dashboard_assign_device_paused),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = metaTextColor
+                        )
+                    }
+                    val connectedDisplay = if (device.isConnected) {
+                        device.connectedTime.ifBlank {
+                            stringResource(R.string.dashboard_assign_device_connected)
+                        }
+                    } else {
+                        device.connectedTime.ifBlank {
+                            stringResource(R.string.dashboard_assign_device_unknown_time)
+                        }
                     }
                     Text(
-                        text = stringResource(R.string.dashboard_assign_device_connected_format, connectedDisplay),
+                        text = if (device.isConnected) {
+                            stringResource(R.string.dashboard_assign_device_connected_format, connectedDisplay)
+                        } else {
+                            stringResource(R.string.dashboard_assign_device_last_seen_format, connectedDisplay)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = metaTextColor
                     )
@@ -611,21 +713,23 @@ fun DeviceOfferingCard(
             Spacer(modifier = Modifier.width(8.dp))
 
             // Add / Added toggle button (height = 36dp, width = 30dp matching course card reference)
-            IconButton(
-                onClick = onClick,
-                modifier = Modifier
-                    .height(36.dp)
-                    .width(30.dp),
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                    contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            ) {
-                Icon(
-                    imageVector = if (isSelected) Icons.Rounded.Check else Icons.Rounded.Add,
-                    contentDescription = if (isSelected) "Remove from selection" else "Add device",
-                    modifier = Modifier.size(20.dp)
-                )
+            if (isSelectable) {
+                IconButton(
+                    onClick = onClick,
+                    modifier = Modifier
+                        .height(36.dp)
+                        .width(30.dp),
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                        contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                ) {
+                    Icon(
+                        imageVector = if (isSelected) Icons.Rounded.Check else Icons.Rounded.Add,
+                        contentDescription = if (isSelected) "Remove from selection" else "Add device",
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }

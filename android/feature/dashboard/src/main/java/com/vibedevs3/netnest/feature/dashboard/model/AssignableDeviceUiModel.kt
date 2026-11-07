@@ -8,6 +8,9 @@ data class AssignableDeviceUiModel(
     val category: String,
     val connectedTime: String = "",
     val isConnected: Boolean = true,
+    val assignedProfileId: Int? = null,
     val currentProfileName: String? = null,
+    val isAssignedToCurrentProfile: Boolean = false,
+    val isProtectionEnabled: Boolean = true,
     val isSelected: Boolean = false
 )

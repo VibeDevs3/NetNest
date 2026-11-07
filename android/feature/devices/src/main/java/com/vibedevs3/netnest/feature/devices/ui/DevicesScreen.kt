@@ -78,6 +78,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
@@ -103,6 +105,17 @@ fun DevicesScreen(
     val pullToRefreshState = rememberPullToRefreshState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+
+    // The ViewModel performs the first scan when the box URL is observed.
+    // Skip the first ON_RESUME so entering the screen does not scan twice.
+    var hasSeenFirstResume by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (hasSeenFirstResume) {
+            viewModel.onScreenResumed()
+        } else {
+            hasSeenFirstResume = true
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -206,7 +219,7 @@ fun DevicesContent(
     modifier: Modifier = Modifier
 ) {
     when {
-        !uiState.isBoxConnected -> {
+        !uiState.isBoxConfigured -> {
             Box(
                 modifier = modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
@@ -245,6 +258,36 @@ fun DevicesContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+        }
+
+        uiState.devices.isEmpty() && !uiState.isBoxReachable -> {
+            Box(
+                modifier = modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                NetNestEmptyState(
+                    illustrationResId = R.drawable.no_device_empty_state,
+                    title = stringResource(R.string.devices_empty_offline_title),
+                    subtitle = stringResource(R.string.devices_empty_offline_desc),
+                    action = {
+                        OutlinedButton(
+                            onClick = onRefresh,
+                            enabled = !uiState.isRefreshing
+                        ) {
+                            if (uiState.isRefreshing) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.devices_syncing))
+                            } else {
+                                Text(stringResource(R.string.devices_empty_offline_action))
+                            }
+                        }
+                    }
+                )
             }
         }
 
@@ -662,10 +705,16 @@ private fun DeviceCard(
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    val connectedDisplay = device.connectedTime?.ifBlank { null }
-                        ?: stringResource(R.string.devices_status_connected)
+                    val presenceText = when {
+                        device.isOnline -> stringResource(R.string.devices_status_connected_now)
+                        !device.connectedTime.isNullOrBlank() -> stringResource(
+                            R.string.devices_card_last_seen_format,
+                            device.connectedTime
+                        )
+                        else -> stringResource(R.string.devices_status_not_seen)
+                    }
                     Text(
-                        text = stringResource(R.string.devices_card_connected_format, connectedDisplay),
+                        text = presenceText,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

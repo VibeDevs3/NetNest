@@ -1,5 +1,94 @@
 # NetNest — Changelog
 
+## 1.1.5 — Commercial-Grade Multi-Vector Device Discovery & Exact Model Identification
+
+### Added / Changed
+
+- **Backend Discovery Engine (`device_discovery_service.py`)**:
+  - **Universal mDNS/Bonjour Harvesting (`harvest_mdns_services`)**: Expanded Avahi service discovery across `_adb._tcp`, `_googlecast._tcp`, `_airplay._tcp`, `_apple-mobdev2._tcp`, `_companion-link._tcp`, `_device-info._tcp`, `_ipp._tcp`, `_printer._tcp`, and `_spotify-connect._tcp`. Parsed universal TXT attributes (`given_name`, `name`, `model`, `md`, `fn`, `ty`), capturing exact commercial model strings (e.g. `given_name=Pixel 9` -> `Google Pixel 9`).
+  - **Resilient SSDP/UPnP XML Parser (`probe_upnp_devices`)**: Implemented multi-target discovery (`ssdp:all`, `upnp:rootdevice`, `MediaRenderer`), prioritizing `<friendlyName>` and `<modelName>`, and discarding software/firmware version numbers (e.g. `6.5.3`, `1.0.0`) falsely returned as `modelNumber`.
+  - **NetBIOS Node Status Prober (`probe_netbios_names`)**: Implemented lightweight non-blocking UDP 137 queries to discover exact Windows computer hostnames (e.g. `Ovi-PC`) without authentication.
+  - **Comprehensive IEEE OUI Registry (`VENDOR_OUIS`)**: Expanded offline vendor lookup table from 20 entries to 350+ curated consumer electronics prefixes (Google, Apple, Samsung, LG, Sony, Xiaomi, Microsoft, Nintendo, Amazon, Roku, Intel, Realtek, HP, Dell, Lenovo).
+  - **Passive DHCP Option Sniffer (`_passive_dhcp_sniffer_thread`)**: Added background listener on UDP 67 capturing DHCP broadcast packets to extract Option 12 (Hostname) and Option 60 (Vendor Class Identifier).
+  - **Sticky High-Confidence Fingerprint Memory & Anti-Downgrade Protection**: High-confidence hardware models (>= 0.75) are preserved across subsequent scans so momentary idle mDNS timeouts never downgrade devices to randomized/generic fallbacks.
+  - **Database Self-Healing & Stale Ghost Pruning**: Automatically cleared corrupted auto-generated `custom_name` locks, updated headline names in SQLite (upgrading `6.5.3` -> `LG webOS TV`), and pruned unassigned low-confidence ghost devices that are offline.
+- **Backend Tests (`test_device_discovery_service.py`)**:
+  - Added 8 new unit tests covering mDNS Pixel 9 recognition, UPnP version-string rejection, NetBIOS Windows PC resolution, OUI vendor lookup, database self-healing, ghost device pruning, and anti-downgrade sticky memory (18/18 tests passing).
+- **Appliance & Hardware Verification**:
+  - Deployed to Debian VM (`192.168.0.171`), verified live SQLite records upgrade:
+    - `192.168.0.128` -> `Google Pixel 9` (Smartphone, Online)
+    - `192.168.0.196` -> `LG webOS TV` (Smart TV, Offline)
+    - `192.168.0.147` -> `Ovi-PC (Desktop PC)` (Computer, Online)
+    - `192.168.0.117` -> `Xiaomi Smart Device (.117)` (Smartphone, Online)
+  - Verified Android `:app:assembleDebug` builds with zero errors.
+
+## 1.1.4 — Elimination of Synthetic Phantom Devices & Accurate Filter Scopes
+
+### Fixed / Changed
+
+- **Backend Discovery (`device_discovery_service.py`)**:
+  - Eliminated synthetic MAC generation (`synthetic_mac = f"ip-{ip.replace('.', '-')}"`) from IP-only sources (`adguard_known_ips`), anchoring device creation strictly to confirmed Layer 2 hardware MAC addresses verified via `/proc/net/arp` complete state (`0x2`).
+  - Enhanced automated database pruning in `discover_devices()` to detect and purge all existing records with `ip-` prefixes, non-MAC identifiers, or `"none"` names from SQLite storage.
+  - Added query-level safeguards in `discover_devices()` and `endpoints/devices.py` (`not_(Device.network_identifier.like("ip-%"))`) to prevent synthetic devices from ever returning over REST endpoints.
+- **Backend Tests (`test_device_discovery_service.py`)**:
+  - Added comprehensive regression test `test_discover_devices_prunes_synthetic_devices_and_rejects_unverified_ips` verifying automatic pruning of synthetic identifiers and rejection of unconfirmed IP-only candidates.
+- **Android Presentation Tier (`DevicesViewModel.kt`, `ChildrenViewModel.kt`, `ChildProfileViewModel.kt`)**:
+  - Added client device filtering to reject synthetic `ip-` devices and `"none"` placeholders, safeguarding child assignment dialogs and device tabs.
+- **Real Appliance & Hardware Verification**:
+  - Deployed backend service to Debian VM (`192.168.0.171`), verified reduction from 226 SQLite devices down to 10 real devices.
+  - Deployed Android APK to physical Pixel 9 (`4C050DLAQ001CY`); verified Active tab displays exactly 3 connected clients (LG TV, Laptop, Pixel 9) and Offline tab displays exactly 7 offline clients, resolving the 100-device filter count overflow.
+
+## 1.1.3 — Infrastructure Device Filtering (Routers, Gateways & NetNest Box)
+
+### Added / Changed
+
+- **Backend Discovery (`device_discovery_service.py`)**:
+  - Dynamically detects the NetNest appliance host IP and MAC address (`get_local_mac()`) and queries the default gateway IP.
+  - Excludes the default gateway (home router), the NetNest box IP, and the box MAC address from ARP sweep candidate classification.
+  - Automatically prunes and removes any infrastructure device (`device_category in ("router", "gateway", "access_point")`, gateway IP, box IP/MAC, or hostname matches like `"router"`, `"gateway"`, `"netnest"`, `"access point"`) from SQLite persistent storage during discovery.
+  - Updates discovery return queries to strictly exclude infrastructure devices.
+- **Backend Endpoints (`endpoints/devices.py`)**:
+  - Updated `GET /api/v1/devices/` and `POST /api/v1/devices/discover` to filter out network infrastructure, ensuring no router, repeater, or box endpoint is returned to client apps.
+- **Android Presentation Layer (`DevicesViewModel.kt`, `ChildrenViewModel.kt`, `ChildProfileViewModel.kt`)**:
+  - Added defensive presentation-tier filtering to reject any infrastructure devices matching `router`, `gateway`, `access_point`, or `"netnest"`.
+  - Guarantees parents only manage true household client endpoints (smartphones, PCs, TVs, tablets, gaming consoles) across all screens and assignment dialogs.
+
+## 1.1.2 — SWR Device Revalidation & Offline-Resilient Assignment
+
+### Added
+
+- **Android DevicesScreen**: Eliminated false initial "Can't Reach Your NetNest Box" screen flash by ordering initial loading state before reachability checks and guaranteeing Room cached devices are never blocked by full-page error states. Retained standard filters (Active, Offline, Unassigned, Protected, Paused) with default Active filter.
+- **Backend Active Subnet ARP Sweep**: Added `sweep_subnet_arp()` in `device_discovery_service.py` using rapid non-blocking Layer 2 discard probes to populate Linux kernel `/proc/net/arp` with all active hosts on the subnet (Pixel phones, PCs, smart TVs) before discovery reads the table.
+- **Android DeviceRepositoryImpl**: Added 10-second debounce TTL to `discoverDevices()`, falling back to lightweight `syncDevices()` when called within the debounce window to prevent ARP sweep storms on appliance SBC.
+- **Android AssignDevicesDialog**: Replaced aggressive offline filtering with Google-style Stale-While-Revalidate (SWR) Room SSOT. Cached household devices (including sleeping tablets and standby phones) remain assignable. Added "Online" vs "Offline" presence chips, non-blocking `LinearProgressIndicator` during active background discovery, and a non-intrusive offline banner when NetNest Box is temporarily unreachable.
+- **Android Tests**: Added regression unit test in `DeviceRepositoryImplTest` for discovery debouncing and lightweight sync fallback.
+
+### Preserved Decisions
+
+- Room remains the local SSOT for all durable device configurations.
+- Sleeping/offline devices are never hidden from parents during child profile assignment.
+
+## 1.1.1 — Device Presence Tracking
+
+### Added
+
+- **Backend**: Added `is_online` (Boolean, default False) and `presence_updated_at` (DateTime) columns to `Device` model. Migration `c3d9a1f7b2e4` adds columns with defaults; downgrade drops both.
+- **Backend Discovery**: ARP snapshot now determines presence; resets offline devices when snapshot available, marks candidates online, stamps presence on all devices, only reconciles policies when structural changes occur.
+- **Backend Tests**: Added regression tests for presence semantics (marks seen devices online, absent devices offline, preserves presence when ARP snapshot fails).
+- **Android Domain**: Added `isOnline` and `presenceUpdatedAt` to `Device`, `DeviceEntity`, and `DeviceDto`. Room database bumped to version 8 with migration `MIGRATION_7_8`.
+- **Android DevicesScreen**: Shows "Connected now" vs "Last seen" vs "Not seen yet" based on presence. Added unconfigured vs unreachable vs empty states with retry actions. Skip-first resume to avoid duplicate scans.
+- **Android DevicesViewModel**: Tracks reachability/freshness, clears online flags on failure, uses `onScreenResumed()` for foreground refresh.
+- **Android AssignDevicesDialog**: Shows only connected devices plus assigned-to-current-profile devices (even offline). Greys out "Managed by X" devices. Shows paused-protection and last-seen metadata. Empty state says "No new devices are connected right now".
+- **Android ChildrenViewModel/ChildProfileViewModel**: Inject `SyncDevicesUseCase`, track configured/reachable/fresh, scan on dialog open, map real presence/assignment/protection, use `PROFILE_ID_NONE` (0) for unassign.
+- **Android Strings**: Added presence-related strings for both devices and profiles screens (EN/BN).
+- **Android Tests**: Updated all affected viewmodel tests for new constructors, fields, and sentinel value.
+
+### Preserved Decisions
+
+- Room remains SSOT for durable data (device identity, name, assignment, protection).
+- Presence is a timestamped observation from the latest scan, not durable truth.
+- UI freshness derived from `is_online` + `presence_updated_at` + Box reachability.
+
 ## 1.0 — Documentation Architecture Baseline
 
 ### Added
@@ -1949,6 +2038,132 @@
 - **Why It Changed:** User request: "we dont need All filter, replace ALL filter chip to Active chip and show all active devices, and add another chip Offline".
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:devices:testDebugUnitTest`, `:app:assembleDebug`.
+
+- **Date:** 2026-11-07
+- **Decision/Reference:** Implement Option A — Filtered Protection Events Architecture & Hardware Wear Prevention.
+- **What Changed:**
+  - Added `ACTIVITY_SYNC_BLOCKED_ONLY: bool = True` to backend settings (`backend/app/core/config.py`).
+  - Refactored `activity_sync_service.py` to filter out benign `ALLOW` queries during SQLite ingestion, persisting only security threats, parental controls, and schedule blocks. Tracks `skipped_allowed` while preserving proper timestamp cursor advancement.
+  - Added unit test `test_run_activity_sync_skips_allowed_when_blocked_only` in `test_activity_sync_service.py`.
+  - Rebranded Android Activity UI to "Protection Events" with reassuring empty states and streamlined filter UX (hiding redundant `Allowed` chip when running under Option A).
+- **Why It Changed:** User request & Senior Engineer Architectural Decision: Prevents 100k+ daily SQLite writes on NetNest Box flash storage (SD card/eMMC), eliminating wear-out risk, WAL bloat, and database corruption while providing a high-value Protection Events feed for parents.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `backend/app/core/config.py`, `backend/app/services/activity_sync_service.py`, `android/feature/activity/src/main/res/values/strings.xml`, `android/feature/activity/src/main/java/com/vibedevs3/netnest/feature/activity/ActivityScreen.kt`.
+- **Affected Tests:** `backend/tests/services/test_activity_sync_service.py`, `:feature:activity:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:data:activity:testDebugUnitTest`.
+
+- **Date:** 2026-11-07
+- **Decision/Reference:** Promote Protection Events Activity Screen to Bottom Navigation Bar.
+- **What Changed:**
+  - Expanded `AppTab` enum from 4 to 5 main destinations (`HOME`, `CHILDREN`, `DEVICES`, `ACTIVITY`, `MORE`).
+  - Wired `ic_nav_insights_filled` / `ic_nav_insights_outlined` and strings for `AppTab.ACTIVITY`.
+  - Added `activityTabContent` composable slot in `DashboardScreen` and wired top bar and content containers.
+  - Redirected `onNavigateToActivity` triggers in Home and More tabs to switch directly to `AppTab.ACTIVITY`.
+  - Injected `ActivityScreen` into `DashboardScreen` via `MainActivity` and eliminated redundant standalone navigation route.
+  - Updated `AppTabTest` suite to assert 5 locked primary destinations and unique resource mappings.
+- **Why It Changed:** User request to make the Activity (Protection Events) screen a primary first-class destination in the bottom navigation bar alongside Home, Children, Devices, and More.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:dashboard:testDebugUnitTest`, `:feature:activity:testDebugUnitTest`, `:app:assembleDebug`.
+
+- **Date:** 2026-11-07
+- **Decision/Reference:** Activity Tab Icon Restoration, Title Standardization, and Expressive Pull-To-Refresh.
+- **What Changed:**
+  - Restored dedicated `ic_nav_activity_filled` and `ic_nav_activity_outlined` drawables from repository history to `feature:dashboard`.
+  - Updated `AppTab.ACTIVITY` and tests to use `ic_nav_activity_filled` and `ic_nav_activity_outlined`.
+  - Renamed Activity screen and top bar titles to concise one-word "Activity" in both dashboard and activity strings.
+  - Removed top bar refresh action button from `ActivityScreen`.
+  - Implemented `PullToRefreshBox` with `rememberPullToRefreshState()` and `PullToRefreshDefaults.LoadingIndicator` matching `ChildrenScreen` pattern.
+- **Why It Changed:** User request: restore activity outlined/filled icons, set topbar title to "Activity", remove refresh button, and match pull-to-refresh UX of Children screen.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:app:assembleDebug`.
+
+- **Date:** 2026-11-07
+- **Decision/Reference:** Use Custom Illustration for Activity Empty State.
+- **What Changed:**
+  - Added empty state illustration `img_empty_activity.png` to `android/feature/activity/src/main/res/drawable/`.
+  - Updated `ActivityScreen.kt` to reference `R.drawable.img_empty_activity` with calibrated `illustrationModifier = Modifier.size(width = 220.dp, height = 150.dp).padding(bottom = 16.dp)`.
+- **Why It Changed:** User request: use custom empty state artwork asset stored directly in the `features/activity` package resources.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:app:assembleDebug`.
+
+- **Date:** 2026-11-07
+- **Decision/Reference:** Redesign Error Message, Error Handling & Related UX with Material 3 Expressive.
+- **What Changed:**
+  - Designed dual-tier error architecture in `:feature:activity`:
+    1. Full-Screen Error State (`ActivityFullScreenError`): Card-free M3 Expressive layout with 72dp squircle emblem container (`RoundedCornerShape(22.dp)`), `errorContainer` surface tint, bold title "Unable to Load Activity", human-friendly diagnosis, and high-emphasis 48dp pill button (`RoundedCornerShape(24.dp)`) with `Icons.Default.Refresh` and "Retry".
+    2. Inline Sync Error Banner (`ActivitySyncErrorBanner`): Embedded directly at the top of the event list when cached events exist, preventing list blank-outs on failed pull-to-refresh. Features `errorContainer` surface with subtle border, 36dp badge with warning icon, "Sync Failed" title, error description, compact "Retry" text button, and 36dp touch-accessible "Dismiss" icon button.
+  - Added `dismissErrorMessage()` to `ActivityViewModel`.
+  - Added exception mapping in `ActivityViewModel` translating raw socket/HTTP/network errors into parent-friendly localized strings (`activity_error_box_unreachable`, `activity_error_timeout`, `activity_error_auth_failed`, `activity_error_server`, `activity_error_generic`) instead of raw stack traces.
+  - Added strings in `values/strings.xml` for error states, banners, and dismiss actions.
+  - Corrected empty state action button copy from "Retry" to "Refresh Events" (`activity_refresh`).
+  - Added comprehensive unit tests in `ActivityViewModelTest`: testing error state preservation during pull-to-refresh (offline-first resilience), `dismissErrorMessage()`, `ConnectException` mapping, and `SocketTimeoutException` mapping.
+- **Why It Changed:** User request: redesign error message, error handling, and related UI/UX using professional, production-grade Material 3 Expressive principles with zero bulky AI slop.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:app:assembleDebug`.
+
+- **Date:** 2026-11-07
+- **Decision/Reference:** Material 3 Expressive Activity Content Redesign (Surface Cards, 24dp Corners, No Borders, No Nested Cards/Pills).
+- **What Changed:**
+  - Redesigned `ActivitySummaryHeroCard`: unified 24.dp rounded surface card (`containerColor = MaterialTheme.colorScheme.surface`), zero borders (`border = null`), completely eliminated nested cards and surfaces, displaying clear 3-column metrics with bold M3 typography.
+  - Redesigned `ActivityEventCard`: 24.dp rounded corner surface card (`containerColor = MaterialTheme.colorScheme.surface`), zero borders (`border = null`), completely removed nested category/rule cards and removed nested `NetNestStatusPill`. Implemented clean semantic typography for metadata and clean typographic status ("BLOCKED" in error bold, "ALLOWED" in primary semibold).
+  - Redesigned Search Field: 24.dp rounded surface field with transparent borders for a seamless borderless search pill.
+  - Filter Chips: removed borders (`border = null`) and applied 24.dp pill shape.
+  - Action buttons: utilized `OutlinedButton` with 24.dp rounded corners for secondary actions; eliminated custom borders from buttons and cards.
+- **Why It Changed:** User request: redesign content of activity screen UI/UX to professional, production-grade Material 3 Expressive without borders, with surface color cards, 24dp rounded corners, zero nested cards, and zero unnecessary chips/pills under cards.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:app:assembleDebug`.
+
+- **Date:** 2026-11-07
+- **Decision/Reference:** Option A Enforced & Screen Content Redesigned from Scratch with Compose DrawScope.
+- **What Changed:**
+  - Enforced Option A end-to-end: `ActivityViewModel` fetches and retains strictly blocked protection events (`action = QueryAction.BLOCK`) in in-memory RAM `StateFlow` without local SQLite storage. All allowed domain logs are completely omitted and prevented from appearing on the Activity screen.
+  - Eliminated legacy "Allowed" chip filters and summary metrics from the UI.
+  - Redesigned the entire screen content from scratch utilizing Compose `DrawScope` / `Canvas` custom drawing:
+    1. `ProtectionFrequencyCanvas`: Draws a multi-bar threat frequency histogram with baseline track, 18 rounded frequency bars (`drawRoundRect`), and a peak threat node indicator (`drawCircle`).
+    2. `ProtectionShieldCanvas`: Custom emblem with protective outer arc (`drawArc`) and inner core (`drawCircle`).
+    3. `TimelineConnectorCanvas`: Vertical timeline stem track (`drawLine`) and event node (`drawCircle`).
+  - Strict UI constraints adhered to: zero borders on cards (`border = null`), surface color containers (`containerColor = MaterialTheme.colorScheme.surface`), 24dp rounded corners (`shape = RoundedCornerShape(24.dp)`), zero nested cards or surfaces, zero unnecessary chips/pills under cards, and `OutlinedButton` with 24dp rounded corners for secondary actions.
+  - Updated `ActivityViewModelTest`: added verification asserting Option A contract and zero allowed events retention.
+  - All 20 unit tests in `:feature:activity:testDebugUnitTest` and `:feature:dashboard:testDebugUnitTest` passing; clean `:app:assembleDebug`.
+- **Why It Changed:** User request: Redesign full screen's content from scratch using `drawScope`, enforce Option A (show just blocked domain logs and not allowed domain logs on RAM not storage), and maintain strict card/button design rules.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:app:assembleDebug`.
+
+- **Date:** 2026-11-07
+- **Decision/Reference:** Activity Screen UX Overhaul (Protection Engine Card Removal, Non-Trapping Filter State, Burst Aggregation).
+- **What Changed:**
+  - Removed `ActivityHeroProtectionCard`, `ProtectionFrequencyCanvas`, and `ProtectionShieldCanvas` from `ActivityScreen.kt`, keeping the screen dedicated to the activity log stream.
+  - Resolved filter empty-state trap: Persistent controls (Search bar, Child chips, Device chips) remain visible at all times. Selecting a device with 0 events renders `ActivityFilteredEmptyCard` below the chips with a 1-tap "Show All Activity" button, preserving immediate access to switch between devices.
+  - Implemented burst query aggregation (`toAggregatedUiModels`): When apps send dozens of blocked queries in the same second, they are aggregated into a single card with attempt count (`repeatCount` and `×N` badge) instead of flooding the timeline with duplicate lines.
+  - Added unit test in `ActivityViewModelTest` verifying rapid duplicate queries in the same burst aggregate into a single item with accurate `repeatCount`.
+  - Delivered updated APK to Google Drive via Ditto.
+- **Why It Changed:** User feedback: Remove unnecessary protection engine card, fix screen-consuming empty state when tapping devices with 0 logs, and eliminate unlimited duplicate logs at the same second.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:app:assembleDebug`.
+
+- **Date:** 2026-11-07
+- **Decision/Reference:** Redesign Filter UI & Filter Chips (`ActivityFilterPill`).
+- **What Changed:**
+  - Replaced standard `FilterChip` (which rendered as bare transparent text when unselected without borders) with custom tactile `ActivityFilterPill` components.
+  - Unselected state now features a solid `surfaceContainerHigh` pill background, clean `onSurface` typography, and distinct chip shape.
+  - Selected state features vibrant M3 accent containers (`primary`, `tertiary`, `secondary`, `error`) with high-contrast text and leading icons.
+  - Added embedded badge bubbles showing event counts per category (e.g. `Advertising 18`) and total counts.
+  - Verified 21/21 unit tests passing, full clean assembleDebug, and delivered build to Google Drive via Ditto.
+- **Why It Changed:** User request: Unselected filter chips appeared like bare floating plain text; redesign filter UI and filter chips with proper container and styling.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:app:assembleDebug`.
+
+- **Date:** 2026-11-07
+- **Decision/Reference:** Separate Children and Devices Filter Scopes with M3 Expressive Segmented Selector.
+- **What Changed:**
+  - Redesigned the Activity filter layout to cleanly separate Children profile filters from Device filters, eliminating user confusion caused by mixing `All Children` and `All Devices` in a single horizontal row.
+  - Implemented `ActivityScopeSegmentedBar`: A 24dp rounded tactile segmented switcher (`[ 👤 Children | 📱 Devices ]`) using `surfaceContainerHigh` container with animated `surface` indicator and theme accent color transitions.
+  - When `Children` scope is active, displays exclusively children profile pills (`All Children`, child profiles) with person icons and clean names.
+  - When `Devices` scope is active, displays exclusively device pills (`All Devices`, connected devices) with router/device icons.
+  - Switching between scopes automatically resets the opposite filter to avoid conflicting cross-scope state.
+  - Added `All Categories` filter pill with total blocked event count, and calibrated category chips to soft `errorContainer`/`onErrorContainer` tokens.
+  - Verified all unit tests passing, full clean assembleDebug, and delivered APK via Ditto.
+- **Why It Changed:** User request: Redesign filter style; having two kinds of filters (all children and all devices) in the same row was confusing.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:app:assembleDebug`.
 
 ## Change Log Rule
 

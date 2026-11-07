@@ -76,8 +76,8 @@ def test_run_activity_sync_duplicate_ips_unmapped(db):
     query_item = QueryLogItem(
         time="2026-10-17T11:58:00.000000Z",
         client="192.168.1.88",
-        question=Question(name="khanacademy.org", type="A", **{"class": "IN"}),
-        reason="NotFilteredNotFound",
+        question=Question(name="blocked-site.com", type="A", **{"class": "IN"}),
+        reason="FilteredBlackList",
     )
     mock_client.get_querylog.return_value = QueryLogPage(
         oldest=None,
@@ -87,10 +87,49 @@ def test_run_activity_sync_duplicate_ips_unmapped(db):
     res = run_activity_sync(db, mock_client, now)
     assert res.inserted == 1
 
-    event = db.query(ActivityEvent).filter(ActivityEvent.domain == "khanacademy.org").first()
+    event = db.query(ActivityEvent).filter(ActivityEvent.domain == "blocked-site.com").first()
     assert event is not None
     assert event.device_id is None # Unmapped due to duplicate IP
-    assert event.action == "ALLOW"
+    assert event.action == "BLOCK"
+
+def test_run_activity_sync_skips_allowed_when_blocked_only(db, monkeypatch):
+    db.query(ActivityEvent).delete()
+    db.query(Device).delete()
+    db.query(IntegrationSyncState).delete()
+    db.commit()
+
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "ACTIVITY_SYNC_BLOCKED_ONLY", True)
+
+    now = datetime(2026, 10, 17, 12, 0, 0, tzinfo=timezone.utc)
+    mock_client = MagicMock(spec=AdGuardClient)
+
+    query_allowed = QueryLogItem(
+        time="2026-10-17T11:58:00.000000Z",
+        client="192.168.1.55",
+        question=Question(name="wikipedia.org", type="A", **{"class": "IN"}),
+        reason="NotFilteredNotFound",
+    )
+    query_blocked = QueryLogItem(
+        time="2026-10-17T11:59:00.000000Z",
+        client="192.168.1.55",
+        question=Question(name="badphishing.com", type="A", **{"class": "IN"}),
+        reason="FilteredSafeBrowsing",
+    )
+
+    mock_client.get_querylog.return_value = QueryLogPage(
+        oldest=None,
+        data=[query_blocked, query_allowed]
+    )
+
+    res = run_activity_sync(db, mock_client, now)
+    assert res.inserted == 1
+    assert res.skipped_allowed == 1
+
+    stored = db.query(ActivityEvent).all()
+    assert len(stored) == 1
+    assert stored[0].domain == "badphishing.com"
+    assert stored[0].action == "BLOCK"
 
 def test_run_activity_sync_adguard_error_records_state(db):
     db.query(IntegrationSyncState).delete()

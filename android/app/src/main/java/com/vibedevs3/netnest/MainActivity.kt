@@ -264,11 +264,15 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             )
                                         },
+                                        activityTabContent = {
+                                            ActivityScreen(
+                                                onNavigateToConnectBox = {
+                                                    navController.navigate(ConnectBoxRoute)
+                                                }
+                                            )
+                                        },
                                         onNavigateToChildDetail = { profileId ->
                                             navController.navigate(ChildProfileDetailRoute(profileId))
-                                        },
-                                        onNavigateToActivity = {
-                                            navController.navigate(ActivityRoute)
                                         },
                                         onNavigateToDiagnostics = {
                                             navController.navigate(DiagnosticsRoute)
@@ -311,12 +315,6 @@ class MainActivity : ComponentActivity() {
                                 composable<RouterDnsGuideRoute> {
                                     RouterDnsGuideScreen(
                                         onNavigateBack = { navController.popBackStack() }
-                                    )
-                                }
-                                composable<ActivityRoute> {
-                                    ActivityScreen(
-                                        onNavigateBack = { navController.popBackStack() },
-                                        onNavigateToConnectBox = { navController.navigate(ConnectBoxRoute) }
                                     )
                                 }
                                 composable<ConnectBoxRoute> {

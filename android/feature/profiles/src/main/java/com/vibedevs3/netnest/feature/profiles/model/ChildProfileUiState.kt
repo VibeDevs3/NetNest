@@ -29,6 +29,9 @@ data class ChildProfileUiState(
     val showAssignDevicesDialog: Boolean = false,
     val assignableDevices: List<AssignableDeviceUiModel> = emptyList(),
     val isSyncingDevices: Boolean = false,
+    val isBoxConfigured: Boolean = false,
+    val isBoxReachable: Boolean = false,
+    val isDeviceListFresh: Boolean = false,
     val isUpdatingProfile: Boolean = false,
     // Delete child profile
     val showDeleteDialog: Boolean = false,

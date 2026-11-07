@@ -93,6 +93,19 @@ This file tracks verified outstanding work.
     - [ ] Step 7: Schedule Pause & Resume — Test "Pause Internet Restriction" with preset durations (15m, 30m, 1h, 2h); verify amber "Paused until 9:30 PM" card state (12-hour with AM/PM), instant unblocking, and "Resume" restoration.
     - [ ] Step 8: Activity & Diagnostics — Live query log, subsystem status check, router DNS guide.
     - [ ] Step 9: Admin Sign Out — verify room database tables sanitized and token cleared.
+   - [x] **Device Presence Tracking & Infrastructure Exclusion** (2026-11-07):
+     - [x] Backend: Added `is_online` (Boolean, default False) and `presence_updated_at` (DateTime) to `Device` model; exposed in `DeviceResponse`.
+     - [x] Backend: Alembic migration `c3d9a1f7b2e4` adds columns with defaults; downgrade drops both.
+     - [x] Backend discovery: Uses ARP snapshot to determine presence, resets offline devices when snapshot available, marks candidates online, commits presence on all devices, only reconciles policies when structural changes occur.
+     - [x] Backend tests: Added regression tests for presence semantics (marks seen devices online, absent devices offline, preserves presence when ARP snapshot fails).
+     - [x] Android: Added `isOnline`/`presenceUpdatedAt` to `Device`, `DeviceEntity`, `DeviceDto`; Room migration 7→8.
+     - [x] Android: `DevicesViewModel` tracks reachability/freshness, clears online flags on failure, uses `onScreenResumed()` for foreground refresh.
+     - [x] Android: `DevicesScreen` shows "Connected now" vs "Last seen" vs "Not seen yet" with distinct unconfigured/unreachable/empty states.
+     - [x] Android: `AssignDevicesDialog` shows only connected devices plus assigned-to-current-profile devices, greys out "Managed by X" devices, shows paused-protection and last-seen metadata.
+     - [x] Android: `ChildrenViewModel` and `ChildProfileViewModel` inject `SyncDevicesUseCase`, scan on dialog open, map real presence/assignment/protection, use `PROFILE_ID_NONE` (0) for unassign.
+     - [x] Android: Updated all affected tests (viewmodels, repository) for new constructors, fields, and sentinel value.
+     - [x] Physical-device testing: Verified on physical Pixel 9 (4C050DLAQ001CY) and Debian VM (192.168.0.171). Active client devices accurately rendered, routers/box excluded.
+     - [x] Backend discovery: Excluded routers, gateways, Wi-Fi APs, and NetNest appliance from discovery, API endpoints, and pruned existing records.
 
 ## Layer 2 & Layer 3 Granular Enhancements (ADR-019 Roadmap)
 
