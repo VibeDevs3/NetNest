@@ -1950,6 +1950,17 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:devices:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-07
+- **Decision/Reference:** Implement Option A — Filtered Protection Events Architecture & Hardware Wear Prevention.
+- **What Changed:**
+  - Added `ACTIVITY_SYNC_BLOCKED_ONLY: bool = True` to backend settings (`backend/app/core/config.py`).
+  - Refactored `activity_sync_service.py` to filter out benign `ALLOW` queries during SQLite ingestion, persisting only security threats, parental controls, and schedule blocks. Tracks `skipped_allowed` while preserving proper timestamp cursor advancement.
+  - Added unit test `test_run_activity_sync_skips_allowed_when_blocked_only` in `test_activity_sync_service.py`.
+  - Rebranded Android Activity UI to "Protection Events" with reassuring empty states and streamlined filter UX (hiding redundant `Allowed` chip when running under Option A).
+- **Why It Changed:** User request & Senior Engineer Architectural Decision: Prevents 100k+ daily SQLite writes on NetNest Box flash storage (SD card/eMMC), eliminating wear-out risk, WAL bloat, and database corruption while providing a high-value Protection Events feed for parents.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `backend/app/core/config.py`, `backend/app/services/activity_sync_service.py`, `android/feature/activity/src/main/res/values/strings.xml`, `android/feature/activity/src/main/java/com/vibedevs3/netnest/feature/activity/ActivityScreen.kt`.
+- **Affected Tests:** `backend/tests/services/test_activity_sync_service.py`, `:feature:activity:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:data:activity:testDebugUnitTest`.
+
 ## Change Log Rule
 
 

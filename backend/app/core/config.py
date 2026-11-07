@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     ACTIVITY_SYNC_MAX_PAGES: int = 20
     ACTIVITY_SYNC_INITIAL_LOOKBACK_HOURS: int = 24
     ACTIVITY_RETENTION_DAYS: int = 30
+    # Option A: Only persist BLOCKED protection events (parental controls, bedtime rules, safe browsing).
+    # Omitting benign ALLOW queries protects SBC flash storage (SD/eMMC) from 100k+ writes/day.
+    ACTIVITY_SYNC_BLOCKED_ONLY: bool = True
     
     model_config = SettingsConfigDict(env_file=".env", env_ignore_empty=True, extra="ignore")
 

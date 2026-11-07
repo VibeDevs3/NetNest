@@ -365,6 +365,8 @@ fun ActivityScreen(
                                         .horizontalScroll(rememberScrollState())
                                         .padding(horizontal = 16.dp)
                                 ) {
+                                    val hasAllowedEvents = uiState.events.any { !it.isBlocked }
+
                                     FilterChip(
                                         selected = uiState.selectedFilter == ActivityFilterType.ALL,
                                         onClick = { viewModel.onFilterSelected(ActivityFilterType.ALL) },
@@ -376,41 +378,43 @@ fun ActivityScreen(
                                         modifier = Modifier.height(36.dp)
                                     )
 
-                                    FilterChip(
-                                        selected = uiState.selectedFilter == ActivityFilterType.BLOCKED_ONLY,
-                                        onClick = { viewModel.onFilterSelected(ActivityFilterType.BLOCKED_ONLY) },
-                                        label = { Text(stringResource(R.string.activity_filter_blocked)) },
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Default.Close,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
-                                            selectedLabelColor = MaterialTheme.colorScheme.onErrorContainer
-                                        ),
-                                        modifier = Modifier.height(36.dp)
-                                    )
+                                    if (hasAllowedEvents) {
+                                        FilterChip(
+                                            selected = uiState.selectedFilter == ActivityFilterType.BLOCKED_ONLY,
+                                            onClick = { viewModel.onFilterSelected(ActivityFilterType.BLOCKED_ONLY) },
+                                            label = { Text(stringResource(R.string.activity_filter_blocked)) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Default.Close,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            },
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
+                                                selectedLabelColor = MaterialTheme.colorScheme.onErrorContainer
+                                            ),
+                                            modifier = Modifier.height(36.dp)
+                                        )
 
-                                    FilterChip(
-                                        selected = uiState.selectedFilter == ActivityFilterType.ALLOWED_ONLY,
-                                        onClick = { viewModel.onFilterSelected(ActivityFilterType.ALLOWED_ONLY) },
-                                        label = { Text(stringResource(R.string.activity_filter_allowed)) },
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Default.Check,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                        ),
-                                        modifier = Modifier.height(36.dp)
-                                    )
+                                        FilterChip(
+                                            selected = uiState.selectedFilter == ActivityFilterType.ALLOWED_ONLY,
+                                            onClick = { viewModel.onFilterSelected(ActivityFilterType.ALLOWED_ONLY) },
+                                            label = { Text(stringResource(R.string.activity_filter_allowed)) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Default.Check,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            },
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                            ),
+                                            modifier = Modifier.height(36.dp)
+                                        )
+                                    }
 
                                     uiState.availableCategories.forEach { category ->
                                         val isSelected = uiState.selectedCategory.equals(category, ignoreCase = true)

@@ -16,6 +16,7 @@ class SyncResult:
     def __init__(self):
         self.inserted: int = 0
         self.skipped_malformed: int = 0
+        self.skipped_allowed: int = 0
         self.pages: int = 0
         self.deleted_expired: int = 0
         self.truncated: bool = False
@@ -88,10 +89,15 @@ def run_activity_sync(db: Session, client: AdGuardClient, now: datetime) -> Sync
                     stop_paging = True
                     break
                     
-                batch.append(mapped)
-                
                 if max_event_time is None or mapped.timestamp > max_event_time:
                     max_event_time = mapped.timestamp
+
+                # Under Option A, only persist protection/block events to prevent SBC flash degradation
+                if settings.ACTIVITY_SYNC_BLOCKED_ONLY and mapped.action != "BLOCK":
+                    result.skipped_allowed += 1
+                    continue
+
+                batch.append(mapped)
             
             if batch:
                 inserted = activity_service.ingest_batch(db, batch)

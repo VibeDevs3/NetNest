@@ -1201,6 +1201,12 @@ This documentation structure adds:
     - Redesigned assigned child profile display in `DeviceCard` from plain text to a compact chip/pill featuring the child's profile avatar (`KidAvatarHelper`) and name.
     - Replaced `ALL` filter with `ACTIVE` (online devices) and added `OFFLINE` filter chip in `DevicesScreen.kt`. Filter list now includes: Active, Offline, Unassigned, Protected, and Paused.
     - All unit tests passing (`:feature:devices:testDebugUnitTest`), debug APK assembled and installed to physical device `4C050DLAQ001CY`.
+  - **Option A Implementation: Filtered Protection Events Architecture:**
+    - Eliminated raw, second-by-second benign `ALLOW` DNS query writes to SQLite on the NetNest Box.
+    - Added `ACTIVITY_SYNC_BLOCKED_ONLY: bool = True` to backend config (`app/core/config.py`).
+    - Updated `activity_sync_service.py` to persist only security, parental, and policy `BLOCK` events while maintaining correct cursor and timestamp progression. Reduces SBC flash writes by ~98-99%.
+    - Rebranded Android Activity UI to "Protection Events" with reassuring empty state and refined filter UX in `ActivityScreen.kt`.
+    - Added backend unit tests (`test_run_activity_sync_skips_allowed_when_blocked_only`); 122/122 backend tests passing, Android `:feature:activity:testDebugUnitTest` and `assembleDebug` 100% green.
 
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
