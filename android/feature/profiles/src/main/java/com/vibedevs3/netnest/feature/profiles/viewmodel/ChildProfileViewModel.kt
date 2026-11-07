@@ -158,7 +158,16 @@ class ChildProfileViewModel @Inject constructor(
                     val preservedSelections = current.assignableDevices
                         .filter { it.isSelected }.map { it.id }.toSet()
                     val profileMap = data.allProfiles.associateBy { it.id }
-                    val assignable = data.allDevices.map { dev ->
+                    val clientDevices = data.allDevices.filter { dev ->
+                        val cat = dev.deviceCategory?.lowercase().orEmpty()
+                        val name = dev.name.lowercase()
+                        cat !in setOf("router", "gateway", "access_point") &&
+                            !name.contains("router") &&
+                            !name.contains("gateway") &&
+                            !name.contains("netnest") &&
+                            !name.contains("linux appliance")
+                    }
+                    val assignable = clientDevices.map { dev ->
                         val assignedProfile = profileMap[dev.profileId]
                         AssignableDeviceUiModel(
                             id = dev.id,

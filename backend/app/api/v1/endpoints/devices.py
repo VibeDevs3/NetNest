@@ -49,7 +49,13 @@ def read_devices(db: SessionDep, current_admin: AdminDep, skip: int = 0, limit: 
                 password=settings.ADGUARD_PASSWORD.get_secret_value() if settings.ADGUARD_PASSWORD else None
             )
         discover_devices(db=db, client=adguard_client)
-    return db.query(Device).offset(skip).limit(limit).all()
+    return (
+        db.query(Device)
+        .filter(Device.device_category.notin_(["router", "gateway", "access_point"]))
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
 
 @router.post("/discover", response_model=List[DeviceResponse])
 def trigger_device_discovery(db: SessionDep, current_admin: AdminDep):

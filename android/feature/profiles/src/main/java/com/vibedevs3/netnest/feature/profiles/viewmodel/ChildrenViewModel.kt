@@ -92,7 +92,16 @@ class ChildrenViewModel @Inject constructor(
                 val policyMap = policies.associateBy { it.id }
                 val uiModels = mapToUiModels(profiles, devices, policyMap)
                 val policyOptions = policies.map { PolicyUiOption(it.id, it.name) }
-                val assignable = devices.map { device ->
+                val clientDevices = devices.filter { device ->
+                    val cat = device.deviceCategory?.lowercase().orEmpty()
+                    val name = device.name.lowercase()
+                    cat !in setOf("router", "gateway", "access_point") &&
+                        !name.contains("router") &&
+                        !name.contains("gateway") &&
+                        !name.contains("netnest") &&
+                        !name.contains("linux appliance")
+                }
+                val assignable = clientDevices.map { device ->
                     val assignedProfile = profiles.find { it.id == device.profileId }
                     AssignableDeviceUiModel(
                         id = device.id,

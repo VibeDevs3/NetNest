@@ -79,7 +79,16 @@ class DevicesViewModel @Inject constructor(
                 val profileOptions = domainProfiles.map {
                     ProfileOptionUiModel(id = it.id, name = it.name, description = it.description)
                 }
-                val uiModels = domainDevices.map { device ->
+                val clientDevices = domainDevices.filter { device ->
+                    val cat = device.deviceCategory?.lowercase().orEmpty()
+                    val name = device.name.lowercase()
+                    cat !in setOf("router", "gateway", "access_point") &&
+                        !name.contains("router") &&
+                        !name.contains("gateway") &&
+                        !name.contains("netnest") &&
+                        !name.contains("linux appliance")
+                }
+                val uiModels = clientDevices.map { device ->
                     val profile = profileMap[device.profileId]
                     device.toUiModel(
                         profileName = profile?.name,

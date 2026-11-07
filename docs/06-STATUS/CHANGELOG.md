@@ -1,5 +1,20 @@
 # NetNest — Changelog
 
+## 1.1.3 — Infrastructure Device Filtering (Routers, Gateways & NetNest Box)
+
+### Added / Changed
+
+- **Backend Discovery (`device_discovery_service.py`)**:
+  - Dynamically detects the NetNest appliance host IP and MAC address (`get_local_mac()`) and queries the default gateway IP.
+  - Excludes the default gateway (home router), the NetNest box IP, and the box MAC address from ARP sweep candidate classification.
+  - Automatically prunes and removes any infrastructure device (`device_category in ("router", "gateway", "access_point")`, gateway IP, box IP/MAC, or hostname matches like `"router"`, `"gateway"`, `"netnest"`, `"access point"`) from SQLite persistent storage during discovery.
+  - Updates discovery return queries to strictly exclude infrastructure devices.
+- **Backend Endpoints (`endpoints/devices.py`)**:
+  - Updated `GET /api/v1/devices/` and `POST /api/v1/devices/discover` to filter out network infrastructure, ensuring no router, repeater, or box endpoint is returned to client apps.
+- **Android Presentation Layer (`DevicesViewModel.kt`, `ChildrenViewModel.kt`, `ChildProfileViewModel.kt`)**:
+  - Added defensive presentation-tier filtering to reject any infrastructure devices matching `router`, `gateway`, `access_point`, or `"netnest"`.
+  - Guarantees parents only manage true household client endpoints (smartphones, PCs, TVs, tablets, gaming consoles) across all screens and assignment dialogs.
+
 ## 1.1.2 — SWR Device Revalidation & Offline-Resilient Assignment
 
 ### Added

@@ -157,6 +157,30 @@ def get_default_gateway_ip() -> Optional[str]:
         logger.debug(f"Failed to read default gateway: {e}")
     return None
 
+def get_local_mac() -> Optional[str]:
+    """Gets MAC address of the local active network interface."""
+    try:
+        if os.path.exists("/sys/class/net"):
+            for iface_dir in os.listdir("/sys/class/net"):
+                if iface_dir != "lo":
+                    addr_path = os.path.join("/sys/class/net", iface_dir, "address")
+                    if os.path.exists(addr_path):
+                        with open(addr_path, "r") as f:
+                            mac = f.read().strip().lower()
+                            if MAC_REGEX.match(mac) and mac != "00:00:00:00:00:00":
+                                return mac
+    except Exception:
+        pass
+    try:
+        import uuid
+        raw_hex = "%012x" % uuid.getnode()
+        mac = ":".join(raw_hex[i:i+2] for i in range(0, 12, 2)).lower()
+        if MAC_REGEX.match(mac) and mac != "00:00:00:00:00:00":
+            return mac
+    except Exception:
+        pass
+    return None
+
 VENDOR_OUIS = {
     "00:e0:4c": ("Realtek", "Desktop / Laptop PC", "computer"),
     "4c:ba:d7": ("LG Electronics", "LG Smart TV", "smart_tv"),
@@ -589,6 +613,7 @@ def discover_devices(
     Updates the Network Source of Truth (NSoT) database and triggers policy reconciliation.
     """
     box_ip = box_ip or get_local_ip()
+    box_mac = box_mac or get_local_mac()
     gateway_ip = gateway_ip or get_default_gateway_ip()
 
     # Trigger active Layer 2 ARP resolution so /proc/net/arp is fresh
@@ -644,11 +669,13 @@ def discover_devices(
             continue
         if is_special_ip(arp.ip_address):
             continue
+        if gateway_ip and arp.ip_address == gateway_ip:
+            continue
         ag_name = adguard_mac_names.get(arp.mac_address) or adguard_ip_names.get(arp.ip_address)
         candidate_devices[arp.mac_address] = (arp.ip_address, ag_name)
 
     for ip in adguard_known_ips:
-        if ip == box_ip or is_special_ip(ip):
+        if ip == box_ip or is_special_ip(ip) or (gateway_ip and ip == gateway_ip):
             continue
         if not any(entry[0] == ip for entry in candidate_devices.values()):
             synthetic_mac = f"ip-{ip.replace('.', '-')}"
@@ -660,16 +687,22 @@ def discover_devices(
     existing_devices = db.query(Device).all()
     has_changes = False
 
-    # Prune obsolete test devices
-    stale_test_devices = [
+    # Prune routers, gateways, NetNest appliance, and obsolete test devices
+    infrastructure_devices = [
         d for d in existing_devices
-        if d.name in ("Test Pixel 9", "Test Device", "localhost", "ip6-allnodes", "ip6-allrouters")
+        if d.device_category in ("router", "gateway", "access_point")
+        or (gateway_ip and d.ip_address == gateway_ip)
+        or (box_ip and d.ip_address == box_ip)
+        or (box_mac and d.network_identifier.lower() == box_mac.lower())
+        or (d.name and any(kw in d.name.lower() for kw in ("router", "gateway", "netnest", "access point", "linux appliance")))
+        or d.name in ("Test Pixel 9", "Test Device", "localhost", "ip6-allnodes", "ip6-allrouters")
         or d.network_identifier in ("00:11:22:33:44:55", "test-device-id")
         or (d.ip_address and (":" in d.ip_address or d.ip_address.startswith("127.")))
     ]
-    for stale in stale_test_devices:
-        db.delete(stale)
-        existing_devices.remove(stale)
+    for infra in infrastructure_devices:
+        db.delete(infra)
+        if infra in existing_devices:
+            existing_devices.remove(infra)
         has_changes = True
 
     devices_by_mac = {d.network_identifier.lower(): d for d in existing_devices}
@@ -702,6 +735,21 @@ def discover_devices(
             adguard_name=ag_name,
             gateway_ip=gateway_ip
         )
+
+        # Routers, gateways, access points, and NetNest box must NEVER be shown as client devices
+        if (
+            fp.device_category in ("router", "gateway", "access_point")
+            or (gateway_ip and ip == gateway_ip)
+            or (box_ip and ip == box_ip)
+            or (box_mac and candidate_mac.lower() == box_mac.lower())
+            or (fp.name and any(kw in fp.name.lower() for kw in ("router", "gateway", "netnest", "access point", "linux appliance")))
+        ):
+            if dev:
+                db.delete(dev)
+                if dev in existing_devices:
+                    existing_devices.remove(dev)
+                has_changes = True
+            continue
 
         if dev:
             dev.last_seen = now
@@ -762,4 +810,8 @@ def discover_devices(
             except Exception as e:
                 logger.warning(f"Policy reconciliation after discovery failed: {e}")
 
-    return db.query(Device).all()
+    return (
+        db.query(Device)
+        .filter(Device.device_category.notin_(["router", "gateway", "access_point"]))
+        .all()
+    )
