@@ -37,8 +37,8 @@ enum class AppTab(
     ),
     ACTIVITY(
         labelResId = R.string.dashboard_tab_activity,
-        selectedIcon = R.drawable.ic_nav_insights_filled,
-        unselectedIcon = R.drawable.ic_nav_insights_outlined,
+        selectedIcon = R.drawable.ic_nav_activity_filled,
+        unselectedIcon = R.drawable.ic_nav_activity_outlined,
         topBarTitleResId = R.string.dashboard_topbar_activity_title
     ),
     MORE(

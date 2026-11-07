@@ -1,5 +1,5 @@
 <resources>
-    <string name="activity_title">Protection Events</string>
+    <string name="activity_title">Activity</string>
     <string name="activity_refresh">Refresh Events</string>
     <string name="activity_hero_total">Total Queries</string>
     <string name="activity_hero_blocked">Blocked</string>

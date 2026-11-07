@@ -1974,6 +1974,18 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:dashboard:testDebugUnitTest`, `:feature:activity:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-07
+- **Decision/Reference:** Activity Tab Icon Restoration, Title Standardization, and Expressive Pull-To-Refresh.
+- **What Changed:**
+  - Restored dedicated `ic_nav_activity_filled` and `ic_nav_activity_outlined` drawables from repository history to `feature:dashboard`.
+  - Updated `AppTab.ACTIVITY` and tests to use `ic_nav_activity_filled` and `ic_nav_activity_outlined`.
+  - Renamed Activity screen and top bar titles to concise one-word "Activity" in both dashboard and activity strings.
+  - Removed top bar refresh action button from `ActivityScreen`.
+  - Implemented `PullToRefreshBox` with `rememberPullToRefreshState()` and `PullToRefreshDefaults.LoadingIndicator` matching `ChildrenScreen` pattern.
+- **Why It Changed:** User request: restore activity outlined/filled icons, set topbar title to "Activity", remove refresh button, and match pull-to-refresh UX of Children screen.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 

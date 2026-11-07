@@ -55,8 +55,8 @@ class AppTabTest {
         val activity = AppTab.ACTIVITY
         assertEquals(R.string.dashboard_topbar_activity_title, activity.topBarTitleResId)
         assertEquals(R.string.dashboard_tab_activity, activity.labelResId)
-        assertEquals(R.drawable.ic_nav_insights_filled, activity.selectedIcon)
-        assertEquals(R.drawable.ic_nav_insights_outlined, activity.unselectedIcon)
+        assertEquals(R.drawable.ic_nav_activity_filled, activity.selectedIcon)
+        assertEquals(R.drawable.ic_nav_activity_outlined, activity.unselectedIcon)
     }
 
     @Test

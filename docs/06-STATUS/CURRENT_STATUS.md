@@ -1209,7 +1209,10 @@ This documentation structure adds:
     - Added backend unit tests (`test_run_activity_sync_skips_allowed_when_blocked_only`); 122/122 backend tests passing, Android `:feature:activity:testDebugUnitTest` and `assembleDebug` 100% green.
   - **Activity Screen Promoted to Bottom Navigation Bar:**
     - Promoted `ActivityScreen` (Protection Events) to the Android main navigation bar tabs: `Home`, `Children`, `Devices`, `Activity`, and `More`.
-    - Integrated with Material 3 bottom navigation bar with filled and outlined insights icons and `AppTab.ACTIVITY`.
+    - Integrated with Material 3 bottom navigation bar with filled and outlined activity icons and `AppTab.ACTIVITY`.
+    - Restored dedicated `ic_nav_activity_filled` and `ic_nav_activity_outlined` drawables.
+    - Simplified top bar title to single word "Activity".
+    - Removed redundant top bar refresh action button; implemented M3 Expressive `PullToRefreshBox` with `rememberPullToRefreshState()` and `PullToRefreshDefaults.LoadingIndicator` matching `ChildrenScreen`.
     - Connected deep-links from Home and More tabs directly to select `AppTab.ACTIVITY`.
     - Fully tested with `:feature:dashboard:testDebugUnitTest`, `:feature:activity:testDebugUnitTest`, and clean `:app:assembleDebug`.
 
