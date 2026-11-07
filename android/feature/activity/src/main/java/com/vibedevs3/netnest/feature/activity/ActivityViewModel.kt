@@ -14,6 +14,7 @@ import com.vibedevs3.netnest.feature.activity.model.ActivityFilterType
 import com.vibedevs3.netnest.feature.activity.model.ChildFilterOption
 import com.vibedevs3.netnest.feature.activity.model.ClearActivityScope
 import com.vibedevs3.netnest.feature.activity.model.DeviceFilterOption
+import com.vibedevs3.netnest.feature.activity.model.toAggregatedUiModels
 import com.vibedevs3.netnest.feature.activity.model.toUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -103,7 +104,7 @@ class ActivityViewModel @Inject constructor(
             if (eventsResult.isSuccess) {
                 val rawEvents = eventsResult.getOrNull().orEmpty()
                     .filter { it.action == QueryAction.BLOCK }
-                val uiEvents = rawEvents.map { it.toUiModel() }
+                val uiEvents = rawEvents.toAggregatedUiModels()
                 val summaryUi = summaryResult.getOrNull()?.toUiModel()
 
                 val distinctCategories = rawEvents.mapNotNull { it.category }

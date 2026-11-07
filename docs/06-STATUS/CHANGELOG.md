@@ -2038,6 +2038,18 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-07
+- **Decision/Reference:** Activity Screen UX Overhaul (Protection Engine Card Removal, Non-Trapping Filter State, Burst Aggregation).
+- **What Changed:**
+  - Removed `ActivityHeroProtectionCard`, `ProtectionFrequencyCanvas`, and `ProtectionShieldCanvas` from `ActivityScreen.kt`, keeping the screen dedicated to the activity log stream.
+  - Resolved filter empty-state trap: Persistent controls (Search bar, Child chips, Device chips) remain visible at all times. Selecting a device with 0 events renders `ActivityFilteredEmptyCard` below the chips with a 1-tap "Show All Activity" button, preserving immediate access to switch between devices.
+  - Implemented burst query aggregation (`toAggregatedUiModels`): When apps send dozens of blocked queries in the same second, they are aggregated into a single card with attempt count (`repeatCount` and `×N` badge) instead of flooding the timeline with duplicate lines.
+  - Added unit test in `ActivityViewModelTest` verifying rapid duplicate queries in the same burst aggregate into a single item with accurate `repeatCount`.
+  - Delivered updated APK to Google Drive via Ditto.
+- **Why It Changed:** User feedback: Remove unnecessary protection engine card, fix screen-consuming empty state when tapping devices with 0 logs, and eliminate unlimited duplicate logs at the same second.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 

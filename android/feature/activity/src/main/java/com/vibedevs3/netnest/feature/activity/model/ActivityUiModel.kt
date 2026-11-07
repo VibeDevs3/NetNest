@@ -5,6 +5,8 @@ import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.domain.activity.model.ActivityEvent
 import com.vibedevs3.netnest.domain.activity.model.ActivitySummary
 import com.vibedevs3.netnest.domain.activity.model.QueryAction
+import java.time.Instant
+import java.time.OffsetDateTime
 
 @Immutable
 data class ActivityEventUiModel(
@@ -15,7 +17,8 @@ data class ActivityEventUiModel(
     val formattedTime: String,
     val clientInfo: String,
     val category: String?,
-    val ruleInfo: String?
+    val ruleInfo: String?,
+    val repeatCount: Int = 1
 )
 
 @Immutable
@@ -72,8 +75,97 @@ fun ActivityEvent.toUiModel(): ActivityEventUiModel {
         formattedTime = formattedTime,
         clientInfo = clientInfo,
         category = category?.takeIf { it.isNotBlank() },
-        ruleInfo = ruleInfo
+        ruleInfo = ruleInfo,
+        repeatCount = 1
     )
+}
+
+private data class MutableEventAggregate(
+    val id: Long,
+    val domain: String,
+    val action: QueryAction,
+    val isBlocked: Boolean,
+    val formattedTime: String,
+    val clientInfo: String,
+    var category: String?,
+    var ruleInfo: String?,
+    var repeatCount: Int = 1,
+    val epochSeconds: Long
+)
+
+/**
+ * Aggregates rapid-fire repeated blocked DNS queries from apps (e.g. ad networks retrying
+ * 20-50 times in the same second) into a single consolidated threat event card with a repeatCount.
+ */
+fun List<ActivityEvent>.toAggregatedUiModels(): List<ActivityEventUiModel> {
+    if (isEmpty()) return emptyList()
+
+    val aggregates = mutableListOf<MutableEventAggregate>()
+
+    for (event in this) {
+        val uiModel = event.toUiModel()
+        val eventEpoch = parseIsoToEpochSeconds(event.timestamp)
+
+        // Find if this event belongs to an existing recent burst (within 60s) for the same domain and client
+        val existing = aggregates.firstOrNull { candidate ->
+            candidate.domain.equals(uiModel.domain, ignoreCase = true) &&
+            candidate.clientInfo == uiModel.clientInfo &&
+            Math.abs(candidate.epochSeconds - eventEpoch) <= 60
+        }
+
+        if (existing != null) {
+            existing.repeatCount += 1
+            if (existing.category == null && uiModel.category != null) {
+                existing.category = uiModel.category
+            }
+            if (existing.ruleInfo == null && uiModel.ruleInfo != null) {
+                existing.ruleInfo = uiModel.ruleInfo
+            }
+        } else {
+            aggregates.add(
+                MutableEventAggregate(
+                    id = uiModel.id,
+                    domain = uiModel.domain,
+                    action = uiModel.action,
+                    isBlocked = uiModel.isBlocked,
+                    formattedTime = uiModel.formattedTime,
+                    clientInfo = uiModel.clientInfo,
+                    category = uiModel.category,
+                    ruleInfo = uiModel.ruleInfo,
+                    repeatCount = 1,
+                    epochSeconds = eventEpoch
+                )
+            )
+        }
+    }
+
+    return aggregates.map {
+        ActivityEventUiModel(
+            id = it.id,
+            domain = it.domain,
+            action = it.action,
+            isBlocked = it.isBlocked,
+            formattedTime = it.formattedTime,
+            clientInfo = it.clientInfo,
+            category = it.category,
+            ruleInfo = it.ruleInfo,
+            repeatCount = it.repeatCount
+        )
+    }
+}
+
+private fun parseIsoToEpochSeconds(raw: String): Long {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return 0L
+    return try {
+        OffsetDateTime.parse(trimmed).toEpochSecond()
+    } catch (_: Exception) {
+        try {
+            Instant.parse(trimmed).epochSecond
+        } catch (_: Exception) {
+            0L
+        }
+    }
 }
 
 fun ActivitySummary.toUiModel(): ActivitySummaryUiModel {

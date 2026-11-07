@@ -44,9 +44,18 @@ data class ActivityUiState(
             event.isBlocked && matchesFilter && matchesCategory && matchesSearch
         }
 
+    val isFiltered: Boolean
+        get() = selectedChildId != null || selectedDeviceId != null || selectedCategory != null || searchQuery.isNotBlank()
+
     val isContentEmpty: Boolean
         get() = events.isEmpty() && !isLoading && isBoxConnected && errorMessage == null
 
+    val isUnfilteredEmpty: Boolean
+        get() = events.isEmpty() && !isFiltered && !isLoading && isBoxConnected && errorMessage == null
+
+    val isFilteredEmpty: Boolean
+        get() = filteredEvents.isEmpty() && isFiltered && !isLoading && isBoxConnected && errorMessage == null
+
     val isSearchEmpty: Boolean
-        get() = events.isNotEmpty() && filteredEvents.isEmpty()
+        get() = filteredEvents.isEmpty() && searchQuery.isNotBlank()
 }

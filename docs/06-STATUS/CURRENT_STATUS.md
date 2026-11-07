@@ -1241,6 +1241,12 @@ This documentation structure adds:
     - Complied strictly with all design constraints: zero borders on cards (`border = null`), surface color containers (`containerColor = MaterialTheme.colorScheme.surface`), 24dp rounded corners (`shape = RoundedCornerShape(24.dp)`), zero nested cards or surfaces, zero unnecessary chips/pills under cards, and `OutlinedButton` with 24dp rounded corners for secondary actions.
     - Updated unit test suite (`ActivityViewModelTest`) with 20 passing tests validating Option A guarantees and zero allowed logs retention. Clean `:app:assembleDebug` build verified.
 
+  - **Activity UX Overhaul (Protection Engine Card Removal, Non-Trapping Filter Empty State, and Burst Aggregation):**
+    - Removed redundant Protection Engine hero card from the Activity screen, keeping the focus squarely on the timeline log feed.
+    - Fixed the empty state trap: Search field, Child filter chips, and Device filter chips are now permanently visible at the top of the stream. When selecting a device without DNS protection or with 0 events, only the content area displays a contextual `ActivityFilteredEmptyCard` with a "Show All Activity" button; all filter chips remain immediately clickable so users are never trapped.
+    - Implemented burst query aggregation (`toAggregatedUiModels`): Consolidated rapid-fire duplicate blocked queries occurring within the same second/burst into a single timeline card with attempt counts (`repeatCount` and `×N` badge), eliminating duplicate log floods.
+    - All 21 unit tests in `:feature:activity:testDebugUnitTest` passing, clean `:app:assembleDebug`, and delivered debug build to Google Drive via Ditto.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

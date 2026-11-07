@@ -579,5 +579,38 @@ class ActivityViewModelTest {
         assertNotNull(error)
         assertEquals(R.string.activity_error_timeout, error?.resId)
     }
+
+    @Test
+    fun `rapid duplicate blocked queries in same burst are aggregated into single event with repeatCount`() = runTest {
+        activityRepository.testEvents.clear()
+        // Simulate an app bursting 15 queries to the same ad tracker in the same second
+        repeat(15) { index ->
+            activityRepository.testEvents.add(
+                ActivityEvent(
+                    id = index + 1L,
+                    timestamp = "2026-10-16T10:00:00Z",
+                    deviceId = 101L,
+                    clientIp = "192.168.1.50",
+                    domain = "burst.adserver.com",
+                    action = QueryAction.BLOCK,
+                    category = "Advertising",
+                    ruleSource = "AdGuard Default",
+                    matchedRule = "||burst.adserver.com^"
+                )
+            )
+        }
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            // Aggregated into 1 timeline event instead of 15 identical duplicate cards!
+            assertEquals(1, state.events.size)
+            val event = state.events.first()
+            assertEquals("burst.adserver.com", event.domain)
+            assertEquals(15, event.repeatCount)
+        }
+    }
 }
 
