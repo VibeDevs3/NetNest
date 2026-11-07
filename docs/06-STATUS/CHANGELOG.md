@@ -2062,6 +2062,20 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-07
+- **Decision/Reference:** Separate Children and Devices Filter Scopes with M3 Expressive Segmented Selector.
+- **What Changed:**
+  - Redesigned the Activity filter layout to cleanly separate Children profile filters from Device filters, eliminating user confusion caused by mixing `All Children` and `All Devices` in a single horizontal row.
+  - Implemented `ActivityScopeSegmentedBar`: A 24dp rounded tactile segmented switcher (`[ 👤 Children | 📱 Devices ]`) using `surfaceContainerHigh` container with animated `surface` indicator and theme accent color transitions.
+  - When `Children` scope is active, displays exclusively children profile pills (`All Children`, child profiles) with person icons and clean names.
+  - When `Devices` scope is active, displays exclusively device pills (`All Devices`, connected devices) with router/device icons.
+  - Switching between scopes automatically resets the opposite filter to avoid conflicting cross-scope state.
+  - Added `All Categories` filter pill with total blocked event count, and calibrated category chips to soft `errorContainer`/`onErrorContainer` tokens.
+  - Verified all unit tests passing, full clean assembleDebug, and delivered APK via Ditto.
+- **Why It Changed:** User request: Redesign filter style; having two kinds of filters (all children and all devices) in the same row was confusing.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 

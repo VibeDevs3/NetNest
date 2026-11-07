@@ -151,14 +151,14 @@ class ActivityViewModel @Inject constructor(
     }
 
     fun onChildFilterSelected(childId: Long?) {
-        if (_uiState.value.selectedChildId == childId) return
+        if (_uiState.value.selectedChildId == childId && _uiState.value.selectedDeviceId == null) return
         _uiState.update { it.copy(selectedChildId = childId, selectedDeviceId = null) }
         loadActivityData(isPullToRefresh = false)
     }
 
     fun onDeviceFilterSelected(deviceId: Long?) {
-        if (_uiState.value.selectedDeviceId == deviceId) return
-        _uiState.update { it.copy(selectedDeviceId = deviceId) }
+        if (_uiState.value.selectedDeviceId == deviceId && _uiState.value.selectedChildId == null) return
+        _uiState.update { it.copy(selectedDeviceId = deviceId, selectedChildId = null) }
         loadActivityData(isPullToRefresh = false)
     }
 

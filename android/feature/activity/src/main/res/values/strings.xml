@@ -43,6 +43,9 @@
     <string name="activity_filter_all_children">All Children</string>
     <string name="activity_filter_device">Device: %1$s</string>
     <string name="activity_filter_all_devices">All Devices</string>
+    <string name="activity_filter_all_categories">All Categories</string>
+    <string name="activity_scope_children">Children</string>
+    <string name="activity_scope_devices">Devices</string>
     <string name="activity_empty_filtered_title">No Blocked Activity</string>
     <string name="activity_empty_filtered_device_desc">No blocked requests for %1$s. This device is currently clean or DNS protection is not routed to NetNest.</string>
     <string name="activity_empty_filtered_child_desc">No blocked requests for %1$s. No restricted sites or apps were accessed.</string>

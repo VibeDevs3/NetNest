@@ -1,5 +1,6 @@
 package com.vibedevs3.netnest.feature.activity
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -57,7 +58,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,6 +94,21 @@ fun ActivityScreen(
     val pullToRefreshState = rememberPullToRefreshState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+
+    val hasChildren = uiState.childrenOptions.size > 1
+    val hasDevices = uiState.deviceOptions.size > 1
+    val showScopeToggle = hasChildren && hasDevices
+
+    var activeFilterScope by remember(uiState.selectedDeviceId, uiState.selectedChildId, hasChildren, hasDevices) {
+        mutableStateOf(
+            when {
+                uiState.selectedDeviceId != null -> ActivityFilterScope.DEVICES
+                uiState.selectedChildId != null -> ActivityFilterScope.CHILDREN
+                hasChildren -> ActivityFilterScope.CHILDREN
+                else -> ActivityFilterScope.DEVICES
+            }
+        )
+    }
 
     LaunchedEffect(uiState.userMessage) {
         uiState.userMessage?.let { msg ->
@@ -243,9 +261,30 @@ fun ActivityScreen(
                             )
                         }
 
-                        // 3. Filter Chips: Scope (Children & Devices) (ALWAYS VISIBLE)
-                        if (uiState.childrenOptions.size > 1 || uiState.deviceOptions.size > 1) {
-                            item(key = "scope_filter_chips") {
+                        // 3. Segmented Scope Selector (Children vs Devices)
+                        if (showScopeToggle) {
+                            item(key = "scope_segmented_toggle") {
+                                ActivityScopeSegmentedBar(
+                                    selectedScope = activeFilterScope,
+                                    onScopeSelected = { newScope ->
+                                        if (activeFilterScope != newScope) {
+                                            activeFilterScope = newScope
+                                            // Clear filter from previous scope to avoid hidden conflicting filters
+                                            if (newScope == ActivityFilterScope.CHILDREN && uiState.selectedDeviceId != null) {
+                                                viewModel.onDeviceFilterSelected(null)
+                                            } else if (newScope == ActivityFilterScope.DEVICES && uiState.selectedChildId != null) {
+                                                viewModel.onChildFilterSelected(null)
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+
+                        // 4. Scope-Specific Filter Pills (Children OR Devices)
+                        if (activeFilterScope == ActivityFilterScope.CHILDREN && uiState.childrenOptions.isNotEmpty()) {
+                            item(key = "children_filter_pills") {
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier
@@ -258,7 +297,7 @@ fun ActivityScreen(
                                         val label = if (child.id == null) {
                                             stringResource(R.string.activity_filter_all_children)
                                         } else {
-                                            stringResource(R.string.activity_filter_child, child.name)
+                                            child.name
                                         }
                                         ActivityFilterPill(
                                             label = label,
@@ -278,13 +317,23 @@ fun ActivityScreen(
                                             selectedContentColor = MaterialTheme.colorScheme.onPrimary
                                         )
                                     }
-
+                                }
+                            }
+                        } else if (activeFilterScope == ActivityFilterScope.DEVICES && uiState.deviceOptions.isNotEmpty()) {
+                            item(key = "devices_filter_pills") {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState())
+                                        .padding(horizontal = 16.dp)
+                                ) {
                                     uiState.deviceOptions.forEach { dev ->
                                         val isSelected = uiState.selectedDeviceId == dev.id
                                         val label = if (dev.id == null) {
                                             stringResource(R.string.activity_filter_all_devices)
                                         } else {
-                                            stringResource(R.string.activity_filter_device, dev.name)
+                                            dev.name
                                         }
                                         ActivityFilterPill(
                                             label = label,
@@ -308,7 +357,7 @@ fun ActivityScreen(
                             }
                         }
 
-                        // 4. Category Filter Chips (when available)
+                        // 5. Category Filter Chips (when available)
                         if (uiState.availableCategories.isNotEmpty()) {
                             item(key = "category_filter_chips") {
                                 Row(
@@ -319,7 +368,7 @@ fun ActivityScreen(
                                         .padding(horizontal = 16.dp)
                                 ) {
                                     ActivityFilterPill(
-                                        label = stringResource(R.string.activity_filter_all),
+                                        label = stringResource(R.string.activity_filter_all_categories),
                                         isSelected = uiState.selectedCategory == null,
                                         count = uiState.events.size,
                                         onClick = { viewModel.onCategorySelected(null) },
@@ -335,8 +384,8 @@ fun ActivityScreen(
                                             isSelected = isSelected,
                                             count = count,
                                             onClick = { viewModel.onCategorySelected(category) },
-                                            selectedContainerColor = MaterialTheme.colorScheme.error,
-                                            selectedContentColor = MaterialTheme.colorScheme.onError
+                                            selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
+                                            selectedContentColor = MaterialTheme.colorScheme.onErrorContainer
                                         )
                                     }
                                 }
@@ -1053,6 +1102,124 @@ private fun ActivityFilterPill(
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = if (isSelected) selectedContentColor else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Filter scope enum distinguishing Children profile filters from Device filters.
+ */
+private enum class ActivityFilterScope {
+    CHILDREN,
+    DEVICES
+}
+
+/**
+ * Material 3 Expressive Segmented Scope Switcher.
+ * Provides an intuitive, explicit selector between Children filters and Device filters.
+ * Eliminates confusion by ensuring Children and Devices are never mixed in a single confusing row.
+ */
+@Composable
+private fun ActivityScopeSegmentedBar(
+    selectedScope: ActivityFilterScope,
+    onScopeSelected: (ActivityFilterScope) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = null,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .height(44.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Children Scope Segment
+            val isChildren = selectedScope == ActivityFilterScope.CHILDREN
+            val childrenBgColor by animateColorAsState(
+                targetValue = if (isChildren) MaterialTheme.colorScheme.surface else Color.Transparent,
+                label = "children_segment_bg"
+            )
+            val childrenContentColor by animateColorAsState(
+                targetValue = if (isChildren) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                label = "children_segment_content"
+            )
+
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = childrenBgColor,
+                contentColor = childrenContentColor,
+                border = null,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(20.dp))
+                    .clickable { onScopeSelected(ActivityFilterScope.CHILDREN) }
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.activity_scope_children),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (isChildren) FontWeight.Bold else FontWeight.Medium
+                    )
+                }
+            }
+
+            // Devices Scope Segment
+            val isDevices = selectedScope == ActivityFilterScope.DEVICES
+            val devicesBgColor by animateColorAsState(
+                targetValue = if (isDevices) MaterialTheme.colorScheme.surface else Color.Transparent,
+                label = "devices_segment_bg"
+            )
+            val devicesContentColor by animateColorAsState(
+                targetValue = if (isDevices) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                label = "devices_segment_content"
+            )
+
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = devicesBgColor,
+                contentColor = devicesContentColor,
+                border = null,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(20.dp))
+                    .clickable { onScopeSelected(ActivityFilterScope.DEVICES) }
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_router),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.activity_scope_devices),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (isDevices) FontWeight.Bold else FontWeight.Medium
                     )
                 }
             }
