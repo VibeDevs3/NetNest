@@ -1,6 +1,6 @@
 import httpx
 from pydantic import ValidationError
-from .schemas import AdGuardStatus, QueryLogPage, AdGuardClientsResponse
+from .schemas import AdGuardStatus, QueryLogPage, AdGuardClientsResponse, AdGuardStatsResponse
 
 class AdGuardError(Exception):
     pass
@@ -127,4 +127,28 @@ class AdGuardClient:
             raise AdGuardResponseError(f"AdGuard returned status {resp.status_code}")
 
         return True
+
+    def get_stats(self, time_units: str = "hours") -> AdGuardStatsResponse:
+        if not self.auth:
+            raise AdGuardAuthError("AdGuard credentials not configured")
+
+        params = {}
+        if time_units:
+            params["time_units"] = time_units
+
+        try:
+            with self._get_client() as client:
+                resp = client.get(f"{self.base_url}/control/stats", params=params)
+        except httpx.RequestError as e:
+            raise AdGuardUnavailableError("Failed to connect to AdGuard") from e
+
+        if resp.status_code == 401 or resp.status_code == 403:
+            raise AdGuardAuthError("AdGuard authentication failed")
+        if resp.status_code != 200:
+            raise AdGuardResponseError(f"AdGuard returned status {resp.status_code}")
+
+        try:
+            return AdGuardStatsResponse.model_validate(resp.json())
+        except (ValueError, ValidationError) as e:
+            raise AdGuardResponseError("Invalid stats response from AdGuard") from e
 

@@ -128,5 +128,14 @@ def run_activity_sync(db: Session, client: AdGuardClient, now: datetime) -> Sync
     result.deleted_expired = activity_service.delete_expired(
         db, now, settings.ACTIVITY_RETENTION_DAYS, chunk_size=5000
     )
+
+    # Sync hourly aggregate stats from AdGuard /control/stats
+    try:
+        if hasattr(client, 'get_stats'):
+            stats = client.get_stats(time_units='hours')
+            activity_service.sync_hourly_stats(db, stats, now)
+            activity_service.delete_expired_aggregates(db, now, settings.ACTIVITY_RETENTION_DAYS)
+    except Exception as e:
+        logger.warning(f'AdGuard stats sync failed: {e}')
     
     return result

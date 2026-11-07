@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.models.activity import ActivityEvent
+from app.models.activity import ActivityEvent, HourlyActivityAggregate
 from app.services.activity_service import get_timeseries
 
 
@@ -25,9 +25,11 @@ def _seed(db, event_time_utc: datetime, action: str, fingerprint: str):
 @pytest.fixture(autouse=True)
 def _clean(db):
     db.query(ActivityEvent).delete()
+    db.query(HourlyActivityAggregate).delete()
     db.commit()
     yield
     db.query(ActivityEvent).delete()
+    db.query(HourlyActivityAggregate).delete()
     db.commit()
 
 
@@ -94,7 +96,7 @@ def test_totals_match_bucket_sum(db):
     assert series.totals.total == 5
 
 
-def test_timeseries_endpoint_requires_auth_and_validates_timezone(client):
+def test_timeseries_endpoint_requires_auth_and_validates_timezone(client, test_admin):
     assert client.get("/api/v1/activity/timeseries").status_code == 401
 
     login = client.post(
@@ -116,3 +118,30 @@ def test_timeseries_endpoint_requires_auth_and_validates_timezone(client):
     )
     assert ok.status_code == 200
     assert len(ok.json()["buckets"]) == 24
+
+
+def test_timeseries_with_hourly_activity_aggregates(db):
+    # 08:00 UTC == 14:00 Dhaka time
+    agg = HourlyActivityAggregate(
+        hour_start=datetime(2026, 10, 27, 8, 0, tzinfo=timezone.utc),
+        total_queries=1500,
+        blocked_queries=20,
+        created_at=NOW_UTC,
+        updated_at=NOW_UTC,
+    )
+    db.add(agg)
+
+    # 1 discrete BLOCK in ActivityEvent, 0 ALLOW events stored
+    _seed(db, datetime(2026, 10, 27, 8, 30, tzinfo=timezone.utc), "BLOCK", "ts-block-only")
+
+    series = get_timeseries(db, range_key="today", bucket="hour", tz_name="Asia/Dhaka", now=NOW_UTC)
+
+    bucket = series.buckets[14]
+    assert bucket.start.hour == 14
+    assert bucket.total == 1500
+    assert bucket.blocked == 20
+    assert bucket.allowed == 1480
+    assert series.totals.total == 1500
+    assert series.totals.blocked == 20
+    assert series.totals.allowed == 1480
+

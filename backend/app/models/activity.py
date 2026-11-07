@@ -23,3 +23,14 @@ class ActivityEvent(Base):
         Index("ix_activity_device_id", "device_id"),
         Index("ix_activity_action", "action"),
     )
+
+class HourlyActivityAggregate(Base):
+    __tablename__ = "hourly_activity_aggregates"
+
+    id = Column(Integer, primary_key=True, index=True)
+    hour_start = Column(DateTime, unique=True, index=True, nullable=False)
+    total_queries = Column(Integer, default=0, nullable=False)
+    blocked_queries = Column(Integer, default=0, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), nullable=False)
+

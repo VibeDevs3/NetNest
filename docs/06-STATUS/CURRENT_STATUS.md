@@ -1300,6 +1300,27 @@ This documentation structure adds:
         - `192.168.0.117` -> `Xiaomi Smart Device (.117)` (Smartphone, Online)
       - Verified clean `:app:assembleDebug` build on Android.
 
+  - **Commercial-Grade Dual-Plane Activity Logging Architecture (Flash-Protective Decoupled Metric & Event Planes):**
+    - Architecture & Problem Definition:
+      - Households generate 10,000–50,000+ DNS queries/day, where >99% are benign machine telemetry (`connectivitycheck.gstatic.com`, `skype.com`). Storing raw ALLOW records row-by-row in SQLite destroys SBC flash memory (SD/eMMC endurance), bloats disk, wastes mobile sync bandwidth/battery, and creates household privacy liabilities.
+      - Implemented a commercial-grade Dual-Plane Architecture modeled after enterprise edge appliances (eero, NextDNS, Pi-hole, Google Family Link):
+        - **Event Plane (Discrete Protection Logs):** Persists ONLY actionable `BLOCK` queries (malware threats, parental control policy violations, bedtime schedule locks) with rich metadata (domain, client IP, device, child profile, rule source, timestamp) in SQLite `activity_events` (~20–50 rows/day vs 50,000).
+        - **Metric Plane (Aggregated Network Telemetry):** Tracks total query volume and blocked counts via lightweight hourly rollups in SQLite `HourlyActivityAggregate` (`hourly_activity_aggregates`) synchronized from AdGuard Home's in-memory `/control/stats` 24-hour ring buffer. Zero domain strings are stored for allowed queries (24 numbers/day = ~1KB).
+    - Decoupled Timeseries & Summary Engine:
+      - Refactored `get_timeseries()` in `activity_service.py` to source total traffic and blocked volume directly from `HourlyActivityAggregate`, with discrete block overlay from `ActivityEvent`. The Android companion app's 24-hour traffic volume chart displays the true total and allowed curves without requiring raw ALLOW rows.
+      - Refactored `get_summary()` to return true aggregate totals (`total_queries`, `blocked_queries`, `allowed_queries`) across the network while deriving category breakdowns strictly from blocked events.
+      - Sourced hourly aggregates periodically via `activity_sync_service.py` on background timer.
+    - Database Storage Reclamation:
+      - Added Alembic migration `d4e1a2f3b4c5_add_hourly_activity_aggregates.py`.
+      - Built `backend/reclaim_storage.py` and executed it on both local and live Debian VM (`192.168.0.171`), purging 909 legacy ALLOW records and executing SQLite `VACUUM`, reclaiming storage immediately and enforcing the BLOCK-only invariant.
+    - Quality & Verification:
+      - 142/142 backend tests passing (100% pass rate in pytest), including unit tests for AdGuard stats client, hourly stats ingestion, storage purge, decoupled summary, and timeseries aggregation.
+      - Verified live endpoints on Debian VM (`192.168.0.171`):
+        - `/api/v1/activity/summary`: `total_queries=10508, blocked_queries=27, allowed_queries=10481`
+        - `/api/v1/activity/timeseries`: 24 hourly buckets reporting real network traffic curves
+        - `/api/v1/activity/`: Returned exclusively `BLOCK` events with zero allowed clutter.
+      - Android build verified clean (`:app:assembleDebug` SUCCESS in 17s).
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

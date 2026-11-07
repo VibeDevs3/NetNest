@@ -1,29 +1,26 @@
-# Device Model Discovery Task List
+# Activity Logs Architecture Overhaul Task List
 
-## Phase 1: Engine Foundation & Multi-Protocol Discovery Probers
-- [x] Task 1.1: Expand `harvest_mdns_services` for universal service discovery (`_adb`, `_googlecast`, `_airplay`, `_companion-link`, `_device-info`, `_ipp`) and parse universal TXT attributes (`given_name`, `name`, `model`, `md`, `fn`)
-- [x] Task 1.2: Enhance `probe_upnp_devices` with multi-target discovery and version-string rejection (`6.5.3`)
-- [x] Task 1.3: Implement `probe_netbios_names(ips)` via lightweight UDP socket (port 137)
-- [x] Task 1.4: Expand `VENDOR_OUIS` with 350+ top consumer electronics prefixes
+## Phase 1: AdGuard Client Stats & Schema Integration
+- [x] Task 1.1: Add `AdGuardStatsResponse` schema in `backend/app/integrations/adguard/schemas.py`
+- [x] Task 1.2: Add `get_stats()` method in `backend/app/integrations/adguard/client.py`
+- [x] Task 1.3: Add unit tests for `get_stats()` in `backend/tests/integrations/test_adguard_client.py`
 
-## Phase 2: Classification Engine Overhaul & Self-Healing Database
-- [x] Task 2.1: Overhaul `classify_device()` with prioritized confidence tiers
-- [x] Task 2.2: Update `is_auto_generated_name()` to recognize version patterns, `Android Phone (*)`, and generic tokens
-- [x] Task 2.3: Implement database self-healing to clear auto-generated `custom_name` locks and upgrade headline names
-- [x] Task 2.4: Implement passive DHCP option listener (`dhcp_sniffer.py`)
-- [x] Task 2.5: Implement Sticky High-Confidence Fingerprint memory and anti-downgrade logic
-- [x] Task 2.6: Prune unassigned low-confidence ghost devices that are offline
+## Phase 2: Decoupled Timeseries & Summary Engine
+- [x] Task 2.1: Refactor `get_timeseries()` in `backend/app/services/activity_service.py` to consume AdGuard stats for total volume
+- [x] Task 2.2: Refactor `get_summary()` in `backend/app/services/activity_service.py` to consume AdGuard stats for total query counts
+- [x] Task 2.3: Update `backend/app/api/v1/endpoints/activity.py` to inject `AdGuardClient` into timeseries and summary endpoints
 
-## Phase 3: Automated Testing & Backend Verification
-- [x] Task 3.1: Write unit tests in `test_device_discovery_service.py` for mDNS, UPnP, NetBIOS, OUI, self-healing, ghost pruning, and anti-downgrade
-- [x] Task 3.2: Run pytest test suite to ensure 100% pass rate (18/18 tests passed)
+## Phase 3: Block-Only Ingestion Invariant & Storage Cleanup
+- [x] Task 3.1: Enforce block-only ingestion invariant in `backend/app/services/activity_sync_service.py`
+- [x] Task 3.2: Create and execute storage reclamation script to purge legacy `ALLOW` rows from SQLite
 
-## Phase 4: Debian VM Deployment & Real Subnet Verification
-- [x] Task 4.1: Deploy updated backend service to Debian VM (`192.168.0.171`)
-- [x] Task 4.2: Trigger discovery on VM and verify SQLite records upgrade (`Google Pixel 9`, `LG webOS Smart TV`, `Ovi-PC`)
+## Phase 4: Automated Testing & Verification
+- [x] Task 4.1: Update `backend/tests/services/test_activity_service.py` with mock stats tests
+- [x] Task 4.2: Update `backend/tests/services/test_activity_sync_service.py` for block-only guarantees
+- [x] Task 4.3: Run full pytest suite to verify 100% pass rate (142/142 tests passing)
 
-## Phase 5: Android Companion App Verification & Physical Device Acceptance
-- [x] Task 5.1: Verify Android UI rendering for updated device models
-- [x] Task 5.2: Build `:app:assembleDebug` (BUILD SUCCESSFUL)
-- [x] Task 5.3: Prepare physical device verification instructions and user acceptance checklist
-- [x] Task 5.4: Update documentation (`CURRENT_STATUS.md`, `CHANGELOG.md`), commit atomically, and push to git
+## Phase 5: Appliance Deployment & Acceptance
+- [x] Task 5.1: Deploy updated backend to Debian VM (`192.168.0.171`)
+- [x] Task 5.2: Execute storage cleanup on Debian VM (909 ALLOW rows purged, VACUUM executed)
+- [x] Task 5.3: Verify `/api/v1/activity/` and `/api/v1/activity/timeseries` live on VM (24 hourly buckets, 0 allowed rows)
+- [x] Task 5.4: Verify Android build (`:app:assembleDebug`) and update documentation (`CURRENT_STATUS.md`, `CHANGELOG.md`)

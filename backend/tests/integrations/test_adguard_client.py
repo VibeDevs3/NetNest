@@ -113,3 +113,47 @@ def test_set_protection_unavailable(client):
     with patch("httpx.Client.post", side_effect=httpx.ConnectError("Connection refused")):
         with pytest.raises(AdGuardUnavailableError):
             client.set_protection(True)
+
+def test_get_stats_success(client):
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.json.return_value = {
+        "time_units": "hours",
+        "dns_queries": [100, 250, 300],
+        "blocked_filtering": [5, 10, 15],
+        "num_dns_queries": 650,
+        "num_blocked_filtering": 30,
+    }
+
+    with patch("httpx.Client.get", return_value=mock_resp) as mock_get:
+        stats = client.get_stats(time_units="hours")
+        assert stats.time_units == "hours"
+        assert stats.dns_queries == [100, 250, 300]
+        assert stats.blocked_filtering == [5, 10, 15]
+        assert stats.num_dns_queries == 650
+        assert stats.num_blocked_filtering == 30
+        mock_get.assert_called_once_with(
+            "http://127.0.0.1/control/stats",
+            params={"time_units": "hours"}
+        )
+
+def test_get_stats_auth_error(client):
+    mock_resp = MagicMock()
+    mock_resp.status_code = 401
+    with patch("httpx.Client.get", return_value=mock_resp):
+        with pytest.raises(AdGuardAuthError):
+            client.get_stats()
+
+def test_get_stats_unavailable(client):
+    with patch("httpx.Client.get", side_effect=httpx.ConnectError("Connection refused")):
+        with pytest.raises(AdGuardUnavailableError):
+            client.get_stats()
+
+def test_get_stats_invalid_json(client):
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.json.return_value = {"dns_queries": "not_a_list"}
+    with patch("httpx.Client.get", return_value=mock_resp):
+        with pytest.raises(AdGuardResponseError):
+            client.get_stats()
+

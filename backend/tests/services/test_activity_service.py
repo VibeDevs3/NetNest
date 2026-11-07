@@ -214,3 +214,107 @@ def test_get_summary(db):
     assert summary.allowed_queries == 2
     assert summary.blocked_queries == 2
     assert summary.blocked_by_category == {"adult": 1, "gambling": 1}
+
+def test_sync_hourly_stats_and_aggregates(db):
+    from app.integrations.adguard.schemas import AdGuardStatsResponse
+    from app.models.activity import HourlyActivityAggregate
+    from app.services.activity_service import sync_hourly_stats, delete_expired_aggregates
+
+    db.query(HourlyActivityAggregate).delete()
+    db.commit()
+
+    now = datetime(2026, 11, 8, 14, 30, tzinfo=timezone.utc)
+    stats = AdGuardStatsResponse(
+        time_units="hours",
+        dns_queries=[500, 1200, 850],
+        blocked_filtering=[10, 25, 15],
+        num_dns_queries=2550,
+        num_blocked_filtering=50,
+    )
+
+    upserted = sync_hourly_stats(db, stats, now)
+    assert upserted == 3
+
+    rows = db.query(HourlyActivityAggregate).order_by(HourlyActivityAggregate.hour_start.asc()).all()
+    assert len(rows) == 3
+    # Index 2 is the current hour (14:00)
+    assert rows[2].total_queries == 850
+    assert rows[2].blocked_queries == 15
+    # Index 1 is 1 hour ago (13:00)
+    assert rows[1].total_queries == 1200
+    assert rows[1].blocked_queries == 25
+    # Index 0 is 2 hours ago (12:00)
+    assert rows[0].total_queries == 500
+    assert rows[0].blocked_queries == 10
+
+    # Test retention deletion
+    deleted = delete_expired_aggregates(db, now=now + timedelta(days=35), retention_days=30)
+    assert deleted == 3
+    assert db.query(HourlyActivityAggregate).count() == 0
+
+def test_purge_allowed_events(db):
+    from app.services.activity_service import purge_allowed_events
+    db.query(ActivityEvent).delete()
+    db.commit()
+
+    now = datetime.now(timezone.utc)
+    e_allow = ActivityEvent(
+        timestamp=now - timedelta(minutes=5),
+        client_ip="192.168.1.10",
+        domain="allowed-site.com",
+        action="ALLOW",
+        source_fingerprint="purge_allow_1",
+    )
+    e_block = ActivityEvent(
+        timestamp=now - timedelta(minutes=2),
+        client_ip="192.168.1.10",
+        domain="blocked-malware.com",
+        action="BLOCK",
+        source_fingerprint="purge_block_1",
+    )
+    db.add_all([e_allow, e_block])
+    db.commit()
+
+    purged = purge_allowed_events(db)
+    assert purged == 1
+
+    remaining = db.query(ActivityEvent).all()
+    assert len(remaining) == 1
+    assert remaining[0].action == "BLOCK"
+    assert remaining[0].domain == "blocked-malware.com"
+
+def test_get_summary_with_hourly_aggregates(db):
+    from app.models.activity import HourlyActivityAggregate
+    db.query(HourlyActivityAggregate).delete()
+    db.query(ActivityEvent).delete()
+    db.commit()
+
+    now = datetime(2026, 11, 8, 12, 0, tzinfo=timezone.utc)
+    # Seed HourlyActivityAggregate: 5000 total queries, 50 blocked
+    agg = HourlyActivityAggregate(
+        hour_start=now - timedelta(hours=1),
+        total_queries=5000,
+        blocked_queries=50,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add(agg)
+
+    # Seed ActivityEvent with ONLY blocked events (no ALLOW stored)
+    e_block = ActivityEvent(
+        timestamp=now - timedelta(minutes=30),
+        client_ip="192.168.1.55",
+        domain="phishing.com",
+        action="BLOCK",
+        category="security",
+        source_fingerprint="sum_agg_1",
+    )
+    db.add(e_block)
+    db.commit()
+
+    summary = get_summary(db)
+    assert summary.total_queries == 5000
+    assert summary.blocked_queries == 50
+    assert summary.allowed_queries == 4950
+    assert summary.blocked_by_category == {"security": 1}
+

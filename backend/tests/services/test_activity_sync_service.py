@@ -146,3 +146,32 @@ def test_run_activity_sync_adguard_error_records_state(db):
     assert sync_state is not None
     assert sync_state.last_error_code == "AdGuardError"
     assert sync_state.last_attempt_at == now.replace(tzinfo=None)
+
+
+def test_run_activity_sync_syncs_hourly_stats(db):
+    from app.models.activity import HourlyActivityAggregate
+    from app.integrations.adguard.schemas import AdGuardStatsResponse
+
+    db.query(HourlyActivityAggregate).delete()
+    db.commit()
+
+    now = datetime(2026, 10, 17, 14, 0, 0, tzinfo=timezone.utc)
+    mock_client = MagicMock(spec=AdGuardClient)
+    mock_client.get_querylog.return_value = QueryLogPage(oldest=None, data=[])
+    mock_client.get_stats.return_value = AdGuardStatsResponse(
+        time_units='hours',
+        dns_queries=[450, 780],
+        blocked_filtering=[12, 34],
+        num_dns_queries=1230,
+        num_blocked_filtering=46,
+    )
+
+    res = run_activity_sync(db, mock_client, now)
+    assert res.inserted == 0
+
+    aggs = db.query(HourlyActivityAggregate).order_by(HourlyActivityAggregate.hour_start.asc()).all()
+    assert len(aggs) == 2
+    assert aggs[0].total_queries == 450
+    assert aggs[0].blocked_queries == 12
+    assert aggs[1].total_queries == 780
+    assert aggs[1].blocked_queries == 34

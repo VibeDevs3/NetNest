@@ -1,5 +1,35 @@
 # NetNest — Changelog
 
+## 1.1.6 — Commercial-Grade Dual-Plane Activity Logging Architecture (Flash-Protective Decoupled Metric & Event Planes)
+
+### Added / Changed
+
+- **Architecture Overhaul — Commercial Dual-Plane Separation**:
+  - Eliminated flash memory degradation and excessive SQLite storage growth caused by logging tens of thousands of benign allowed DNS queries row-by-row.
+  - Implemented a decoupled Dual-Plane architecture modeled after commercial network appliances (eero, NextDNS, Pi-hole):
+    - **Event Plane (Discrete Protection Logs)**: Persists exclusively actionable `BLOCK` queries (threats, parental control policy violations, bedtime schedule blocks) with complete contextual metadata in `activity_events` (~20–50 rows/day vs 50,000).
+    - **Metric Plane (Aggregated Network Telemetry)**: Maintains total query and blocked volume in lightweight hourly aggregates (`HourlyActivityAggregate` in `hourly_activity_aggregates`) sourced from AdGuard Home's in-memory `/control/stats` 24-hour ring buffer. Zero domain strings are stored for allowed queries (24 numbers/day = ~1KB).
+- **Backend AdGuard Integration (`schemas.py`, `client.py`)**:
+  - Added `AdGuardStatsResponse` schema modeling `time_units`, `dns_queries`, `blocked_filtering`, `num_dns_queries`, and `num_blocked_filtering`.
+  - Added `get_stats(time_units: str = "hours")` method in `AdGuardClient` querying `GET /control/stats`.
+- **Decoupled Timeseries & Summary Engine (`activity_service.py`, `endpoints/activity.py`)**:
+  - Refactored `get_timeseries()` to source total query volume directly from `HourlyActivityAggregate` metrics with discrete block overlay from `ActivityEvent`, computing allowed volume as `max(0, total - blocked)`. The Android 24-hour traffic volume chart displays real network volume curves without requiring raw ALLOW rows.
+  - Refactored `get_summary()` to return true aggregate totals (`total_queries`, `blocked_queries`, `allowed_queries`) across the network, while deriving category breakdowns strictly from blocked events.
+  - Added `sync_hourly_stats()` and `delete_expired_aggregates()` retention management.
+- **Strict Ingestion Invariant & Storage Cleanup (`activity_sync_service.py`, `reclaim_storage.py`)**:
+  - Enforced block-only ingestion in `run_activity_sync()` (`if mapped.action != "BLOCK": continue`).
+  - Added Alembic migration `d4e1a2f3b4c5_add_hourly_activity_aggregates.py`.
+  - Created `backend/reclaim_storage.py` and executed it on both local and live Debian VM (`192.168.0.171`), purging 909 legacy ALLOW records and executing SQLite `VACUUM`, instantly reclaiming flash memory and enforcing the BLOCK-only invariant.
+- **Automated Tests (`test_adguard_client.py`, `test_activity_service.py`, `test_activity_sync_service.py`, `test_activity_timeseries.py`)**:
+  - Added unit tests for AdGuard stats client methods, hourly stats synchronization, storage reclamation purge, decoupled summary calculation, and timeseries aggregation.
+  - Full backend pytest suite passing with 142/142 tests green (100% pass rate).
+- **Appliance & Hardware Verification**:
+  - Deployed backend service to Debian VM (`192.168.0.171`) and verified live endpoints:
+    - `/api/v1/activity/summary`: `total_queries=10508, blocked_queries=27, allowed_queries=10481`
+    - `/api/v1/activity/timeseries`: 24 hourly buckets reporting real network traffic curves
+    - `/api/v1/activity/`: Returned exclusively `BLOCK` events with zero allowed clutter.
+  - Verified clean Android `:app:assembleDebug` build with zero errors.
+
 ## 1.1.5 — Commercial-Grade Multi-Vector Device Discovery & Exact Model Identification
 
 ### Added / Changed

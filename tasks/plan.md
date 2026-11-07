@@ -1,83 +1,100 @@
-# Implementation Plan: Commercial-Grade Device Discovery & Exact Model Identification
+# Implementation Plan: Commercial-Grade Dual-Plane Activity Logging Architecture
 
 ## Overview
 
-NetNest currently produces crude, low-confidence device labels (such as `6.5.3` for an LG Smart TV or `Android Phone (I6OF61RW)` for a Google Pixel 9). Commercial routers (eero, Google Nest Wifi, UniFi, ASUS) discover exact device models (e.g. `Google Pixel 9`, `LG webOS OLED TV`, `Ovi-PC`) using a multi-protocol discovery and fingerprinting engine.
+In home network appliances and parental control software (eero, NextDNS, Pi-hole, Circle Home Plus, Google Family Link), logging benign `ALLOW` DNS queries row-by-row into flash storage is an anti-pattern. A typical household generates 10,000 to 50,000+ DNS queries per day. Over 99% of these are machine telemetry and benign queries (e.g., `connectivitycheck.gstatic.com`, `config.edge.skype.com`).
 
-This plan details how NetNest adopts these commercial discovery technologies directly on our Debian Linux appliance (LAN-connected, local-first) without requiring gateway replacement or third-party cloud dependencies.
+Writing every allowed query to SQLite:
+1. **Destroys Flash Memory:** Rapidly exhausts write endurance on SD cards and eMMC chips.
+2. **Bloats Databases:** Adds 100MB+ of useless text every month.
+3. **Wastes Mobile Bandwidth & Battery:** Forces Android apps to sync and process thousands of useless log items.
+4. **Creates Privacy Liabilities:** Logs adult household members' personal web traffic.
+
+This plan details the implementation of a **Dual-Plane Activity Architecture**:
+- **Event Plane (Discrete Logs):** Saves **ONLY `BLOCK` events** (threats, parental control policy violations, bedtime schedule triggers) with rich metadata (domain, child, device, rule, timestamp).
+- **Metric Plane (Aggregated Telemetry):** Aggregates total query and blocked counts into lightweight hourly counters (24 numbers per day = 1KB) sourced from AdGuard Home's in-memory `/control/stats` engine. Zero domain strings are stored for allowed queries.
 
 ---
 
-## Architecture & Technology Vectors
+## Architectural Blueprint
 
 ```mermaid
 flowchart TD
-    subgraph Multi-Vector Local Probing
-        V1["SSDP / UPnP (UDP 1900)<br/>XML Descriptors"] --> Engine
-        V2["mDNS / Bonjour (UDP 5353)<br/>All Service TXT Records"] --> Engine
-        V3["NetBIOS / NBNS (UDP 137)<br/>Node Status Queries"] --> Engine
-        V4["Expanded IEEE OUI Registry<br/>Top 350+ Consumer Brands"] --> Engine
-        V5["Passive DHCP Sniffing (UDP 67)<br/>Option 12 Hostname & Option 60"] --> Engine
-        V6["DNS Query Telemetry<br/>AdGuard Telemetry Signatures"] --> Engine
+    subgraph AdGuard DNS Engine
+        DNS["Incoming DNS Queries (10,000+/day)"] --> AG["AdGuard Home Core"]
+        AG -->|Allowed Domain (99%)| RAMStats["In-Memory Stats Counters<br/>(/control/stats)<br/>Hourly Buckets: [381, 377, 537, ...]"]
+        AG -->|Blocked Threat or Policy (1%)| QueryLog["AdGuard Query Log<br/>(action = BLOCK)"]
     end
-    Engine["Commercial Fingerprint Engine<br/>(device_discovery_service.py)"] --> DB[("SQLite Database<br/>devices table")]
-    DB --> API["FastAPI /api/v1/devices"]
-    API --> Android["Android App (Pixel 9)<br/>M3 Expressive Device Cards & Sheets"]
+
+    subgraph NetNest Backend (192.168.0.171)
+        QueryLog -->|activity_sync_service.py| Ingestion["Strict Block-Only Ingestion<br/>(Filters action == BLOCK)"]
+        Ingestion --> EventDB[("SQLite: activity_events<br/>• Only BLOCKED rows<br/>• Domain, Child, Device, Rule<br/>• ~20-50 rows/day (~5KB)")]
+        
+        RAMStats -->|activity_service.py| TimeseriesEngine["Timeseries & Summary Engine<br/>(Reads AdGuard /control/stats)"]
+        TimeseriesEngine --> TSAPI["FastAPI: /api/v1/activity/timeseries"]
+        EventDB --> FeedAPI["FastAPI: /api/v1/activity"]
+    end
+
+    subgraph Android Companion App (Pixel 9)
+        TSAPI --> HomeChart["Home Tab: 24h Traffic Volume Chart<br/>(Full total curve & blocked curve)"]
+        FeedAPI --> ActivityScreen["Activity Tab: High-Signal Feed<br/>(Parents only see threats & rule blocks)"]
+    end
 ```
 
-### 1. Protocols to Implement
-1. **Universal mDNS Service Harvesting (`harvest_mdns_services`)**:
-   - Harvest TXT and PTR records across all discovered services: `_adb._tcp` (reveals `given_name=Pixel 9`, `name=Pixel 9`, `serial=...`), `_googlecast._tcp` (`md=`, `fn=`), `_airplay._tcp`, `_raop._tcp`, `_apple-mobdev2._tcp`, `_companion-link._tcp`, `_device-info._tcp` (`model=`), `_ipp._tcp` / `_printer._tcp`, `_spotify-connect._tcp`.
-   - Universally parse keys: `given_name`, `name`, `model`, `md`, `fn`, `model_name`.
-2. **Resilient SSDP / UPnP XML Descriptor Extraction (`probe_upnp_devices`)**:
-   - Send multicast `M-SEARCH` for both `ssdp:all` and `upnp:rootdevice`.
-   - Prefer `<friendlyName>` and `<modelName>` over `<modelNumber>`.
-   - Add version-string rejection: Never let software build numbers like `6.5.3` or `1.0.0` override hardware model names.
-3. **NetBIOS Node Status Prober (`probe_netbios_names`)**:
-   - Send 50-byte NBNS query to UDP port 137 for active IP addresses to discover Windows desktop/laptop hostnames (`OVI-PC`, `DESKTOP-XXXXX`) without authentication.
-4. **Comprehensive Offline IEEE OUI Registry (`VENDOR_OUIS`)**:
-   - Expand from 20 entries to 350+ curated consumer hardware prefixes (Google, Apple, Samsung, LG, Sony, Xiaomi, Microsoft, Amazon, Roku, Nintendo, HP, Dell, Lenovo, Intel, Realtek).
-5. **Passive DHCP Broadcast Listener (`dhcp_listener_service.py`)**:
-   - Lightweight daemon listening on UDP port 67 for incoming DHCP `DISCOVER` and `REQUEST` broadcasts, extracting Option 12 (Hostname) and Option 60 (Vendor Class Identifier).
-6. **Self-Healing Name & Custom Name Logic (`is_auto_generated_name` & `classify_device`)**:
-   - Treat version strings (`6.5.3`), `Android Phone (*)`, `Mobile Device (*)`, `Device (*)` as auto-generated.
-   - Clear legacy corrupted `custom_name` entries that matched auto-generated strings so high-confidence model names replace them.
+---
+
+## Technical Specifications
+
+### 1. AdGuard Client Stats API (`app/integrations/adguard/`)
+- Add `AdGuardStatsResponse` schema in `schemas.py` modeling:
+  - `time_units`: str ("hours" or "days")
+  - `dns_queries`: list[int] (hourly query totals, length 24)
+  - `blocked_filtering`: list[int] (hourly blocked counts, length 24)
+  - `num_dns_queries`: int
+  - `num_blocked_filtering`: int
+- Add `get_stats(time_units: str = "hours")` in `AdGuardClient`.
+
+### 2. Decoupled Timeseries & Summary Service (`app/services/activity_service.py`)
+- Update `get_timeseries()`:
+  - For total network volume (`range="today"`), read hourly buckets from `client.get_stats()` instead of running `COUNT(*)` across `ActivityEvent` table.
+  - Slices AdGuard's 24-hour ring buffer into local timezone-aligned buckets.
+  - Overlay device/profile-specific block counts from `activity_events` when filtered.
+- Update `get_summary()`:
+  - Returns `total_queries` and `blocked_queries` from AdGuard stats when unfiltered.
+  - Returns category breakdowns from `activity_events` (where `action == "BLOCK"`).
+
+### 3. Strict Block-Only Event Ingestion (`app/services/activity_sync_service.py`)
+- Hardcode rule: `if mapped.action != "BLOCK": continue` (never persist `ALLOW` rows).
+- Ensure existing unit tests validate that allowed queries are strictly ignored.
+
+### 4. Database Storage Reclamation
+- Run SQLite cleanup query `DELETE FROM activity_events WHERE action = 'ALLOW';` to purge all legacy allowed rows from SQLite on both local and the Debian appliance (`192.168.0.171`), instantly reclaiming disk space.
 
 ---
 
 ## Phase Breakdown
 
-### Phase 1: Engine Foundation & Multi-Protocol Discovery Probers
-- [ ] **Task 1.1:** Expand `harvest_mdns_services` in `device_discovery_service.py` to harvest all mDNS service types (`_adb._tcp`, `_googlecast`, `_airplay`, `_companion-link`, `_device-info`, `_ipp`) and parse universal TXT attributes (`given_name`, `name`, `model`, `md`, `fn`).
-- [ ] **Task 1.2:** Enhance `probe_upnp_devices` in `device_discovery_service.py` with multi-target discovery (`ssdp:all`, `upnp:rootdevice`) and sanitize model fields (reject version strings like `6.5.3`).
-- [ ] **Task 1.3:** Implement `probe_netbios_names(ips)` via lightweight UDP socket (port 137) to capture Windows computer names.
-- [ ] **Task 1.4:** Expand `VENDOR_OUIS` dictionary with 350+ top consumer electronics prefixes.
+### Phase 1: AdGuard Client Stats & Schema Integration
+- Task 1.1: Add `AdGuardStatsResponse` in `backend/app/integrations/adguard/schemas.py`.
+- Task 1.2: Add `get_stats()` method in `backend/app/integrations/adguard/client.py`.
+- Task 1.3: Add unit tests for `get_stats()` in `backend/tests/integrations/adguard/test_client.py`.
 
-### Phase 2: Classification Engine Overhaul & Self-Healing Database
-- [ ] **Task 2.1:** Overhaul `classify_device()` with clear confidence tiers (SSDP = 1.0, mDNS Model = 0.95, NetBIOS = 0.90, DHCP = 0.85, OUI = 0.70, DNS Telemetry = 0.65).
-- [ ] **Task 2.2:** Update `is_auto_generated_name()` to recognize version patterns, `Android Phone (*)`, and generic tokens.
-- [ ] **Task 2.3:** Implement database self-healing: purge auto-generated `custom_name` locks so real models automatically upgrade existing records in SQLite.
-- [ ] **Task 2.4:** Implement passive DHCP option listener (`dhcp_sniffer.py`) in background service to catch real-time connection hostnames (Option 12).
+### Phase 2: Decoupled Timeseries & Summary Engine
+- Task 2.1: Refactor `get_timeseries()` in `backend/app/services/activity_service.py` to consume AdGuard stats for total volume.
+- Task 2.2: Refactor `get_summary()` in `backend/app/services/activity_service.py` to consume AdGuard stats for total counts.
+- Task 2.3: Update `backend/app/api/v1/endpoints/activity.py` to inject `AdGuardClient` into timeseries and summary calls.
 
-### Phase 3: Automated Testing & Backend Verification
-- [ ] **Task 3.1:** Write unit tests in `test_device_discovery_service.py` covering:
-  - Pixel 9 identification via mDNS `_adb._tcp` TXT records.
-  - LG TV identification via UPnP XML with version-number rejection.
-  - Windows PC identification via NetBIOS.
-  - OUI vendor resolution across consumer brands.
-  - Self-healing upgrade of auto-generated device names.
-- [ ] **Task 3.2:** Run pytest test suite and ensure 100% pass rate.
+### Phase 3: Block-Only Ingestion Invariant & Storage Cleanup
+- Task 3.1: Enforce block-only ingestion invariant in `backend/app/services/activity_sync_service.py`.
+- Task 3.2: Create and execute storage reclamation script to purge legacy `ALLOW` rows from SQLite.
 
-### Phase 4: Debian VM Deployment & Real Subnet Verification
-- [ ] **Task 4.1:** Deploy updated backend service to Debian VM (`192.168.0.171`).
-- [ ] **Task 4.2:** Trigger discovery on the VM and verify SQLite records upgrade:
-  - `192.168.0.128` resolves to `Google Pixel 9` (Smartphone).
-  - `192.168.0.196` resolves to `LG webOS Smart TV` (Smart TV).
-  - `192.168.0.147` resolves to `Ovi-PC` / `Realtek PC` (Computer).
-  - `192.168.0.117` resolves to `Xiaomi Device` (Smartphone / IoT).
+### Phase 4: Automated Testing & Verification
+- Task 4.1: Update `backend/tests/services/test_activity_service.py` with mock stats tests.
+- Task 4.2: Update `backend/tests/services/test_activity_sync_service.py` for block-only guarantees.
+- Task 4.3: Run full pytest suite to verify 100% pass rate.
 
-### Phase 5: Android Companion App Verification & Physical Device Acceptance
-- [ ] **Task 5.1:** Verify Android UI reflects updated model names in Devices screen, Child Assignment dialogs, and Device Details bottom sheet.
-- [ ] **Task 5.2:** Build `:app:assembleDebug` and install on physical Pixel 9 (`4C050DLAQ001CY`).
-- [ ] **Task 5.3:** Dump UI hierarchy and capture screenshot on Pixel 9 to verify visual rendering of exact device models.
-- [ ] **Task 5.4:** Update documentation (`CURRENT_STATUS.md`, `CHANGELOG.md`, `TODO.md`), commit atomically, and push to git.
+### Phase 5: Appliance Deployment & Acceptance
+- Task 5.1: Deploy updated backend to Debian VM (`192.168.0.171`).
+- Task 5.2: Execute storage cleanup on Debian VM.
+- Task 5.3: Verify `/api/v1/activity/` and `/api/v1/activity/timeseries` live.
+- Task 5.4: Verify Android build (`:app:assembleDebug`) and update documentation (`CURRENT_STATUS.md`, `CHANGELOG.md`).

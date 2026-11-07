@@ -45,3 +45,14 @@ class AdGuardClientsResponse(BaseModel):
     def set_null_to_empty(cls, v):
         return v if v is not None else []
 
+class AdGuardStatsResponse(BaseModel):
+    time_units: str = "hours"
+    dns_queries: list[int] = Field(default_factory=list)
+    blocked_filtering: list[int] = Field(default_factory=list)
+    num_dns_queries: int = 0
+    num_blocked_filtering: int = 0
+    top_queried_domains: list[dict] = Field(default_factory=list)
+    top_blocked_domains: list[dict] = Field(default_factory=list)
+    top_clients: list[dict] = Field(default_factory=list)
+
+
