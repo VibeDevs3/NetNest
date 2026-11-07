@@ -65,8 +65,7 @@ data class DevicesUiState(
     val renameInput: String = "",
     val isRenaming: Boolean = false,
     val selectedDeviceForProfileAssignment: DeviceUiModel? = null,
-    val isAssigningProfile: Boolean = false,
-    val updatingDeviceId: Int? = null
+    val isAssigningProfile: Boolean = false
 )
 
 /**

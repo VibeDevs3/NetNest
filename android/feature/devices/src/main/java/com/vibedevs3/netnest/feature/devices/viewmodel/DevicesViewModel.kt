@@ -264,17 +264,6 @@ class DevicesViewModel @Inject constructor(
         }
     }
 
-    fun onToggleProtection(device: DeviceUiModel, isProtected: Boolean) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(updatingDeviceId = device.id) }
-            val result = updateDeviceUseCase(id = device.id, enabled = isProtected)
-            _uiState.update { it.copy(updatingDeviceId = null) }
-            if (result.isFailure) {
-                _events.send(DevicesEvent.ShowMessage(UiText.StringResource(R.string.devices_error_update_failed)))
-            }
-        }
-    }
-
     private fun Device.toUiModel(
         profileName: String?,
         profileAvatarRes: Int? = null

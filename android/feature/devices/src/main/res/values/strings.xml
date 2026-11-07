@@ -66,8 +66,7 @@
     <string name="devices_filter_active">Active</string>
     <string name="devices_filter_offline">Offline</string>
     <string name="devices_filter_unassigned">Unassigned</string>
-    <string name="devices_filter_protected">Protected</string>
-    <string name="devices_filter_paused">Paused</string>
+    <string name="devices_filter_assigned">Assigned</string>
     <string name="devices_filter_empty_title">No %1$s Devices</string>
     <string name="devices_filter_empty_desc">No devices currently match the \"%1$s\" filter.</string>
     <string name="devices_filter_empty_clear">Show Active Devices</string>

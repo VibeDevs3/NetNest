@@ -1,5 +1,26 @@
 # NetNest — Changelog
 
+## 1.1.8 — Profile-Centric Device Assignment UX & Elimination of Device-Level Blocking
+
+### Added / Changed
+
+- **Profile-Centric UX Paradigm (Aligned with eero, Circle, and TP-Link HomeShield)**:
+  - Eliminated raw device-level block/DNS protection toggles on individual device cards to prevent parents from accidentally blocking household, spouse, IoT, or work devices.
+  - Enforced parental intent and ownership: all parental control blocking, category filters, and bedtime schedules are managed authoritatively through **Child Profiles** in the Children tab.
+- **Unassigned Device Card Action (`DevicesScreen.kt`)**:
+  - Replaced the confusing bottom "DNS Protection" switch card with a prominent, full-width Material 3 Expressive button: **"Assign to Child"** (`ic_nav_children_filled`).
+  - Tapping "Assign to Child" immediately triggers `onAssignClicked`, opening the profile selection bottom sheet in one tap.
+- **Assigned Device Card Layout (`DevicesScreen.kt`)**:
+  - Replaced raw switch cards with a clean, compact child ownership pill (`[👧 Child Name]`) displaying the assigned child profile's avatar and name.
+  - Quick access to reassign or rename retained via the `MoreVert` button and device detail sheet.
+- **Modern Device Filter Row Refinement (`DevicesScreen.kt`, `strings.xml`)**:
+  - Replaced obsolete `PROTECTED` and `PAUSED` filters with `ASSIGNED` and `UNASSIGNED`.
+  - Filter pills now reflect clear device inventory states: `Active`, `Offline`, `Unassigned`, and `Assigned`.
+- **ViewModel & State Simplification (`DevicesViewModel.kt`, `DevicesUiState.kt`, `DevicesViewModelTest.kt`)**:
+  - Deprecated and removed unused `onToggleProtection` and `updatingDeviceId` state.
+  - Added unit test `devices uiState correctly differentiates assigned and unassigned devices for profile-centric filtering`.
+  - All unit tests passing and `:app:assembleDebug` build verified.
+
 ## 1.1.7 — Streamlined Activity Screen UX & Child-Assigned Device Filter Isolation
 
 ### Added / Changed

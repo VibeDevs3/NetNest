@@ -52,7 +52,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -70,7 +69,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -152,7 +153,7 @@ fun DevicesScreen(
                 onDismissError = viewModel::onDismissError,
                 onConnectBox = viewModel::onConnectBoxClicked,
                 onDeviceClicked = viewModel::onDeviceClicked,
-                onToggleProtection = viewModel::onToggleProtection,
+                onAssignClicked = viewModel::onAssignProfileClicked,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -205,7 +206,7 @@ fun DevicesScreen(
 }
 
 enum class DeviceFilter {
-    ACTIVE, OFFLINE, UNASSIGNED, PROTECTED, PAUSED
+    ACTIVE, OFFLINE, UNASSIGNED, ASSIGNED
 }
 
 @Composable
@@ -215,7 +216,7 @@ fun DevicesContent(
     onDismissError: () -> Unit,
     onConnectBox: () -> Unit,
     onDeviceClicked: (DeviceUiModel) -> Unit,
-    onToggleProtection: (DeviceUiModel, Boolean) -> Unit,
+    onAssignClicked: (DeviceUiModel) -> Unit,
     modifier: Modifier = Modifier
 ) {
     when {
@@ -326,16 +327,14 @@ fun DevicesContent(
             val activeCount = remember(uiState.devices) { uiState.devices.count { it.isOnline } }
             val offlineCount = remember(uiState.devices) { uiState.devices.count { !it.isOnline } }
             val unassignedCount = remember(uiState.devices) { uiState.devices.count { it.assignedProfileName == null } }
-            val protectedCount = remember(uiState.devices) { uiState.devices.count { it.isProtected } }
-            val pausedCount = remember(uiState.devices) { uiState.devices.count { !it.isProtected } }
+            val assignedCount = remember(uiState.devices) { uiState.devices.count { it.assignedProfileName != null } }
 
             val filteredDevices = remember(uiState.devices, selectedFilter) {
                 when (selectedFilter) {
                     DeviceFilter.ACTIVE -> uiState.devices.filter { it.isOnline }
                     DeviceFilter.OFFLINE -> uiState.devices.filter { !it.isOnline }
                     DeviceFilter.UNASSIGNED -> uiState.devices.filter { it.assignedProfileName == null }
-                    DeviceFilter.PROTECTED -> uiState.devices.filter { it.isProtected }
-                    DeviceFilter.PAUSED -> uiState.devices.filter { !it.isProtected }
+                    DeviceFilter.ASSIGNED -> uiState.devices.filter { it.assignedProfileName != null }
                 }
             }
 
@@ -363,8 +362,7 @@ fun DevicesContent(
                     activeCount = activeCount,
                     offlineCount = offlineCount,
                     unassignedCount = unassignedCount,
-                    protectedCount = protectedCount,
-                    pausedCount = pausedCount,
+                    assignedCount = assignedCount,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 8.dp)
@@ -389,9 +387,8 @@ fun DevicesContent(
                         items(filteredDevices, key = { it.id }) { device ->
                             DeviceCard(
                                 device = device,
-                                isUpdating = uiState.updatingDeviceId == device.id,
                                 onDeviceClicked = { onDeviceClicked(device) },
-                                onToggleProtection = { enabled -> onToggleProtection(device, enabled) }
+                                onAssignClicked = { onAssignClicked(device) }
                             )
                         }
                     }
@@ -411,8 +408,7 @@ private fun DeviceFilterRow(
     activeCount: Int,
     offlineCount: Int,
     unassignedCount: Int,
-    protectedCount: Int,
-    pausedCount: Int,
+    assignedCount: Int,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -441,16 +437,10 @@ private fun DeviceFilterRow(
             onClick = { onFilterSelected(DeviceFilter.UNASSIGNED) }
         )
         DeviceFilterPill(
-            label = stringResource(R.string.devices_filter_protected),
-            count = protectedCount,
-            isSelected = selectedFilter == DeviceFilter.PROTECTED,
-            onClick = { onFilterSelected(DeviceFilter.PROTECTED) }
-        )
-        DeviceFilterPill(
-            label = stringResource(R.string.devices_filter_paused),
-            count = pausedCount,
-            isSelected = selectedFilter == DeviceFilter.PAUSED,
-            onClick = { onFilterSelected(DeviceFilter.PAUSED) }
+            label = stringResource(R.string.devices_filter_assigned),
+            count = assignedCount,
+            isSelected = selectedFilter == DeviceFilter.ASSIGNED,
+            onClick = { onFilterSelected(DeviceFilter.ASSIGNED) }
         )
     }
 }
@@ -603,8 +593,7 @@ private fun DeviceFilterEmptyState(
         DeviceFilter.ACTIVE -> stringResource(R.string.devices_filter_active)
         DeviceFilter.OFFLINE -> stringResource(R.string.devices_filter_offline)
         DeviceFilter.UNASSIGNED -> stringResource(R.string.devices_filter_unassigned)
-        DeviceFilter.PROTECTED -> stringResource(R.string.devices_filter_protected)
-        DeviceFilter.PAUSED -> stringResource(R.string.devices_filter_paused)
+        DeviceFilter.ASSIGNED -> stringResource(R.string.devices_filter_assigned)
     }
 
     Box(
@@ -652,9 +641,8 @@ internal fun getCategoryIconRes(category: String): Int {
 @Composable
 private fun DeviceCard(
     device: DeviceUiModel,
-    isUpdating: Boolean,
     onDeviceClicked: () -> Unit,
-    onToggleProtection: (Boolean) -> Unit,
+    onAssignClicked: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     NetNestCard(
@@ -672,12 +660,12 @@ private fun DeviceCard(
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            // Row 1: Category Icon + Device Info + Trailing Right Arrow Button
+            // Row 1: Category Icon + Device Info + Trailing More Options Button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Category Icon Container (no dot)
+                // Category Icon Container
                 Box(
                     modifier = Modifier
                         .size(44.dp)
@@ -695,7 +683,7 @@ private fun DeviceCard(
 
                 Spacer(modifier = Modifier.width(14.dp))
 
-                // Device Details: Headline, Connected, and Child if assigned
+                // Device Details: Headline, Connected/Last seen, and Child if assigned
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = device.headline.ifBlank { stringResource(R.string.devices_fallback_name) },
@@ -759,7 +747,7 @@ private fun DeviceCard(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                // More icon
+                // More icon button
                 IconButton(
                     onClick = onDeviceClicked,
                     modifier = Modifier
@@ -778,70 +766,32 @@ private fun DeviceCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            // Unassigned Device CTA: Explicit "Assign to Child" button
+            if (device.assignedProfileName == null) {
+                Spacer(modifier = Modifier.height(14.dp))
 
-            // Anchored DNS Protection Card
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.background,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-            ) {
-                Row(
+                Button(
+                    onClick = onAssignClicked,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .height(44.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            painter = painterResource(
-                                id = if (device.isProtected) {
-                                    com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check
-                                } else {
-                                    com.vibedevs3.netnest.core.ui.R.drawable.ic_shield
-                                }
-                            ),
-                            contentDescription = null,
-                            tint = if (device.isProtected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.devices_dns_protection),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier.size(48.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isUpdating) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        } else {
-                            val toggleDesc = stringResource(
-                                R.string.devices_toggle_protection_desc,
-                                device.headline.ifBlank { stringResource(R.string.devices_fallback_name) }
-                            )
-                            Switch(
-                                checked = device.isProtected,
-                                onCheckedChange = onToggleProtection,
-                                modifier = Modifier.semantics { contentDescription = toggleDesc }
-                            )
-                        }
-                    }
+                    Icon(
+                        imageVector = ImageVector.vectorResource(id = R.drawable.ic_nav_children_filled),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.devices_action_assign_to_child),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                    )
                 }
             }
         }

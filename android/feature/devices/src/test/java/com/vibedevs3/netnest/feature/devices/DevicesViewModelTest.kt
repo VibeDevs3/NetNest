@@ -472,25 +472,60 @@ class DevicesViewModelTest {
     }
 
     @Test
-    fun `onToggleProtection calls updateDevice with updated enabled value`() = runTest {
+    fun `devices uiState correctly differentiates assigned and unassigned devices for profile-centric filtering`() = runTest {
+        appSettingsRepository.storedUrl.value = "http://192.168.0.171:8000/api/v1/"
+        profileRepository.profilesFlow.value = listOf(
+            Profile(
+                id = 10,
+                name = "Tanvir",
+                description = "Kids Profile",
+                enabled = true,
+                policyId = null,
+                createdAt = "2026-10-15T00:00:00Z",
+                updatedAt = "2026-10-15T00:00:00Z"
+            )
+        )
+        deviceRepository.devicesFlow.value = listOf(
+            Device(
+                id = 1,
+                name = "Assigned iPad",
+                ipAddress = "192.168.0.105",
+                networkIdentifier = "AA:BB:CC:DD:EE:01",
+                profileId = 10,
+                overridePolicyId = null,
+                enabled = true,
+                lastSeen = "2026-10-15T12:00:00Z",
+                isOnline = true,
+                createdAt = "2026-10-15T00:00:00Z",
+                updatedAt = "2026-10-15T12:00:00Z"
+            ),
+            Device(
+                id = 2,
+                name = "Unassigned Smart TV",
+                ipAddress = "192.168.0.106",
+                networkIdentifier = "AA:BB:CC:DD:EE:02",
+                profileId = null,
+                overridePolicyId = null,
+                enabled = true,
+                lastSeen = "2026-10-15T12:00:00Z",
+                isOnline = true,
+                createdAt = "2026-10-15T00:00:00Z",
+                updatedAt = "2026-10-15T12:00:00Z"
+            )
+        )
+
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        val deviceUi = DeviceUiModel(
-            id = 55,
-            name = "Work Laptop",
-            ipAddress = "192.168.0.40",
-            macAddress = "11:22:33:44:55:66",
-            isOnline = true,
-            isProtected = true,
-            isBlocked = false
-        )
+        val state = viewModel.uiState.value
+        assertEquals(2, state.devices.size)
+        val assigned = state.devices.first { it.id == 1 }
+        val unassigned = state.devices.first { it.id == 2 }
 
-        viewModel.onToggleProtection(deviceUi, isProtected = false)
-        advanceUntilIdle()
-
-        assertEquals(55, deviceRepository.lastUpdatedId)
-        assertEquals(false, deviceRepository.lastUpdatedEnabled)
+        assertEquals(10, assigned.assignedProfileId)
+        assertEquals("Tanvir", assigned.assignedProfileName)
+        assertNull(unassigned.assignedProfileId)
+        assertNull(unassigned.assignedProfileName)
     }
 
 
