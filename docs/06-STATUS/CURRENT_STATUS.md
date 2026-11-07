@@ -1267,6 +1267,13 @@ This documentation structure adds:
     - Separated Children & Devices Filter Scopes with Material 3 Expressive Segmented Selector: Resolved user confusion caused by mixing `All Children` and `All Devices` in a single row. Implemented `ActivityScopeSegmentedBar` (`[ 👤 Children | 📱 Devices ]`) which displays only child profile pills when `Children` scope is selected, and only device pills when `Devices` scope is selected, automatically resetting conflicting filters on scope switch.
     - All 21 unit tests in `:feature:activity:testDebugUnitTest` passing, clean `:app:assembleDebug`, and delivered debug build to Google Drive via Ditto.
 
+  - **Device Discovery & Network Infrastructure Exclusion (Routers, Gateways & NetNest Box):**
+    - Excluded network infrastructure devices (primary gateway `192.168.0.1`, secondary Wi-Fi access points/routers like Xiaomi `192.168.0.110`, and device categories `router`, `gateway`, `access_point`) as well as the NetNest parental control appliance itself (`box_ip`, `box_mac`, hostname) from discovery candidate harvesting and persistent storage.
+    - Implemented database infrastructure pruning in `discover_devices()` that automatically cleans existing infrastructure records from SQLite on discovery cycles.
+    - Updated `GET /api/v1/devices/` and `POST /api/v1/devices/discover` to filter out router categories.
+    - Added defense-in-depth UI filtering in Android ViewModels (`DevicesViewModel`, `ChildrenViewModel`, `ChildProfileViewModel`) ensuring infrastructure devices are never emitted to client lists or `AssignDevicesDialog`.
+    - Deployed backend update to Debian VM (`192.168.0.171`), verified clean database pruning, and verified live on physical Pixel 9 (`4C050DLAQ001CY`) with exactly 3 active client devices displayed (LG TV, Laptop, Pixel 9) and zero network infrastructure devices shown.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.
