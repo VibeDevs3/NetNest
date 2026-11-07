@@ -37,8 +37,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -78,12 +80,20 @@ fun AssignDevicesContent(
     val isUnpaired = !isBoxConfigured
     val isOffline = isBoxConfigured && !isBoxReachable
 
-    // Strictly show ONLY latest connected devices when box is online; never show stale/last known devices when offline or unpaired
+    // Offer only devices that are connected right now. Devices already assigned
+    // to this child stay visible even when offline so they can be unassigned.
     val availableDevices = remember(devices, isUnpaired, isOffline) {
         if (isUnpaired || isOffline) {
             emptyList()
         } else {
-            devices.filter { (it.currentProfileName == null || it.isSelected) && it.isConnected }
+            devices.filter { it.isAssignedToCurrentProfile || it.isConnected }
+        }
+    }
+    val hiddenOfflineCount = remember(devices, isUnpaired, isOffline) {
+        if (isUnpaired || isOffline) {
+            0
+        } else {
+            devices.count { !it.isAssignedToCurrentProfile && !it.isConnected }
         }
     }
 
@@ -212,6 +222,18 @@ fun AssignDevicesContent(
         }
 
         // 3. SCROLLABLE MIDDLE CONTENT (CourseOfferingCard Pattern)
+        if (!isUnpaired && !isOffline && hiddenOfflineCount > 0) {
+            Text(
+                text = pluralStringResource(
+                    R.plurals.dashboard_assign_devices_offline_hidden_note,
+                    hiddenOfflineCount,
+                    hiddenOfflineCount
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -365,13 +387,13 @@ fun AssignDevicesContent(
                             )
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = stringResource(R.string.dashboard_add_child_no_devices_title),
+                                text = stringResource(R.string.dashboard_assign_devices_empty_connected_title),
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = stringResource(R.string.dashboard_add_child_no_devices_desc),
+                                text = stringResource(R.string.dashboard_assign_devices_empty_connected_desc),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -415,16 +437,21 @@ fun AssignDevicesContent(
                         items = availableDevices,
                         key = { _, device -> device.id }
                     ) { index, device ->
+                        val isManagedByOther = !device.isAssignedToCurrentProfile &&
+                            device.currentProfileName != null
                         DeviceOfferingCard(
                             device = device,
                             isSelected = device.isSelected,
+                            isSelectable = !isManagedByOther,
                             shape = groupedCornerShape(
                                 index = index,
                                 totalCount = availableDevices.size,
                                 largeCorner = 24.dp,
                                 smallCorner = 6.dp
                             ),
-                            onClick = { onToggleDevice(device.id) }
+                            onClick = {
+                                if (!isManagedByOther) onToggleDevice(device.id)
+                            }
                         )
                     }
                 }
@@ -493,7 +520,8 @@ fun DeviceOfferingCard(
     isSelected: Boolean,
     shape: Shape,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isSelectable: Boolean = true
 ) {
     val deviceIconRes = DeviceIconHelper.getDeviceIconRes(device.category)
 
@@ -513,8 +541,10 @@ fun DeviceOfferingCard(
 
     Surface(
         onClick = onClick,
+        enabled = isSelectable,
         modifier = modifier
             .fillMaxWidth()
+            .alpha(if (isSelectable) 1f else 0.55f)
             .padding(vertical = 1.5.dp),
         shape = shape,
         color = if (isSelected) {
@@ -597,11 +627,39 @@ fun DeviceOfferingCard(
                             color = metaTextColor
                         )
                     }
-                    val connectedDisplay = device.connectedTime.ifBlank {
-                        stringResource(R.string.dashboard_home_status_connected)
+                    if (!isSelectable && device.currentProfileName != null) {
+                        Text(
+                            text = stringResource(
+                                R.string.dashboard_assign_devices_managed_by,
+                                device.currentProfileName
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    if (!device.isProtectionEnabled) {
+                        Text(
+                            text = stringResource(R.string.dashboard_assign_device_paused),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = metaTextColor
+                        )
+                    }
+                    val connectedDisplay = if (device.isConnected) {
+                        device.connectedTime.ifBlank {
+                            stringResource(R.string.dashboard_assign_device_connected)
+                        }
+                    } else {
+                        device.connectedTime.ifBlank {
+                            stringResource(R.string.dashboard_assign_device_unknown_time)
+                        }
                     }
                     Text(
-                        text = stringResource(R.string.dashboard_assign_device_connected_format, connectedDisplay),
+                        text = if (device.isConnected) {
+                            stringResource(R.string.dashboard_assign_device_connected_format, connectedDisplay)
+                        } else {
+                            stringResource(R.string.dashboard_assign_device_last_seen_format, connectedDisplay)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = metaTextColor
                     )
@@ -611,21 +669,23 @@ fun DeviceOfferingCard(
             Spacer(modifier = Modifier.width(8.dp))
 
             // Add / Added toggle button (height = 36dp, width = 30dp matching course card reference)
-            IconButton(
-                onClick = onClick,
-                modifier = Modifier
-                    .height(36.dp)
-                    .width(30.dp),
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                    contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            ) {
-                Icon(
-                    imageVector = if (isSelected) Icons.Rounded.Check else Icons.Rounded.Add,
-                    contentDescription = if (isSelected) "Remove from selection" else "Add device",
-                    modifier = Modifier.size(20.dp)
-                )
+            if (isSelectable) {
+                IconButton(
+                    onClick = onClick,
+                    modifier = Modifier
+                        .height(36.dp)
+                        .width(30.dp),
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                        contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                ) {
+                    Icon(
+                        imageVector = if (isSelected) Icons.Rounded.Check else Icons.Rounded.Add,
+                        contentDescription = if (isSelected) "Remove from selection" else "Add device",
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }

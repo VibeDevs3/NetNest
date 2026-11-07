@@ -40,6 +40,8 @@ def test_read_devices_discovers_network_devices(client, test_admin, monkeypatch)
     dev = next(d for d in devices if d["network_identifier"] == "b4:2e:99:aa:bb:cc")
     assert dev["ip_address"] == "192.168.0.105"
     assert dev["enabled"] is True
+    assert dev["is_online"] is True
+    assert dev["presence_updated_at"] is not None
 
 def test_discover_devices_endpoint(client, test_admin, monkeypatch):
     login_data = {"username": "testadmin", "password": "testpassword"}

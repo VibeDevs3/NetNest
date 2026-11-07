@@ -6,6 +6,9 @@ import com.vibedevs3.netnest.core.ui.text.UiText
 @Immutable
 data class ChildrenUiState(
     val isBoxConnected: Boolean = false,
+    val isBoxConfigured: Boolean = false,
+    val isBoxReachable: Boolean = false,
+    val isDeviceListFresh: Boolean = false,
     val profiles: List<ProfileUiModel> = emptyList(),
     val availablePolicies: List<PolicyUiOption> = emptyList(),
     val isLoading: Boolean = true,

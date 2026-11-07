@@ -134,6 +134,8 @@ fun DeviceEntity.toDomain(): Device {
         overridePolicyId = overridePolicyId,
         enabled = enabled,
         lastSeen = lastSeen,
+        isOnline = isOnline,
+        presenceUpdatedAt = presenceUpdatedAt,
         createdAt = createdAt,
         updatedAt = updatedAt
     )
@@ -154,6 +156,8 @@ fun DeviceDto.toEntity(): DeviceEntity {
         overridePolicyId = overridePolicyId,
         enabled = enabled,
         lastSeen = lastSeen,
+        isOnline = isOnline,
+        presenceUpdatedAt = presenceUpdatedAt,
         createdAt = createdAt,
         updatedAt = updatedAt
     )

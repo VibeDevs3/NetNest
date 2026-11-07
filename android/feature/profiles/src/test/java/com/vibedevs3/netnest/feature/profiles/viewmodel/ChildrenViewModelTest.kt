@@ -6,6 +6,7 @@ import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
+import com.vibedevs3.netnest.domain.device.usecase.SyncDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.policy.model.Policy
 import com.vibedevs3.netnest.domain.policy.model.PolicyRule
@@ -212,6 +213,7 @@ class ChildrenViewModelTest {
             updateProfileUseCase = UpdateProfileUseCase(profileRepository),
             deleteProfileUseCase = DeleteProfileUseCase(profileRepository),
             observeDevicesUseCase = ObserveDevicesUseCase(deviceRepository),
+            syncDevicesUseCase = SyncDevicesUseCase(deviceRepository),
             updateDeviceUseCase = UpdateDeviceUseCase(deviceRepository),
             observePoliciesUseCase = ObservePoliciesUseCase(policyRepository),
             appSettingsRepository = appSettingsRepository
@@ -592,6 +594,7 @@ class ChildrenViewModelTest {
                 overridePolicyId = null,
                 enabled = true,
                 lastSeen = "2026-10-16T12:00:00Z",
+                isOnline = true,
                 createdAt = "2026-10-16T12:00:00Z",
                 updatedAt = "2026-10-16T12:00:00Z"
             )

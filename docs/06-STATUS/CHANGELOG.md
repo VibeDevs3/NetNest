@@ -1,5 +1,26 @@
 # NetNest — Changelog
 
+## 1.1.1 — Device Presence Tracking
+
+### Added
+
+- **Backend**: Added `is_online` (Boolean, default False) and `presence_updated_at` (DateTime) columns to `Device` model. Migration `c3d9a1f7b2e4` adds columns with defaults; downgrade drops both.
+- **Backend Discovery**: ARP snapshot now determines presence; resets offline devices when snapshot available, marks candidates online, stamps presence on all devices, only reconciles policies when structural changes occur.
+- **Backend Tests**: Added regression tests for presence semantics (marks seen devices online, absent devices offline, preserves presence when ARP snapshot fails).
+- **Android Domain**: Added `isOnline` and `presenceUpdatedAt` to `Device`, `DeviceEntity`, and `DeviceDto`. Room database bumped to version 8 with migration `MIGRATION_7_8`.
+- **Android DevicesScreen**: Shows "Connected now" vs "Last seen" vs "Not seen yet" based on presence. Added unconfigured vs unreachable vs empty states with retry actions. Skip-first resume to avoid duplicate scans.
+- **Android DevicesViewModel**: Tracks reachability/freshness, clears online flags on failure, uses `onScreenResumed()` for foreground refresh.
+- **Android AssignDevicesDialog**: Shows only connected devices plus assigned-to-current-profile devices (even offline). Greys out "Managed by X" devices. Shows paused-protection and last-seen metadata. Empty state says "No new devices are connected right now".
+- **Android ChildrenViewModel/ChildProfileViewModel**: Inject `SyncDevicesUseCase`, track configured/reachable/fresh, scan on dialog open, map real presence/assignment/protection, use `PROFILE_ID_NONE` (0) for unassign.
+- **Android Strings**: Added presence-related strings for both devices and profiles screens (EN/BN).
+- **Android Tests**: Updated all affected viewmodel tests for new constructors, fields, and sentinel value.
+
+### Preserved Decisions
+
+- Room remains SSOT for durable data (device identity, name, assignment, protection).
+- Presence is a timestamped observation from the latest scan, not durable truth.
+- UI freshness derived from `is_online` + `presence_updated_at` + Box reachability.
+
 ## 1.0 — Documentation Architecture Baseline
 
 ### Added

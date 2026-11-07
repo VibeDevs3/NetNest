@@ -48,6 +48,23 @@ This documentation structure adds:
 - DNS
 - ANDROID
 - DATABASE
+
+## Implementation Status
+
+### Backend
+- **Device Presence Tracking** (2026-11-07): Added `is_online` and `presence_updated_at` columns to the `devices` table with Alembic migration `c3d9a1f7b2e4`. Device discovery now uses ARP snapshot to determine presence, resets offline devices when a snapshot is available, and commits presence even without structural changes. Tests added for presence semantics.
+
+### Android
+- **Device Presence Fields**: Added `isOnline` and `presenceUpdatedAt` to `Device`, `DeviceEntity`, and `DeviceDto`. Room database schema bumped to version 8 with migration `MIGRATION_7_8`.
+- **DevicesScreen**: Shows "Connected now" vs "Last seen" vs "Not seen yet" based on presence. Added unconfigured vs unreachable vs empty states with retry actions. Skip-first resume to avoid duplicate scans.
+- **DevicesViewModel**: Tracks reachability/freshness, clears online flags on failure, uses `onScreenResumed()` for foreground refresh.
+- **AssignDevicesDialog**: Shows only connected devices plus assigned-to-current-profile devices (even offline). Greys out "Managed by X" devices. Shows paused-protection and last-seen metadata. Empty state says "No new devices are connected right now".
+- **ChildrenViewModel/ChildProfileViewModel**: Inject `SyncDevicesUseCase`, track configured/reachable/fresh, scan on dialog open, map real presence/assignment/protection, use `PROFILE_ID_NONE` (0) for unassign.
+- **Strings**: Added presence-related strings for both devices and profiles screens.
+- **Tests**: Updated all affected viewmodel tests for new constructors, fields, and sentinel value.
+
+**Build Status**: ✅ Backend tests pass, Android unit tests pass, assembleDebug succeeds.
+**Next**: Physical device testing to verify mDNS/HTTP connectivity and presence behavior.
 - API
 - TESTING
 - SECURITY

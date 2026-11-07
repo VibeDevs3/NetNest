@@ -52,6 +52,9 @@ data class DeviceUiModel(
  */
 data class DevicesUiState(
     val isBoxConnected: Boolean = false,
+    val isBoxConfigured: Boolean = false,
+    val isBoxReachable: Boolean = false,
+    val isDeviceListFresh: Boolean = false,
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val devices: List<DeviceUiModel> = emptyList(),

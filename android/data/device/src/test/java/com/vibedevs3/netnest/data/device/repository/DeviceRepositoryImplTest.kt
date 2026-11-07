@@ -191,6 +191,8 @@ class DeviceRepositoryImplTest {
                 overridePolicyId = null,
                 enabled = true,
                 lastSeen = "2026-10-15T12:00:00Z",
+                isOnline = true,
+                presenceUpdatedAt = "2026-10-15T12:00:00Z",
                 createdAt = "2026-10-15T00:00:00Z",
                 updatedAt = "2026-10-15T12:00:00Z"
             )
@@ -206,6 +208,8 @@ class DeviceRepositoryImplTest {
         assertEquals("192.168.0.120", persisted[0].ipAddress)
         assertEquals("11:22:33:44:55:66", persisted[0].networkIdentifier)
         assertEquals(3, persisted[0].profileId)
+        assertTrue(persisted[0].isOnline)
+        assertEquals("2026-10-15T12:00:00Z", persisted[0].presenceUpdatedAt)
     }
 
     @Test

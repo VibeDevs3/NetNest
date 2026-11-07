@@ -255,10 +255,10 @@ class DashboardViewModel @Inject constructor(
         val assignable = if (isBoxReady) {
             val profileMap = cachedProfiles.associateBy { it.id }
             cachedDevices.map { device ->
-                val formattedTime = device.lastSeen?.let { NetNestTimeFormat.formatIsoDateTime(it) }
+                val formattedTime = (device.presenceUpdatedAt ?: device.lastSeen)?.let { NetNestTimeFormat.formatIsoDateTime(it) }
                     ?: if (device.updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoDateTime(device.updatedAt)
                     else NetNestTimeFormat.formatDateTime(System.currentTimeMillis())
-                val isConnected = device.lastSeen != null || (device.ipAddress != null && device.enabled)
+                val isConnected = device.isOnline
                 AssignableDeviceUiModel(
                     id = device.id,
                     name = device.customName?.ifBlank { null } ?: device.name,
@@ -267,7 +267,10 @@ class DashboardViewModel @Inject constructor(
                     category = device.deviceCategory,
                     connectedTime = formattedTime,
                     isConnected = isConnected,
+                    assignedProfileId = device.profileId,
                     currentProfileName = device.profileId?.let { profileMap[it]?.name ?: "Assigned" },
+                    isAssignedToCurrentProfile = false,
+                    isProtectionEnabled = device.enabled,
                     isSelected = false
                 )
             }
@@ -304,10 +307,10 @@ class DashboardViewModel @Inject constructor(
                 _uiState.update { current ->
                     val currentSelections = current.assignableDevices.filter { it.isSelected }.map { it.id }.toSet()
                     val updated = cachedDevices.map { device ->
-                        val formattedTime = device.lastSeen?.let { NetNestTimeFormat.formatIsoDateTime(it) }
+                        val formattedTime = (device.presenceUpdatedAt ?: device.lastSeen)?.let { NetNestTimeFormat.formatIsoDateTime(it) }
                             ?: if (device.updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoDateTime(device.updatedAt)
                             else NetNestTimeFormat.formatDateTime(System.currentTimeMillis())
-                        val isConnected = device.lastSeen != null || (device.ipAddress != null && device.enabled)
+                        val isConnected = device.isOnline
                         AssignableDeviceUiModel(
                             id = device.id,
                             name = device.customName?.ifBlank { null } ?: device.name,
@@ -316,7 +319,10 @@ class DashboardViewModel @Inject constructor(
                             category = device.deviceCategory,
                             connectedTime = formattedTime,
                             isConnected = isConnected,
+                            assignedProfileId = device.profileId,
                             currentProfileName = device.profileId?.let { profileMap[it]?.name ?: "Assigned" },
+                            isAssignedToCurrentProfile = false,
+                            isProtectionEnabled = device.enabled,
                             isSelected = currentSelections.contains(device.id)
                         )
                     }
@@ -792,10 +798,10 @@ class DashboardViewModel @Inject constructor(
                 } else {
                     val currentSelections = current.assignableDevices.filter { it.isSelected }.map { it.id }.toSet()
                     cachedDevices.map { device ->
-                    val formattedTime = device.lastSeen?.let { NetNestTimeFormat.formatIsoDateTime(it) }
+                    val formattedTime = (device.presenceUpdatedAt ?: device.lastSeen)?.let { NetNestTimeFormat.formatIsoDateTime(it) }
                         ?: if (device.updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoDateTime(device.updatedAt)
                         else NetNestTimeFormat.formatDateTime(System.currentTimeMillis())
-                    val isConnected = device.lastSeen != null || (device.ipAddress != null && device.enabled)
+                    val isConnected = device.isOnline
                     AssignableDeviceUiModel(
                         id = device.id,
                         name = device.customName?.ifBlank { null } ?: device.name,
@@ -804,7 +810,10 @@ class DashboardViewModel @Inject constructor(
                         category = device.deviceCategory,
                         connectedTime = formattedTime,
                         isConnected = isConnected,
+                        assignedProfileId = device.profileId,
                         currentProfileName = device.profileId?.let { profileMap[it]?.name ?: "Assigned" },
+                        isAssignedToCurrentProfile = false,
+                        isProtectionEnabled = device.enabled,
                         isSelected = currentSelections.contains(device.id)
                     )
                 }

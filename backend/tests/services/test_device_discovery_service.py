@@ -200,3 +200,74 @@ def test_classify_device_custom_name_preserves_headline():
     assert fp.model == "Android Phone (I6OF61RW)"
     assert fp.device_category == "smartphone"
 
+
+def test_discover_devices_marks_seen_devices_online_and_absent_devices_offline(db):
+    db.query(Device).delete()
+    db.commit()
+
+    seen_before = Device(
+        name="Seen Phone",
+        network_identifier="b4:2e:99:aa:bb:cc",
+        ip_address="192.168.0.105",
+        enabled=True,
+        is_online=True,
+    )
+    absent_before = Device(
+        name="Gone Tablet",
+        network_identifier="aa:bb:cc:dd:ee:ff",
+        ip_address="192.168.0.199",
+        enabled=True,
+        is_online=True,
+    )
+    db.add_all([seen_before, absent_before])
+    db.commit()
+
+    mock_adguard = MagicMock()
+    mock_adguard.get_clients.return_value = AdGuardClientsResponse(clients=[], auto_clients=[])
+
+    discover_devices(
+        db=db,
+        client=mock_adguard,
+        arp_content=SAMPLE_ARP_TABLE,
+        box_ip="192.168.0.171",
+        gateway_ip="192.168.0.1",
+    )
+
+    seen = db.query(Device).filter(Device.network_identifier == "b4:2e:99:aa:bb:cc").one()
+    absent = db.query(Device).filter(Device.network_identifier == "aa:bb:cc:dd:ee:ff").one()
+    assert seen.is_online is True
+    assert seen.presence_updated_at is not None
+    assert absent.is_online is False
+    assert absent.presence_updated_at is not None
+
+
+def test_discover_devices_keeps_presence_when_arp_snapshot_failed(db):
+    db.query(Device).delete()
+    db.commit()
+
+    device = Device(
+        name="Known Device",
+        network_identifier="b4:2e:99:aa:bb:cc",
+        ip_address="192.168.0.105",
+        enabled=True,
+        is_online=True,
+    )
+    db.add(device)
+    db.commit()
+
+    mock_adguard = MagicMock()
+    mock_adguard.get_clients.return_value = AdGuardClientsResponse(clients=[], auto_clients=[])
+
+    discover_devices(
+        db=db,
+        client=mock_adguard,
+        arp_content="",
+        box_ip="192.168.0.171",
+        gateway_ip="192.168.0.1",
+    )
+
+    unchanged = db.query(Device).filter(Device.network_identifier == "b4:2e:99:aa:bb:cc").one()
+    # An empty/failed ARP snapshot must not mark every device offline.
+    assert unchanged.is_online is True
+
+

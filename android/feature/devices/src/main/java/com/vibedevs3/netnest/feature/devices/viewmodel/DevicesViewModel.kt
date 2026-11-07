@@ -52,10 +52,16 @@ class DevicesViewModel @Inject constructor(
         viewModelScope.launch {
             appSettingsRepository.boxBaseUrl.collect { result ->
                 val configuredUrl = result.getOrNull()
-                val isConnected = !configuredUrl.isNullOrBlank()
-                _uiState.update { it.copy(isBoxConnected = isConnected) }
+                val isConfigured = !configuredUrl.isNullOrBlank()
+                _uiState.update {
+                    it.copy(
+                        isBoxConfigured = isConfigured,
+                        isBoxConnected = if (isConfigured) it.isBoxConnected else false,
+                        isBoxReachable = if (isConfigured) it.isBoxReachable else false
+                    )
+                }
 
-                if (isConnected) {
+                if (isConfigured) {
                     refreshDevices(isInitial = true)
                 }
             }
@@ -113,7 +119,7 @@ class DevicesViewModel @Inject constructor(
     }
 
     fun refreshDevices(isInitial: Boolean = false) {
-        if (!_uiState.value.isBoxConnected) return
+        if (!_uiState.value.isBoxConfigured) return
 
         viewModelScope.launch {
             _uiState.update {
@@ -125,17 +131,37 @@ class DevicesViewModel @Inject constructor(
             }
 
             val syncResult = syncDevicesUseCase(forceDiscovery = true)
+            val reachable = syncResult.isSuccess
 
-            _uiState.update {
-                it.copy(
+            _uiState.update { current ->
+                current.copy(
                     isLoading = false,
                     isRefreshing = false,
-                    errorMessage = if (syncResult.isFailure) {
+                    isBoxConnected = reachable,
+                    isBoxReachable = reachable,
+                    isDeviceListFresh = reachable,
+                    // Discovery failed: presence can no longer be trusted, so
+                    // never leave devices displayed as "connected now".
+                    devices = if (reachable) {
+                        current.devices
+                    } else {
+                        current.devices.map { it.copy(isOnline = false) }
+                    },
+                    errorMessage = if (!reachable) {
                         UiText.StringResource(R.string.devices_error_sync_failed)
                     } else null
                 )
             }
         }
+    }
+
+    /**
+     * Called when the screen returns to the foreground. Re-scans so the list
+     * reflects devices that joined or left the network while the app was away.
+     */
+    fun onScreenResumed() {
+        if (!_uiState.value.isBoxConfigured) return
+        refreshDevices(isInitial = false)
     }
 
     fun onDismissError() {
@@ -207,10 +233,11 @@ class DevicesViewModel @Inject constructor(
 
     fun onConfirmAssignProfile(profileId: Int?) {
         val device = _uiState.value.selectedDeviceForProfileAssignment ?: return
+        val targetProfileId = profileId ?: com.vibedevs3.netnest.domain.device.model.PROFILE_ID_NONE
 
         viewModelScope.launch {
             _uiState.update { it.copy(isAssigningProfile = true) }
-            val result = updateDeviceUseCase(id = device.id, profileId = profileId)
+            val result = updateDeviceUseCase(id = device.id, profileId = targetProfileId)
             _uiState.update {
                 it.copy(
                     isAssigningProfile = false,
@@ -240,9 +267,10 @@ class DevicesViewModel @Inject constructor(
         profileName: String?,
         profileAvatarRes: Int? = null
     ): DeviceUiModel {
-        val formattedTime = lastSeen?.let { NetNestTimeFormat.formatIsoDateTime(it) }
-            ?: if (updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoDateTime(updatedAt)
-            else null
+        val formattedTime = (presenceUpdatedAt ?: lastSeen)?.let {
+            NetNestTimeFormat.formatIsoDateTime(it)
+        } ?: if (updatedAt.isNotBlank()) NetNestTimeFormat.formatIsoDateTime(updatedAt)
+        else null
 
         return DeviceUiModel(
             id = id,
@@ -254,7 +282,7 @@ class DevicesViewModel @Inject constructor(
             confidenceScore = confidenceScore,
             ipAddress = ipAddress,
             macAddress = networkIdentifier,
-            isOnline = lastSeen != null,
+            isOnline = isOnline,
             isProtected = enabled,
             isBlocked = !enabled,
             assignedProfileId = profileId,

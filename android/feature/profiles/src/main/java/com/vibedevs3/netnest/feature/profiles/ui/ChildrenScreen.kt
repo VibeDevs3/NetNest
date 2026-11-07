@@ -46,7 +46,9 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +62,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
@@ -84,6 +88,15 @@ fun ChildrenScreen(
     val pullToRefreshState = rememberPullToRefreshState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+
+    var hasSeenFirstResume by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (hasSeenFirstResume) {
+            viewModel.refreshProfiles(isInitial = false)
+        } else {
+            hasSeenFirstResume = true
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -117,6 +130,7 @@ fun ChildrenScreen(
             ChildrenContent(
                 uiState = uiState,
                 onConnectBox = viewModel::onConnectBoxClicked,
+                onRetry = { viewModel.refreshProfiles(isInitial = false) },
                 onShowCreate = viewModel::onShowCreateClicked,
                 onProfileClicked = { profile ->
                     if (onNavigateToChildDetail != null) {
@@ -168,8 +182,8 @@ fun ChildrenScreen(
             errorMessage = uiState.errorMessage?.asString(context),
             isSyncingDevices = uiState.isSyncingDevices,
             onRefreshDevices = viewModel::refreshAssignableDevices,
-            isBoxConfigured = uiState.isBoxConnected,
-            isBoxReachable = uiState.isBoxConnected,
+            isBoxConfigured = uiState.isBoxConfigured,
+            isBoxReachable = uiState.isBoxReachable,
             onConnectBox = onNavigateToConnectBox
         )
     }
@@ -180,14 +194,15 @@ fun ChildrenScreen(
 private fun ChildrenContent(
     uiState: ChildrenUiState,
     onConnectBox: () -> Unit,
+    onRetry: () -> Unit,
     onShowCreate: () -> Unit,
     onProfileClicked: (ProfileUiModel) -> Unit,
     onToggleProtection: (ProfileUiModel, Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     when {
-        // State 1: Box is not connected
-        !uiState.isBoxConnected -> {
+        // State 1: Box is not configured
+        !uiState.isBoxConfigured -> {
             NetNestEmptyState(
                 illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_box,
                 title = stringResource(R.string.profiles_empty_unconnected_title),
@@ -201,7 +216,22 @@ private fun ChildrenContent(
             )
         }
 
-        // State 2: Initial loading with empty list
+        // State 2: Box configured but not reachable right now
+        !uiState.isBoxReachable && !uiState.isLoading -> {
+            NetNestEmptyState(
+                illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_box,
+                title = stringResource(R.string.profiles_empty_offline_title),
+                subtitle = stringResource(R.string.profiles_empty_offline_desc),
+                action = {
+                    Button(onClick = onRetry) {
+                        Text(stringResource(R.string.profiles_empty_offline_action))
+                    }
+                },
+                modifier = modifier
+            )
+        }
+
+        // State 3: Initial loading with empty list
         uiState.isLoading && uiState.profiles.isEmpty() -> {
             Box(
                 modifier = modifier.fillMaxSize(),

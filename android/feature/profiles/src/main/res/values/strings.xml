@@ -9,6 +9,9 @@
     <string name="profiles_empty_unconnected_title">NetNest Box Not Connected</string>
     <string name="profiles_empty_unconnected_desc">Connect your NetNest Box to create child profiles and manage internet safety rules.</string>
     <string name="profiles_empty_unconnected_action">Connect Box</string>
+    <string name="profiles_empty_offline_title">Can\'t Reach Your NetNest Box</string>
+    <string name="profiles_empty_offline_desc">Check that your NetNest Box is powered on and connected to your router, then try again.</string>
+    <string name="profiles_empty_offline_action">Retry</string>
     <string name="profiles_empty_no_profiles_title">No Child Profiles Yet</string>
     <string name="profiles_empty_no_profiles_desc">Create a profile to set age-appropriate internet safety rules and assign devices.</string>
     <string name="profiles_empty_no_profiles_action">Create Profile</string>
@@ -256,6 +259,16 @@
     <string name="dashboard_assign_device_ip_format">IP: %1$s</string>
     <string name="dashboard_assign_device_mac_format">Mac: %1$s</string>
     <string name="dashboard_assign_device_connected_format">Connected: %1$s</string>
+    <string name="dashboard_assign_device_last_seen_format">Last seen %1$s</string>
+    <string name="dashboard_assign_device_unknown_time">Unknown</string>
+    <string name="dashboard_assign_device_paused">Paused (protection off)</string>
+    <string name="dashboard_assign_devices_managed_by">Managed by %1$s</string>
+    <string name="dashboard_assign_devices_empty_connected_title">No New Devices Connected</string>
+    <string name="dashboard_assign_devices_empty_connected_desc">No new devices are connected right now. Turn on the device\'s Wi-Fi, then scan again.</string>
+    <plurals name="dashboard_assign_devices_offline_hidden_note">
+        <item quantity="one">%1$d offline device hidden</item>
+        <item quantity="other">%1$d offline devices hidden</item>
+    </plurals>
     <string name="dashboard_assign_device_type_phone">Phone</string>
     <string name="dashboard_assign_device_type_laptop">Laptop</string>
     <string name="dashboard_assign_device_type_pc">Computer</string>

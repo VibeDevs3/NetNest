@@ -617,6 +617,7 @@ def discover_devices(
 
     # 4. Synchronize with Database
     now = datetime.now(timezone.utc)
+    snapshot_available = bool(raw_arp and raw_arp.strip())
     existing_devices = db.query(Device).all()
     has_changes = False
 
@@ -634,6 +635,14 @@ def discover_devices(
 
     devices_by_mac = {d.network_identifier.lower(): d for d in existing_devices}
     devices_by_ip = {d.ip_address: d for d in existing_devices if d.ip_address}
+
+    # Presence is derived from this scan only. When the ARP snapshot is
+    # available we can trust it as the authoritative "connected now" set.
+    # If the snapshot itself failed we must not mark everything offline.
+    if snapshot_available:
+        for existing in existing_devices:
+            existing.is_online = False
+            existing.presence_updated_at = now
 
     for candidate_mac, (ip, ag_name) in candidate_devices.items():
         dev = devices_by_mac.get(candidate_mac)
@@ -657,6 +666,9 @@ def discover_devices(
 
         if dev:
             dev.last_seen = now
+            if snapshot_available:
+                dev.is_online = True
+                dev.presence_updated_at = now
             if dev.ip_address != fp.ip_address:
                 dev.ip_address = fp.ip_address
                 has_changes = True
@@ -693,6 +705,8 @@ def discover_devices(
                 network_identifier=candidate_mac,
                 enabled=True,
                 last_seen=now,
+                is_online=snapshot_available,
+                presence_updated_at=now if snapshot_available else None,
                 created_at=now,
                 updated_at=now
             )
@@ -701,11 +715,12 @@ def discover_devices(
             devices_by_ip[fp.ip_address] = new_dev
             has_changes = True
 
-    if has_changes:
+    if snapshot_available or has_changes:
         db.commit()
-        try:
-            reconcile_policies(db)
-        except Exception as e:
-            logger.warning(f"Policy reconciliation after discovery failed: {e}")
+        if has_changes:
+            try:
+                reconcile_policies(db)
+            except Exception as e:
+                logger.warning(f"Policy reconciliation after discovery failed: {e}")
 
     return db.query(Device).all()
