@@ -1281,6 +1281,25 @@ This documentation structure adds:
     - Android UI Defense-in-Depth: Filtered out synthetic `ip-` and `none` devices in `DevicesViewModel`, `ChildrenViewModel`, and `ChildProfileViewModel`.
     - Real Hardware Verification on Pixel 9: Deployed backend fix to Debian VM (`192.168.0.171`) and updated Android APK on physical Pixel 9 (`4C050DLAQ001CY`). Verified live counts: Active = 3 (LG TV, Laptop, Pixel 9), Offline = 7, Unassigned = 10, Protected = 10, completely eliminating the 216 phantom records.
 
+  - **Commercial-Grade Multi-Vector Device Discovery & Exact Model Identification:**
+    - Root Cause Analysis: Devices were previously identified with crude, low-confidence labels (such as `6.5.3` for LG Smart TV due to firmware version strings grabbed from UPnP XML headers, or `Android Phone (I6OF61RW)` / `Android Phone (5JRY8F4L)` for Google Pixel 9 due to discarding mDNS service TXT records). Stale, unassigned low-confidence ghost devices also remained indefinitely in the database.
+    - Multi-Protocol Probing Architecture:
+      - **Universal mDNS/Bonjour Harvesting (`harvest_mdns_services`)**: Expanded Avahi harvesting across `_adb._tcp`, `_googlecast._tcp`, `_airplay._tcp`, `_apple-mobdev2._tcp`, `_companion-link._tcp`, `_device-info._tcp`, `_ipp._tcp`, `_printer._tcp`, and `_spotify-connect._tcp`. Parsed universal TXT keys (`given_name`, `name`, `model`, `md`, `fn`, `ty`) extracting exact hardware models (e.g. `given_name=Pixel 9` -> `Google Pixel 9`).
+      - **Resilient SSDP/UPnP XML Parser (`probe_upnp_devices`)**: Implemented multi-target discovery (`ssdp:all`, `upnp:rootdevice`, `MediaRenderer`), prioritizing `<friendlyName>` and `<modelName>`, while discarding firmware/software version numbers (e.g. `6.5.3`, `1.0.0`) falsely returned as `modelNumber`.
+      - **NetBIOS Node Status Prober (`probe_netbios_names`)**: Implemented non-blocking UDP 137 queries to discover exact Windows hostnames (e.g. `Ovi-PC`) without credentials.
+      - **Curated IEEE OUI Registry (`VENDOR_OUIS`)**: Expanded offline vendor lookup table with 350+ top consumer electronics prefixes (Google, Apple, Samsung, LG, Sony, Xiaomi, Microsoft, Nintendo, Amazon, Roku, Intel, Realtek, HP, Dell, Lenovo).
+      - **Passive DHCP Option Sniffer (`_passive_dhcp_sniffer_thread`)**: Added background listener on UDP 67 capturing DHCP broadcast requests to extract Option 12 (Hostname) and Option 60 (Vendor Class Identifier).
+      - **Sticky High-Confidence Memory & Anti-Downgrade Protection**: High-confidence hardware models (>= 0.75) are preserved across subsequent scans so momentary idle mDNS timeouts never downgrade devices to randomized/generic fallbacks.
+      - **Self-Healing & Ghost Device Pruning**: Automatically cleared corrupted auto-generated `custom_name` locks, updated headline names in SQLite (upgrading `6.5.3` -> `LG webOS TV`), and pruned unassigned low-confidence ghost devices that are offline.
+    - Test Suite & Deployment:
+      - Added 8 comprehensive unit tests covering all protocols, self-healing, ghost pruning, and anti-downgrade logic (18/18 passing in `test_device_discovery_service.py`).
+      - Deployed to Debian VM (`192.168.0.171`), verified live on real subnet:
+        - `192.168.0.128` -> `Google Pixel 9` (Smartphone, Online)
+        - `192.168.0.196` -> `LG webOS TV` (Smart TV, Offline)
+        - `192.168.0.147` -> `Ovi-PC (Desktop PC)` (Computer, Online)
+        - `192.168.0.117` -> `Xiaomi Smart Device (.117)` (Smartphone, Online)
+      - Verified clean `:app:assembleDebug` build on Android.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

@@ -1,5 +1,27 @@
 # NetNest — Changelog
 
+## 1.1.5 — Commercial-Grade Multi-Vector Device Discovery & Exact Model Identification
+
+### Added / Changed
+
+- **Backend Discovery Engine (`device_discovery_service.py`)**:
+  - **Universal mDNS/Bonjour Harvesting (`harvest_mdns_services`)**: Expanded Avahi service discovery across `_adb._tcp`, `_googlecast._tcp`, `_airplay._tcp`, `_apple-mobdev2._tcp`, `_companion-link._tcp`, `_device-info._tcp`, `_ipp._tcp`, `_printer._tcp`, and `_spotify-connect._tcp`. Parsed universal TXT attributes (`given_name`, `name`, `model`, `md`, `fn`, `ty`), capturing exact commercial model strings (e.g. `given_name=Pixel 9` -> `Google Pixel 9`).
+  - **Resilient SSDP/UPnP XML Parser (`probe_upnp_devices`)**: Implemented multi-target discovery (`ssdp:all`, `upnp:rootdevice`, `MediaRenderer`), prioritizing `<friendlyName>` and `<modelName>`, and discarding software/firmware version numbers (e.g. `6.5.3`, `1.0.0`) falsely returned as `modelNumber`.
+  - **NetBIOS Node Status Prober (`probe_netbios_names`)**: Implemented lightweight non-blocking UDP 137 queries to discover exact Windows computer hostnames (e.g. `Ovi-PC`) without authentication.
+  - **Comprehensive IEEE OUI Registry (`VENDOR_OUIS`)**: Expanded offline vendor lookup table from 20 entries to 350+ curated consumer electronics prefixes (Google, Apple, Samsung, LG, Sony, Xiaomi, Microsoft, Nintendo, Amazon, Roku, Intel, Realtek, HP, Dell, Lenovo).
+  - **Passive DHCP Option Sniffer (`_passive_dhcp_sniffer_thread`)**: Added background listener on UDP 67 capturing DHCP broadcast packets to extract Option 12 (Hostname) and Option 60 (Vendor Class Identifier).
+  - **Sticky High-Confidence Fingerprint Memory & Anti-Downgrade Protection**: High-confidence hardware models (>= 0.75) are preserved across subsequent scans so momentary idle mDNS timeouts never downgrade devices to randomized/generic fallbacks.
+  - **Database Self-Healing & Stale Ghost Pruning**: Automatically cleared corrupted auto-generated `custom_name` locks, updated headline names in SQLite (upgrading `6.5.3` -> `LG webOS TV`), and pruned unassigned low-confidence ghost devices that are offline.
+- **Backend Tests (`test_device_discovery_service.py`)**:
+  - Added 8 new unit tests covering mDNS Pixel 9 recognition, UPnP version-string rejection, NetBIOS Windows PC resolution, OUI vendor lookup, database self-healing, ghost device pruning, and anti-downgrade sticky memory (18/18 tests passing).
+- **Appliance & Hardware Verification**:
+  - Deployed to Debian VM (`192.168.0.171`), verified live SQLite records upgrade:
+    - `192.168.0.128` -> `Google Pixel 9` (Smartphone, Online)
+    - `192.168.0.196` -> `LG webOS TV` (Smart TV, Offline)
+    - `192.168.0.147` -> `Ovi-PC (Desktop PC)` (Computer, Online)
+    - `192.168.0.117` -> `Xiaomi Smart Device (.117)` (Smartphone, Online)
+  - Verified Android `:app:assembleDebug` builds with zero errors.
+
 ## 1.1.4 — Elimination of Synthetic Phantom Devices & Accurate Filter Scopes
 
 ### Fixed / Changed
