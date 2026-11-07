@@ -22,6 +22,8 @@ data class DeviceDto(
     @SerialName("override_policy_id") val overridePolicyId: Int? = null,
     val enabled: Boolean,
     @SerialName("last_seen") val lastSeen: String? = null,
+    @SerialName("is_online") val isOnline: Boolean = false,
+    @SerialName("presence_updated_at") val presenceUpdatedAt: String? = null,
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String
 )

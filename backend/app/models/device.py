@@ -18,6 +18,10 @@ class Device(Base):
     override_policy_id = Column(Integer, ForeignKey("policies.id", ondelete="SET NULL"), nullable=True)
     enabled = Column(Boolean, default=True)
     last_seen = Column(DateTime, nullable=True)
+    # Presence is a timestamped observation from the most recent scan, not
+    # durable identity. `presence_updated_at` records when that scan ran.
+    is_online = Column(Boolean, default=False, nullable=False)
+    presence_updated_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 

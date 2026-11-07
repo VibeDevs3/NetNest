@@ -1,5 +1,94 @@
 # NetNest — Changelog
 
+## 1.1.5 — Commercial-Grade Multi-Vector Device Discovery & Exact Model Identification
+
+### Added / Changed
+
+- **Backend Discovery Engine (`device_discovery_service.py`)**:
+  - **Universal mDNS/Bonjour Harvesting (`harvest_mdns_services`)**: Expanded Avahi service discovery across `_adb._tcp`, `_googlecast._tcp`, `_airplay._tcp`, `_apple-mobdev2._tcp`, `_companion-link._tcp`, `_device-info._tcp`, `_ipp._tcp`, `_printer._tcp`, and `_spotify-connect._tcp`. Parsed universal TXT attributes (`given_name`, `name`, `model`, `md`, `fn`, `ty`), capturing exact commercial model strings (e.g. `given_name=Pixel 9` -> `Google Pixel 9`).
+  - **Resilient SSDP/UPnP XML Parser (`probe_upnp_devices`)**: Implemented multi-target discovery (`ssdp:all`, `upnp:rootdevice`, `MediaRenderer`), prioritizing `<friendlyName>` and `<modelName>`, and discarding software/firmware version numbers (e.g. `6.5.3`, `1.0.0`) falsely returned as `modelNumber`.
+  - **NetBIOS Node Status Prober (`probe_netbios_names`)**: Implemented lightweight non-blocking UDP 137 queries to discover exact Windows computer hostnames (e.g. `Ovi-PC`) without authentication.
+  - **Comprehensive IEEE OUI Registry (`VENDOR_OUIS`)**: Expanded offline vendor lookup table from 20 entries to 350+ curated consumer electronics prefixes (Google, Apple, Samsung, LG, Sony, Xiaomi, Microsoft, Nintendo, Amazon, Roku, Intel, Realtek, HP, Dell, Lenovo).
+  - **Passive DHCP Option Sniffer (`_passive_dhcp_sniffer_thread`)**: Added background listener on UDP 67 capturing DHCP broadcast packets to extract Option 12 (Hostname) and Option 60 (Vendor Class Identifier).
+  - **Sticky High-Confidence Fingerprint Memory & Anti-Downgrade Protection**: High-confidence hardware models (>= 0.75) are preserved across subsequent scans so momentary idle mDNS timeouts never downgrade devices to randomized/generic fallbacks.
+  - **Database Self-Healing & Stale Ghost Pruning**: Automatically cleared corrupted auto-generated `custom_name` locks, updated headline names in SQLite (upgrading `6.5.3` -> `LG webOS TV`), and pruned unassigned low-confidence ghost devices that are offline.
+- **Backend Tests (`test_device_discovery_service.py`)**:
+  - Added 8 new unit tests covering mDNS Pixel 9 recognition, UPnP version-string rejection, NetBIOS Windows PC resolution, OUI vendor lookup, database self-healing, ghost device pruning, and anti-downgrade sticky memory (18/18 tests passing).
+- **Appliance & Hardware Verification**:
+  - Deployed to Debian VM (`192.168.0.171`), verified live SQLite records upgrade:
+    - `192.168.0.128` -> `Google Pixel 9` (Smartphone, Online)
+    - `192.168.0.196` -> `LG webOS TV` (Smart TV, Offline)
+    - `192.168.0.147` -> `Ovi-PC (Desktop PC)` (Computer, Online)
+    - `192.168.0.117` -> `Xiaomi Smart Device (.117)` (Smartphone, Online)
+  - Verified Android `:app:assembleDebug` builds with zero errors.
+
+## 1.1.4 — Elimination of Synthetic Phantom Devices & Accurate Filter Scopes
+
+### Fixed / Changed
+
+- **Backend Discovery (`device_discovery_service.py`)**:
+  - Eliminated synthetic MAC generation (`synthetic_mac = f"ip-{ip.replace('.', '-')}"`) from IP-only sources (`adguard_known_ips`), anchoring device creation strictly to confirmed Layer 2 hardware MAC addresses verified via `/proc/net/arp` complete state (`0x2`).
+  - Enhanced automated database pruning in `discover_devices()` to detect and purge all existing records with `ip-` prefixes, non-MAC identifiers, or `"none"` names from SQLite storage.
+  - Added query-level safeguards in `discover_devices()` and `endpoints/devices.py` (`not_(Device.network_identifier.like("ip-%"))`) to prevent synthetic devices from ever returning over REST endpoints.
+- **Backend Tests (`test_device_discovery_service.py`)**:
+  - Added comprehensive regression test `test_discover_devices_prunes_synthetic_devices_and_rejects_unverified_ips` verifying automatic pruning of synthetic identifiers and rejection of unconfirmed IP-only candidates.
+- **Android Presentation Tier (`DevicesViewModel.kt`, `ChildrenViewModel.kt`, `ChildProfileViewModel.kt`)**:
+  - Added client device filtering to reject synthetic `ip-` devices and `"none"` placeholders, safeguarding child assignment dialogs and device tabs.
+- **Real Appliance & Hardware Verification**:
+  - Deployed backend service to Debian VM (`192.168.0.171`), verified reduction from 226 SQLite devices down to 10 real devices.
+  - Deployed Android APK to physical Pixel 9 (`4C050DLAQ001CY`); verified Active tab displays exactly 3 connected clients (LG TV, Laptop, Pixel 9) and Offline tab displays exactly 7 offline clients, resolving the 100-device filter count overflow.
+
+## 1.1.3 — Infrastructure Device Filtering (Routers, Gateways & NetNest Box)
+
+### Added / Changed
+
+- **Backend Discovery (`device_discovery_service.py`)**:
+  - Dynamically detects the NetNest appliance host IP and MAC address (`get_local_mac()`) and queries the default gateway IP.
+  - Excludes the default gateway (home router), the NetNest box IP, and the box MAC address from ARP sweep candidate classification.
+  - Automatically prunes and removes any infrastructure device (`device_category in ("router", "gateway", "access_point")`, gateway IP, box IP/MAC, or hostname matches like `"router"`, `"gateway"`, `"netnest"`, `"access point"`) from SQLite persistent storage during discovery.
+  - Updates discovery return queries to strictly exclude infrastructure devices.
+- **Backend Endpoints (`endpoints/devices.py`)**:
+  - Updated `GET /api/v1/devices/` and `POST /api/v1/devices/discover` to filter out network infrastructure, ensuring no router, repeater, or box endpoint is returned to client apps.
+- **Android Presentation Layer (`DevicesViewModel.kt`, `ChildrenViewModel.kt`, `ChildProfileViewModel.kt`)**:
+  - Added defensive presentation-tier filtering to reject any infrastructure devices matching `router`, `gateway`, `access_point`, or `"netnest"`.
+  - Guarantees parents only manage true household client endpoints (smartphones, PCs, TVs, tablets, gaming consoles) across all screens and assignment dialogs.
+
+## 1.1.2 — SWR Device Revalidation & Offline-Resilient Assignment
+
+### Added
+
+- **Android DevicesScreen**: Eliminated false initial "Can't Reach Your NetNest Box" screen flash by ordering initial loading state before reachability checks and guaranteeing Room cached devices are never blocked by full-page error states. Retained standard filters (Active, Offline, Unassigned, Protected, Paused) with default Active filter.
+- **Backend Active Subnet ARP Sweep**: Added `sweep_subnet_arp()` in `device_discovery_service.py` using rapid non-blocking Layer 2 discard probes to populate Linux kernel `/proc/net/arp` with all active hosts on the subnet (Pixel phones, PCs, smart TVs) before discovery reads the table.
+- **Android DeviceRepositoryImpl**: Added 10-second debounce TTL to `discoverDevices()`, falling back to lightweight `syncDevices()` when called within the debounce window to prevent ARP sweep storms on appliance SBC.
+- **Android AssignDevicesDialog**: Replaced aggressive offline filtering with Google-style Stale-While-Revalidate (SWR) Room SSOT. Cached household devices (including sleeping tablets and standby phones) remain assignable. Added "Online" vs "Offline" presence chips, non-blocking `LinearProgressIndicator` during active background discovery, and a non-intrusive offline banner when NetNest Box is temporarily unreachable.
+- **Android Tests**: Added regression unit test in `DeviceRepositoryImplTest` for discovery debouncing and lightweight sync fallback.
+
+### Preserved Decisions
+
+- Room remains the local SSOT for all durable device configurations.
+- Sleeping/offline devices are never hidden from parents during child profile assignment.
+
+## 1.1.1 — Device Presence Tracking
+
+### Added
+
+- **Backend**: Added `is_online` (Boolean, default False) and `presence_updated_at` (DateTime) columns to `Device` model. Migration `c3d9a1f7b2e4` adds columns with defaults; downgrade drops both.
+- **Backend Discovery**: ARP snapshot now determines presence; resets offline devices when snapshot available, marks candidates online, stamps presence on all devices, only reconciles policies when structural changes occur.
+- **Backend Tests**: Added regression tests for presence semantics (marks seen devices online, absent devices offline, preserves presence when ARP snapshot fails).
+- **Android Domain**: Added `isOnline` and `presenceUpdatedAt` to `Device`, `DeviceEntity`, and `DeviceDto`. Room database bumped to version 8 with migration `MIGRATION_7_8`.
+- **Android DevicesScreen**: Shows "Connected now" vs "Last seen" vs "Not seen yet" based on presence. Added unconfigured vs unreachable vs empty states with retry actions. Skip-first resume to avoid duplicate scans.
+- **Android DevicesViewModel**: Tracks reachability/freshness, clears online flags on failure, uses `onScreenResumed()` for foreground refresh.
+- **Android AssignDevicesDialog**: Shows only connected devices plus assigned-to-current-profile devices (even offline). Greys out "Managed by X" devices. Shows paused-protection and last-seen metadata. Empty state says "No new devices are connected right now".
+- **Android ChildrenViewModel/ChildProfileViewModel**: Inject `SyncDevicesUseCase`, track configured/reachable/fresh, scan on dialog open, map real presence/assignment/protection, use `PROFILE_ID_NONE` (0) for unassign.
+- **Android Strings**: Added presence-related strings for both devices and profiles screens (EN/BN).
+- **Android Tests**: Updated all affected viewmodel tests for new constructors, fields, and sentinel value.
+
+### Preserved Decisions
+
+- Room remains SSOT for durable data (device identity, name, assignment, protection).
+- Presence is a timestamped observation from the latest scan, not durable truth.
+- UI freshness derived from `is_online` + `presence_updated_at` + Box reachability.
+
 ## 1.0 — Documentation Architecture Baseline
 
 ### Added

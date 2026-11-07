@@ -11,6 +11,12 @@
     <string name="devices_empty_no_devices_title">No Devices Discovered</string>
     <string name="devices_empty_no_devices_desc">Devices connected to your home Wi-Fi will automatically appear here once active.</string>
     <string name="devices_empty_no_devices_action">Refresh</string>
+    <string name="devices_empty_offline_title">Can\'t Reach Your NetNest Box</string>
+    <string name="devices_empty_offline_desc">Check that your NetNest Box is powered on and connected to your router, then try again.</string>
+    <string name="devices_empty_offline_action">Retry</string>
+    <string name="devices_status_connected_now">Connected now</string>
+    <string name="devices_status_not_seen">Not seen yet</string>
+    <string name="devices_card_last_seen_format">Last seen %1$s</string>
     <string name="devices_status_protected">Protected</string>
     <string name="devices_status_paused">Paused</string>
     <string name="devices_status_online">Online</string>

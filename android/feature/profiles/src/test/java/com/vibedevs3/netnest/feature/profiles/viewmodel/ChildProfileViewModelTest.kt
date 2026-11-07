@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
+import com.vibedevs3.netnest.domain.device.usecase.SyncDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.policy.model.Policy
 import com.vibedevs3.netnest.domain.policy.model.PolicyRule
@@ -17,6 +18,7 @@ import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
 import com.vibedevs3.netnest.domain.profile.usecase.DeleteProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfileUseCase
+import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.UpdateProfileUseCase
 import com.vibedevs3.netnest.domain.schedule.model.Schedule
 import com.vibedevs3.netnest.domain.schedule.repository.ScheduleRepository
@@ -29,6 +31,7 @@ import com.vibedevs3.netnest.domain.schedule.usecase.SyncSchedulesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase
 import app.cash.turbine.test
 import com.vibedevs3.netnest.core.ui.text.UiText
+import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.feature.profiles.model.ChildProfileEvent
 import com.vibedevs3.netnest.feature.profiles.model.ChildProfileUiState
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +57,30 @@ import org.junit.jupiter.api.Test
 class ChildProfileViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
+
+    private class FakeAppSettingsRepository : AppSettingsRepository {
+        val storedUrl = MutableStateFlow<String?>("http://192.168.0.171:8000/api/v1/")
+
+        override val isOnboardingCompleted: Flow<Result<Boolean>>
+            get() = MutableStateFlow(Result.success(true))
+
+        override suspend fun setOnboardingCompleted(completed: Boolean): Result<Unit> = Result.success(Unit)
+
+        override val boxBaseUrl: Flow<Result<String?>>
+            get() = storedUrl.asStateFlow().map { Result.success(it) }
+
+        override suspend fun getBoxBaseUrl(): Result<String?> = Result.success(storedUrl.value)
+
+        override suspend fun setBoxBaseUrl(url: String): Result<Unit> {
+            storedUrl.value = url
+            return Result.success(Unit)
+        }
+
+        override suspend fun clearBoxBaseUrl(): Result<Unit> {
+            storedUrl.value = null
+            return Result.success(Unit)
+        }
+    }
 
     private class FakeProfileRepository : ProfileRepository {
         val profilesFlow = MutableStateFlow<List<Profile>>(emptyList())
@@ -277,6 +304,7 @@ class ChildProfileViewModelTest {
     private lateinit var deviceRepo: FakeDeviceRepository
     private lateinit var policyRepo: FakePolicyRepository
     private lateinit var scheduleRepo: FakeScheduleRepository
+    private lateinit var appSettingsRepository: FakeAppSettingsRepository
 
     @BeforeEach
     fun setUp() {
@@ -285,6 +313,7 @@ class ChildProfileViewModelTest {
         deviceRepo = FakeDeviceRepository()
         policyRepo = FakePolicyRepository()
         scheduleRepo = FakeScheduleRepository()
+        appSettingsRepository = FakeAppSettingsRepository()
 
         val testProfile = Profile(1, "Alice", "Age 10", true, 10, "", "")
         profileRepo.profilesFlow.value = listOf(testProfile)
@@ -338,11 +367,14 @@ class ChildProfileViewModelTest {
         val handle = SavedStateHandle(mapOf("profileId" to profileId))
         return ChildProfileViewModel(
             observeProfileUseCase = ObserveProfileUseCase(profileRepo),
+            observeProfilesUseCase = ObserveProfilesUseCase(profileRepo),
             observeDevicesUseCase = ObserveDevicesUseCase(deviceRepo),
             observePoliciesUseCase = ObservePoliciesUseCase(policyRepo),
             observeSchedulesUseCase = ObserveSchedulesUseCase(scheduleRepo),
             syncPoliciesUseCase = SyncPoliciesUseCase(policyRepo),
             syncSchedulesUseCase = SyncSchedulesUseCase(scheduleRepo),
+            syncDevicesUseCase = SyncDevicesUseCase(deviceRepo),
+            appSettingsRepository = appSettingsRepository,
             createPolicyUseCase = CreatePolicyUseCase(policyRepo),
             updateProfileUseCase = UpdateProfileUseCase(profileRepo),
             deleteProfileUseCase = DeleteProfileUseCase(profileRepo),
@@ -709,8 +741,8 @@ class ChildProfileViewModelTest {
         assertFalse(viewModel.uiState.value.showAssignDevicesDialog)
         assertFalse(viewModel.uiState.value.isSyncingDevices)
 
-        // Device 5 unassigned (profileId = null), Device 6 assigned (profileId = 1)
-        assertTrue(deviceRepo.updatedDevices.contains(5 to null))
+        // Device 5 unassigned via sentinel (0 maps to no profile on the box), Device 6 assigned (profileId = 1)
+        assertTrue(deviceRepo.updatedDevices.contains(5 to 0))
         assertTrue(deviceRepo.updatedDevices.contains(6 to 1))
     }
 

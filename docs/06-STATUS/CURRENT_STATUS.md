@@ -48,6 +48,24 @@ This documentation structure adds:
 - DNS
 - ANDROID
 - DATABASE
+
+## Implementation Status
+
+### Backend
+- **Device Presence Tracking** (2026-11-07): Added `is_online` and `presence_updated_at` columns to the `devices` table with Alembic migration `c3d9a1f7b2e4`. Device discovery now uses ARP snapshot to determine presence, resets offline devices when a snapshot is available, and commits presence even without structural changes. Tests added for presence semantics.
+
+### Android
+- **Device Presence Fields**: Added `isOnline` and `presenceUpdatedAt` to `Device`, `DeviceEntity`, and `DeviceDto`. Room database schema bumped to version 8 with migration `MIGRATION_7_8`.
+- **DevicesScreen**: Shows "Connected now" vs "Last seen" vs "Not seen yet" based on presence. Added unconfigured vs unreachable vs empty states with retry actions. Skip-first resume to avoid duplicate scans.
+- **DevicesViewModel**: Tracks reachability/freshness, clears online flags on failure, uses `onScreenResumed()` for foreground refresh.
+- **AssignDevicesDialog**: Implemented Google-style Stale-While-Revalidate (SWR) backed by Room SSOT. Cached household devices (including sleeping tablets and standby phones) remain assignable rather than being artificially hidden. Added "Online" vs "Offline" presence chips, non-blocking `LinearProgressIndicator` during background revalidation, and a graceful offline banner when the appliance is temporarily unreachable.
+- **DeviceRepositoryImpl**: Added 10-second debounce TTL to `discoverDevices()`, falling back to lightweight `syncDevices()` to protect the appliance from ARP sweep storms during rapid screen/dialog transitions.
+- **ChildrenViewModel/ChildProfileViewModel**: Inject `SyncDevicesUseCase`, track configured/reachable/fresh, scan on dialog open, map real presence/assignment/protection, use `PROFILE_ID_NONE` (0) for unassign.
+- **Strings**: Added presence-related strings for both devices and profiles screens.
+- **Tests**: Added debounce tests in `DeviceRepositoryImplTest`, and verified all unit tests in `:feature:profiles`, `:feature:devices`, and `:data:device` pass.
+
+**Build Status**: ✅ Backend tests pass, Android unit tests pass, assembleDebug succeeds.
+**Next**: Physical device testing to verify mDNS/HTTP connectivity and presence behavior.
 - API
 - TESTING
 - SECURITY
@@ -1248,6 +1266,39 @@ This documentation structure adds:
     - Redesigned Filter UI and Chips (`ActivityFilterPill`): Replaced bare transparent filter chips with custom tactile pill containers using `surfaceContainerHigh` when unselected and vibrant accent containers (`primary`, `tertiary`, `secondary`, `error`) when selected, adding embedded count bubbles and preventing chips from appearing as plain text.
     - Separated Children & Devices Filter Scopes with Material 3 Expressive Segmented Selector: Resolved user confusion caused by mixing `All Children` and `All Devices` in a single row. Implemented `ActivityScopeSegmentedBar` (`[ 👤 Children | 📱 Devices ]`) which displays only child profile pills when `Children` scope is selected, and only device pills when `Devices` scope is selected, automatically resetting conflicting filters on scope switch.
     - All 21 unit tests in `:feature:activity:testDebugUnitTest` passing, clean `:app:assembleDebug`, and delivered debug build to Google Drive via Ditto.
+
+  - **Device Discovery & Network Infrastructure Exclusion (Routers, Gateways & NetNest Box):**
+    - Excluded network infrastructure devices (primary gateway `192.168.0.1`, secondary Wi-Fi access points/routers like Xiaomi `192.168.0.110`, and device categories `router`, `gateway`, `access_point`) as well as the NetNest parental control appliance itself (`box_ip`, `box_mac`, hostname) from discovery candidate harvesting and persistent storage.
+    - Implemented database infrastructure pruning in `discover_devices()` that automatically cleans existing infrastructure records from SQLite on discovery cycles.
+    - Updated `GET /api/v1/devices/` and `POST /api/v1/devices/discover` to filter out router categories.
+    - Added defense-in-depth UI filtering in Android ViewModels (`DevicesViewModel`, `ChildrenViewModel`, `ChildProfileViewModel`) ensuring infrastructure devices are never emitted to client lists or `AssignDevicesDialog`.
+    - Deployed backend update to Debian VM (`192.168.0.171`), verified clean database pruning, and verified live on physical Pixel 9 (`4C050DLAQ001CY`) with exactly 3 active client devices displayed (LG TV, Laptop, Pixel 9) and zero network infrastructure devices shown.
+
+  - **Elimination of Synthetic Phantom Devices & Accurate Filter Counts (Offline, Unassigned, Protected):**
+    - Root Cause Analysis: AdGuard Home's runtime auto-client discovery (`/control/clients`) returns ephemeral IP artifacts populated by kernel ARP and rDNS sweeps. Previous logic in `device_discovery_service.py` iterated through `adguard_known_ips` and synthesized fake hardware records (`synthetic_mac = f"ip-{ip.replace('.', '-')}"`), creating over 200 phantom devices (`Device (.66)`, `Device (.139)`, etc.) with `is_online=False`, `profile_id=None`, and `enabled=True`. This caused the Android Offline, Unassigned, and Protected tabs to flood with 100 fake items.
+    - Backend Resolution: Removed synthetic MAC generation entirely. Enforced strict Layer 2 MAC address verification (`MAC_REGEX.match(mac)`) anchored to confirmed kernel ARP entries (`0x2`). Enhanced database pruning in `discover_devices()` to permanently purge all existing records with synthetic network identifiers (`ip-*`), invalid MAC formats, or placeholder names (`none`).
+    - API & Query Hardening: Added `not_(Device.network_identifier.like("ip-%"))` filters to both `read_devices()` endpoint and `discover_devices()` return queries.
+    - Android UI Defense-in-Depth: Filtered out synthetic `ip-` and `none` devices in `DevicesViewModel`, `ChildrenViewModel`, and `ChildProfileViewModel`.
+    - Real Hardware Verification on Pixel 9: Deployed backend fix to Debian VM (`192.168.0.171`) and updated Android APK on physical Pixel 9 (`4C050DLAQ001CY`). Verified live counts: Active = 3 (LG TV, Laptop, Pixel 9), Offline = 7, Unassigned = 10, Protected = 10, completely eliminating the 216 phantom records.
+
+  - **Commercial-Grade Multi-Vector Device Discovery & Exact Model Identification:**
+    - Root Cause Analysis: Devices were previously identified with crude, low-confidence labels (such as `6.5.3` for LG Smart TV due to firmware version strings grabbed from UPnP XML headers, or `Android Phone (I6OF61RW)` / `Android Phone (5JRY8F4L)` for Google Pixel 9 due to discarding mDNS service TXT records). Stale, unassigned low-confidence ghost devices also remained indefinitely in the database.
+    - Multi-Protocol Probing Architecture:
+      - **Universal mDNS/Bonjour Harvesting (`harvest_mdns_services`)**: Expanded Avahi harvesting across `_adb._tcp`, `_googlecast._tcp`, `_airplay._tcp`, `_apple-mobdev2._tcp`, `_companion-link._tcp`, `_device-info._tcp`, `_ipp._tcp`, `_printer._tcp`, and `_spotify-connect._tcp`. Parsed universal TXT keys (`given_name`, `name`, `model`, `md`, `fn`, `ty`) extracting exact hardware models (e.g. `given_name=Pixel 9` -> `Google Pixel 9`).
+      - **Resilient SSDP/UPnP XML Parser (`probe_upnp_devices`)**: Implemented multi-target discovery (`ssdp:all`, `upnp:rootdevice`, `MediaRenderer`), prioritizing `<friendlyName>` and `<modelName>`, while discarding firmware/software version numbers (e.g. `6.5.3`, `1.0.0`) falsely returned as `modelNumber`.
+      - **NetBIOS Node Status Prober (`probe_netbios_names`)**: Implemented non-blocking UDP 137 queries to discover exact Windows hostnames (e.g. `Ovi-PC`) without credentials.
+      - **Curated IEEE OUI Registry (`VENDOR_OUIS`)**: Expanded offline vendor lookup table with 350+ top consumer electronics prefixes (Google, Apple, Samsung, LG, Sony, Xiaomi, Microsoft, Nintendo, Amazon, Roku, Intel, Realtek, HP, Dell, Lenovo).
+      - **Passive DHCP Option Sniffer (`_passive_dhcp_sniffer_thread`)**: Added background listener on UDP 67 capturing DHCP broadcast requests to extract Option 12 (Hostname) and Option 60 (Vendor Class Identifier).
+      - **Sticky High-Confidence Memory & Anti-Downgrade Protection**: High-confidence hardware models (>= 0.75) are preserved across subsequent scans so momentary idle mDNS timeouts never downgrade devices to randomized/generic fallbacks.
+      - **Self-Healing & Ghost Device Pruning**: Automatically cleared corrupted auto-generated `custom_name` locks, updated headline names in SQLite (upgrading `6.5.3` -> `LG webOS TV`), and pruned unassigned low-confidence ghost devices that are offline.
+    - Test Suite & Deployment:
+      - Added 8 comprehensive unit tests covering all protocols, self-healing, ghost pruning, and anti-downgrade logic (18/18 passing in `test_device_discovery_service.py`).
+      - Deployed to Debian VM (`192.168.0.171`), verified live on real subnet:
+        - `192.168.0.128` -> `Google Pixel 9` (Smartphone, Online)
+        - `192.168.0.196` -> `LG webOS TV` (Smart TV, Offline)
+        - `192.168.0.147` -> `Ovi-PC (Desktop PC)` (Computer, Online)
+        - `192.168.0.117` -> `Xiaomi Smart Device (.117)` (Smartphone, Online)
+      - Verified clean `:app:assembleDebug` build on Android.
 
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).

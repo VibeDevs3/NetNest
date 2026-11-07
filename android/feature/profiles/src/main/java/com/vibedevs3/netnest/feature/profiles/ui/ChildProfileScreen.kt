@@ -179,6 +179,10 @@ fun ChildProfileScreen(
                 },
                 onDismiss = viewModel::dismissEditDialog,
                 onConnectBox = onNavigateToConnectBox,
+                isSyncingDevices = uiState.isSyncingDevices,
+                onRefreshDevices = viewModel::refreshAssignableDevices,
+                isBoxConfigured = uiState.isBoxConfigured,
+                isBoxReachable = uiState.isBoxReachable,
                 initialName = uiState.childName,
                 initialAgeStage = parseAgeStageFromDescription(uiState.childDescription),
                 initialAvatarKey = extractAvatarKeyFromDescription(uiState.childDescription)
@@ -218,6 +222,9 @@ fun ChildProfileScreen(
                         onConfirm = viewModel::saveDeviceAssignments,
                         onBack = viewModel::dismissAssignDevicesDialog,
                         isSyncing = uiState.isSyncingDevices,
+                        onRefresh = viewModel::refreshAssignableDevices,
+                        isBoxConfigured = uiState.isBoxConfigured,
+                        isBoxReachable = uiState.isBoxReachable,
                         onConnectBox = onNavigateToConnectBox,
                         modifier = Modifier.fillMaxSize()
                     )

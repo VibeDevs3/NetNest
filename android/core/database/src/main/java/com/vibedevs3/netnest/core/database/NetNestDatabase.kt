@@ -20,7 +20,7 @@ import com.vibedevs3.netnest.core.database.entity.TrafficSeriesMetaEntity
         TrafficBucketEntity::class,
         TrafficSeriesMetaEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = true
 )
 abstract class NetNestDatabase : RoomDatabase() {

@@ -21,6 +21,13 @@ class DeviceRepositoryImpl @Inject constructor(
     private val deviceDao: DeviceDao
 ) : DeviceRepository {
 
+    @Volatile
+    internal var lastDiscoveryTimestampMs: Long = 0L
+
+    companion object {
+        const val DISCOVERY_DEBOUNCE_MS: Long = 10_000L
+    }
+
     override fun observeDevices(): Flow<List<Device>> {
         return deviceDao.observeAll().map { entities ->
             entities.map { it.toDomain() }
@@ -44,6 +51,11 @@ class DeviceRepositoryImpl @Inject constructor(
     }
 
     override suspend fun discoverDevices(): Result<Unit> = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        if (lastDiscoveryTimestampMs > 0 && (now - lastDiscoveryTimestampMs) < DISCOVERY_DEBOUNCE_MS) {
+            // Rapid discovery: fall back to lightweight sync to prevent ARP sweep storms on appliance
+            return@withContext syncDevices()
+        }
         return@withContext try {
             val dtos = deviceApi.discoverDevices()
             val entities = dtos.map { it.toEntity() }
@@ -53,6 +65,7 @@ class DeviceRepositoryImpl @Inject constructor(
             } else {
                 deviceDao.clearAll()
             }
+            lastDiscoveryTimestampMs = System.currentTimeMillis()
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -134,6 +147,8 @@ fun DeviceEntity.toDomain(): Device {
         overridePolicyId = overridePolicyId,
         enabled = enabled,
         lastSeen = lastSeen,
+        isOnline = isOnline,
+        presenceUpdatedAt = presenceUpdatedAt,
         createdAt = createdAt,
         updatedAt = updatedAt
     )
@@ -154,6 +169,8 @@ fun DeviceDto.toEntity(): DeviceEntity {
         overridePolicyId = overridePolicyId,
         enabled = enabled,
         lastSeen = lastSeen,
+        isOnline = isOnline,
+        presenceUpdatedAt = presenceUpdatedAt,
         createdAt = createdAt,
         updatedAt = updatedAt
     )

@@ -191,6 +191,8 @@ class DeviceRepositoryImplTest {
                 overridePolicyId = null,
                 enabled = true,
                 lastSeen = "2026-10-15T12:00:00Z",
+                isOnline = true,
+                presenceUpdatedAt = "2026-10-15T12:00:00Z",
                 createdAt = "2026-10-15T00:00:00Z",
                 updatedAt = "2026-10-15T12:00:00Z"
             )
@@ -206,6 +208,8 @@ class DeviceRepositoryImplTest {
         assertEquals("192.168.0.120", persisted[0].ipAddress)
         assertEquals("11:22:33:44:55:66", persisted[0].networkIdentifier)
         assertEquals(3, persisted[0].profileId)
+        assertTrue(persisted[0].isOnline)
+        assertEquals("2026-10-15T12:00:00Z", persisted[0].presenceUpdatedAt)
     }
 
     @Test
@@ -320,6 +324,27 @@ class DeviceRepositoryImplTest {
         val cached = repository.observeDevices().first()
         assertEquals(1, cached.size)
         assertEquals("Test Router", cached.first().name)
+    }
+
+    @Test
+    fun `discoverDevices within debounce window falls back to lightweight syncDevices`() = runTest {
+        val repository = DeviceRepositoryImpl(fakeApi, dao)
+
+        // First call triggers full discovery
+        val result1 = repository.discoverDevices()
+        assertTrue(result1.isSuccess)
+        assertTrue(fakeApi.discoverCalled)
+        assertEquals(1, repository.observeDevices().first().size)
+
+        // Reset flags
+        fakeApi.discoverCalled = false
+        fakeApi.getCalled = false
+
+        // Immediate second call should be debounced and fall back to getDevices (syncDevices)
+        val result2 = repository.discoverDevices()
+        assertTrue(result2.isSuccess)
+        org.junit.Assert.assertFalse(fakeApi.discoverCalled)
+        assertTrue(fakeApi.getCalled)
     }
 
     @Test

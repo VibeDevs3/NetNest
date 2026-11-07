@@ -1,5 +1,6 @@
 package com.vibedevs3.netnest.core.database.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -19,6 +20,9 @@ data class DeviceEntity(
     val overridePolicyId: Int?,
     val enabled: Boolean,
     val lastSeen: String?,
+    @ColumnInfo(defaultValue = "0")
+    val isOnline: Boolean = false,
+    val presenceUpdatedAt: String? = null,
     val createdAt: String,
     val updatedAt: String
 )

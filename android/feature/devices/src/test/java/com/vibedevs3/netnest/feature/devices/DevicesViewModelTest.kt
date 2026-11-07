@@ -203,6 +203,7 @@ class DevicesViewModelTest {
                 overridePolicyId = null,
                 enabled = true,
                 lastSeen = "2026-10-15T12:00:00Z",
+                isOnline = true,
                 createdAt = "2026-10-15T00:00:00Z",
                 updatedAt = "2026-10-15T12:00:00Z"
             )
@@ -257,11 +258,42 @@ class DevicesViewModelTest {
 
         val state = viewModel.uiState.value
         assertNotNull(state.errorMessage)
+        assertFalse(state.isBoxReachable)
+        assertFalse(state.isDeviceListFresh)
         val error = state.errorMessage as UiText.StringResource
         assertEquals(R.string.devices_error_sync_failed, error.resId)
 
         viewModel.onDismissError()
         assertNull(viewModel.uiState.value.errorMessage)
+    }
+
+    @Test
+    fun `refreshDevices failure never leaves stale devices marked online`() = runTest {
+        appSettingsRepository.storedUrl.value = "http://192.168.0.171:8000/api/v1/"
+        deviceRepository.devicesFlow.value = listOf(
+            Device(
+                id = 1,
+                name = "Phone",
+                ipAddress = "192.168.0.105",
+                networkIdentifier = "AA:BB:CC:DD:EE:FF",
+                profileId = null,
+                overridePolicyId = null,
+                enabled = true,
+                lastSeen = "2026-10-16T12:00:00Z",
+                isOnline = true,
+                createdAt = "2026-10-16T00:00:00Z",
+                updatedAt = "2026-10-16T12:00:00Z"
+            )
+        )
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.devices.first().isOnline)
+
+        deviceRepository.syncResultToReturn = Result.failure(IOException("offline"))
+        viewModel.refreshDevices(isInitial = false)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.devices.first().isOnline)
     }
 
     @Test
@@ -429,7 +461,7 @@ class DevicesViewModelTest {
             advanceUntilIdle()
 
             assertEquals(42, deviceRepository.lastUpdatedId)
-            assertNull(deviceRepository.lastUpdatedProfileId)
+            assertEquals(0, deviceRepository.lastUpdatedProfileId)
             assertNull(viewModel.uiState.value.selectedDeviceForProfileAssignment)
 
             val event = awaitItem()
