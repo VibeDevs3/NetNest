@@ -1961,6 +1961,19 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`, `backend/app/core/config.py`, `backend/app/services/activity_sync_service.py`, `android/feature/activity/src/main/res/values/strings.xml`, `android/feature/activity/src/main/java/com/vibedevs3/netnest/feature/activity/ActivityScreen.kt`.
 - **Affected Tests:** `backend/tests/services/test_activity_sync_service.py`, `:feature:activity:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:data:activity:testDebugUnitTest`.
 
+- **Date:** 2026-11-07
+- **Decision/Reference:** Promote Protection Events Activity Screen to Bottom Navigation Bar.
+- **What Changed:**
+  - Expanded `AppTab` enum from 4 to 5 main destinations (`HOME`, `CHILDREN`, `DEVICES`, `ACTIVITY`, `MORE`).
+  - Wired `ic_nav_insights_filled` / `ic_nav_insights_outlined` and strings for `AppTab.ACTIVITY`.
+  - Added `activityTabContent` composable slot in `DashboardScreen` and wired top bar and content containers.
+  - Redirected `onNavigateToActivity` triggers in Home and More tabs to switch directly to `AppTab.ACTIVITY`.
+  - Injected `ActivityScreen` into `DashboardScreen` via `MainActivity` and eliminated redundant standalone navigation route.
+  - Updated `AppTabTest` suite to assert 5 locked primary destinations and unique resource mappings.
+- **Why It Changed:** User request to make the Activity (Protection Events) screen a primary first-class destination in the bottom navigation bar alongside Home, Children, Devices, and More.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:dashboard:testDebugUnitTest`, `:feature:activity:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 

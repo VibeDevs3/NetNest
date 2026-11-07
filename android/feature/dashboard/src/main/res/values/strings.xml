@@ -49,7 +49,9 @@
     <string name="dashboard_tab_schedules">Schedules</string>
     <string name="dashboard_tab_children">Children</string>
     <string name="dashboard_tab_devices">Devices</string>
+    <string name="dashboard_tab_activity">Activity</string>
     <string name="dashboard_tab_more">More</string>
+    <string name="dashboard_topbar_activity_title">Protection Events</string>
 
     <!-- Children Unconnected State -->
     <string name="dashboard_children_title">Children Profiles</string>

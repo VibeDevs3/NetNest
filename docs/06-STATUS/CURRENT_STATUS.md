@@ -1207,6 +1207,11 @@ This documentation structure adds:
     - Updated `activity_sync_service.py` to persist only security, parental, and policy `BLOCK` events while maintaining correct cursor and timestamp progression. Reduces SBC flash writes by ~98-99%.
     - Rebranded Android Activity UI to "Protection Events" with reassuring empty state and refined filter UX in `ActivityScreen.kt`.
     - Added backend unit tests (`test_run_activity_sync_skips_allowed_when_blocked_only`); 122/122 backend tests passing, Android `:feature:activity:testDebugUnitTest` and `assembleDebug` 100% green.
+  - **Activity Screen Promoted to Bottom Navigation Bar:**
+    - Promoted `ActivityScreen` (Protection Events) to the Android main navigation bar tabs: `Home`, `Children`, `Devices`, `Activity`, and `More`.
+    - Integrated with Material 3 bottom navigation bar with filled and outlined insights icons and `AppTab.ACTIVITY`.
+    - Connected deep-links from Home and More tabs directly to select `AppTab.ACTIVITY`.
+    - Fully tested with `:feature:dashboard:testDebugUnitTest`, `:feature:activity:testDebugUnitTest`, and clean `:app:assembleDebug`.
 
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
