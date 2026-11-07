@@ -1,5 +1,18 @@
 # NetNest — Changelog
 
+## 1.1.7 — Streamlined Activity Screen UX & Child-Assigned Device Filter Isolation
+
+### Added / Changed
+
+- **Android Activity Screen UX Simplification (`ActivityScreen.kt`, `ActivityUiState.kt`, `ActivityViewModel.kt`)**:
+  - Removed persistent domain/event search bar and real-time text matching to provide a focused, uncluttered protection log feed.
+  - Eliminated unused `searchQuery` state and `onSearchQueryChanged` callback from presentation and UI state layers.
+- **Child-Assigned Device Filter Isolation (`ActivityViewModel.kt`, `ActivityViewModelTest.kt`)**:
+  - Filtered device filter options strictly to assigned devices (`(it.profileId ?: 0) > 0`).
+  - Completely excluded unassigned network infrastructure, guest devices, and IoT hardware from the device filter row, ensuring parents only see relevant protected child hardware.
+  - Added self-healing validation in `ActivityViewModel` to automatically reset `selectedDeviceId` to `null` if an active device filter is unassigned or deleted.
+  - Added unit test `device options only includes assigned devices and excludes unassigned devices` in `ActivityViewModelTest`. All 19 unit tests passing.
+
 ## 1.1.6 — Commercial-Grade Dual-Plane Activity Logging Architecture (Flash-Protective Decoupled Metric & Event Planes)
 
 ### Added / Changed
