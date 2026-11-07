@@ -1986,6 +1986,15 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-07
+- **Decision/Reference:** Use Custom Illustration for Activity Empty State.
+- **What Changed:**
+  - Added empty state illustration `img_empty_activity.png` to `android/feature/activity/src/main/res/drawable/`.
+  - Updated `ActivityScreen.kt` to reference `R.drawable.img_empty_activity` with calibrated `illustrationModifier = Modifier.size(width = 220.dp, height = 150.dp).padding(bottom = 16.dp)`.
+- **Why It Changed:** User request: use custom empty state artwork asset stored directly in the `features/activity` package resources.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 

@@ -1213,6 +1213,7 @@ This documentation structure adds:
     - Restored dedicated `ic_nav_activity_filled` and `ic_nav_activity_outlined` drawables.
     - Simplified top bar title to single word "Activity".
     - Removed redundant top bar refresh action button; implemented M3 Expressive `PullToRefreshBox` with `rememberPullToRefreshState()` and `PullToRefreshDefaults.LoadingIndicator` matching `ChildrenScreen`.
+    - Replaced generic placeholder with custom empty state artwork `img_empty_activity.png` housed directly in `:feature:activity:res:drawable`.
     - Connected deep-links from Home and More tabs directly to select `AppTab.ACTIVITY`.
     - Fully tested with `:feature:dashboard:testDebugUnitTest`, `:feature:activity:testDebugUnitTest`, and clean `:app:assembleDebug`.
 

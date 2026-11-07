@@ -187,9 +187,12 @@ fun ActivityScreen(
 
                 uiState.errorMessage != null && uiState.events.isEmpty() -> {
                     NetNestEmptyState(
-                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_activity,
+                        illustrationResId = R.drawable.img_empty_activity,
                         title = stringResource(R.string.activity_error_loading),
                         subtitle = uiState.errorMessage?.asString().orEmpty(),
+                        illustrationModifier = Modifier
+                            .size(width = 220.dp, height = 150.dp)
+                            .padding(bottom = 16.dp),
                         action = {
                             Button(
                                 onClick = { viewModel.retry() },
@@ -210,9 +213,12 @@ fun ActivityScreen(
 
                 uiState.isContentEmpty -> {
                     NetNestEmptyState(
-                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_activity,
+                        illustrationResId = R.drawable.img_empty_activity,
                         title = stringResource(R.string.activity_empty_title),
                         subtitle = stringResource(R.string.activity_empty_desc),
+                        illustrationModifier = Modifier
+                            .size(width = 220.dp, height = 150.dp)
+                            .padding(bottom = 16.dp),
                         action = {
                             Button(
                                 onClick = { viewModel.loadActivityData(isPullToRefresh = true) },
