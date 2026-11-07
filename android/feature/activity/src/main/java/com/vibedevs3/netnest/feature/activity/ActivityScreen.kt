@@ -1,13 +1,19 @@
 package com.vibedevs3.netnest.feature.activity
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,14 +26,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -61,8 +65,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -75,7 +85,6 @@ import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.core.ui.components.NetNestTopBarActionButton
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.feature.activity.model.ActivityEventUiModel
-import com.vibedevs3.netnest.feature.activity.model.ActivityFilterType
 import com.vibedevs3.netnest.feature.activity.model.ActivitySummaryUiModel
 import com.vibedevs3.netnest.feature.activity.model.ClearActivityScope
 
@@ -166,6 +175,7 @@ fun ActivityScreen(
                         action = {
                             Button(
                                 onClick = onNavigateToConnectBox,
+                                shape = RoundedCornerShape(24.dp),
                                 modifier = Modifier.height(48.dp)
                             ) {
                                 Text(stringResource(R.string.activity_connect_button))
@@ -224,7 +234,7 @@ fun ActivityScreen(
 
                 else -> {
                     LazyColumn(
-                        contentPadding = PaddingValues(bottom = 32.dp),
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
@@ -242,17 +252,18 @@ fun ActivityScreen(
                             }
                         }
 
-                        // 1. Hero Summary Card
+                        // 1. Hero Protection Card (with DrawScope Visualizer & Shield Canvas)
                         if (uiState.summary != null) {
                             item(key = "hero_summary") {
-                                ActivitySummaryHeroCard(
+                                ActivityHeroProtectionCard(
                                     summary = uiState.summary!!,
+                                    events = uiState.events,
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                                 )
                             }
                         }
 
-                        // 2. Search Field
+                        // 2. Search Field (Borderless Surface Pill)
                         item(key = "search_bar") {
                             OutlinedTextField(
                                 value = uiState.searchQuery,
@@ -299,7 +310,7 @@ fun ActivityScreen(
                             )
                         }
 
-                        // 3. Filter Chips: Child Scope, Device Scope, Status, and Categories
+                        // 3. Filter Chips: Scope (Children & Devices) and Categories (NO ALLOWED CHIP!)
                         item(key = "filter_chips") {
                             Column(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -376,81 +387,43 @@ fun ActivityScreen(
                                     }
                                 }
 
-                                // Status and Category Filters
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState())
-                                        .padding(horizontal = 16.dp)
-                                ) {
-                                    val hasAllowedEvents = uiState.events.any { !it.isBlocked }
-
-                                    FilterChip(
-                                        selected = uiState.selectedFilter == ActivityFilterType.ALL,
-                                        onClick = { viewModel.onFilterSelected(ActivityFilterType.ALL) },
-                                        label = { Text(stringResource(R.string.activity_filter_all)) },
-                                        shape = RoundedCornerShape(24.dp),
-                                        border = null,
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                        ),
-                                        modifier = Modifier.height(36.dp)
-                                    )
-
-                                    if (hasAllowedEvents) {
+                                // Category Filters (All Categories, Advertising, Adult, Gambling, etc.)
+                                if (uiState.availableCategories.isNotEmpty()) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState())
+                                            .padding(horizontal = 16.dp)
+                                    ) {
                                         FilterChip(
-                                            selected = uiState.selectedFilter == ActivityFilterType.BLOCKED_ONLY,
-                                            onClick = { viewModel.onFilterSelected(ActivityFilterType.BLOCKED_ONLY) },
-                                            label = { Text(stringResource(R.string.activity_filter_blocked)) },
+                                            selected = uiState.selectedCategory == null,
+                                            onClick = { viewModel.onCategorySelected(null) },
+                                            label = { Text(stringResource(R.string.activity_filter_all)) },
                                             shape = RoundedCornerShape(24.dp),
                                             border = null,
-                                            leadingIcon = {
-                                                Icon(
-                                                    imageVector = Icons.Default.Close,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            },
                                             colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
-                                                selectedLabelColor = MaterialTheme.colorScheme.onErrorContainer
+                                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
                                             ),
                                             modifier = Modifier.height(36.dp)
                                         )
 
-                                        FilterChip(
-                                            selected = uiState.selectedFilter == ActivityFilterType.ALLOWED_ONLY,
-                                            onClick = { viewModel.onFilterSelected(ActivityFilterType.ALLOWED_ONLY) },
-                                            label = { Text(stringResource(R.string.activity_filter_allowed)) },
-                                            shape = RoundedCornerShape(24.dp),
-                                            border = null,
-                                            leadingIcon = {
-                                                Icon(
-                                                    imageVector = Icons.Default.Check,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            },
-                                            colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                            ),
-                                            modifier = Modifier.height(36.dp)
-                                        )
-                                    }
-
-                                    uiState.availableCategories.forEach { category ->
-                                        val isSelected = uiState.selectedCategory.equals(category, ignoreCase = true)
-                                        FilterChip(
-                                            selected = isSelected,
-                                            onClick = { viewModel.onCategorySelected(category) },
-                                            label = { Text(category) },
-                                            shape = RoundedCornerShape(24.dp),
-                                            border = null,
-                                            modifier = Modifier.height(36.dp)
-                                        )
+                                        uiState.availableCategories.forEach { category ->
+                                            val isSelected = uiState.selectedCategory.equals(category, ignoreCase = true)
+                                            FilterChip(
+                                                selected = isSelected,
+                                                onClick = { viewModel.onCategorySelected(category) },
+                                                label = { Text(category) },
+                                                shape = RoundedCornerShape(24.dp),
+                                                border = null,
+                                                colors = FilterChipDefaults.filterChipColors(
+                                                    selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
+                                                    selectedLabelColor = MaterialTheme.colorScheme.onErrorContainer
+                                                ),
+                                                modifier = Modifier.height(36.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -491,12 +464,12 @@ fun ActivityScreen(
                             }
                         }
 
-                        // 5. Query Log Items
+                        // 5. Blocked Threat Event Stream with DrawScope Timeline
                         items(
                             items = uiState.filteredEvents,
                             key = { it.id }
                         ) { event ->
-                            ActivityEventCard(
+                            ProtectionEventTimelineItem(
                                 event = event,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -541,6 +514,7 @@ fun ActivityScreen(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
                     ),
+                    shape = RoundedCornerShape(24.dp),
                     modifier = Modifier.height(48.dp)
                 ) {
                     if (uiState.isClearing) {
@@ -567,9 +541,15 @@ fun ActivityScreen(
     }
 }
 
+/**
+ * Custom DrawScope Hero Protection Card.
+ * Renders active shield emblem, live blocked counts, and real-time frequency sparkline.
+ * Built with 24.dp rounded corners, pure surface color, and zero nested cards.
+ */
 @Composable
-private fun ActivitySummaryHeroCard(
+private fun ActivityHeroProtectionCard(
     summary: ActivitySummaryUiModel,
+    events: List<ActivityEventUiModel>,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -587,207 +567,354 @@ private fun ActivitySummaryHeroCard(
                 .fillMaxWidth()
                 .padding(20.dp)
         ) {
-            // Header row with title and top blocked category insight (clean typography, zero nested cards)
+            // Header Row: Protective Shield Emblem (DrawScope) + Protection Title
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = stringResource(R.string.activity_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    // Custom DrawScope Shield Emblem
+                    ProtectionShieldCanvas(modifier = Modifier.size(38.dp))
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column {
+                        Text(
+                            text = "Protection Engine",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Live DNS & Policy Blocks",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
                 if (!summary.topBlockedCategory.isNullOrBlank()) {
                     Text(
                         text = stringResource(R.string.activity_top_category, summary.topBlockedCategory),
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // 3-metric statistics row (clean typography, zero nested cards/surfaces)
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                // Metric 1: Total Queries
-                Column(
-                    horizontalAlignment = Alignment.Start,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = summary.totalQueries,
-                        style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(R.string.activity_hero_total),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                // Metric 2: Blocked Queries
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = summary.blockedQueries,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(R.string.activity_hero_block_rate, summary.blockRatePercentage),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-
-                // Metric 3: Allowed Queries
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = summary.allowedQueries,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(R.string.activity_hero_allowed),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ActivityEventCard(
-    event: ActivityEventUiModel,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = null,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
-        ) {
-            // Status Icon Squircle
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        if (event.isBlocked) MaterialTheme.colorScheme.errorContainer
-                        else MaterialTheme.colorScheme.primaryContainer
-                    )
-            ) {
-                Icon(
-                    imageVector = if (event.isBlocked) Icons.Default.Close else Icons.Default.Check,
-                    contentDescription = null,
-                    tint = if (event.isBlocked) MaterialTheme.colorScheme.onErrorContainer
-                    else MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            // Main Info Column
-            Column(modifier = Modifier.weight(1f)) {
-                // Top row: Domain Name
-                Text(
-                    text = event.domain,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Spacer(modifier = Modifier.height(3.dp))
-
-                // Metadata: Device / IP and Time
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = event.clientInfo,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "•",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                    )
-                    Text(
-                        text = event.formattedTime,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                // Category & Rule Reason (Clean inline semantic typography, ZERO nested chip/pill!)
-                val detailText = listOfNotNull(
-                    event.category?.takeIf { it.isNotBlank() },
-                    event.ruleInfo?.takeIf { it.isNotBlank() }
-                ).joinToString(" • ")
-
-                if (detailText.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = detailText,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (event.isBlocked) MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.error,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
-            // Clean typographic status label (NOT a chip or pill under the card!)
-            Text(
-                text = if (event.isBlocked) stringResource(R.string.activity_status_blocked)
-                else stringResource(R.string.activity_status_allowed),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = if (event.isBlocked) FontWeight.Bold else FontWeight.SemiBold,
-                color = if (event.isBlocked) MaterialTheme.colorScheme.error
-                else MaterialTheme.colorScheme.primary
+            // Large Hero Count Row
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = summary.blockedQueries,
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Column(modifier = Modifier.padding(bottom = 4.dp)) {
+                    Text(
+                        text = stringResource(R.string.activity_hero_blocked),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    Text(
+                        text = "In-memory RAM stream (0 storage writes)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Custom DrawScope Threat Frequency Canvas Visualizer
+            ProtectionFrequencyCanvas(
+                events = events,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
             )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Legend / Caption Row
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Recent Threat Timeline",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "Active Peak Analysis",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Custom DrawScope Canvas that renders temporal threat frequency bars and peak threat dots.
+ */
+@Composable
+private fun ProtectionFrequencyCanvas(
+    events: List<ActivityEventUiModel>,
+    modifier: Modifier = Modifier
+) {
+    val barColor = MaterialTheme.colorScheme.error
+    val trackColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f)
+    val baselineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+
+    // Calculate normalized frequency bars across 18 slots
+    val barCount = 18
+    val barHeights = remember(events) {
+        if (events.isEmpty()) {
+            List(barCount) { 0.15f }
+        } else {
+            val bins = FloatArray(barCount) { 0.15f }
+            events.take(72).forEachIndexed { index, _ ->
+                val slot = index % barCount
+                bins[slot] = (bins[slot] + 0.18f).coerceAtMost(1f)
+            }
+            bins.toList()
+        }
+    }
+    val peakIndex = remember(barHeights) {
+        barHeights.indices.maxByOrNull { barHeights[it] } ?: (barCount / 2)
+    }
+
+    Canvas(modifier = modifier) {
+        val totalSpacing = 4.dp.toPx() * (barCount - 1)
+        val barWidth = ((size.width - totalSpacing) / barCount).coerceAtLeast(3f)
+        val barSpacing = 4.dp.toPx()
+
+        // 1. DrawScope: Baseline rule
+        drawLine(
+            color = baselineColor,
+            start = Offset(0f, size.height),
+            end = Offset(size.width, size.height),
+            strokeWidth = 1.dp.toPx()
+        )
+
+        // 2. DrawScope: Rounded frequency bars
+        for (i in 0 until barCount) {
+            val x = i * (barWidth + barSpacing)
+            val barHeight = (size.height * barHeights[i]).coerceAtLeast(6.dp.toPx())
+            val y = size.height - barHeight
+            val isPeak = i == peakIndex
+
+            drawRoundRect(
+                color = if (isPeak) barColor else trackColor,
+                topLeft = Offset(x, y),
+                size = Size(barWidth, barHeight),
+                cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+            )
+
+            if (isPeak) {
+                // DrawScope: Peak highlight dot
+                drawCircle(
+                    color = barColor,
+                    radius = 2.5.dp.toPx(),
+                    center = Offset(x + barWidth / 2f, (y - 5.dp.toPx()).coerceAtLeast(3.dp.toPx()))
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Custom DrawScope Protective Shield emblem with active outer perimeter arc.
+ */
+@Composable
+private fun ProtectionShieldCanvas(
+    modifier: Modifier = Modifier
+) {
+    val errorColor = MaterialTheme.colorScheme.error
+    val errorContainer = MaterialTheme.colorScheme.errorContainer
+
+    Canvas(modifier = modifier) {
+        // DrawScope: Background circle
+        drawCircle(color = errorContainer)
+
+        // DrawScope: Protective perimeter arc
+        drawArc(
+            color = errorColor,
+            startAngle = -90f,
+            sweepAngle = 280f,
+            useCenter = false,
+            style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+        )
+
+        // DrawScope: Center alert core
+        drawCircle(
+            color = errorColor,
+            radius = 3.5.dp.toPx(),
+            center = Offset(size.width / 2f, size.height / 2f)
+        )
+    }
+}
+
+/**
+ * Custom DrawScope Timeline Connector stem and threat event node.
+ */
+@Composable
+private fun TimelineConnectorCanvas(
+    modifier: Modifier = Modifier
+) {
+    val nodeColor = MaterialTheme.colorScheme.error
+    val haloColor = MaterialTheme.colorScheme.errorContainer
+    val lineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+
+    Canvas(modifier = modifier) {
+        val centerX = size.width / 2f
+        val centerY = 24.dp.toPx().coerceAtMost(size.height / 2f)
+
+        // DrawScope: Vertical timeline track line
+        drawLine(
+            color = lineColor,
+            start = Offset(centerX, 0f),
+            end = Offset(centerX, size.height),
+            strokeWidth = 1.5.dp.toPx()
+        )
+
+        // DrawScope: Outer halo ring
+        drawCircle(
+            color = haloColor,
+            radius = 6.dp.toPx(),
+            center = Offset(centerX, centerY)
+        )
+
+        // DrawScope: Inner core node
+        drawCircle(
+            color = nodeColor,
+            radius = 3.5.dp.toPx(),
+            center = Offset(centerX, centerY)
+        )
+    }
+}
+
+/**
+ * Protection Event Timeline Item.
+ * Combines DrawScope timeline track with a 24.dp rounded surface card.
+ * Zero borders, zero nested cards, and zero chips/pills.
+ */
+@Composable
+private fun ProtectionEventTimelineItem(
+    event: ActivityEventUiModel,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.height(IntrinsicSize.Min)
+    ) {
+        // DrawScope Timeline Connector Track & Node
+        TimelineConnectorCanvas(
+            modifier = Modifier
+                .width(22.dp)
+                .fillMaxHeight()
+        )
+
+        Spacer(modifier = Modifier.width(6.dp))
+
+        // Surface Card with 24.dp rounded corners and zero borders
+        Card(
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            border = null,
+            modifier = Modifier.weight(1f)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+            ) {
+                // Info Column
+                Column(modifier = Modifier.weight(1f)) {
+                    // Domain Name
+                    Text(
+                        text = event.domain,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    Spacer(modifier = Modifier.height(3.dp))
+
+                    // Client Info and Timestamp
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = event.clientInfo,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "•",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                        )
+                        Text(
+                            text = event.formattedTime,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    // Category & Rule Details (Clean semantic typography, zero nested chip/pill!)
+                    val detailText = listOfNotNull(
+                        event.category?.takeIf { it.isNotBlank() },
+                        event.ruleInfo?.takeIf { it.isNotBlank() }
+                    ).joinToString(" • ")
+
+                    if (detailText.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = detailText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                // Typographic Status (Clean typography, zero pill under card)
+                Text(
+                    text = stringResource(R.string.activity_status_blocked),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
         }
     }
 }

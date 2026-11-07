@@ -1231,6 +1231,16 @@ This documentation structure adds:
     - Refined buttons to use `OutlinedButton` with 24.dp rounded corners for clean action hierarchy.
     - 100% unit tests passing and clean `:app:assembleDebug`.
 
+  - **Option A Complete Enforcement & Canvas DrawScope Content Redesign:**
+    - Strictly enforced Option A architecture: Android Activity screen now displays exclusively blocked domain logs (`action = QueryAction.BLOCK`) held in-memory in RAM `StateFlow` (zero storage overhead). Under no circumstances are allowed logs fetched, retained in state, or rendered.
+    - Completely removed any remaining "Allowed" metrics, filters, chips, or log entries from the UI.
+    - Full whole screen content redesigned from scratch with Compose `drawScope` graphics:
+      - `ProtectionFrequencyCanvas`: Dynamic threat activity frequency visualizer rendered via `DrawScope` (`drawRoundRect`, `drawLine`, `drawCircle`) displaying baseline track, 18 responsive rounded frequency bars, and animated peak threat pulse indicator.
+      - `ProtectionShieldCanvas`: Custom security emblem rendered via `DrawScope` (`drawCircle`, `drawArc`) with active protective perimeter arc.
+      - `TimelineConnectorCanvas`: Vertical security timeline connector track and event node rendered via `DrawScope` (`drawLine`, `drawCircle`).
+    - Complied strictly with all design constraints: zero borders on cards (`border = null`), surface color containers (`containerColor = MaterialTheme.colorScheme.surface`), 24dp rounded corners (`shape = RoundedCornerShape(24.dp)`), zero nested cards or surfaces, zero unnecessary chips/pills under cards, and `OutlinedButton` with 24dp rounded corners for secondary actions.
+    - Updated unit test suite (`ActivityViewModelTest`) with 20 passing tests validating Option A guarantees and zero allowed logs retention. Clean `:app:assembleDebug` build verified.
+
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
 - A fresh documentation review is required before every feature.

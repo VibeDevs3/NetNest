@@ -120,6 +120,7 @@ class ActivityViewModelTest {
 
         var lastRequestedDeviceId: Long? = null
         var lastRequestedProfileId: Long? = null
+        var lastRequestedAction: QueryAction? = null
         var clearResult: Result<Int> = Result.success(3)
         var lastClearedDeviceId: Long? = null
         var lastClearedProfileId: Long? = null
@@ -136,10 +137,16 @@ class ActivityViewModelTest {
         ): Result<List<ActivityEvent>> {
             lastRequestedDeviceId = deviceId
             lastRequestedProfileId = profileId
+            lastRequestedAction = action
             if (shouldFailEvents) {
                 return Result.failure(eventsFailureException)
             }
-            return Result.success(testEvents)
+            val filtered = testEvents.filter { event ->
+                (action == null || event.action == action) &&
+                (deviceId == null || event.deviceId == deviceId) &&
+                (category == null || event.category.equals(category, ignoreCase = true))
+            }
+            return Result.success(filtered)
         }
 
         override suspend fun getActivitySummary(
@@ -279,7 +286,8 @@ class ActivityViewModelTest {
             val state = awaitItem()
             assertTrue(state.isBoxConnected)
             assertFalse(state.isLoading)
-            assertEquals(3, state.events.size)
+            assertEquals(2, state.events.size)
+            assertTrue(state.events.all { it.isBlocked })
             assertNotNull(state.summary)
             assertEquals("3", state.summary?.totalQueries)
             assertEquals("2", state.summary?.blockedQueries)
@@ -305,13 +313,13 @@ class ActivityViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        viewModel.onSearchQueryChanged("google")
+        viewModel.onSearchQueryChanged("tracker")
 
         viewModel.uiState.test {
             val state = awaitItem()
-            assertEquals("google", state.searchQuery)
+            assertEquals("tracker", state.searchQuery)
             assertEquals(1, state.filteredEvents.size)
-            assertEquals("google.com", state.filteredEvents.first().domain)
+            assertEquals("tracker.ads.com", state.filteredEvents.first().domain)
         }
     }
 
@@ -320,12 +328,12 @@ class ActivityViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        viewModel.onSearchQueryChanged("192.168.1.51")
+        viewModel.onSearchQueryChanged("192.168.1.50")
 
         viewModel.uiState.test {
             val state = awaitItem()
-            assertEquals(1, state.filteredEvents.size)
-            assertEquals("google.com", state.filteredEvents.first().domain)
+            assertEquals(2, state.filteredEvents.size)
+            assertTrue(state.filteredEvents.all { it.clientInfo.contains("192.168.1.50") })
         }
     }
 
@@ -345,7 +353,7 @@ class ActivityViewModelTest {
     }
 
     @Test
-    fun `filter ALLOWED_ONLY returns only allowed events`() = runTest {
+    fun `under Option A only blocked events are retained and allowed query filter returns empty`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
@@ -354,8 +362,7 @@ class ActivityViewModelTest {
         viewModel.uiState.test {
             val state = awaitItem()
             assertEquals(ActivityFilterType.ALLOWED_ONLY, state.selectedFilter)
-            assertEquals(1, state.filteredEvents.size)
-            assertFalse(state.filteredEvents.first().isBlocked)
+            assertEquals(0, state.filteredEvents.size)
         }
     }
 
@@ -385,7 +392,7 @@ class ActivityViewModelTest {
         viewModel.uiState.test {
             val state = awaitItem()
             assertNull(state.selectedCategory)
-            assertEquals(3, state.filteredEvents.size)
+            assertEquals(2, state.filteredEvents.size)
         }
     }
 
@@ -430,7 +437,7 @@ class ActivityViewModelTest {
         viewModel.uiState.test {
             val state = awaitItem()
             assertNull(state.errorMessage)
-            assertEquals(3, state.events.size)
+            assertEquals(2, state.events.size)
         }
     }
 
@@ -520,7 +527,7 @@ class ActivityViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        assertEquals(3, viewModel.uiState.value.events.size)
+        assertEquals(2, viewModel.uiState.value.events.size)
         assertNull(viewModel.uiState.value.errorMessage)
 
         // Induce error on subsequent pull to refresh
@@ -532,9 +539,21 @@ class ActivityViewModelTest {
             val state = awaitItem()
             assertFalse(state.isRefreshing)
             // Existing events are preserved (offline-first resilience)
-            assertEquals(3, state.events.size)
+            assertEquals(2, state.events.size)
             assertNotNull(state.errorMessage)
         }
+    }
+
+    @Test
+    fun `loadActivityData requests QueryAction BLOCK and never stores allowed events`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertEquals(QueryAction.BLOCK, activityRepository.lastRequestedAction)
+        val events = viewModel.uiState.value.events
+        assertTrue(events.isNotEmpty())
+        assertTrue(events.all { it.isBlocked })
+        assertFalse(events.any { it.domain == "google.com" })
     }
 
     @Test

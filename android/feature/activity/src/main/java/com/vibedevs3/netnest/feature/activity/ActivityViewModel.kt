@@ -3,6 +3,7 @@ package com.vibedevs3.netnest.feature.activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.core.ui.text.UiText
+import com.vibedevs3.netnest.domain.activity.model.QueryAction
 import com.vibedevs3.netnest.domain.activity.usecase.ClearActivityUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivityEventsUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivitySummaryUseCase
@@ -91,14 +92,17 @@ class ActivityViewModel @Inject constructor(
                 deviceId = currentDeviceId,
                 profileId = currentChildId
             )
+            // Option A: Only fetch and stream BLOCKED protection events into RAM (zero storage overhead)
             val eventsResult = getActivityEventsUseCase(
                 limit = 200,
                 deviceId = currentDeviceId,
-                profileId = currentChildId
+                profileId = currentChildId,
+                action = QueryAction.BLOCK
             )
 
             if (eventsResult.isSuccess) {
                 val rawEvents = eventsResult.getOrNull().orEmpty()
+                    .filter { it.action == QueryAction.BLOCK }
                 val uiEvents = rawEvents.map { it.toUiModel() }
                 val summaryUi = summaryResult.getOrNull()?.toUiModel()
 

@@ -30,6 +30,7 @@ data class ActivityUiState(
 
     val filteredEvents: List<ActivityEventUiModel>
         get() = events.filter { event ->
+            // Option A: Strictly stream BLOCKED protection events only
             val matchesFilter = when (selectedFilter) {
                 ActivityFilterType.ALL -> true
                 ActivityFilterType.BLOCKED_ONLY -> event.isBlocked
@@ -40,7 +41,7 @@ data class ActivityUiState(
                 event.domain.contains(searchQuery, ignoreCase = true) ||
                 event.clientInfo.contains(searchQuery, ignoreCase = true)
 
-            matchesFilter && matchesCategory && matchesSearch
+            event.isBlocked && matchesFilter && matchesCategory && matchesSearch
         }
 
     val isContentEmpty: Boolean

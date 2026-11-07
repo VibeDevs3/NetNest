@@ -2022,6 +2022,22 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-07
+- **Decision/Reference:** Option A Enforced & Screen Content Redesigned from Scratch with Compose DrawScope.
+- **What Changed:**
+  - Enforced Option A end-to-end: `ActivityViewModel` fetches and retains strictly blocked protection events (`action = QueryAction.BLOCK`) in in-memory RAM `StateFlow` without local SQLite storage. All allowed domain logs are completely omitted and prevented from appearing on the Activity screen.
+  - Eliminated legacy "Allowed" chip filters and summary metrics from the UI.
+  - Redesigned the entire screen content from scratch utilizing Compose `DrawScope` / `Canvas` custom drawing:
+    1. `ProtectionFrequencyCanvas`: Draws a multi-bar threat frequency histogram with baseline track, 18 rounded frequency bars (`drawRoundRect`), and a peak threat node indicator (`drawCircle`).
+    2. `ProtectionShieldCanvas`: Custom emblem with protective outer arc (`drawArc`) and inner core (`drawCircle`).
+    3. `TimelineConnectorCanvas`: Vertical timeline stem track (`drawLine`) and event node (`drawCircle`).
+  - Strict UI constraints adhered to: zero borders on cards (`border = null`), surface color containers (`containerColor = MaterialTheme.colorScheme.surface`), 24dp rounded corners (`shape = RoundedCornerShape(24.dp)`), zero nested cards or surfaces, zero unnecessary chips/pills under cards, and `OutlinedButton` with 24dp rounded corners for secondary actions.
+  - Updated `ActivityViewModelTest`: added verification asserting Option A contract and zero allowed events retention.
+  - All 20 unit tests in `:feature:activity:testDebugUnitTest` and `:feature:dashboard:testDebugUnitTest` passing; clean `:app:assembleDebug`.
+- **Why It Changed:** User request: Redesign full screen's content from scratch using `drawScope`, enforce Option A (show just blocked domain logs and not allowed domain logs on RAM not storage), and maintain strict card/button design rules.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 
