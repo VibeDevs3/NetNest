@@ -68,13 +68,22 @@ class ActivityViewModel @Inject constructor(
 
         viewModelScope.launch {
             observeDevicesUseCase().collect { devices ->
+                val assignedDevices = devices.filter { (it.profileId ?: 0) > 0 }
                 val devOptions = listOf(
                     DeviceFilterOption(id = null, name = "All Devices")
-                ) + devices.map {
+                ) + assignedDevices.map {
                     val label = it.customName?.takeIf { n -> n.isNotBlank() } ?: it.name
                     DeviceFilterOption(id = it.id.toLong(), name = label)
                 }
-                _uiState.update { it.copy(deviceOptions = devOptions) }
+                _uiState.update { current ->
+                    val newSelectedDeviceId = current.selectedDeviceId?.takeIf { selId ->
+                        assignedDevices.any { it.id.toLong() == selId }
+                    }
+                    current.copy(
+                        deviceOptions = devOptions,
+                        selectedDeviceId = newSelectedDeviceId
+                    )
+                }
             }
         }
     }

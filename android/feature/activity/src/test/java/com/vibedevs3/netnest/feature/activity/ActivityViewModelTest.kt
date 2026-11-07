@@ -310,6 +310,49 @@ class ActivityViewModelTest {
 
 
     @Test
+    fun `device options only includes assigned devices and excludes unassigned devices`() = runTest {
+        deviceRepository.devicesFlow.value = listOf(
+            Device(
+                id = 101,
+                name = "Kid iPad",
+                ipAddress = "192.168.1.50",
+                networkIdentifier = "AA:BB:CC:DD:EE:01",
+                profileId = 1, // Assigned
+                overridePolicyId = null,
+                enabled = true,
+                lastSeen = "2026-10-17T00:00:00Z",
+                createdAt = "2026-10-15T00:00:00Z",
+                updatedAt = "2026-10-15T00:00:00Z"
+            ),
+            Device(
+                id = 102,
+                name = "Living Room TV",
+                ipAddress = "192.168.1.99",
+                networkIdentifier = "AA:BB:CC:DD:EE:02",
+                profileId = null, // Unassigned
+                overridePolicyId = null,
+                enabled = true,
+                lastSeen = "2026-10-17T00:00:00Z",
+                createdAt = "2026-10-15T00:00:00Z",
+                updatedAt = "2026-10-15T00:00:00Z"
+            )
+        )
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            // Should contain "All Devices" + Kid iPad (id=101), but NOT Living Room TV (id=102)
+            assertEquals(2, state.deviceOptions.size)
+            assertEquals("All Devices", state.deviceOptions[0].name)
+            assertNull(state.deviceOptions[0].id)
+            assertEquals("Kid iPad", state.deviceOptions[1].name)
+            assertEquals(101L, state.deviceOptions[1].id)
+        }
+    }
+
+    @Test
     fun `filter BLOCKED_ONLY returns only blocked events`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
