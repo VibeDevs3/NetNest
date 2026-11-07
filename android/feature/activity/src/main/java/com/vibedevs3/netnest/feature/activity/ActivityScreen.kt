@@ -1,6 +1,5 @@
 package com.vibedevs3.netnest.feature.activity
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +31,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -40,6 +41,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -59,6 +61,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -66,11 +69,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
-import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
-import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.core.ui.components.NetNestTopBarActionButton
 import com.vibedevs3.netnest.core.ui.text.UiText
@@ -204,8 +204,9 @@ fun ActivityScreen(
                             .size(width = 220.dp, height = 150.dp)
                             .padding(bottom = 16.dp),
                         action = {
-                            Button(
+                            OutlinedButton(
                                 onClick = { viewModel.loadActivityData(isPullToRefresh = true) },
+                                shape = RoundedCornerShape(24.dp),
                                 modifier = Modifier.height(48.dp)
                             ) {
                                 Icon(
@@ -246,7 +247,7 @@ fun ActivityScreen(
                             item(key = "hero_summary") {
                                 ActivitySummaryHeroCard(
                                     summary = uiState.summary!!,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                                 )
                             }
                         }
@@ -259,7 +260,8 @@ fun ActivityScreen(
                                 placeholder = {
                                     Text(
                                         text = stringResource(R.string.activity_search_placeholder),
-                                        style = MaterialTheme.typography.bodyMedium
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 },
                                 leadingIcon = {
@@ -284,12 +286,12 @@ fun ActivityScreen(
                                     }
                                 },
                                 singleLine = true,
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(24.dp),
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                                    focusedBorderColor = Color.Transparent,
+                                    unfocusedBorderColor = Color.Transparent
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -323,6 +325,8 @@ fun ActivityScreen(
                                                 selected = isSelected,
                                                 onClick = { viewModel.onChildFilterSelected(child.id) },
                                                 label = { Text(label) },
+                                                shape = RoundedCornerShape(24.dp),
+                                                border = null,
                                                 leadingIcon = if (child.id != null) {
                                                     {
                                                         Icon(
@@ -351,6 +355,8 @@ fun ActivityScreen(
                                                 selected = isSelected,
                                                 onClick = { viewModel.onDeviceFilterSelected(dev.id) },
                                                 label = { Text(label) },
+                                                shape = RoundedCornerShape(24.dp),
+                                                border = null,
                                                 leadingIcon = if (dev.id != null) {
                                                     {
                                                         Icon(
@@ -384,6 +390,8 @@ fun ActivityScreen(
                                         selected = uiState.selectedFilter == ActivityFilterType.ALL,
                                         onClick = { viewModel.onFilterSelected(ActivityFilterType.ALL) },
                                         label = { Text(stringResource(R.string.activity_filter_all)) },
+                                        shape = RoundedCornerShape(24.dp),
+                                        border = null,
                                         colors = FilterChipDefaults.filterChipColors(
                                             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                                             selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -396,6 +404,8 @@ fun ActivityScreen(
                                             selected = uiState.selectedFilter == ActivityFilterType.BLOCKED_ONLY,
                                             onClick = { viewModel.onFilterSelected(ActivityFilterType.BLOCKED_ONLY) },
                                             label = { Text(stringResource(R.string.activity_filter_blocked)) },
+                                            shape = RoundedCornerShape(24.dp),
+                                            border = null,
                                             leadingIcon = {
                                                 Icon(
                                                     imageVector = Icons.Default.Close,
@@ -414,6 +424,8 @@ fun ActivityScreen(
                                             selected = uiState.selectedFilter == ActivityFilterType.ALLOWED_ONLY,
                                             onClick = { viewModel.onFilterSelected(ActivityFilterType.ALLOWED_ONLY) },
                                             label = { Text(stringResource(R.string.activity_filter_allowed)) },
+                                            shape = RoundedCornerShape(24.dp),
+                                            border = null,
                                             leadingIcon = {
                                                 Icon(
                                                     imageVector = Icons.Default.Check,
@@ -435,6 +447,8 @@ fun ActivityScreen(
                                             selected = isSelected,
                                             onClick = { viewModel.onCategorySelected(category) },
                                             label = { Text(category) },
+                                            shape = RoundedCornerShape(24.dp),
+                                            border = null,
                                             modifier = Modifier.height(36.dp)
                                         )
                                     }
@@ -466,8 +480,9 @@ fun ActivityScreen(
                                         textAlign = TextAlign.Center
                                     )
                                     Spacer(modifier = Modifier.height(16.dp))
-                                    Button(
+                                    OutlinedButton(
                                         onClick = { viewModel.onSearchQueryChanged("") },
+                                        shape = RoundedCornerShape(24.dp),
                                         modifier = Modifier.height(48.dp)
                                     ) {
                                         Text(stringResource(R.string.activity_search_clear))
@@ -557,110 +572,107 @@ private fun ActivitySummaryHeroCard(
     summary: ActivitySummaryUiModel,
     modifier: Modifier = Modifier
 ) {
-    NetNestCard(
-        shape = RoundedCornerShape(20.dp),
+    Card(
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = null,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(20.dp)
         ) {
+            // Header row with title and top blocked category insight (clean typography, zero nested cards)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(R.string.activity_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (!summary.topBlockedCategory.isNullOrBlank()) {
+                    Text(
+                        text = stringResource(R.string.activity_top_category, summary.topBlockedCategory),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // 3-metric statistics row (clean typography, zero nested cards/surfaces)
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 // Metric 1: Total Queries
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    horizontalAlignment = Alignment.Start,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Text(
                         text = summary.totalQueries,
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = stringResource(R.string.activity_hero_total),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
                 // Metric 2: Blocked Queries
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(horizontal = 4.dp)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = summary.blockedQueries,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                        Text(
-                            text = stringResource(R.string.activity_hero_block_rate, summary.blockRatePercentage),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    }
+                    Text(
+                        text = summary.blockedQueries,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.activity_hero_block_rate, summary.blockRatePercentage),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
 
                 // Metric 3: Allowed Queries
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(start = 4.dp)
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = summary.allowedQueries,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Text(
-                            text = stringResource(R.string.activity_hero_allowed),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
-            }
-
-            if (!summary.topBlockedCategory.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.activity_top_category, summary.topBlockedCategory),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Text(
+                        text = summary.allowedQueries,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.activity_hero_allowed),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -672,22 +684,28 @@ private fun ActivityEventCard(
     event: ActivityEventUiModel,
     modifier: Modifier = Modifier
 ) {
-    NetNestCard(
-        shape = RoundedCornerShape(16.dp),
-        modifier = modifier
+    Card(
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = null,
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            // Status Icon Circle
+            // Status Icon Squircle
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(
                         if (event.isBlocked) MaterialTheme.colorScheme.errorContainer
                         else MaterialTheme.colorScheme.primaryContainer
@@ -698,14 +716,15 @@ private fun ActivityEventCard(
                     contentDescription = null,
                     tint = if (event.isBlocked) MaterialTheme.colorScheme.onErrorContainer
                     else MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(14.dp))
 
-            // Main Info
+            // Main Info Column
             Column(modifier = Modifier.weight(1f)) {
+                // Top row: Domain Name
                 Text(
                     text = event.domain,
                     style = MaterialTheme.typography.bodyLarge,
@@ -715,8 +734,9 @@ private fun ActivityEventCard(
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(3.dp))
 
+                // Metadata: Device / IP and Time
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -729,7 +749,7 @@ private fun ActivityEventCard(
                     Text(
                         text = "•",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                     )
                     Text(
                         text = event.formattedTime,
@@ -738,53 +758,35 @@ private fun ActivityEventCard(
                     )
                 }
 
-                if (!event.category.isNullOrBlank() || !event.ruleInfo.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (!event.category.isNullOrBlank()) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh
-                            ) {
-                                Text(
-                                    text = event.category,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-                        if (!event.ruleInfo.isNullOrBlank()) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = if (event.isBlocked) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
-                                else MaterialTheme.colorScheme.surfaceContainerHigh
-                            ) {
-                                Text(
-                                    text = event.ruleInfo,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (event.isBlocked) MaterialTheme.colorScheme.onErrorContainer
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-                    }
+                // Category & Rule Reason (Clean inline semantic typography, ZERO nested chip/pill!)
+                val detailText = listOfNotNull(
+                    event.category?.takeIf { it.isNotBlank() },
+                    event.ruleInfo?.takeIf { it.isNotBlank() }
+                ).joinToString(" • ")
+
+                if (detailText.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = detailText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (event.isBlocked) MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(10.dp))
 
-            // Action Badge with NetNestStatusPill
-            NetNestStatusPill(
-                label = if (event.isBlocked) stringResource(R.string.activity_status_blocked)
+            // Clean typographic status label (NOT a chip or pill under the card!)
+            Text(
+                text = if (event.isBlocked) stringResource(R.string.activity_status_blocked)
                 else stringResource(R.string.activity_status_allowed),
-                level = if (event.isBlocked) NetNestStatusLevel.OFFLINE else NetNestStatusLevel.ONLINE
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (event.isBlocked) FontWeight.Bold else FontWeight.SemiBold,
+                color = if (event.isBlocked) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.primary
             )
         }
     }
@@ -811,7 +813,7 @@ private fun ActivityFullScreenError(
         Box(
             modifier = Modifier
                 .size(72.dp)
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .background(MaterialTheme.colorScheme.errorContainer)
                 .padding(18.dp),
             contentAlignment = Alignment.Center
@@ -845,13 +847,9 @@ private fun ActivityFullScreenError(
 
         Spacer(modifier = Modifier.height(28.dp))
 
-        Button(
+        OutlinedButton(
             onClick = onRetry,
             shape = RoundedCornerShape(24.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
             modifier = Modifier.height(48.dp)
         ) {
@@ -882,16 +880,16 @@ private fun ActivitySyncErrorBanner(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.2f)),
+        border = null,
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(

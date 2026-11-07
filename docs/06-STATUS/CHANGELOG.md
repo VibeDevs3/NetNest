@@ -2010,6 +2010,18 @@
 - **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
 - **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:app:assembleDebug`.
 
+- **Date:** 2026-11-07
+- **Decision/Reference:** Material 3 Expressive Activity Content Redesign (Surface Cards, 24dp Corners, No Borders, No Nested Cards/Pills).
+- **What Changed:**
+  - Redesigned `ActivitySummaryHeroCard`: unified 24.dp rounded surface card (`containerColor = MaterialTheme.colorScheme.surface`), zero borders (`border = null`), completely eliminated nested cards and surfaces, displaying clear 3-column metrics with bold M3 typography.
+  - Redesigned `ActivityEventCard`: 24.dp rounded corner surface card (`containerColor = MaterialTheme.colorScheme.surface`), zero borders (`border = null`), completely removed nested category/rule cards and removed nested `NetNestStatusPill`. Implemented clean semantic typography for metadata and clean typographic status ("BLOCKED" in error bold, "ALLOWED" in primary semibold).
+  - Redesigned Search Field: 24.dp rounded surface field with transparent borders for a seamless borderless search pill.
+  - Filter Chips: removed borders (`border = null`) and applied 24.dp pill shape.
+  - Action buttons: utilized `OutlinedButton` with 24.dp rounded corners for secondary actions; eliminated custom borders from buttons and cards.
+- **Why It Changed:** User request: redesign content of activity screen UI/UX to professional, production-grade Material 3 Expressive without borders, with surface color cards, 24dp rounded corners, zero nested cards, and zero unnecessary chips/pills under cards.
+- **Affected Documents:** `docs/06-STATUS/CURRENT_STATUS.md`, `docs/06-STATUS/CHANGELOG.md`.
+- **Affected Tests:** `:feature:activity:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, `:app:assembleDebug`.
+
 ## Change Log Rule
 
 

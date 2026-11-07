@@ -1223,6 +1223,13 @@ This documentation structure adds:
     - Added user-friendly exception mapping in `ActivityViewModel` transforming technical socket, timeout, and HTTP exceptions into clean, parent-focused localized strings.
     - Corrected empty state action CTA button text from "Retry" to "Refresh Events" (`activity_refresh`).
     - Added 4 unit tests covering error dismiss, offline-first cached event preservation during failed refresh, and exception mapping (`ConnectException`, `SocketTimeoutException`). 100% tests passing and clean `:app:assembleDebug`.
+  - **Activity Content UI/UX Redesign (Material 3 Expressive):**
+    - Redesigned `ActivitySummaryHeroCard`: borderless (`border = null`), surface color (`MaterialTheme.colorScheme.surface`), 24.dp rounded corners (`RoundedCornerShape(24.dp)`), zero nested cards/surfaces, presenting high-contrast 3-column metrics and top blocked category insight.
+    - Redesigned `ActivityEventCard`: borderless (`border = null`), surface color (`MaterialTheme.colorScheme.surface`), 24.dp rounded corners (`RoundedCornerShape(24.dp)`), eliminated all nested chips and pills under the card, presenting domain, client info, timestamp, inline category/rule details, and semantic typographic status indicators.
+    - Borderless Search Field: 24.dp rounded surface field with transparent borders.
+    - Borderless Filter Chips: 24.dp pill shape without borders.
+    - Refined buttons to use `OutlinedButton` with 24.dp rounded corners for clean action hierarchy.
+    - 100% unit tests passing and clean `:app:assembleDebug`.
 
 ## Phase 8 Feature-by-Feature Implementation Rule
 Every feature MUST be implemented end to end (UI, domain logic, backend/API integration, database, authentication, authorization, error handling, tests).
