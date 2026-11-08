@@ -73,6 +73,9 @@ class DnsDiagnosticRepositoryImpl @Inject constructor(
         val ipv6Servers = dnsServers.filter { it.contains(":") }
         val isBoxPort53Alive = if (boxIp != null) checkDnsPort53Reachability(boxIp) else true
 
+        val secondaryBoxIp = boxIp?.let { calculateSecondaryIp(it) }
+        val validBoxIps = setOfNotNull(boxIp, secondaryBoxIp)
+
         val brand = detectRouterBrand(gateway)
 
         val (status, leakType, leakingServers) = when {
@@ -86,7 +89,7 @@ class DnsDiagnosticRepositoryImpl @Inject constructor(
             )
 
             // 2. NetNest Box IP is not in active DNS list at all
-            boxIp != null && !dnsServers.contains(boxIp) -> Triple(
+            boxIp != null && dnsServers.none { it in validBoxIps } -> Triple(
                 DnsShieldStatus.LEAK_DETECTED,
                 DnsLeakType.NETNEST_NOT_CONFIGURED,
                 dnsServers
@@ -107,14 +110,14 @@ class DnsDiagnosticRepositoryImpl @Inject constructor(
             )
 
             // 5. Secondary DNS exists alongside NetNest IP with a foreign DNS server
-            boxIp != null && dnsServers.any { it != boxIp } -> Triple(
+            boxIp != null && dnsServers.any { it !in validBoxIps } -> Triple(
                 DnsShieldStatus.LEAK_DETECTED,
                 DnsLeakType.SECONDARY_ROUTER_DNS,
-                dnsServers.filter { it != boxIp }
+                dnsServers.filter { it !in validBoxIps }
             )
 
-            // 6. 100% Shielded: all active DNS servers are NetNest IP, Port 53 answering, no Private DNS
-            boxIp != null && dnsServers.isNotEmpty() && dnsServers.all { it == boxIp } && isBoxPort53Alive && !isPrivateDnsActive -> Triple(
+            // 6. 100% Shielded: all active DNS servers are NetNest IPs, Port 53 answering, no Private DNS
+            boxIp != null && dnsServers.isNotEmpty() && dnsServers.all { it in validBoxIps } && isBoxPort53Alive && !isPrivateDnsActive -> Triple(
                 DnsShieldStatus.SHIELDED,
                 DnsLeakType.NONE,
                 emptyList()
