@@ -137,6 +137,18 @@ class DnsDiagnosticRepositoryImpl @Inject constructor(
         )
     }
 
+    internal fun calculateSecondaryIp(primaryIp: String): String {
+        val parts = primaryIp.split(".")
+        if (parts.size == 4) {
+            val last = parts[3].toIntOrNull()
+            if (last != null) {
+                val sec = if (last < 254) last + 1 else last - 1
+                return "${parts[0]}.${parts[1]}.${parts[2]}.$sec"
+            }
+        }
+        return primaryIp
+    }
+
     private fun extractHost(url: String?): String? {
         if (url.isNullOrBlank()) return null
         val fullUrl = if (!url.startsWith("http://") && !url.startsWith("https://")) "http://$url" else url

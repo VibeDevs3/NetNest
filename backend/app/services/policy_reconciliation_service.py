@@ -409,6 +409,11 @@ def reconcile_policies(db: Session, client: AdGuardClient | None = None, force: 
             sync_appliance_nat_redirects()
         except Exception as e:
             logger.debug("Appliance NAT redirect sync non-blocking error: %s", e)
+
+        try:
+            sync_secondary_virtual_ip()
+        except Exception as e:
+            logger.debug("Appliance secondary virtual IP sync non-blocking error: %s", e)
     else:
         logger.debug("AdGuard not configured, skipping remote rules push. Compiled %d rules.", len(compiled_rules))
 
@@ -443,5 +448,63 @@ def sync_appliance_nat_redirects() -> bool:
         return True
     except Exception as e:
         logger.debug("Appliance NAT redirect sync error (non-blocking): %s", e)
+        return False
+
+
+def sync_secondary_virtual_ip() -> bool:
+    """
+    Ensures the appliance has a secondary virtual IP alias on the primary network interface.
+    This allows routers that enforce different Primary and Secondary DNS IPs (such as Tenda
+    and TP-Link) to accept both without falling back to the router's unfiltered IP.
+    """
+    import sys
+    import shutil
+    import subprocess
+    import re
+
+    if sys.platform != "linux":
+        return False
+
+    ip_bin = shutil.which("ip")
+    if not ip_bin:
+        return False
+
+    try:
+        # 1. Determine primary interface from default route
+        route_proc = subprocess.run([ip_bin, "route", "show", "default"], capture_output=True, text=True)
+        if route_proc.returncode != 0 or not route_proc.stdout:
+            return False
+
+        match_dev = re.search(r"dev\s+(\S+)", route_proc.stdout)
+        if not match_dev:
+            return False
+        iface = match_dev.group(1)
+
+        # 2. Get primary IP on this interface
+        addr_proc = subprocess.run([ip_bin, "-4", "addr", "show", "dev", iface], capture_output=True, text=True)
+        if addr_proc.returncode != 0:
+            return False
+
+        match_ip = re.search(r"inet\s+(\d+\.\d+\.\d+\.)(\d+)/(\d+)", addr_proc.stdout)
+        if not match_ip:
+            return False
+
+        prefix = match_ip.group(1)
+        last_octet = int(match_ip.group(2))
+        cidr = match_ip.group(3)
+
+        sec_octet = last_octet + 1 if last_octet < 254 else last_octet - 1
+        secondary_ip = f"{prefix}{sec_octet}"
+
+        # 3. Check if secondary IP is already assigned
+        if f"{secondary_ip}/{cidr}" in addr_proc.stdout:
+            return True
+
+        # 4. Add secondary IP alias
+        add_cmd = [ip_bin, "addr", "add", f"{secondary_ip}/{cidr}", "dev", iface, "label", f"{iface}:1"]
+        res = subprocess.run(add_cmd, capture_output=True)
+        return res.returncode == 0
+    except Exception as e:
+        logger.debug("Appliance secondary virtual IP sync error (non-blocking): %s", e)
         return False
 

@@ -27,4 +27,11 @@ class DnsDiagnosticRepositoryImplTest {
         assertEquals(RouterBrand.NETGEAR, repository.matchBrandByMac("00:09:5b:ff:ee:dd"))
         assertEquals(RouterBrand.GENERIC, repository.matchBrandByMac("12:34:56:78:90:ab"))
     }
+
+    @Test
+    fun `calculateSecondaryIp correctly calculates paired secondary IP`() {
+        assertEquals("192.168.0.172", repository.calculateSecondaryIp("192.168.0.171"))
+        assertEquals("192.168.1.101", repository.calculateSecondaryIp("192.168.1.100"))
+        assertEquals("192.168.0.253", repository.calculateSecondaryIp("192.168.0.254"))
+    }
 }

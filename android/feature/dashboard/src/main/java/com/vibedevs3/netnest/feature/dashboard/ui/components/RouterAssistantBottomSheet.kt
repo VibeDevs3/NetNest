@@ -53,6 +53,7 @@ fun RouterAssistantBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
     val boxIp = report?.expectedBoxIp ?: "192.168.0.171"
+    val secondaryDnsIp = calculateSecondaryIp(boxIp)
     val gatewayIp = report?.gatewayIp ?: "192.168.0.1"
     val brandName = report?.detectedRouterBrand?.displayName ?: RouterBrand.GENERIC.displayName
 
@@ -135,7 +136,7 @@ fun RouterAssistantBottomSheet(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Enter the NetNest IP in BOTH Primary and Secondary DNS fields. Leaving Secondary DNS empty allows native apps like YouTube and Instagram to bypass filtering via the router fallback DNS.",
+                            text = "For Tenda, TP-Link, and all home routers: Enter Primary DNS ($boxIp) and Secondary DNS ($secondaryDnsIp). NetNest provides two distinct IPs so your router cannot reject duplicate entries or leak unfiltered DNS.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
@@ -157,15 +158,15 @@ fun RouterAssistantBottomSheet(
             DnsCopyCard(
                 label = "Primary DNS",
                 ip = boxIp,
-                onCopy = { copyToClipboard(context, boxIp, "Primary DNS copied") }
+                onCopy = { copyToClipboard(context, boxIp, "Primary DNS ($boxIp) copied") }
             )
 
             Spacer(modifier = Modifier.height(10.dp))
 
             DnsCopyCard(
                 label = "Secondary DNS",
-                ip = boxIp,
-                onCopy = { copyToClipboard(context, boxIp, "Secondary DNS copied") }
+                ip = secondaryDnsIp,
+                onCopy = { copyToClipboard(context, secondaryDnsIp, "Secondary DNS ($secondaryDnsIp) copied") }
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -182,7 +183,7 @@ fun RouterAssistantBottomSheet(
 
             InstructionStep(number = "1", text = "Open your router page (usually admin/admin or on bottom sticker).")
             InstructionStep(number = "2", text = "Go to DHCP Server / LAN Settings.")
-            InstructionStep(number = "3", text = "Paste $boxIp in BOTH Primary and Secondary DNS fields, then Save.")
+            InstructionStep(number = "3", text = "Paste $boxIp in Primary DNS and $secondaryDnsIp in Secondary DNS, then Save.")
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -286,6 +287,18 @@ private fun InstructionStep(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
+}
+
+private fun calculateSecondaryIp(primaryIp: String): String {
+    val parts = primaryIp.split(".")
+    if (parts.size == 4) {
+        val last = parts[3].toIntOrNull()
+        if (last != null) {
+            val sec = if (last < 254) last + 1 else last - 1
+            return "${parts[0]}.${parts[1]}.${parts[2]}.$sec"
+        }
+    }
+    return primaryIp
 }
 
 private fun copyToClipboard(context: Context, text: String, message: String) {

@@ -530,6 +530,31 @@ def test_sync_appliance_nat_redirects():
         assert mock_run.call_count >= 2
 
 
+def test_sync_secondary_virtual_ip():
+    from app.services.policy_reconciliation_service import sync_secondary_virtual_ip
+    from unittest.mock import patch, MagicMock
+
+    with patch("sys.platform", "win32"):
+        # Safe no-op on non-linux
+        assert sync_secondary_virtual_ip() is False
+
+    with patch("sys.platform", "linux"), patch("shutil.which", return_value="/usr/sbin/ip"), patch("subprocess.run") as mock_run:
+        # 1. Route returns default gateway dev enp0s3
+        route_res = MagicMock(returncode=0, stdout="default via 192.168.0.1 dev enp0s3 proto dhcp src 192.168.0.171 metric 100")
+        # 2. Addr returns 192.168.0.171/24 (without .172)
+        addr_res_before = MagicMock(returncode=0, stdout="inet 192.168.0.171/24 brd 192.168.0.255 scope global dynamic enp0s3")
+        # 3. Add command succeeds
+        add_res = MagicMock(returncode=0, stdout="")
+
+        mock_run.side_effect = [route_res, addr_res_before, add_res]
+
+        assert sync_secondary_virtual_ip() is True
+        assert mock_run.call_count == 3
+        last_call_args = mock_run.call_args_list[-1][0][0]
+        assert "192.168.0.172/24" in last_call_args
+        assert "enp0s3:1" in last_call_args
+
+
 
 
 
