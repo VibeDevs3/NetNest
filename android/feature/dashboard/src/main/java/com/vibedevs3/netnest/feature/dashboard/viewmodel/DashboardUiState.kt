@@ -32,6 +32,7 @@ data class DashboardUiState(
     val filteringPausedUntil: String? = null,
     val isPausingFiltering: Boolean = false,
     val errorMessage: String? = null,
+    val userMessage: String? = null,
     val profileSyncState: ProfileSyncState = ProfileSyncState.NotStarted,
     val selectedTab: AppTab = AppTab.HOME,
     // Layer 3 Schedule State

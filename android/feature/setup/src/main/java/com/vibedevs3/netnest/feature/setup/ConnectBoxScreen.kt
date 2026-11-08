@@ -62,6 +62,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -130,17 +134,25 @@ fun ConnectBoxScreen(
         permissionLauncher.launch(permissionToRequest)
     }
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
                 is ConnectBoxEvent.ConnectionSaved -> onNavigateBack()
-                is ConnectBoxEvent.ShowMessage -> { /* handled inline in state */ }
+                is ConnectBoxEvent.ShowMessage -> {
+                    coroutineScope.launch {
+                        snackbarHostState.showSnackbar(event.message.asString(context))
+                    }
+                }
             }
         }
     }
 
     ConnectBoxContent(
         uiState = uiState,
+        snackbarHostState = snackbarHostState,
         onNavigateBack = onNavigateBack,
         onStartDiscovery = onSearchClick,
         onGrantPermission = onGrantPermissionClick,
@@ -177,6 +189,7 @@ fun ConnectBoxScreen(
 @Composable
 fun ConnectBoxContent(
     uiState: ConnectBoxUiState,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onNavigateBack: () -> Unit,
     onStartDiscovery: () -> Unit,
     onGrantPermission: () -> Unit,
@@ -215,6 +228,7 @@ fun ConnectBoxContent(
                 onNavigateBack = onNavigateBack
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
     ) { innerPadding ->
         Column(
@@ -257,34 +271,7 @@ fun ConnectBoxContent(
                 }
             }
 
-            // Global Success Banner
-            if (uiState.successMessage != null) {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    ),
-                    shape = RoundedCornerShape(16.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = uiState.successMessage.asString(),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-            }
+
 
             // Wizard Step Renderer
             when (uiState.wizardStep) {

@@ -963,11 +963,23 @@ class DashboardViewModel @Inject constructor(
         const val RECENT_REQUEST_LIMIT = 4
     }
 
-    fun checkDnsDiagnostics() {
+    fun dismissUserMessage() {
+        _uiState.update { it.copy(userMessage = null) }
+    }
+
+    fun checkDnsDiagnostics(userTriggered: Boolean = false) {
         viewModelScope.launch {
             val url = _uiState.value.configuredBoxUrl
             val report = diagnoseDnsHealthUseCase?.invoke(url)
-            _uiState.update { it.copy(dnsDiagnosticReport = report) }
+            val isShielded = report?.status == com.vibedevs3.netnest.domain.health.model.DnsShieldStatus.SHIELDED
+            _uiState.update { current ->
+                current.copy(
+                    dnsDiagnosticReport = report,
+                    userMessage = if (userTriggered && isShielded) {
+                        "DNS Shield verified! 100% protected."
+                    } else current.userMessage
+                )
+            }
         }
     }
 
@@ -977,7 +989,7 @@ class DashboardViewModel @Inject constructor(
 
     fun dismissRouterAssistant() {
         _uiState.update { it.copy(showRouterAssistantSheet = false) }
-        checkDnsDiagnostics()
+        checkDnsDiagnostics(userTriggered = true)
     }
 
 }

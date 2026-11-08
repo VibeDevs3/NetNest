@@ -158,6 +158,13 @@ fun DashboardScreen(
         }
     }
 
+    LaunchedEffect(uiState.userMessage) {
+        uiState.userMessage?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            viewModel.dismissUserMessage()
+        }
+    }
+
     Scaffold(
         topBar = {
             when (uiState.selectedTab) {
@@ -222,7 +229,7 @@ fun DashboardScreen(
                     onToggleSchedule = { id, enabled -> viewModel.toggleSchedule(id, enabled) },
                     onAddChildProfile = { viewModel.selectTab(AppTab.CHILDREN) },
                     onFixDnsLeak = { viewModel.openRouterAssistant() },
-                    onRecheckDns = { viewModel.checkDnsDiagnostics() },
+                    onRecheckDns = { viewModel.checkDnsDiagnostics(userTriggered = true) },
                     modifier = Modifier.padding(innerPadding)
                 )
                 AppTab.CHILDREN -> Box(
@@ -2293,7 +2300,7 @@ private fun DnsHealthCard(
     onRecheck: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    if (report == null || report.status == DnsShieldStatus.UNKNOWN || report.status == DnsShieldStatus.OFF_WIFI) {
+    if (report == null || report.status == DnsShieldStatus.UNKNOWN || report.status == DnsShieldStatus.OFF_WIFI || report.status == DnsShieldStatus.SHIELDED) {
         return
     }
 
@@ -2446,51 +2453,6 @@ private fun DnsHealthCard(
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
                     }
-                }
-            }
-        }
-    } else if (report.status == DnsShieldStatus.SHIELDED) {
-        NetNestCard(
-            modifier = modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-            ),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.dashboard_dns_health_shielded_title),
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Text(
-                        text = stringResource(R.string.dashboard_dns_health_shielded_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                    )
                 }
             }
         }

@@ -478,6 +478,12 @@ class ConnectBoxViewModel @Inject constructor(
                             }
                         )
                     }
+                    val msg = if (health.isHealthy) {
+                        UiText.StringResource(R.string.connect_box_status_healthy)
+                    } else {
+                        UiText.StringResource(R.string.connect_box_status_degraded)
+                    }
+                    _events.send(ConnectBoxEvent.ShowMessage(msg))
                 },
                 onFailure = { _ ->
                     _uiState.update {
@@ -665,6 +671,7 @@ class ConnectBoxViewModel @Inject constructor(
                     successMessage = UiText.StringResource(R.string.connect_box_passcode_setup_success)
                 )
             }
+            _events.send(ConnectBoxEvent.ShowMessage(UiText.StringResource(R.string.connect_box_passcode_setup_success)))
         }
     }
 
@@ -693,6 +700,7 @@ class ConnectBoxViewModel @Inject constructor(
                         successMessage = UiText.StringResource(R.string.connect_box_passcode_login_success)
                     )
                 }
+                _events.send(ConnectBoxEvent.ShowMessage(UiText.StringResource(R.string.connect_box_passcode_login_success)))
             }.onFailure { error ->
                 val errorUiText = when (error) {
                     is InvalidCredentialsException -> UiText.StringResource(R.string.connect_box_passcode_incorrect)
