@@ -34,26 +34,79 @@ CATEGORY_DOMAINS: Dict[str, List[str]] = {
     ]
 }
 
-# Authoritative domain bundles for specific popular child services (ADR-019)
+# Authoritative domain bundles for specific popular child services (ADR-019 & Commercial Engine)
 SERVICE_DOMAINS: Dict[str, List[str]] = {
+    # ── Social Platforms ──
     "youtube": [
-        "youtube.com", "youtu.be", "ytimg.com", "googlevideo.com", "youtubei.googleapis.com"
+        "youtube.com", "youtu.be", "ytimg.com", "googlevideo.com", "youtubei.googleapis.com",
+        "youtubekids.com", "yt.be", "youtube-nocookie.com", "yt3.ggpht.com", "wide-youtube.l.google.com"
     ],
     "tiktok": [
-        "tiktok.com", "tiktokv.com", "tiktokcdn.com", "byteoversea.com", "musical.ly", "ibytedtos.com"
+        "tiktok.com", "tiktokv.com", "tiktokcdn.com", "byteoversea.com", "musical.ly",
+        "ibytedtos.com", "tiktokv.us", "ibyteimg.com", "tiktokcdn-in.com", "ttwstatic.com"
     ],
     "instagram": [
-        "instagram.com", "cdninstagram.com", "igcdn.com"
+        "instagram.com", "cdninstagram.com", "igcdn.com", "ig.me", "threads.net"
     ],
     "facebook": [
-        "facebook.com", "fbcdn.net", "messenger.com", "fbsbx.com"
-    ],
-    "roblox": [
-        "roblox.com", "rbxcdn.com", "roblox.cn"
+        "facebook.com", "fbcdn.net", "messenger.com", "fbsbx.com", "facebook.net", "fb.com", "fb.watch"
     ],
     "discord": [
-        "discord.com", "discordapp.com", "discord.gg", "discordapp.net"
+        "discord.com", "discordapp.com", "discord.gg", "discordapp.net", "discord.media", "discordcdn.com"
+    ],
+
+    # ── Gaming Platforms ──
+    "roblox": [
+        "roblox.com", "rbxcdn.com", "roblox.cn", "rbx.com", "robloxlabs.com", "rbxauth.com"
+    ],
+    "pubg": [
+        "pubgmobile.com", "gpubgm.com", "pubg.com", "krafton.com", "proximabeta.com",
+        "levelinfinite.com", "gcloudcs.com", "cloudshield.tencent.com", "intlgame.com",
+        "tpns.tencent.com", "vrmatrix.com", "midasbuy.com", "igamebuy.com", "tencentmusic.com",
+        "broker.intlgame.com"
+    ],
+    "freefire": [
+        "freefiremobile.com", "freefire.com", "garena.com", "garenanow.com", "ff.garena.com",
+        "dpub.freefiremobile.com", "dl.dir.freefiremobile.com", "client.freefiremobile.com",
+        "ff.akamaized.net", "ffcdn.freefiremobile.com", "freefire.games"
+    ],
+    "fcmobile": [
+        "ea.com", "ea-sports.com", "origin.com", "fifa.com", "fut.ea.com", "tiberius.ea.com",
+        "pin-api.ea.com", "gosredirector.ea.com", "nucleus.ea.com", "biware.com", "eamobile.com"
+    ],
+    "efootball": [
+        "konami.net", "konami.com", "konamiam.com", "konami.jp", "pes.konami.net",
+        "efootball.konami.net", "e-football.konami.net", "my.konami.net", "prog.konami.net"
     ]
+}
+
+# Anti-Circumvention Shields: Blocks Android Private DNS (DoT), Apple iCloud Private Relay,
+# and well-known DoH resolvers so devices cannot bypass local LAN DNS.
+ANTI_CIRCUMVENTION_DOMAINS: List[str] = [
+    # Android Private DNS & DoT bootstrap endpoints
+    "dns.google",
+    "dns.google.com",
+    "cloudflare-dns.com",
+    "one.one.one.one",
+    "1dot1dot1dot1.cloudflare-dns.com",
+    "dns.quad9.net",
+    "dns.adguard-dns.com",
+    "doh.cleanbrowsing.org",
+    "doh.opendns.com",
+    # Apple iCloud Private Relay
+    "mask.icloud.com",
+    "mask-h2.icloud.com",
+    "mask-api.icloud.com",
+]
+
+# Native AdGuard Home blocked services that map directly to NetNest service keys
+NATIVE_ADGUARD_SERVICE_MAP: Dict[str, str] = {
+    "youtube": "youtube",
+    "tiktok": "tiktok",
+    "instagram": "instagram",
+    "facebook": "facebook",
+    "discord": "discord",
+    "roblox": "roblox",
 }
 
 SAFE_SEARCH_REWRITES: Dict[str, str] = {
@@ -80,7 +133,7 @@ SAFE_BROWSING_DOMAINS: List[str] = [
 ]
 
 from datetime import datetime, timezone
-from app.services.schedule_evaluator import is_policy_active
+from app.services.schedule_evaluator import is_policy_active, is_curfew_active
 
 def compile_adguard_rules(db: Session, current_time_utc: datetime | None = None) -> List[str]:
     """
@@ -103,6 +156,11 @@ def compile_adguard_rules(db: Session, current_time_utc: datetime | None = None)
                 allow_rules.append(rule_str)
             else:
                 block_rules.append(rule_str)
+
+    # ── Global Anti-Circumvention Rules (Layer 1 Shield) ──
+    # Blocks Private DNS (DoT) and Apple iCloud Private Relay network-wide
+    for ac_domain in ANTI_CIRCUMVENTION_DOMAINS:
+        add_rule(f"||{ac_domain}^", is_allow=False)
 
     # Track policies assigned to child profiles or devices so they are NEVER leaked as global network rules
     assigned_policy_ids: Set[int] = set()
@@ -128,10 +186,17 @@ def compile_adguard_rules(db: Session, current_time_utc: datetime | None = None)
         if not active_policy:
             continue
 
-        # Evaluate if policy is active by schedule window (Layer 3)
-        if not is_policy_active(db, active_policy.id, eval_time):
-            continue
+        # ── Anti-Bypass: Block QUIC (HTTP/3) UDP 443 for this child client ──
+        add_rule(f"||*^$quic,client={ip}", is_allow=False)
 
+        # ── Layer 3: Curfew / Bedtime Downtime Schedule ──
+        # When curfew is active (and not paused by bonus time), inject total internet pause blackout rule
+        if is_curfew_active(db, active_policy.id, eval_time):
+            add_rule(f"||*^$client={ip}", is_allow=False)
+            add_rule(f"/.*/$client={ip}", is_allow=False)
+
+        # ── Layer 2: 24/7 Policy Content & Service Protection ──
+        # Rules (Adult, Gaming, Apps, Custom Domains) are ALWAYS enforced for this child
         for rule in active_policy.rules:
             if not rule.enabled:
                 continue
@@ -158,7 +223,7 @@ def compile_adguard_rules(db: Session, current_time_utc: datetime | None = None)
                     rule_str = f"{prefix}{svc_domain}^$client={ip}"
                     add_rule(rule_str, action_is_allow)
 
-        # Safety shields compilation for active policy
+        # Safety shields compilation for active policy (always 24/7)
         if active_policy.safe_search_enabled:
             for s_domain, s_rewrite in SAFE_SEARCH_REWRITES.items():
                 rule_str = f"||{s_domain}^$dnsrewrite={s_rewrite},client={ip}"
@@ -241,6 +306,64 @@ def compile_adguard_rules(db: Session, current_time_utc: datetime | None = None)
     # AdGuard convention: exceptions/allowlist first, then blocklist
     return allow_rules + block_rules
 
+def sync_persistent_clients(db: Session, client: AdGuardClient) -> None:
+    """
+    Synchronizes child devices and assigned policies into AdGuard Home's persistent client registry.
+    This registers each child device with IP + MAC, sets parental/safesearch flags, and applies
+    AdGuard Home's native blocked services directly to the client.
+    """
+    if not hasattr(client, "sync_client"):
+        return
+
+    devices = db.query(Device).filter(Device.enabled == True).all()
+    for device in devices:
+        ip = (device.ip_address or "").strip()
+        mac = (device.network_identifier or "").strip()
+        ids = [i for i in [ip, mac] if i]
+        if not ids:
+            continue
+
+        active_policy: Policy | None = None
+        profile_name = "Device"
+        if device.override_policy_id:
+            active_policy = db.query(Policy).filter(Policy.id == device.override_policy_id, Policy.enabled == True).first()
+            profile_name = f"Override ({device.name})"
+        elif device.profile_id:
+            profile = db.query(Profile).filter(Profile.id == device.profile_id).first()
+            if profile and profile.enabled and profile.policy_id:
+                active_policy = db.query(Policy).filter(Policy.id == profile.policy_id, Policy.enabled == True).first()
+                profile_name = f"{profile.name} ({device.name})"
+
+        if not active_policy:
+            continue
+
+        # Extract native blocked services for this policy
+        blocked_svcs: List[str] = []
+        for rule in active_policy.rules:
+            if rule.enabled and rule.action.strip().upper() == "BLOCK" and rule.type.strip().upper() == "SERVICE":
+                svc_key = rule.target.strip().lower()
+                if svc_key in NATIVE_ADGUARD_SERVICE_MAP:
+                    blocked_svcs.append(NATIVE_ADGUARD_SERVICE_MAP[svc_key])
+
+        client_payload = {
+            "name": profile_name,
+            "ids": ids,
+            "use_global_settings": False,
+            "filtering_enabled": True,
+            "parental_enabled": bool(active_policy.parental_control_enabled),
+            "safebrowsing_enabled": bool(active_policy.safe_browsing_enabled),
+            "safesearch_enabled": bool(active_policy.safe_search_enabled),
+            "use_global_blocked_services": False,
+            "blocked_services": blocked_svcs,
+            "upstreams": [],
+            "tags": ["user_child"]
+        }
+
+        try:
+            client.sync_client(client_payload)
+        except Exception as e:
+            logger.warning("Failed to sync client %s to AdGuard Home: %s", profile_name, e)
+
 _last_reconciled_rules: List[str] | None = None
 
 def reconcile_policies(db: Session, client: AdGuardClient | None = None, force: bool = False) -> List[str]:
@@ -275,6 +398,11 @@ def reconcile_policies(db: Session, client: AdGuardClient | None = None, force: 
             logger.warning("AdGuard reconciliation failed (non-blocking): %s", e)
         except Exception as e:
             logger.warning("Unexpected error during AdGuard reconciliation: %s", e)
+
+        try:
+            sync_persistent_clients(db, adguard_client)
+        except Exception as e:
+            logger.debug("AdGuard persistent client sync non-blocking error: %s", e)
     else:
         logger.debug("AdGuard not configured, skipping remote rules push. Compiled %d rules.", len(compiled_rules))
 

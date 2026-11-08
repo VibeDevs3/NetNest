@@ -1,26 +1,25 @@
-# Activity Logs Architecture Overhaul Task List
+# Commercial-Grade 3-Layer Blocking & Apps/Games Overhaul
 
-## Phase 1: AdGuard Client Stats & Schema Integration
-- [x] Task 1.1: Add `AdGuardStatsResponse` schema in `backend/app/integrations/adguard/schemas.py`
-- [x] Task 1.2: Add `get_stats()` method in `backend/app/integrations/adguard/client.py`
-- [x] Task 1.3: Add unit tests for `get_stats()` in `backend/tests/integrations/test_adguard_client.py`
+## Phase 1: High-Fidelity App & Game Signatures + AdGuard Native Services
+- [x] Task 1.1: Add complete multi-endpoint signatures for `pubg`, `freefire`, `fcmobile`, and `efootball` to `SERVICE_DOMAINS` in `policy_reconciliation_service.py`
+- [x] Task 1.2: Expand existing signatures for `youtube`, `tiktok`, `instagram`, `facebook`, `roblox`, `discord`
+- [x] Task 1.3: Add `set_dns_config(block_quic=True)` / client QUIC rule (`||*^$quic,client=...`) to prevent QUIC (UDP 443) bypass
 
-## Phase 2: Decoupled Timeseries & Summary Engine
-- [x] Task 2.1: Refactor `get_timeseries()` in `backend/app/services/activity_service.py` to consume AdGuard stats for total volume
-- [x] Task 2.2: Refactor `get_summary()` in `backend/app/services/activity_service.py` to consume AdGuard stats for total query counts
-- [x] Task 2.3: Update `backend/app/api/v1/endpoints/activity.py` to inject `AdGuardClient` into timeseries and summary endpoints
+## Phase 2: Decouple Layer 2 (24/7 Protection) & Fix Layer 3 (Bedtime Blackout)
+- [x] Task 2.1: Refactor `schedule_evaluator.py` to add `is_curfew_active()`
+- [x] Task 2.2: Refactor `policy_reconciliation_service.py` so Layer 2 child policies are compiled 24/7
+- [x] Task 2.3: In `policy_reconciliation_service.py`, inject total internet pause rule (`||*^$client=<ip>`) only during active curfew/bedtime windows
 
-## Phase 3: Block-Only Ingestion Invariant & Storage Cleanup
-- [x] Task 3.1: Enforce block-only ingestion invariant in `backend/app/services/activity_sync_service.py`
-- [x] Task 3.2: Create and execute storage reclamation script to purge legacy `ALLOW` rows from SQLite
+## Phase 3: Anti-Circumvention Shield (Private DNS, DoH, Apple Private Relay)
+- [x] Task 3.1: Add anti-circumvention bootstrap block rules (`dns.google`, `cloudflare-dns.com`, `mask.icloud.com`) to `policy_reconciliation_service.py`
 
-## Phase 4: Automated Testing & Verification
-- [x] Task 4.1: Update `backend/tests/services/test_activity_service.py` with mock stats tests
-- [x] Task 4.2: Update `backend/tests/services/test_activity_sync_service.py` for block-only guarantees
-- [x] Task 4.3: Run full pytest suite to verify 100% pass rate (142/142 tests passing)
+## Phase 4: Persistent Client Registry Binding in AdGuard Home
+- [x] Task 4.1: Add `add_client()`, `update_client()`, and `get_clients()` methods in `AdGuardClient`
+- [x] Task 4.2: Implement persistent client sync in `policy_reconciliation_service.py` with IP + MAC binding and native `blocked_services`
 
-## Phase 5: Appliance Deployment & Acceptance
-- [x] Task 5.1: Deploy updated backend to Debian VM (`192.168.0.171`)
-- [x] Task 5.2: Execute storage cleanup on Debian VM (909 ALLOW rows purged, VACUUM executed)
-- [x] Task 5.3: Verify `/api/v1/activity/` and `/api/v1/activity/timeseries` live on VM (24 hourly buckets, 0 allowed rows)
-- [x] Task 5.4: Verify Android build (`:app:assembleDebug`) and update documentation (`CURRENT_STATUS.md`, `CHANGELOG.md`)
+## Phase 5: Automated Testing & Verification
+- [x] Task 5.1: Write unit tests in `test_policy_reconciliation_service.py` and `test_schedule_evaluator.py`
+- [x] Task 5.2: Run full backend pytest test suite to ensure 100% pass rate (151/151 passed)
+- [x] Task 5.3: Deploy updated backend to Debian box (`192.168.0.171`) and restart systemd service
+- [x] Task 5.4: Verify live AdGuard rules and DNS blocking with real queries (`dig`, `check_host`)
+- [x] Task 5.5: Verify Android build (`testDebugUnitTest` & `assembleDebug`) and update documentation

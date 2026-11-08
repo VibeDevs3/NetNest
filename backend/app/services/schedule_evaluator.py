@@ -22,6 +22,22 @@ def is_policy_active(db: Session, policy_id: int, current_datetime_utc: datetime
             
     return False
 
+def is_curfew_active(db: Session, policy_id: int, current_datetime_utc: datetime) -> bool:
+    """
+    Determines if a child policy is currently under an active curfew/downtime schedule (Layer 3).
+    Returns True if ANY enabled schedule attached to this policy is currently active (and not paused by bonus time).
+    Returns False if there are no schedules or all schedules are inactive/paused.
+    """
+    schedules = db.query(Schedule).filter(Schedule.policy_id == policy_id, Schedule.enabled == True).all()
+    if not schedules:
+        return False
+        
+    for schedule in schedules:
+        if _is_schedule_active(schedule, current_datetime_utc):
+            return True
+            
+    return False
+
 def _is_schedule_active(schedule: Schedule, current_datetime_utc: datetime) -> bool:
     if not schedule.enabled:
         return False

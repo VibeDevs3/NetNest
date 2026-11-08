@@ -35,6 +35,16 @@ class AdGuardAutoClient(BaseModel):
 class AdGuardClientItem(BaseModel):
     name: str
     ids: list[str] = Field(default_factory=list)
+    use_global_settings: bool = False
+    filtering_enabled: bool = True
+    parental_enabled: bool = False
+    safebrowsing_enabled: bool = False
+    safesearch_enabled: bool = False
+    use_global_blocked_services: bool = False
+    blocked_services: list[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
+
+    model_config = {"extra": "ignore"}
 
 class AdGuardClientsResponse(BaseModel):
     clients: list[AdGuardClientItem] = Field(default_factory=list)

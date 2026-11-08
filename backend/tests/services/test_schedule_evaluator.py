@@ -220,3 +220,46 @@ def test_is_policy_active_paused_until(db):
     # 11:30 UTC -> inside normal window, and pause has expired -> True
     dt_resumed = datetime(2024, 1, 1, 11, 30, tzinfo=timezone.utc)
     assert is_policy_active(db, policy.id, dt_resumed) is True
+
+def test_is_curfew_active_behavior(db):
+    from app.services.schedule_evaluator import is_curfew_active
+
+    # 1. No schedules -> Curfew is False (normal daytime)
+    policy = Policy(name="Child Policy No Schedule")
+    db.add(policy)
+    db.commit()
+    assert is_curfew_active(db, policy.id, datetime.now(timezone.utc)) is False
+
+    # 2. Bedtime: 21:00 to 07:00 UTC
+    bedtime_sched = Schedule(
+        name="Bedtime",
+        policy_id=policy.id,
+        days="0,1,2,3,4,5,6",
+        start_time=time(21, 0),
+        end_time=time(7, 0),
+        timezone="UTC",
+        enabled=True
+    )
+    db.add(bedtime_sched)
+    db.commit()
+
+    # During bedtime (23:00) -> Curfew is True (Blackout active!)
+    dt_bedtime = datetime(2026, 11, 1, 23, 0, tzinfo=timezone.utc)
+    assert is_curfew_active(db, policy.id, dt_bedtime) is True
+
+    # During daytime (14:00) -> Curfew is False (Blackout lifted, Layer 2 active)
+    dt_daytime = datetime(2026, 11, 1, 14, 0, tzinfo=timezone.utc)
+    assert is_curfew_active(db, policy.id, dt_daytime) is False
+
+    # Bonus time granted until 23:30
+    bedtime_sched.paused_until = datetime(2026, 11, 1, 23, 30, tzinfo=timezone.utc)
+    db.commit()
+
+    # At 23:15 during bonus time -> Curfew is False (Lifting blackout for bonus time!)
+    dt_bonus = datetime(2026, 11, 1, 23, 15, tzinfo=timezone.utc)
+    assert is_curfew_active(db, policy.id, dt_bonus) is False
+
+    # At 23:45 after bonus time expires -> Curfew is True again!
+    dt_expired = datetime(2026, 11, 1, 23, 45, tzinfo=timezone.utc)
+    assert is_curfew_active(db, policy.id, dt_expired) is True
+

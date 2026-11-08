@@ -21,6 +21,13 @@ NetNest is a local parental-control appliance connected to the existing home rou
 Kotlin + Jetpack Compose
 
 ### Backend
+
+### 3-Layer Blocking & Apps/Games Engine (2026-11-08)
+- **High-Fidelity Apps & Games Signatures**: Added complete multi-endpoint domain bundles for PUBG Mobile, Free Fire, FC Mobile, and eFootball, resolving 0-rule compilation. Expanded YouTube, TikTok, Instagram, Facebook, Discord, and Roblox.
+- **Decoupled 3-Layer Enforcement**: Fixed Layer 3 schedule inversion so child content filtering runs 24/7. When bedtime or curfew is active, universal internet blackout rules (`||*^$client=<ip>`, `/.*/$client=<ip>`) are compiled. Bonus time temporarily lifts curfew blackout while preserving content protection.
+- **Anti-Circumvention Shield**: Added DNS block rules for Android Private DNS (DoT) and Apple iCloud Private Relay bootstrap domains, plus client-scoped QUIC blocking (`||*^$quic,client=<ip>`).
+- **Persistent Client Sync**: Added client CRUD and sync in `AdGuardClient`, registering child devices by IP + MAC in AdGuard Home with native `blocked_services`.
+- **Live Verification**: 151/151 backend tests passed, `:feature:profiles:testDebugUnitTest` passed, `:app:assembleDebug` passed, and deployed live to Debian target (`192.168.0.171`) with real `dig` and AdGuard `check_host` verification.
 Python + FastAPI + Pydantic + SQLite + migrations + Pytest
 
 ### DNS
@@ -52,6 +59,13 @@ This documentation structure adds:
 ## Implementation Status
 
 ### Backend
+
+### 3-Layer Blocking & Apps/Games Engine (2026-11-08)
+- **High-Fidelity Apps & Games Signatures**: Added complete multi-endpoint domain bundles for PUBG Mobile, Free Fire, FC Mobile, and eFootball, resolving 0-rule compilation. Expanded YouTube, TikTok, Instagram, Facebook, Discord, and Roblox.
+- **Decoupled 3-Layer Enforcement**: Fixed Layer 3 schedule inversion so child content filtering runs 24/7. When bedtime or curfew is active, universal internet blackout rules (`||*^$client=<ip>`, `/.*/$client=<ip>`) are compiled. Bonus time temporarily lifts curfew blackout while preserving content protection.
+- **Anti-Circumvention Shield**: Added DNS block rules for Android Private DNS (DoT) and Apple iCloud Private Relay bootstrap domains, plus client-scoped QUIC blocking (`||*^$quic,client=<ip>`).
+- **Persistent Client Sync**: Added client CRUD and sync in `AdGuardClient`, registering child devices by IP + MAC in AdGuard Home with native `blocked_services`.
+- **Live Verification**: 151/151 backend tests passed, `:feature:profiles:testDebugUnitTest` passed, `:app:assembleDebug` passed, and deployed live to Debian target (`192.168.0.171`) with real `dig` and AdGuard `check_host` verification.
 - **Device Presence Tracking** (2026-11-07): Added `is_online` and `presence_updated_at` columns to the `devices` table with Alembic migration `c3d9a1f7b2e4`. Device discovery now uses ARP snapshot to determine presence, resets offline devices when a snapshot is available, and commits presence even without structural changes. Tests added for presence semantics.
 
 ### Android

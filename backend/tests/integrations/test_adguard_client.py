@@ -157,3 +157,74 @@ def test_get_stats_invalid_json(client):
         with pytest.raises(AdGuardResponseError):
             client.get_stats()
 
+def test_add_client_success(client):
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    payload = {"name": "Test Child", "ids": ["192.168.0.50"]}
+    with patch("httpx.Client.post", return_value=mock_resp) as mock_post:
+        assert client.add_client(payload) is True
+        mock_post.assert_called_once_with(
+            "http://127.0.0.1/control/clients/add",
+            json=payload
+        )
+
+def test_update_client_success(client):
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    payload = {"name": "Test Child", "ids": ["192.168.0.50"]}
+    with patch("httpx.Client.post", return_value=mock_resp) as mock_post:
+        assert client.update_client("Old Child", payload) is True
+        mock_post.assert_called_once_with(
+            "http://127.0.0.1/control/clients/update",
+            json={"name": "Old Child", "data": payload}
+        )
+
+def test_delete_client_success(client):
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    with patch("httpx.Client.post", return_value=mock_resp) as mock_post:
+        assert client.delete_client("Test Child") is True
+        mock_post.assert_called_once_with(
+            "http://127.0.0.1/control/clients/delete",
+            json={"name": "Test Child"}
+        )
+
+def test_sync_client_adds_when_absent(client):
+    mock_get = MagicMock()
+    mock_get.status_code = 200
+    mock_get.json.return_value = {"clients": []}
+
+    mock_post = MagicMock()
+    mock_post.status_code = 200
+
+    payload = {"name": "New Child", "ids": ["192.168.0.60"]}
+    with patch("httpx.Client.get", return_value=mock_get):
+        with patch("httpx.Client.post", return_value=mock_post) as mock_p:
+            assert client.sync_client(payload) is True
+            mock_p.assert_called_once_with(
+                "http://127.0.0.1/control/clients/add",
+                json=payload
+            )
+
+def test_sync_client_updates_when_present(client):
+    mock_get = MagicMock()
+    mock_get.status_code = 200
+    mock_get.json.return_value = {
+        "clients": [
+            {"name": "Existing Child", "ids": ["192.168.0.60"]}
+        ]
+    }
+
+    mock_post = MagicMock()
+    mock_post.status_code = 200
+
+    payload = {"name": "Existing Child", "ids": ["192.168.0.60", "AA:BB:CC:DD:EE:FF"]}
+    with patch("httpx.Client.get", return_value=mock_get):
+        with patch("httpx.Client.post", return_value=mock_post) as mock_p:
+            assert client.sync_client(payload) is True
+            mock_p.assert_called_once_with(
+                "http://127.0.0.1/control/clients/update",
+                json={"name": "Existing Child", "data": payload}
+            )
+
+

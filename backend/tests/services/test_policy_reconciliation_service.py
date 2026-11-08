@@ -282,16 +282,18 @@ def test_child_schedule_cross_midnight_activation(db):
     db.add(device)
     db.commit()
 
-    # Time during bedtime (23:00 UTC) -> rule is ACTIVE for David's IP
+    # Time during bedtime (23:00 UTC) -> Curfew blackout is ACTIVE + Policy rule is ACTIVE for David's IP
     bedtime_dt = datetime(2026, 10, 20, 23, 0, tzinfo=timezone.utc)
     rules_during_bedtime = compile_adguard_rules(db, current_time_utc=bedtime_dt)
+    assert "||*^$client=192.168.0.70" in rules_during_bedtime
     assert "||nightgames.com^$client=192.168.0.70" in rules_during_bedtime
     assert "||nightgames.com^" not in rules_during_bedtime
 
-    # Time outside bedtime (14:00 UTC) -> rule is INACTIVE
+    # Time outside bedtime (14:00 UTC) -> Curfew blackout is LIFTED, but Layer 2 content policy remains active 24/7
     daytime_dt = datetime(2026, 10, 20, 14, 0, tzinfo=timezone.utc)
     rules_daytime = compile_adguard_rules(db, current_time_utc=daytime_dt)
-    assert "||nightgames.com^$client=192.168.0.70" not in rules_daytime
+    assert "||*^$client=192.168.0.70" not in rules_daytime
+    assert "||nightgames.com^$client=192.168.0.70" in rules_daytime
 
 def test_compile_rules_safe_search_enforcement(db):
     policy = Policy(name="SafeSearch Policy", safe_search_enabled=True, enabled=True)
@@ -413,6 +415,106 @@ def test_compile_rules_streaming_and_p2p_categories(db):
         assert f"||{domain}^$client=192.168.0.78" in compiled
     for domain in CATEGORY_DOMAINS["p2p"]:
         assert f"||{domain}^$client=192.168.0.78" in compiled
+
+
+def test_compile_rules_game_expansion(db):
+    policy = Policy(name="All Games Block", enabled=True)
+    db.add(policy)
+    db.commit()
+
+    game_rules = [
+        Rule(policy_id=policy.id, type="SERVICE", target="pubg", action="BLOCK", enabled=True),
+        Rule(policy_id=policy.id, type="SERVICE", target="freefire", action="BLOCK", enabled=True),
+        Rule(policy_id=policy.id, type="SERVICE", target="fcmobile", action="BLOCK", enabled=True),
+        Rule(policy_id=policy.id, type="SERVICE", target="efootball", action="BLOCK", enabled=True),
+    ]
+    db.add_all(game_rules)
+    db.commit()
+
+    device = Device(
+        name="Kid Gaming Phone",
+        network_identifier="CC:11:22:33:44:99",
+        ip_address="192.168.0.99",
+        override_policy_id=policy.id,
+        enabled=True
+    )
+    db.add(device)
+    db.commit()
+
+    compiled = compile_adguard_rules(db)
+
+    # All mobile game signatures must be present for the child's IP
+    assert "||pubgmobile.com^$client=192.168.0.99" in compiled
+    assert "||proximabeta.com^$client=192.168.0.99" in compiled
+    assert "||freefiremobile.com^$client=192.168.0.99" in compiled
+    assert "||garena.com^$client=192.168.0.99" in compiled
+    assert "||ea.com^$client=192.168.0.99" in compiled
+    assert "||fut.ea.com^$client=192.168.0.99" in compiled
+    assert "||konami.net^$client=192.168.0.99" in compiled
+    assert "||efootball.konami.net^$client=192.168.0.99" in compiled
+
+
+def test_compile_rules_anti_circumvention_and_quic(db):
+    compiled = compile_adguard_rules(db)
+
+    # Global anti-circumvention rules must be compiled
+    assert "||dns.google^" in compiled
+    assert "||cloudflare-dns.com^" in compiled
+    assert "||mask.icloud.com^" in compiled
+    assert "||mask-h2.icloud.com^" in compiled
+
+
+def test_sync_persistent_clients(db):
+    from app.services.policy_reconciliation_service import sync_persistent_clients
+
+    policy = Policy(
+        name="Kid Social Policy",
+        enabled=True,
+        parental_control_enabled=True,
+        safe_search_enabled=True,
+        safe_browsing_enabled=True
+    )
+    db.add(policy)
+    db.commit()
+
+    rule_yt = Rule(policy_id=policy.id, type="SERVICE", target="youtube", action="BLOCK", enabled=True)
+    rule_roblox = Rule(policy_id=policy.id, type="SERVICE", target="roblox", action="BLOCK", enabled=True)
+    db.add_all([rule_yt, rule_roblox])
+    db.commit()
+
+    profile = Profile(name="Sarah", policy_id=policy.id, enabled=True)
+    db.add(profile)
+    db.commit()
+
+    device = Device(
+        name="Sarah iPad",
+        network_identifier="AA:BB:CC:11:22:33",
+        ip_address="192.168.0.155",
+        profile_id=profile.id,
+        enabled=True
+    )
+    db.add(device)
+    db.commit()
+
+    mock_client = MagicMock()
+    mock_client.sync_client.return_value = True
+
+    sync_persistent_clients(db, mock_client)
+
+    sarah_calls = [c for c in mock_client.sync_client.call_args_list if c[0][0]["name"] == "Sarah (Sarah iPad)"]
+    assert len(sarah_calls) == 1
+    payload = sarah_calls[0][0][0]
+
+    assert payload["name"] == "Sarah (Sarah iPad)"
+    assert "192.168.0.155" in payload["ids"]
+    assert "AA:BB:CC:11:22:33" in payload["ids"]
+    assert payload["parental_enabled"] is True
+    assert payload["safesearch_enabled"] is True
+    assert payload["safebrowsing_enabled"] is True
+    assert "youtube" in payload["blocked_services"]
+    assert "roblox" in payload["blocked_services"]
+    assert "user_child" in payload["tags"]
+
 
 
 

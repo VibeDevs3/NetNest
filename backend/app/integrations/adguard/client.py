@@ -108,6 +108,89 @@ class AdGuardClient:
         except (ValueError, ValidationError) as e:
             raise AdGuardResponseError("Invalid clients response from AdGuard") from e
 
+    def add_client(self, client_data: dict) -> bool:
+        if not self.auth:
+            raise AdGuardAuthError("AdGuard credentials not configured")
+
+        try:
+            with self._get_client() as client:
+                resp = client.post(
+                    f"{self.base_url}/control/clients/add",
+                    json=client_data
+                )
+        except httpx.RequestError as e:
+            raise AdGuardUnavailableError("Failed to connect to AdGuard") from e
+
+        if resp.status_code in (401, 403):
+            raise AdGuardAuthError("AdGuard authentication failed")
+        if resp.status_code != 200:
+            raise AdGuardResponseError(f"AdGuard add_client returned status {resp.status_code}: {resp.text}")
+
+        return True
+
+    def update_client(self, name: str, client_data: dict) -> bool:
+        if not self.auth:
+            raise AdGuardAuthError("AdGuard credentials not configured")
+
+        try:
+            with self._get_client() as client:
+                resp = client.post(
+                    f"{self.base_url}/control/clients/update",
+                    json={"name": name, "data": client_data}
+                )
+        except httpx.RequestError as e:
+            raise AdGuardUnavailableError("Failed to connect to AdGuard") from e
+
+        if resp.status_code in (401, 403):
+            raise AdGuardAuthError("AdGuard authentication failed")
+        if resp.status_code != 200:
+            raise AdGuardResponseError(f"AdGuard update_client returned status {resp.status_code}: {resp.text}")
+
+        return True
+
+    def delete_client(self, name: str) -> bool:
+        if not self.auth:
+            raise AdGuardAuthError("AdGuard credentials not configured")
+
+        try:
+            with self._get_client() as client:
+                resp = client.post(
+                    f"{self.base_url}/control/clients/delete",
+                    json={"name": name}
+                )
+        except httpx.RequestError as e:
+            raise AdGuardUnavailableError("Failed to connect to AdGuard") from e
+
+        if resp.status_code in (401, 403):
+            raise AdGuardAuthError("AdGuard authentication failed")
+        if resp.status_code != 200:
+            raise AdGuardResponseError(f"AdGuard delete_client returned status {resp.status_code}: {resp.text}")
+
+        return True
+
+    def sync_client(self, client_data: dict) -> bool:
+        """
+        Idempotently adds or updates a persistent client in AdGuard Home.
+        Matches by client name or any overlapping identifier (IP / MAC).
+        """
+        if not self.auth:
+            raise AdGuardAuthError("AdGuard credentials not configured")
+
+        name = client_data.get("name", "")
+        ids = set(client_data.get("ids", []))
+        existing_clients = self.get_clients().clients
+
+        matched_existing_name: str | None = None
+        for c in existing_clients:
+            if c.name == name or any(cid in ids for cid in c.ids):
+                matched_existing_name = c.name
+                break
+
+        if matched_existing_name:
+            return self.update_client(matched_existing_name, client_data)
+        else:
+            return self.add_client(client_data)
+
     def set_protection(self, enabled: bool) -> bool:
         if not self.auth:
             raise AdGuardAuthError("AdGuard credentials not configured")

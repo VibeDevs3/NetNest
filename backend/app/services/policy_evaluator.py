@@ -39,11 +39,15 @@ def evaluate_request(
     if not policy or not policy.enabled:
         return "ALLOW"
         
-    from app.services.schedule_evaluator import is_policy_active
+    from app.services.schedule_evaluator import is_curfew_active
     from datetime import datetime, timezone
     
-    if not is_policy_active(db, policy.id, datetime.now(timezone.utc)):
-        return "ALLOW"
+    # Check if internet access is currently paused by an active curfew / bedtime schedule (Layer 3)
+    if is_curfew_active(db, policy.id, datetime.now(timezone.utc)):
+        domain_rules = [r for r in policy.rules if r.enabled and r.type == "DOMAIN" and r.target == domain]
+        if any(r.action == "ALLOW" for r in domain_rules):
+            return "ALLOW"
+        return "BLOCK"
         
     # Find all active rules for this policy
     rules = [r for r in policy.rules if r.enabled]

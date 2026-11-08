@@ -1,5 +1,32 @@
 # NetNest — Changelog
 
+## 1.2.0 — Commercial-Grade 3-Layer Blocking Overhaul & Apps/Games Engine
+
+### Added / Changed
+
+- **Comprehensive Multi-Endpoint Signatures for Apps & Games (`policy_reconciliation_service.py`)**:
+  - Eliminated "ghost toggles": Added full, authoritative domain bundles for **PUBG Mobile**, **Garena Free Fire**, **EA Sports FC Mobile**, and **eFootball (Konami)** which previously had 0 rules compiled when toggled by parents.
+  - Multi-vector coverage: Game bundles now block matchmaking gateways, lobby servers, patch CDNs, authentication APIs, and telemetry endpoints (e.g. `pubgmobile.com`, `proximabeta.com`, `freefiremobile.com`, `garena.com`, `fut.ea.com`, `konami.net`, `efootball.konami.net`).
+  - Expanded social bundles for **YouTube**, **TikTok**, **Instagram**, **Facebook**, **Discord**, and **Roblox** with international TLDs, media CDNs, and restricted mode endpoints.
+- **Decoupled 3-Layer Enforcement & Fixed Schedule Inversion (`policy_reconciliation_service.py`, `schedule_evaluator.py`, `policy_evaluator.py`)**:
+  - Fixed catastrophic schedule inversion: Layer 2 content policies (Adult, Gambling, Apps, Games, SafeSearch) now remain **100% active 24/7** for all enabled child profiles. Schedules no longer turn off content filtering during daytime.
+  - Implemented Layer 3 Curfew Blackout: Added `is_curfew_active()`. When an active bedtime/curfew routine is triggered (and not paused by bonus time), AdGuard compiles universal access block rules (`||*^$client=<ip>`, `/.*/$client=<ip>`), enforcing a total internet pause for that child. Outside bedtime, total access is restored while Layer 2 content filtering remains strictly enforced.
+  - Maintained bonus time semantics: Pausing a schedule temporarily lifts the curfew blackout while leaving Layer 2 content policies active.
+- **Anti-Circumvention Shield (Layer 1 DNS Protection)**:
+  - Added network-wide blocking for Android Private DNS (DoT on port 853) bootstrap hostnames: `dns.google`, `cloudflare-dns.com`, `one.one.one.one`, `dns.quad9.net`, `dns.adguard-dns.com`.
+  - Added blocking for Apple iCloud Private Relay: `mask.icloud.com`, `mask-h2.icloud.com`, `mask-api.icloud.com`.
+  - Added client-scoped QUIC blocking (`||*^$quic,client=<ip>`), forcing mobile browsers and apps to drop UDP port 443 tunnels and fall back to inspectable TCP/TLS.
+- **AdGuard Home Persistent Client Registry Binding (`client.py`, `schemas.py`)**:
+  - Added `add_client()`, `update_client()`, `delete_client()`, and `sync_client()` methods to `AdGuardClient`.
+  - Extended `AdGuardClientItem` schema to model client settings, tags, and blocked services.
+  - Synchronized child profiles directly into AdGuard's persistent client registry with dual IP and MAC address identifiers, enabling AdGuard's native engines for YouTube, TikTok, Facebook, Instagram, Discord, and Roblox.
+- **Automated Verification & Appliance Testing**:
+  - Added tests in `test_policy_reconciliation_service.py` for game expansion, anti-circumvention rules, and persistent client synchronization.
+  - Added tests in `test_schedule_evaluator.py` for `is_curfew_active` and bonus time handling.
+  - Added tests in `test_adguard_client.py` for client CRUD and synchronization.
+  - 100% backend unit tests passing (151/151), `:feature:profiles:testDebugUnitTest` passing, and `:app:assembleDebug` verified.
+  - Deployed live to Debian appliance (`192.168.0.171`), verified live DNS resolution with `dig` (resolving blocked bootstrap domains to `0.0.0.0`), verified 72 compiled rules, and verified `check_host` blacklisting for child IP `192.168.0.129`.
+
 ## 1.1.9 — Rich Commercial Device Identity & Network Specifications in Device Details Sheet
 
 ### Added / Changed

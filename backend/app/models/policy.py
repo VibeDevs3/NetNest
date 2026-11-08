@@ -2,6 +2,7 @@ from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
 from app.core.database import Base
+import app.models.schedule  # Ensure Schedule is registered with SQLAlchemy mapper
 
 class Policy(Base):
     __tablename__ = "policies"
