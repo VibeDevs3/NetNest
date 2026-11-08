@@ -22,6 +22,13 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Dual-IP Virtual DNS & Multi-Vector Leak Detection (2026-11-08)
+- **Dual-IP Virtual DNS Appliance Architecture**: Configured IP Aliasing on Debian appliance (`192.168.0.171` + `192.168.0.172`) with persistent interface config `/etc/network/interfaces.d/netnest-secondary.cfg` and automated reconciliation in `policy_reconciliation_service.py`. Solved the strict router firmware validation issue where Tenda, TP-Link, and Mercusys routers reject identical Primary and Secondary DNS IPs.
+- **Advanced Multi-Vector Leak Classification**: Upgraded `DnsDiagnosticRepositoryImpl` and `DnsHealthCard` with 5 granular leak states: `PRIVATE_DNS_OVERRIDE` (DoT detection with 1-tap Android Settings intent), `IPV6_UNPROTECTED` (unfiltered IPv6 DNS detection), `SECONDARY_ROUTER_DNS`, `NETNEST_NOT_CONFIGURED`, and `NETNEST_UNREACHABLE` (active TCP+UDP Port 53 reachability probe).
+- **Expanded 3-Layer Router Brand Detection**: Integrated 12 manufacturer OUI profiles with fast 400ms HTTP gateway banner probe and subnet heuristics.
+- **Dual-IP Router Assistant**: Enhanced `RouterAssistantBottomSheet` with dual 1-tap copy cards for Primary (`.171`) and Secondary (`.172`), eliminating router failover leaks.
+- **Physical Verification**: Confirmed working 100% on real Tenda home router and Google Pixel 9 (`4C050DLAQ001CY`).
+
 ### Commercial Zero-Friction Setup & Child Companion App (2026-11-08)
 - **1-Tap QR Code Pairing**: Added `QrCodeGenerator` and `QrCodeImage` in `:core:ui`, `PairCompanionBottomSheet` in `:feature:profiles`, and integrated Google Play Services Code Scanner in `ChildMainActivity` with manual code fallback (`boxIp:profileId:pin`).
 - **Dynamic Box IP Synchronization**: Added `KidsPairingManager` in `:app-child` and wired `NetNestVpnService` to bind dynamically to the paired NetNest Box IP for LAN and 4G SIM data protection.
@@ -69,6 +76,13 @@ This documentation structure adds:
 ## Implementation Status
 
 ### Backend
+
+### Dual-IP Virtual DNS & Multi-Vector Leak Detection (2026-11-08)
+- **Dual-IP Virtual DNS Appliance Architecture**: Configured IP Aliasing on Debian appliance (`192.168.0.171` + `192.168.0.172`) with persistent interface config `/etc/network/interfaces.d/netnest-secondary.cfg` and automated reconciliation in `policy_reconciliation_service.py`. Solved the strict router firmware validation issue where Tenda, TP-Link, and Mercusys routers reject identical Primary and Secondary DNS IPs.
+- **Advanced Multi-Vector Leak Classification**: Upgraded `DnsDiagnosticRepositoryImpl` and `DnsHealthCard` with 5 granular leak states: `PRIVATE_DNS_OVERRIDE` (DoT detection with 1-tap Android Settings intent), `IPV6_UNPROTECTED` (unfiltered IPv6 DNS detection), `SECONDARY_ROUTER_DNS`, `NETNEST_NOT_CONFIGURED`, and `NETNEST_UNREACHABLE` (active TCP+UDP Port 53 reachability probe).
+- **Expanded 3-Layer Router Brand Detection**: Integrated 12 manufacturer OUI profiles with fast 400ms HTTP gateway banner probe and subnet heuristics.
+- **Dual-IP Router Assistant**: Enhanced `RouterAssistantBottomSheet` with dual 1-tap copy cards for Primary (`.171`) and Secondary (`.172`), eliminating router failover leaks.
+- **Physical Verification**: Confirmed working 100% on real Tenda home router and Google Pixel 9 (`4C050DLAQ001CY`).
 
 ### Commercial Zero-Friction Setup & Child Companion App (2026-11-08)
 - **1-Tap QR Code Pairing**: Added `QrCodeGenerator` and `QrCodeImage` in `:core:ui`, `PairCompanionBottomSheet` in `:feature:profiles`, and integrated Google Play Services Code Scanner in `ChildMainActivity` with manual code fallback (`boxIp:profileId:pin`).

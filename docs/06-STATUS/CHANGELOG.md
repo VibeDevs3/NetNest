@@ -1,5 +1,28 @@
 # NetNest — Changelog
 
+## 1.5.0 — Dual-IP Virtual DNS Appliance Architecture & Advanced Multi-Vector Leak Detection
+
+### Added / Changed
+
+- **Dual-IP Virtual DNS Appliance Architecture (`policy_reconciliation_service.py`, Debian Appliance)**:
+  - Implemented persistent IP Aliasing on the Debian appliance, binding a secondary IP address (`192.168.0.172/24`) to `enp0s3:1` alongside primary (`192.168.0.171/24`).
+  - Added automated kernel IP alias reconciliation in `policy_reconciliation_service.py` (`sync_secondary_virtual_ip`) and persistent configuration in `/etc/network/interfaces.d/netnest-secondary.cfg`.
+  - Solved the strict router firmware validation issue where Tenda, TP-Link, and Mercusys routers reject identical Primary and Secondary DNS entries with: *"Primary and Secondary DNS cannot be the same"*.
+- **Advanced Multi-Vector DNS Leak Diagnostics (`DnsDiagnosticRepositoryImpl.kt`, `DnsHealthCard.kt`)**:
+  - Upgraded diagnostic engine with granular leak classification (`DnsLeakType`):
+    - `PRIVATE_DNS_OVERRIDE`: Detects active Android Private DNS (DoT) on port 853 with a 1-tap "Open Settings" intent.
+    - `IPV6_UNPROTECTED`: Flags unfiltered IPv6 DNS distributed via router SLAAC/RDNSS.
+    - `SECONDARY_ROUTER_DNS`: Pinpoints router failover leaks.
+    - `NETNEST_UNREACHABLE`: Active non-blocking TCP+UDP port 53 reachability probe to detect powered-off appliances.
+    - `NETNEST_NOT_CONFIGURED`: Identifies Wi-Fi networks without NetNest DNS configured.
+  - Expanded router brand identification to 12 manufacturers (TP-Link, Tenda, Netis, Mercusys, Huawei GPON, ZTE GPON, ASUS, D-Link, Xiaomi, MikroTik, Netgear) using MAC OUI matching, 400ms HTTP gateway banner probe, and subnet heuristics.
+- **Smart Router Assistant Dual-IP Support (`RouterAssistantBottomSheet.kt`)**:
+  - Added dual 1-tap copy cards for Primary (`.171`) and Secondary (`.172`) DNS with explicit router guidance.
+- **Physical Device & Real Hardware Verification**:
+  - Verified on physical Tenda home router: router accepts both distinct NetNest IPs without validation errors.
+  - Verified on Google Pixel 9: Parent App reports **"100% DNS Shielded"** and blocks YouTube, Meta, and adult content with zero secondary failover leaks.
+  - Backend unit tests (19/19 passed) and Android unit tests passed.
+
 ## 1.4.0 — 1-Tap QR Code Pairing & Dynamic Box IP Synchronization
 
 ### Added / Changed
