@@ -22,6 +22,11 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Client-Isolated Family Protection & Reassurance UX (2026-11-08)
+- **Strict Client-Isolated Policy Engine (`policy_reconciliation_service.py`)**: Guaranteed all parental content blocks, app/game signatures, and custom domain rules compile exclusively with `$client={ip}` scoping. Removed unassigned global rule fallback, ensuring parent devices, smart TVs, and guests browse unrestricted.
+- **Harmonized Dashboard & Settings UX**: Replaced legacy "Global DNS Filtering" with "Family Protection", added dynamic reassurance subtitles ("Protecting X assigned devices · Other home devices browse unrestricted"), and reframed Quick Pause to child profile scope.
+- **Verification**: 156/156 backend unit tests passing, all Android unit tests passing, live deployed to Debian appliance (`192.168.0.171`), and verified on Google Pixel 9.
+
 ### Dual-IP Virtual DNS & Multi-Vector Leak Detection (2026-11-08)
 - **Dual-IP Virtual DNS Appliance Architecture**: Configured IP Aliasing on Debian appliance (`192.168.0.171` + `192.168.0.172`) with persistent interface config `/etc/network/interfaces.d/netnest-secondary.cfg` and automated reconciliation in `policy_reconciliation_service.py`. Solved the strict router firmware validation issue where Tenda, TP-Link, and Mercusys routers reject identical Primary and Secondary DNS IPs.
 - **Advanced Multi-Vector Leak Classification**: Upgraded `DnsDiagnosticRepositoryImpl` and `DnsHealthCard` with 5 granular leak states: `PRIVATE_DNS_OVERRIDE` (DoT detection with 1-tap Android Settings intent), `IPV6_UNPROTECTED` (unfiltered IPv6 DNS detection), `SECONDARY_ROUTER_DNS`, `NETNEST_NOT_CONFIGURED`, and `NETNEST_UNREACHABLE` (active TCP+UDP Port 53 reachability probe).
@@ -76,6 +81,11 @@ This documentation structure adds:
 ## Implementation Status
 
 ### Backend
+
+### Client-Isolated Family Protection & Reassurance UX (2026-11-08)
+- **Strict Client-Isolated Policy Engine (`policy_reconciliation_service.py`)**: Guaranteed all parental content blocks, app/game signatures, and custom domain rules compile exclusively with `$client={ip}` scoping. Removed unassigned global rule fallback, ensuring parent devices, smart TVs, and guests browse unrestricted.
+- **Harmonized Dashboard & Settings UX**: Replaced legacy "Global DNS Filtering" with "Family Protection", added dynamic reassurance subtitles ("Protecting X assigned devices · Other home devices browse unrestricted"), and reframed Quick Pause to child profile scope.
+- **Verification**: 156/156 backend unit tests passing, all Android unit tests passing, live deployed to Debian appliance (`192.168.0.171`), and verified on Google Pixel 9.
 
 ### Dual-IP Virtual DNS & Multi-Vector Leak Detection (2026-11-08)
 - **Dual-IP Virtual DNS Appliance Architecture**: Configured IP Aliasing on Debian appliance (`192.168.0.171` + `192.168.0.172`) with persistent interface config `/etc/network/interfaces.d/netnest-secondary.cfg` and automated reconciliation in `policy_reconciliation_service.py`. Solved the strict router firmware validation issue where Tenda, TP-Link, and Mercusys routers reject identical Primary and Secondary DNS IPs.

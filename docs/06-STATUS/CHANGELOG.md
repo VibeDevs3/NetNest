@@ -1,5 +1,28 @@
 # NetNest — Changelog
 
+## 1.6.0 — Client-Isolated Family Protection Architecture & Reassurance UX
+
+### Added / Changed
+
+- **Client-Isolated Policy Compilation Engine (`policy_reconciliation_service.py`)**:
+  - Eliminated global rule leakage: removed fallback unassigned policy compilation that previously emitted global block rules (`||domain^`) affecting all network devices.
+  - Strict `$client={ip}` scoping: guaranteed that content filtering, safe browsing, app/game category restrictions, and custom domain blocks apply exclusively to devices assigned to a child profile.
+  - Household Coexistence: Unassigned household devices (parents' phones, work laptops, smart TVs, IoT hardware, guests) browse completely unrestricted through standard upstream DNS resolution.
+- **Harmonized Family Protection UX (`:feature:dashboard`, `:feature:settings`)**:
+  - Replaced legacy "Global DNS Filtering" and "House Protected" terminology with **"Family Protection"** and **"Protection Active"**.
+  - Added dynamic reassurance subtitles to `DashboardScreen.kt`:
+    - Shows exact child profile names and device counts (e.g., *"Enforcing rules for Sam (2 devices) · Unassigned devices browse unrestricted"*).
+    - If devices assigned without profile: *"Protecting X assigned devices · Other home devices browse unrestricted"*.
+    - If no devices assigned: *"Ready · Assign devices to children to activate protection. Other devices browse unrestricted."*.
+    - If paused: *"Protection paused · All devices browsing unrestricted"*.
+  - Reframed Quick Pause prompt and action cards from *"Pause filtering for every device on this network"* to *"Pause protection for all child profiles"*.
+  - Updated Settings screen card to **"Family Protection Engine"** with aligned status explanations.
+- **Testing & Verification**:
+  - Updated `test_policy_reconciliation_service.py` with client-scoping and unassigned policy isolation assertions.
+  - All 156/156 backend tests passed.
+  - `:feature:dashboard:testDebugUnitTest` and `:feature:settings:testDebugUnitTest` passed.
+  - Live deployed to Debian appliance (`192.168.0.171`) and verified on Google Pixel 9 (`4C050DLAQ001CY`).
+
 ## 1.5.0 — Dual-IP Virtual DNS Appliance Architecture & Advanced Multi-Vector Leak Detection
 
 ### Added / Changed
