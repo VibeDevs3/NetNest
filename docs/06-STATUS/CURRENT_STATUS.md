@@ -22,6 +22,16 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Kids UI Layout Polish & Parent Settings Sheet Header Redesign (2026-11-08)
+- **Parent Security Controls Bottom Sheet Redesign (`ChildMainActivity.kt`)**:
+  - Added a dismiss/close icon button (`IconButton` with `Icons.Default.Close`) on the top-right of the sheet header next to `"Parent Security Controls"`.
+  - Relocated `"Linked: Child Device · NetNest Box"` badge from the fixed header into the top of the scrollable area, horizontally centered (`Box(contentAlignment = Alignment.Center)`).
+  - Removed `"Tamper Protection Status"` text header from the scrollable body.
+- **Fixed Bottom Action Bars & Clean Layout Structure**:
+  - Replaced top-app-bar parent controls button with an anchored bottom footer pill button in `CommercialChildProtectedView`, centering the `"NetNest Safe Shield"` top app bar title.
+  - Anchored action buttons in `CommercialStepperView` into a fixed footer surface with full-width completion button and unpair option.
+- **Verification**: All unit tests in `:app-child:testDebugUnitTest` passing 100%, assembled debug APK, installed on Google Pixel 9 (`4C050DLAQ001CY`), and verified live with on-device screencap.
+
 ### Granular Settings Protection, Clean Unpair & Anti-Crash Hardening (2026-11-08)
 - **Granular Network & Settings Protection (`NetNestAccessibilityService`)**:
   - Gated anti-tampering enforcement behind `isSetupComplete`, preventing self-interception during parent onboarding.
@@ -124,6 +134,16 @@ This documentation structure adds:
 ## Implementation Status
 
 ### Backend
+
+### Kids UI Layout Polish & Parent Settings Sheet Header Redesign (2026-11-08)
+- **Parent Security Controls Bottom Sheet Redesign (`ChildMainActivity.kt`)**:
+  - Added a dismiss/close icon button (`IconButton` with `Icons.Default.Close`) on the top-right of the sheet header next to `"Parent Security Controls"`.
+  - Relocated `"Linked: Child Device · NetNest Box"` badge from the fixed header into the top of the scrollable area, horizontally centered (`Box(contentAlignment = Alignment.Center)`).
+  - Removed `"Tamper Protection Status"` text header from the scrollable body.
+- **Fixed Bottom Action Bars & Clean Layout Structure**:
+  - Replaced top-app-bar parent controls button with an anchored bottom footer pill button in `CommercialChildProtectedView`, centering the `"NetNest Safe Shield"` top app bar title.
+  - Anchored action buttons in `CommercialStepperView` into a fixed footer surface with full-width completion button and unpair option.
+- **Verification**: All unit tests in `:app-child:testDebugUnitTest` passing 100%, assembled debug APK, installed on Google Pixel 9 (`4C050DLAQ001CY`), and verified live with on-device screencap.
 
 ### Granular Settings Protection, Clean Unpair & Anti-Crash Hardening (2026-11-08)
 - **Granular Network & Settings Protection (`NetNestAccessibilityService`)**:

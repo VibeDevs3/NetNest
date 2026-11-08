@@ -40,6 +40,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -53,6 +54,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -626,58 +628,38 @@ fun ChildMainScreen(
                         text = topBarTitle,
                         fontWeight = FontWeight.Bold
                     )
-                },
-                actions = {
-                    if (flowState == ChildFlowState.CHILD_MODE) {
-                        val parentPillShape = RoundedCornerShape(percent = 50)
-                        FilledTonalButton(
-                            onClick = onOpenParentAccess,
-                            shape = parentPillShape,
-                            elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                            modifier = Modifier
-                                .padding(end = 8.dp)
-                                .clip(parentPillShape)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Lock,
-                                contentDescription = stringResource(R.string.child_parent_settings_button),
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.child_parent_controls_pill),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
                 }
             )
         }
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             when (flowState) {
                 ChildFlowState.UNPAIRED -> {
-                    CommercialPinEntryView(
-                        isVerifying = isVerifyingPairing,
-                        errorMessage = pairingErrorMessage,
-                        onClearError = onClearPairingError,
-                        onVerifyPin = onVerifyPin,
-                        defaultBoxIp = pairingInfo?.boxIp ?: KidsPairingManager.DEFAULT_BOX_IP
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .drawVerticalScrollbar(rememberScrollState())
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        CommercialPinEntryView(
+                            isVerifying = isVerifyingPairing,
+                            errorMessage = pairingErrorMessage,
+                            onClearError = onClearPairingError,
+                            onVerifyPin = onVerifyPin,
+                            defaultBoxIp = pairingInfo?.boxIp ?: KidsPairingManager.DEFAULT_BOX_IP
+                        )
+                    }
                 }
 
                 ChildFlowState.PERMISSIONS_WIZARD -> {
                     CommercialStepperView(
-                        childName = pairingInfo?.childName ?: "Child",
+                        childName = pairingInfo?.childName ?: "Child Device",
                         isAdminActive = isAdminActive,
                         isAccessibilityActive = isAccessibilityActive,
                         isVpnActive = isVpnActive,
@@ -693,7 +675,7 @@ fun ChildMainScreen(
 
                 ChildFlowState.CHILD_MODE -> {
                     CommercialChildProtectedView(
-                        childName = pairingInfo?.childName ?: "Child",
+                        childName = pairingInfo?.childName ?: "Child Device",
                         isAdminActive = isAdminActive,
                         isAccessibilityActive = isAccessibilityActive,
                         isVpnActive = isVpnActive,
@@ -708,6 +690,7 @@ fun ChildMainScreen(
 /**
  * Screen 2: Commercial Stepper View
  * Visual progress bar + numbered steps with immediate green checkmarks.
+ * Anchored Fixed Footer for action buttons.
  */
 @Composable
 private fun CommercialStepperView(
@@ -723,193 +706,223 @@ private fun CommercialStepperView(
     onCompleteSetup: () -> Unit,
     onRequestUnpair: () -> Unit
 ) {
+    val scrollState = rememberScrollState()
     val activeCount = listOf(isAdminActive, isAccessibilityActive, isVpnActive, isBatteryOptIgnored).count { it }
     val progressFloat by animateFloatAsState(targetValue = activeCount / 4f, label = "progress")
     val allCriticalActive = isAdminActive && isAccessibilityActive && isVpnActive
 
-    // Progress Guidance Card
-    val guidanceCardShape = RoundedCornerShape(24.dp)
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(guidanceCardShape),
-        shape = guidanceCardShape,
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-        )
+    Column(
+        modifier = Modifier.fillMaxSize()
     ) {
+        // ==================== SCROLLABLE BODY WITH SCROLLBAR ====================
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .drawVerticalScrollbar(scrollState)
+                .verticalScroll(scrollState)
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Setting Up Protection",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.weight(1f)
+            // Progress Guidance Card
+            val guidanceCardShape = RoundedCornerShape(24.dp)
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(guidanceCardShape),
+                shape = guidanceCardShape,
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
                 )
-
-                val statusPillShape = RoundedCornerShape(50)
-                Surface(
-                    shape = statusPillShape,
-                    color = if (allCriticalActive) Color(0xFFE8F5E9) else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                    modifier = Modifier.clip(statusPillShape)
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Setting Up Protection",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        val statusPillShape = RoundedCornerShape(50)
+                        Surface(
+                            shape = statusPillShape,
+                            color = if (allCriticalActive) Color(0xFFE8F5E9) else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                            modifier = Modifier.clip(statusPillShape)
+                        ) {
+                            Text(
+                                text = "$activeCount of 4 Ready",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (allCriticalActive) Color(0xFF047857) else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
+                    LinearProgressIndicator(
+                        progress = { progressFloat },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp)),
+                        color = if (allCriticalActive) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+
                     Text(
-                        text = "$activeCount of 4 Ready",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (allCriticalActive) Color(0xFF047857) else MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        text = "Turn on each Android shield below so NetNest can keep $childName safe and prevent uninstallation.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                     )
                 }
             }
 
-            LinearProgressIndicator(
-                progress = { progressFloat },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp)),
-                color = if (allCriticalActive) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant
-            )
-
             Text(
-                text = "Turn on each Android shield below so NetNest can keep $childName safe and prevent uninstallation.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-            )
-        }
-    }
-
-    Text(
-        text = "Required Protection Steps",
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurface
-    )
-
-    // Shield 1: Admin
-    ShieldStatusCard(
-        title = "1. Anti-Uninstall Shield",
-        description = "Prevents $childName from uninstalling NetNest without Parent PIN.",
-        isActive = isAdminActive,
-        actionLabel = "Enable Shield",
-        activeLabel = "Protected",
-        onAction = onRequestAdmin
-    )
-
-    // Shield 2: Accessibility
-    ShieldStatusCard(
-        title = "2. Settings Guardian",
-        description = "Prevents tampering with Safe DNS, VPN, or clearing app data.",
-        isActive = isAccessibilityActive,
-        actionLabel = "Enable Guardian",
-        activeLabel = "Guarding",
-        onAction = onRequestAccessibility
-    )
-
-    // Shield 3: VPN
-    ShieldStatusCard(
-        title = "3. Everywhere DNS Shield",
-        description = "Filters web content and enforces bedtime across Wi-Fi and mobile data.",
-        isActive = isVpnActive,
-        actionLabel = "Start DNS Shield",
-        activeLabel = "Active",
-        onAction = onRequestVpn
-    )
-
-    // Shield 4: Battery Keep-Alive
-    ShieldStatusCard(
-        title = "4. Background Keep-Alive",
-        description = "Keeps NetNest running 24/7 without being put to sleep by Android.",
-        isActive = isBatteryOptIgnored,
-        actionLabel = "Allow Background",
-        activeLabel = "Always Active",
-        onAction = onRequestBatteryExempt
-    )
-
-    Spacer(modifier = Modifier.height(4.dp))
-
-    // Completion Button Area
-    if (allCriticalActive) {
-        val completeBtnShape = RoundedCornerShape(percent = 50)
-        Button(
-            onClick = onCompleteSetup,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .clip(completeBtnShape),
-            shape = completeBtnShape,
-            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
-        ) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "Complete Setup & Lock $childName's Phone ➔",
+                text = "Required Protection Steps",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = MaterialTheme.colorScheme.onSurface
             )
-        }
-    } else {
-        val warnHelperShape = RoundedCornerShape(20.dp)
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(warnHelperShape),
-            shape = warnHelperShape,
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Warning,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "Please turn on the required shields above to complete setup.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
 
-    Box(
-        modifier = Modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center
-    ) {
-        val cancelBtnShape = RoundedCornerShape(50)
-        TextButton(
-            onClick = onRequestUnpair,
-            shape = cancelBtnShape,
-            modifier = Modifier.clip(cancelBtnShape)
-        ) {
-            Text(
-                text = "Cancel & Unpair Device",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.error
+            // Shield 1: Admin
+            ShieldStatusCard(
+                title = "1. Anti-Uninstall Shield",
+                description = "Prevents $childName from uninstalling NetNest without Parent PIN.",
+                isActive = isAdminActive,
+                actionLabel = "Enable Shield",
+                activeLabel = "Protected",
+                onAction = onRequestAdmin
             )
+
+            // Shield 2: Accessibility
+            ShieldStatusCard(
+                title = "2. Settings Guardian",
+                description = "Prevents tampering with Safe DNS, VPN, or clearing app data.",
+                isActive = isAccessibilityActive,
+                actionLabel = "Enable Guardian",
+                activeLabel = "Guarding",
+                onAction = onRequestAccessibility
+            )
+
+            // Shield 3: VPN
+            ShieldStatusCard(
+                title = "3. Everywhere DNS Shield",
+                description = "Filters web content and enforces bedtime across Wi-Fi and mobile data.",
+                isActive = isVpnActive,
+                actionLabel = "Start DNS Shield",
+                activeLabel = "Active",
+                onAction = onRequestVpn
+            )
+
+            // Shield 4: Battery Keep-Alive
+            ShieldStatusCard(
+                title = "4. Background Keep-Alive",
+                description = "Keeps NetNest running 24/7 without being put to sleep by Android.",
+                isActive = isBatteryOptIgnored,
+                actionLabel = "Allow Background",
+                activeLabel = "Always Active",
+                onAction = onRequestBatteryExempt
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+
+        // ==================== FIXED FOOTER FOR ACTION BUTTONS ====================
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+
+                if (allCriticalActive) {
+                    val completeBtnShape = RoundedCornerShape(percent = 50)
+                    Button(
+                        onClick = onCompleteSetup,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .clip(completeBtnShape),
+                        shape = completeBtnShape,
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Complete Setup & Lock $childName's Phone ➔",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
+                } else {
+                    val warnHelperShape = RoundedCornerShape(20.dp)
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(warnHelperShape),
+                        shape = warnHelperShape,
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = "Please turn on the required shields above to complete setup.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                val cancelBtnShape = RoundedCornerShape(50)
+                TextButton(
+                    onClick = onRequestUnpair,
+                    shape = cancelBtnShape,
+                    modifier = Modifier.clip(cancelBtnShape)
+                ) {
+                    Text(
+                        text = "Cancel & Unpair Device",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
         }
     }
 }
@@ -976,6 +989,7 @@ private fun HighlightBenefitRow(
 /**
  * Screen 3: Reassuring Child Protected Mode (Active once setup is locked)
  * Warm, reassuring, friendly, non-threatening for the child.
+ * With Parent Controls button placed firmly at the bottom footer.
  */
 @Composable
 private fun CommercialChildProtectedView(
@@ -985,141 +999,196 @@ private fun CommercialChildProtectedView(
     isVpnActive: Boolean,
     onOpenParentAccess: () -> Unit
 ) {
+    val scrollState = rememberScrollState()
     val allCriticalActive = isAdminActive && isAccessibilityActive && isVpnActive
 
-    // Hero Reassurance Card with Dual Glow Rings
-    val heroCardShape = RoundedCornerShape(28.dp)
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(heroCardShape),
-        shape = heroCardShape,
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (allCriticalActive)
-                Color(0xFFE8F5E9)
-            else
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-        )
+    Column(
+        modifier = Modifier.fillMaxSize()
     ) {
+        // ==================== SCROLLABLE REASSURANCE BODY ====================
         Column(
             modifier = Modifier
+                .weight(1f)
                 .fillMaxWidth()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .drawVerticalScrollbar(scrollState)
+                .verticalScroll(scrollState)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            val outerGlowShape = CircleShape
-            Surface(
-                shape = outerGlowShape,
-                color = if (allCriticalActive) Color(0xFF10B981).copy(alpha = 0.2f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+            // Hero Reassurance Card with Dual Glow Rings
+            val heroCardShape = RoundedCornerShape(28.dp)
+            Card(
                 modifier = Modifier
-                    .size(88.dp)
-                    .clip(outerGlowShape)
+                    .fillMaxWidth()
+                    .clip(heroCardShape),
+                shape = heroCardShape,
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (allCriticalActive)
+                        Color(0xFFE8F5E9)
+                    else
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                )
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    val innerGlowShape = CircleShape
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    val outerGlowShape = CircleShape
                     Surface(
-                        shape = innerGlowShape,
-                        color = if (allCriticalActive) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
+                        shape = outerGlowShape,
+                        color = if (allCriticalActive) Color(0xFF10B981).copy(alpha = 0.2f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
                         modifier = Modifier
-                            .size(64.dp)
-                            .clip(innerGlowShape)
+                            .size(88.dp)
+                            .clip(outerGlowShape)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(36.dp)
+                            val innerGlowShape = CircleShape
+                            Surface(
+                                shape = innerGlowShape,
+                                color = if (allCriticalActive) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .clip(innerGlowShape)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(36.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = "You're Protected!",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (allCriticalActive) Color(0xFF065F46) else MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Text(
+                        text = "Hi $childName! NetNest Safe Shield is active and keeping your device safe.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (allCriticalActive) Color(0xFF047857) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+
+            // 3 Reassurance Badges
+            HighlightBenefitRow(
+                iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check,
+                iconTint = Color(0xFF10B981),
+                title = "Safe Web Browsing",
+                subtitle = "Harmful, adult, and scam websites are blocked automatically."
+            )
+
+            HighlightBenefitRow(
+                iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule,
+                iconTint = Color(0xFF3B82F6),
+                title = "Bedtime & Routine In Sync",
+                subtitle = "Scheduled downtime rules are active."
+            )
+
+            HighlightBenefitRow(
+                iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone,
+                iconTint = Color(0xFF8B5CF6),
+                title = "Everywhere Shield",
+                subtitle = "Protected across home Wi-Fi and mobile 4G/5G data."
+            )
+
+            // Tamper Alert Card: Shown ONLY if a shield was dropped after setup
+            if (!allCriticalActive) {
+                val alertCardShape = RoundedCornerShape(20.dp)
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(alertCardShape),
+                    shape = alertCardShape,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.9f)
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = "One or more shields were disabled. Tap to restore protection.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        val unlockBtnShape = RoundedCornerShape(50)
+                        FilledTonalButton(
+                            onClick = onOpenParentAccess,
+                            shape = unlockBtnShape,
+                            elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                            modifier = Modifier
+                                .height(36.dp)
+                                .clip(unlockBtnShape)
+                        ) {
+                            Text(
+                                text = "Unlock & Fix",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }
                 }
             }
 
-            Text(
-                text = "You're Protected!",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (allCriticalActive) Color(0xFF065F46) else MaterialTheme.colorScheme.onSurface
-            )
-
-            Text(
-                text = "Hi $childName! NetNest Safe Shield is active and keeping your device safe.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (allCriticalActive) Color(0xFF047857) else MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
+            Spacer(modifier = Modifier.height(8.dp))
         }
-    }
 
-    // 3 Reassurance Badges
-    HighlightBenefitRow(
-        iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check,
-        iconTint = Color(0xFF10B981),
-        title = "Safe Web Browsing",
-        subtitle = "Harmful, adult, and scam websites are blocked automatically."
-    )
-
-    HighlightBenefitRow(
-        iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule,
-        iconTint = Color(0xFF3B82F6),
-        title = "Bedtime & Routine In Sync",
-        subtitle = "Scheduled downtime rules are active."
-    )
-
-    HighlightBenefitRow(
-        iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone,
-        iconTint = Color(0xFF8B5CF6),
-        title = "Everywhere Shield",
-        subtitle = "Protected across home Wi-Fi and mobile 4G/5G data."
-    )
-
-    // Tamper Alert Card: Shown ONLY if a shield was dropped after setup
-    if (!allCriticalActive) {
-        val alertCardShape = RoundedCornerShape(20.dp)
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(alertCardShape),
-            shape = alertCardShape,
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.9f)
-            )
+        // ==================== FIXED BOTTOM BAR: PARENT CONTROLS BUTTON ====================
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(
-                    imageVector = Icons.Default.Warning,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = "One or more shields were disabled. Tap to restore protection.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                val unlockBtnShape = RoundedCornerShape(50)
+                val parentPillShape = RoundedCornerShape(percent = 50)
                 FilledTonalButton(
                     onClick = onOpenParentAccess,
-                    shape = unlockBtnShape,
+                    shape = parentPillShape,
                     elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
                     modifier = Modifier
-                        .height(36.dp)
-                        .clip(unlockBtnShape)
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .clip(parentPillShape)
                 ) {
+                    Icon(
+                        imageVector = Icons.Default.Lock,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Unlock & Fix",
-                        style = MaterialTheme.typography.labelSmall,
+                        text = stringResource(R.string.child_parent_controls_pill),
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -1160,11 +1229,12 @@ fun ParentSettingsBottomSheet(
                 .padding(bottom = 16.dp)
         ) {
             // ==================== FIXED HEADER ====================
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                    .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = stringResource(R.string.child_parent_settings_sheet_title),
@@ -1172,34 +1242,15 @@ fun ParentSettingsBottomSheet(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                if (pairingInfo != null) {
-                    val linkedBadgeShape = RoundedCornerShape(50)
-                    Surface(
-                        shape = linkedBadgeShape,
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                        modifier = Modifier
-                            .height(30.dp)
-                            .clip(linkedBadgeShape)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Linked: ${pairingInfo.childName} · NetNest Box",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = stringResource(R.string.child_sheet_close),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
@@ -1218,12 +1269,42 @@ fun ParentSettingsBottomSheet(
                     .padding(horizontal = 24.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(
-                    text = "Tamper Protection Status",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                if (pairingInfo != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 2.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val linkedBadgeShape = RoundedCornerShape(50)
+                        Surface(
+                            shape = linkedBadgeShape,
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                            modifier = Modifier
+                                .height(30.dp)
+                                .clip(linkedBadgeShape)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Linked: ${pairingInfo.childName} · NetNest Box",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+                    }
+                }
 
                 ShieldStatusCard(
                     title = "1. Anti-Uninstall Shield",
