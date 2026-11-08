@@ -19,11 +19,11 @@ NetNest is targeting a commercial launch for consumer parents in Bangladesh, whe
 
 | # | Feature Name | Target Problem in Bangladesh | Implementation Layer |
 |---|---|---|---|
-| **1** | **Zero-Touch Smart Shield** (প্লাগ অ্যান্ড প্লে প্রটেকশন) | Parents cannot/will not log into router | NetNest Appliance (Debian) |
-| **2** | **Anti-Bypass Guard** (অটো বাইপাস ব্লকার) | Apps bypass via Secondary DNS / Google DNS | Appliance iptables NAT Redirection |
-| **3** | **Smart Router Assistant & Leak Detector** (স্মার্ট রাউটার হেল্পার) | Confusing router UIs & silent DNS leaks | Parent Android App (`:feature:dashboard`) |
-| **4** | **ISP Lock Breaker (Smart DHCP Takeover)** (আইএসপি লক ব্রেকার) | Locked Huawei/ZTE/V-SOL fiber GPON ONUs | Backend API + AdGuard DHCP Engine |
-| **5** | **Everywhere Shield (NetNest Kids App)** (ঘরের বাইরেও সুরক্ষা) | 4G SIM data bypass & settings tampering | Child Companion Android App (`:app-child`) |
+| **1** | **Zero-Touch Smart Shield** | Parents cannot/will not log into router | NetNest Appliance (Debian) |
+| **2** | **Anti-Bypass Guard** | Apps bypass via Secondary DNS / Google DNS | Appliance iptables NAT Redirection |
+| **3** | **Smart Router Assistant & Leak Detector** | Confusing router UIs & silent DNS leaks | Parent Android App (`:feature:dashboard`) |
+| **4** | **ISP Lock Breaker (Smart DHCP Takeover)** | Locked Huawei/ZTE/V-SOL fiber GPON ONUs | Backend API + AdGuard DHCP Engine |
+| **5** | **Everywhere Shield (NetNest Kids App)** | 4G SIM data bypass & settings tampering | Child Companion Android App (`:app-child`) |
 
 ---
 
@@ -55,7 +55,7 @@ flowchart TD
     subgraph Parent Mobile App
         ParentApp["NetNest Parent App"]
         ParentApp --> Diagnostics["Feature 3: Live DNS Leak Diagnostic (Green/Orange Badge)"]
-        ParentApp --> RouterGuide["Feature 3: Smart Bilingual Router Guide (Tenda/TP-Link/Netis/GPON)"]
+        ParentApp --> RouterGuide["Feature 3: Smart Router Guide (Tenda/TP-Link/Netis/GPON)"]
         ParentApp --> DHCPSwitch["Feature 4: 1-Tap Smart DHCP Network Toggle"]
         ParentApp --> ChildPair["Feature 5: QR Code Pairing for NetNest Kids App"]
     end
@@ -99,14 +99,14 @@ Before designing the code, we run a **Ponytail Audit** to eliminate unnecessary 
       - Render an accessible alert card: *"Secondary DNS Leak Detected — Some apps may bypass filtering. Tap to fix in 1 minute."*
     - If only NetNest Box IP is active:
       - State: `DnsHealth.OPTIMAL`
-      - Render emerald green shield: *"Network 100% Shielded (সম্পূর্ণ সুরক্ষিত)"*.
-* **Task 2.2: Smart Bilingual Router Guide (`:feature:setup` & `:feature:settings`):**
+      - Render emerald green shield: *"Network 100% Shielded"*.
+* **Task 2.2: Smart Router Guide (`:feature:setup` & `:feature:settings`):**
   - Brand auto-detection from gateway MAC OUI (Tenda, TP-Link, Netis, GPON/Generic).
   - 3-step visual cards with 1-tap copy buttons:
-    - Primary DNS: `192.168.0.171` `[Copy / কপি]`
-    - Secondary DNS: `192.168.0.171` `[Copy / কপি]`
-    - Clear Bengali callout: *"সেকেন্ডারি ডিএনএস খালি রাখবেন না, দুটোতেই এই আইপি দিন।"*
-    - Button: *"Open Router Page (রাউটার পেজ খুলুন)"* (`http://192.168.0.1`).
+    - Primary DNS: `192.168.0.171` `[Copy]`
+    - Secondary DNS: `192.168.0.171` `[Copy]`
+    - Clear callout: *"Do not leave Secondary DNS empty; set both fields to this IP address."*
+    - Button: *"Open Router Page"* (`http://192.168.0.1`).
 
 ---
 
