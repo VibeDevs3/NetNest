@@ -1,5 +1,39 @@
 # NetNest — Changelog
 
+## 1.10.0 — Granular Settings Protection, Clean Unpair & Anti-Crash Hardening
+
+### Added / Changed
+
+- **Granular Network & Settings Protection (`NetNestAccessibilityService`)**:
+  - Gated anti-tampering enforcement behind `isSetupComplete`, preventing self-interception during parent onboarding.
+  - Granular Network & Internet protection: Child can freely access the Network & Internet dashboard, toggle Airplane mode, open Internet settings, connect to new Wi-Fi networks (schools, cafes, friends' houses), and manage SIMs/mobile data.
+  - Pinpointed anti-tamper interception strictly to Private DNS configuration dialogs (`isPrivateDnsDialog`), unauthorized third-party VPN profile additions (`isVpnTampering`), NetNest App Info modifications (force stop, clear storage, disable), Date/Time manipulation, and developer options.
+  - Replaced recursive exponential Binder IPC traversal with a safe, linear BFS queue (max 120 nodes) with comprehensive try-catch crash guards, preventing `IllegalStateException` and transaction overflow.
+- **Compose-Compatible Theme & Clean Uninstallation Flow**:
+  - Updated `PinChallengeActivity` theme in `AndroidManifest.xml` to `@android:style/Theme.Material.Light.NoActionBar` with a Compose-level dark translucent scrim (`Color.Black.copy(alpha = 0.75f)`).
+  - Fixed uninstallation flow in `handleUnpair()`: Calls `dpm.removeActiveAdmin(adminComponent)` to safely release Device Administrator lock upon parent PIN verification, stops VPN, clears pairing state, and triggers `ACTION_DELETE` system uninstallation prompt.
+  - Fixed setup stepper layout wrapping and eliminated premature VPN prompt upon pairing completion.
+- **Verification**:
+  - All unit tests in `:app-child:testDebugUnitTest` and `:feature:profiles:testDebugUnitTest` passing 100%.
+  - Assembled debug APK and verified live on physical Google Pixel 9 (`4C050DLAQ001CY`) with screenshot confirmation and logcat audit.
+
+## 1.9.0 — Commercial 3-Step Active Pairing Session Flow & M3 Expressive Design Overhaul
+
+### Added / Changed
+
+- **Commercial 3-Step Active Pairing Session Architecture (`:feature:profiles` & `:app-child`)**:
+  - **Step 1: Parent-Led Passcode Creation**: Parents create their own 4-digit PIN directly via an on-screen tactile numeric keypad in `PairCompanionBottomSheet` (with one-tap random PIN generation). Replaces arbitrary default PINs with user-chosen security.
+  - **Step 2: Persistent Live Waiting State**: The bottom sheet stays locked open with a live pulsing indicator (*"Waiting for NetNest Kids on [Child]'s phone…"*), non-technical step guidance, and disabled background dismissal, preventing accidental interruption of pairing sessions.
+  - **Step 3: Device Linked Celebration**: Animates seamlessly to a green celebratory checkmark crest (*"Device Linked! 🎉"*), confirming Safe DNS and anti-tampering shields before completing setup.
+- **Material 3 Expressive Zero-Shadow & Clipped Boundary Standard**:
+  - Removed all `tonalElevation` and `shadowElevation` parameters (set to `0.dp`) across all cards, dialogs, buttons, surfaces, and keypads.
+  - Applied `Modifier.clip(shape)` to every card, button, surface, digit box, status pill, and keypad key for crisp, rounded boundaries.
+  - Completely purged all technical networking details (IPs `192.168.0.171`, ports `:8000`, URLs) from all user-facing views in favor of consumer-grade reassuring badges (*"Ready to pair on Home Wi-Fi"*).
+- **Automated Testing & Real Hardware Verification**:
+  - Added unit tests `3-step pairing session lifecycle updates state correctly` and `cancelPairingSession returns to CREATE_PIN step` in `ChildProfileViewModelTest.kt`.
+  - Verified 100% test pass in `:feature:profiles:testDebugUnitTest` and `:app-child:testDebugUnitTest`.
+  - Built and installed debug APKs for both NetNest Parent and NetNest Kids on Google Pixel 9 (`4C050DLAQ001CY`), verifying on-device interaction and screenshot output.
+
 ## 1.8.0 — Hardened NetNest Kids Anti-Bypass, PIN Management & Child UX Overhaul
 
 ### Added / Changed

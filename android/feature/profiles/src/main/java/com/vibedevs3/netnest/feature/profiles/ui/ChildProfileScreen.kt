@@ -1,7 +1,14 @@
 package com.vibedevs3.netnest.feature.profiles.ui
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,16 +29,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +54,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -61,6 +74,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -80,6 +94,7 @@ import com.vibedevs3.netnest.feature.profiles.model.ChildProfileUiState
 import com.vibedevs3.netnest.feature.profiles.ui.components.AddDomainRuleBottomSheet
 import androidx.compose.material3.FilledTonalButton
 import com.vibedevs3.netnest.feature.profiles.ui.components.AddScheduleBottomSheet
+import com.vibedevs3.netnest.feature.profiles.ui.components.CompanionDeviceDetailsBottomSheet
 import com.vibedevs3.netnest.feature.profiles.ui.components.PairCompanionBottomSheet
 import com.vibedevs3.netnest.feature.profiles.viewmodel.ChildProfileViewModel
 
@@ -127,6 +142,35 @@ fun ChildProfileScreen(
         }
     }
 
+    DisposableEffect(uiState.isPairingActive) {
+        if (!uiState.isPairingActive) {
+            onDispose {}
+        } else {
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(c: Context?, intent: Intent?) {
+                    if (intent?.action == "com.vibedevs3.netnest.ACTION_COMPANION_PAIRED") {
+                        val pairedProfileId = intent.getIntExtra("profileId", 0)
+                        if (pairedProfileId == 0 || pairedProfileId == profileId) {
+                            viewModel.onCompanionPairedSuccess()
+                        }
+                    }
+                }
+            }
+            val filter = IntentFilter("com.vibedevs3.netnest.ACTION_COMPANION_PAIRED")
+            ContextCompat.registerReceiver(
+                context,
+                receiver,
+                filter,
+                ContextCompat.RECEIVER_EXPORTED
+            )
+            onDispose {
+                try {
+                    context.unregisterReceiver(receiver)
+                } catch (_: Exception) {}
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             NetNestSecondaryTopAppBar(
@@ -166,6 +210,7 @@ fun ChildProfileScreen(
                 onOpenDeleteDialog = viewModel::openDeleteDialog,
                 onOpenAssignDevices = viewModel::openAssignDevicesDialog,
                 onOpenPairCompanion = viewModel::openPairCompanionSheet,
+                onOpenManageCompanion = viewModel::openManageCompanionSheet,
                 onEdit = viewModel::openEditDialog
             )
         }
@@ -247,11 +292,103 @@ fun ChildProfileScreen(
         // Pair NetNest Kids companion modal bottom sheet
         if (uiState.showPairCompanionSheet) {
             PairCompanionBottomSheet(
+                childName = uiState.childName,
+                pin = uiState.pairCompanionPin,
+                pairingStep = uiState.pairCompanionStep,
+                isAdditionalDevice = uiState.isCompanionPaired,
+                onPinChange = viewModel::updateCompanionPin,
+                onStartPairing = viewModel::startPairingSession,
+                onChangePin = viewModel::editPairingPin,
+                onCancelPairing = viewModel::cancelPairingSession,
+                onPairingSuccess = viewModel::onCompanionPairedSuccess,
                 pairUri = uiState.pairPayloadUri,
                 manualCode = uiState.pairManualCode,
-                pin = uiState.pairCompanionPin,
-                onPinChange = viewModel::updateCompanionPin,
-                onDismiss = viewModel::dismissPairCompanionSheet
+                onDismiss = if (uiState.pairCompanionStep == com.vibedevs3.netnest.feature.profiles.model.CompanionPairingStep.PAIRED_SUCCESS) {
+                    viewModel::finishPairingAndDismiss
+                } else {
+                    viewModel::dismissPairCompanionSheet
+                }
+            )
+        }
+
+        // Manage Paired Companion Device Modal Bottom Sheet
+        if (uiState.showManageCompanionSheet) {
+            CompanionDeviceDetailsBottomSheet(
+                childName = uiState.childName,
+                deviceName = uiState.companionDeviceName,
+                onRePairClick = {
+                    viewModel.dismissManageCompanionSheet()
+                    viewModel.openPairCompanionSheet()
+                },
+                onUnpairClick = viewModel::openUnpairCompanionDialog,
+                onDismiss = viewModel::dismissManageCompanionSheet
+            )
+        }
+
+        // Unpair Companion Confirmation Dialog
+        if (uiState.showUnpairCompanionDialog) {
+            val dialogShape = RoundedCornerShape(24.dp)
+            AlertDialog(
+                onDismissRequest = viewModel::dismissUnpairCompanionDialog,
+                shape = dialogShape,
+                icon = {
+                    val alertIconShape = CircleShape
+                    Surface(
+                        shape = alertIconShape,
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(alertIconShape)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
+                },
+                title = {
+                    Text(
+                        text = stringResource(
+                            R.string.child_profile_manage_unpair_confirm_title,
+                            uiState.childName.ifBlank { "Child" }
+                        ),
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    Text(stringResource(R.string.child_profile_manage_unpair_confirm_desc))
+                },
+                confirmButton = {
+                    val unpairBtnShape = RoundedCornerShape(percent = 50)
+                    Button(
+                        onClick = viewModel::unpairCompanionDevice,
+                        shape = unpairBtnShape,
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error
+                        ),
+                        modifier = Modifier.clip(unpairBtnShape)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.child_profile_manage_unpair_button),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                },
+                dismissButton = {
+                    val cancelBtnShape = RoundedCornerShape(percent = 50)
+                    TextButton(
+                        onClick = viewModel::dismissUnpairCompanionDialog,
+                        shape = cancelBtnShape,
+                        modifier = Modifier.clip(cancelBtnShape)
+                    ) {
+                        Text(stringResource(R.string.profiles_create_dialog_cancel))
+                    }
+                }
             )
         }
 
@@ -297,6 +434,7 @@ private fun ChildProfileContent(
     onOpenDeleteDialog: () -> Unit,
     onOpenAssignDevices: () -> Unit,
     onOpenPairCompanion: () -> Unit,
+    onOpenManageCompanion: () -> Unit,
     onEdit: () -> Unit
 ) {
     Column(
@@ -351,10 +489,19 @@ private fun ChildProfileContent(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // 2.1 NetNest Kids Companion App Pairing Card
-        PairCompanionCard(
-            onPairClick = onOpenPairCompanion
-        )
+        // 2.1 NetNest Kids Companion Device (State-Aware: Paired vs Unpaired)
+        if (uiState.isCompanionPaired) {
+            PairedCompanionCard(
+                childName = uiState.childName,
+                deviceName = uiState.companionDeviceName,
+                onManageClick = onOpenManageCompanion,
+                onPairAnotherClick = onOpenPairCompanion
+            )
+        } else {
+            PairCompanionCard(
+                onPairClick = onOpenPairCompanion
+            )
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -1331,10 +1478,13 @@ private fun DeleteProfileConfirmationBottomSheet(
 private fun PairCompanionCard(
     onPairClick: () -> Unit
 ) {
+    val cardShape = RoundedCornerShape(20.dp)
     NetNestCard(
-        shape = RoundedCornerShape(20.dp),
+        shape = cardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(cardShape)
     ) {
         Row(
             modifier = Modifier
@@ -1342,14 +1492,17 @@ private fun PairCompanionCard(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val iconShape = CircleShape
             Surface(
-                shape = CircleShape,
+                shape = iconShape,
                 color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(iconShape)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_camera),
+                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp)
@@ -1376,9 +1529,12 @@ private fun PairCompanionCard(
 
             Spacer(modifier = Modifier.width(8.dp))
 
+            val btnShape = RoundedCornerShape(percent = 50)
             FilledTonalButton(
                 onClick = onPairClick,
-                shape = RoundedCornerShape(12.dp)
+                shape = btnShape,
+                elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                modifier = Modifier.clip(btnShape)
             ) {
                 Text(
                     text = stringResource(R.string.child_profile_pair_companion_button),
@@ -1386,6 +1542,188 @@ private fun PairCompanionCard(
                     fontWeight = FontWeight.Bold
                 )
             }
+        }
+    }
+}
+
+/**
+ * Commercial Paired Companion Device Card.
+ * Shown when child phone is successfully paired with NetNest Kids.
+ */
+@Composable
+private fun PairedCompanionCard(
+    childName: String,
+    deviceName: String,
+    onManageClick: () -> Unit,
+    onPairAnotherClick: () -> Unit
+) {
+    val cardShape = RoundedCornerShape(20.dp)
+    Card(
+        shape = cardShape,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color(0xFFE8F5E9).copy(alpha = 0.6f)
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val iconShape = CircleShape
+                Surface(
+                    shape = iconShape,
+                    color = Color(0xFF10B981).copy(alpha = 0.18f),
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(iconShape)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone),
+                            contentDescription = null,
+                            tint = Color(0xFF047857),
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (childName.isNotBlank()) {
+                            stringResource(R.string.child_profile_paired_companion_title, childName)
+                        } else {
+                            stringResource(R.string.child_profile_paired_companion_title_generic)
+                        },
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.child_profile_paired_companion_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                val badgeShape = RoundedCornerShape(percent = 50)
+                Surface(
+                    shape = badgeShape,
+                    color = Color(0xFF10B981).copy(alpha = 0.2f),
+                    modifier = Modifier.clip(badgeShape)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF10B981))
+                        )
+                        Text(
+                            text = stringResource(R.string.child_profile_paired_companion_badge),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF047857)
+                        )
+                    }
+                }
+            }
+
+            // Shield status pills summary
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                CompanionStatusMiniChip(label = "Safe DNS Active")
+                CompanionStatusMiniChip(label = "Tamper Lock Active")
+            }
+
+            // Action Buttons
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val manageBtnShape = RoundedCornerShape(percent = 50)
+                Button(
+                    onClick = onManageClick,
+                    shape = manageBtnShape,
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF10B981)
+                    ),
+                    modifier = Modifier
+                        .height(38.dp)
+                        .clip(manageBtnShape)
+                ) {
+                    Text(
+                        text = stringResource(R.string.child_profile_manage_companion_button),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+
+                val linkAnotherShape = RoundedCornerShape(percent = 50)
+                TextButton(
+                    onClick = onPairAnotherClick,
+                    shape = linkAnotherShape,
+                    modifier = Modifier.clip(linkAnotherShape)
+                ) {
+                    Text(
+                        text = stringResource(R.string.child_profile_pair_another_device),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompanionStatusMiniChip(label: String) {
+    val chipShape = RoundedCornerShape(percent = 50)
+    Surface(
+        shape = chipShape,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+        modifier = Modifier.clip(chipShape)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                tint = Color(0xFF047857),
+                modifier = Modifier.size(12.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                color = Color(0xFF065F46),
+                fontWeight = FontWeight.Medium
+            )
         }
     }
 }

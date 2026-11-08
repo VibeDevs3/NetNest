@@ -8,6 +8,12 @@ import com.vibedevs3.netnest.domain.policy.model.PolicyRule
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.schedule.model.Schedule
 
+enum class CompanionPairingStep {
+    CREATE_PIN,
+    WAITING_FOR_CHILD,
+    PAIRED_SUCCESS
+}
+
 @Immutable
 data class ChildProfileUiState(
     val profileId: Int = 0,
@@ -38,8 +44,15 @@ data class ChildProfileUiState(
     val isDeleting: Boolean = false,
     // Pair NetNest Kids Companion App
     val showPairCompanionSheet: Boolean = false,
+    val pairCompanionStep: CompanionPairingStep = CompanionPairingStep.CREATE_PIN,
     val pairBoxIp: String = "192.168.0.171",
-    val pairCompanionPin: String = "1234"
+    val pairCompanionPin: String = "",
+    val isPairingActive: Boolean = false,
+    // Paired Companion Device Management
+    val isCompanionPaired: Boolean = false,
+    val companionDeviceName: String = "Child Phone",
+    val showManageCompanionSheet: Boolean = false,
+    val showUnpairCompanionDialog: Boolean = false
 ) {
     val pairPayloadUri: String
         get() = "netnest://pair?box=$pairBoxIp&profile=$profileId&name=${childName.replace(" ", "+")}&pin=$pairCompanionPin"

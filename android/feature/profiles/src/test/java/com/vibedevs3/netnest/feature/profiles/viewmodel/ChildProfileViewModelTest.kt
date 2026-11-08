@@ -34,6 +34,7 @@ import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.feature.profiles.model.ChildProfileEvent
 import com.vibedevs3.netnest.feature.profiles.model.ChildProfileUiState
+import com.vibedevs3.netnest.feature.profiles.model.CompanionPairingStep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -854,5 +855,104 @@ class ChildProfileViewModelTest {
 
         viewModel.dismissPairCompanionSheet()
         assertFalse(viewModel.uiState.value.showPairCompanionSheet)
+    }
+
+    @Test
+    fun `3-step pairing session lifecycle updates state correctly`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        // 1. Open sheet -> starts at CREATE_PIN
+        viewModel.openPairCompanionSheet()
+        assertEquals(CompanionPairingStep.CREATE_PIN, viewModel.uiState.value.pairCompanionStep)
+        assertFalse(viewModel.uiState.value.isPairingActive)
+
+        // 2. Parent sets 4-digit code and starts session -> WAITING_FOR_CHILD
+        viewModel.startPairingSession("4821")
+        assertEquals("4821", viewModel.uiState.value.pairCompanionPin)
+        assertEquals(CompanionPairingStep.WAITING_FOR_CHILD, viewModel.uiState.value.pairCompanionStep)
+        assertTrue(viewModel.uiState.value.isPairingActive)
+
+        // 3. Child enters code -> PAIRED_SUCCESS
+        viewModel.onCompanionPairedSuccess()
+        assertEquals(CompanionPairingStep.PAIRED_SUCCESS, viewModel.uiState.value.pairCompanionStep)
+        assertFalse(viewModel.uiState.value.isPairingActive)
+
+        // 4. Dismiss sheet closes it
+        viewModel.dismissPairCompanionSheet()
+        assertFalse(viewModel.uiState.value.showPairCompanionSheet)
+    }
+
+    @Test
+    fun `openPairCompanionSheet with existing PIN skips CREATE_PIN and starts at WAITING_FOR_CHILD`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        // Establish PIN and complete initial pairing
+        viewModel.openPairCompanionSheet()
+        assertEquals(CompanionPairingStep.CREATE_PIN, viewModel.uiState.value.pairCompanionStep)
+        viewModel.startPairingSession("9988")
+        viewModel.onCompanionPairedSuccess()
+        viewModel.finishPairingAndDismiss()
+        assertTrue(viewModel.uiState.value.isCompanionPaired)
+
+        // Linking another device for the same child profile
+        viewModel.openPairCompanionSheet()
+        // Should skip CREATE_PIN and start directly at WAITING_FOR_CHILD with existing PIN!
+        assertEquals("9988", viewModel.uiState.value.pairCompanionPin)
+        assertEquals(CompanionPairingStep.WAITING_FOR_CHILD, viewModel.uiState.value.pairCompanionStep)
+        assertTrue(viewModel.uiState.value.isPairingActive)
+
+        // Parent can optionally edit/change PIN
+        viewModel.editPairingPin()
+        assertEquals(CompanionPairingStep.CREATE_PIN, viewModel.uiState.value.pairCompanionStep)
+        assertFalse(viewModel.uiState.value.isPairingActive)
+    }
+
+    @Test
+    fun `cancelPairingSession on initial pairing returns to CREATE_PIN step`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.openPairCompanionSheet()
+        viewModel.updateCompanionPin("12")
+        viewModel.cancelPairingSession()
+        assertFalse(viewModel.uiState.value.isPairingActive)
+        assertEquals(CompanionPairingStep.CREATE_PIN, viewModel.uiState.value.pairCompanionStep)
+    }
+
+    @Test
+    fun `finishPairingAndDismiss marks isCompanionPaired to true and closes sheet`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.openPairCompanionSheet()
+        viewModel.startPairingSession("4821")
+        viewModel.onCompanionPairedSuccess()
+        assertTrue(viewModel.uiState.value.isCompanionPaired)
+
+        viewModel.finishPairingAndDismiss()
+        assertFalse(viewModel.uiState.value.showPairCompanionSheet)
+        assertTrue(viewModel.uiState.value.isCompanionPaired)
+    }
+
+    @Test
+    fun `unpairCompanionDevice sets isCompanionPaired to false and dismisses dialog`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.finishPairingAndDismiss()
+        assertTrue(viewModel.uiState.value.isCompanionPaired)
+
+        viewModel.openManageCompanionSheet()
+        assertTrue(viewModel.uiState.value.showManageCompanionSheet)
+
+        viewModel.openUnpairCompanionDialog()
+        assertTrue(viewModel.uiState.value.showUnpairCompanionDialog)
+
+        viewModel.unpairCompanionDevice()
+        assertFalse(viewModel.uiState.value.isCompanionPaired)
+        assertFalse(viewModel.uiState.value.showManageCompanionSheet)
+        assertFalse(viewModel.uiState.value.showUnpairCompanionDialog)
     }
 }

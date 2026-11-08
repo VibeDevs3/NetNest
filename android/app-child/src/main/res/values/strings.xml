@@ -31,7 +31,7 @@
     <string name="child_pairing_manual_button">Enter Code Manually</string>
     <string name="child_pairing_status_linked">Linked to %1$s</string>
     <string name="child_pairing_box_info">Box: %1$s (Profile #%2$d)</string>
-    <string name="child_pairing_unpair_button">Unpair Device</string>
+    <string name="child_pairing_unpair_button">Unpair &amp; Uninstall</string>
     <string name="child_pairing_manual_dialog_title">Enter Pairing Information</string>
     <string name="child_pairing_manual_ip_label">NetNest Box IP</string>
     <string name="child_pairing_manual_profile_label">Profile ID</string>
@@ -65,4 +65,44 @@
     <string name="child_battery_opt_desc">Keep NetNest running continuously without being killed by Android battery saver.</string>
     <string name="child_battery_opt_button">Disable Battery Saver</string>
     <string name="child_battery_opt_active">Always Active</string>
+    <string name="child_parent_controls_pill">Parent Controls</string>
+    <string name="child_unpair_confirm_title">Unpair &amp; Uninstall NetNest Kids?</string>
+    <string name="child_unpair_confirm_desc">Are you sure you want to unpair this device? This will deactivate device administrator security, disable protection, and prompt to uninstall NetNest Kids.</string>
+    <string name="child_unpair_confirm_button">Unpair &amp; Uninstall</string>
+    <string name="child_shield_fix_button">Fix</string>
+    <string name="child_shields_need_attention">One or more shields require setup. Tap to configure.</string>
+
+    <!-- Setup Wizard Stepper -->
+    <string name="child_wizard_title">Protection Setup</string>
+    <string name="child_wizard_header_title">Protect %1$s\'s Phone</string>
+    <string name="child_wizard_header_desc">Enable these Android system shields to enforce web safety rules and prevent NetNest from being uninstalled or bypassed.</string>
+    <string name="child_wizard_progress">%1$d of %2$d shields active</string>
+    <string name="child_wizard_finish_button">Complete Setup &amp; Lock Protection</string>
+    <string name="child_wizard_pending_helper">Enable the 3 required shields above to complete setup</string>
+    <string name="child_wizard_cancel_pairing">Cancel &amp; Unpair Device</string>
+
+    <!-- Setup Complete Handoff Dialog -->
+    <string name="child_handoff_title">%1$s\'s Phone Is Protected!</string>
+    <string name="child_handoff_desc">All shields are active and tamper protection is locked. You can now hand this phone back to %1$s.</string>
+    <string name="child_handoff_button">Hand to Child &amp; Lock</string>
+
+    <!-- Welcome Unpaired Highlights -->
+    <string name="child_welcome_hero_title">NetNest Kids Protection</string>
+    <string name="child_welcome_hero_desc">Pair this phone with your NetNest Home Hub to keep your child safe online with automatic web filtering and bedtime schedules.</string>
+    <string name="child_welcome_feature_dns_title">Automatic Web Filtering</string>
+    <string name="child_welcome_feature_dns_desc">Blocks adult, phishing, and unsafe websites across Wi-Fi and mobile data.</string>
+    <string name="child_welcome_feature_bedtime_title">Bedtime Schedules</string>
+    <string name="child_welcome_feature_bedtime_desc">Enforces healthy screen time routines synced with your home router.</string>
+    <string name="child_welcome_feature_tamper_title">Tamper-Proof Protection</string>
+    <string name="child_welcome_feature_tamper_desc">Prevents bypassing, disabling DNS, or uninstalling without your Parent PIN.</string>
+    <!-- Pairing Verification & Feedback -->
+    <string name="child_pairing_verifying">Connecting to NetNest Box…</string>
+    <string name="child_pairing_error_title">Pairing Failed</string>
+    <string name="child_pairing_rate_limit_desc">Too many failed pairing attempts. Please wait %1$d seconds before trying again.</string>
+    <!-- Non-Technical Manual Pairing -->
+    <string name="child_manual_pair_simple_title">Enter Parent PIN</string>
+    <string name="child_manual_pair_simple_desc">Enter the 4-digit Parent PIN shown on the NetNest Parent App to link this phone.</string>
+    <string name="child_manual_pair_box_found">NetNest Box Connected (%1$s)</string>
+    <string name="child_manual_pair_advanced_toggle">Advanced Settings</string>
+    <string name="child_sheet_close">Close</string>
 </resources>

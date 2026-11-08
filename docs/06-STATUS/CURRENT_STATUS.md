@@ -22,6 +22,28 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Granular Settings Protection, Clean Unpair & Anti-Crash Hardening (2026-11-08)
+- **Granular Network & Settings Protection (`NetNestAccessibilityService`)**:
+  - Gated anti-tampering enforcement behind `isSetupComplete`, preventing self-interception during parent onboarding.
+  - Granular Network & Internet protection: Child can freely access the Network & Internet dashboard, toggle Airplane mode, open Internet settings, connect to new Wi-Fi networks (schools, cafes, friends' houses), and manage SIMs/mobile data.
+  - Pinpointed anti-tamper interception strictly to Private DNS configuration dialogs (`isPrivateDnsDialog`), unauthorized third-party VPN profile additions (`isVpnTampering`), NetNest App Info modifications (force stop, clear storage, disable), Date/Time manipulation, and developer options.
+  - Replaced recursive exponential Binder IPC traversal with a safe, linear BFS queue (max 120 nodes) with comprehensive try-catch crash guards, preventing `IllegalStateException` and transaction overflow.
+- **Compose-Compatible Theme & Clean Uninstallation Flow**:
+  - Updated `PinChallengeActivity` theme in `AndroidManifest.xml` to `@android:style/Theme.Material.Light.NoActionBar` with a Compose-level dark translucent scrim (`Color.Black.copy(alpha = 0.75f)`).
+  - Fixed uninstallation flow in `handleUnpair()`: Calls `dpm.removeActiveAdmin(adminComponent)` to safely release Device Administrator lock upon parent PIN verification, stops VPN, clears pairing state, and triggers `ACTION_DELETE` system uninstallation prompt.
+  - Fixed setup stepper layout wrapping and eliminated premature VPN prompt upon pairing completion.
+- **Verification**: All unit tests in `:app-child:testDebugUnitTest` and `:feature:profiles:testDebugUnitTest` passing 100%, assembled debug APK, installed on Google Pixel 9 (`4C050DLAQ001CY`), and verified live with on-device screencap and logcat audit.
+
+- **Commercial 3-Step Pairing Architecture (`:feature:profiles` & `:app-child`)**:
+  - **Step 1: Parent Creates Passcode**: Parents define their own 4-digit PIN using an on-screen tactile keypad in `PairCompanionBottomSheet` (with one-tap random auto-generation). Eliminates pre-set or guessable default codes.
+  - **Step 2: Persistent Live Waiting State**: Sheet stays locked open with live pulsing indicator (*"Waiting for NetNest Kids on [Child]'s phone…"*), non-technical step guidance, and disabled background dismiss to prevent accidental session drops.
+  - **Step 3: Device Linked Celebration**: Smooth transition upon handshake to a celebratory green crest (*"Device Linked! 🎉"*), confirming Safe DNS and anti-tampering shields before returning to profile view.
+- **Material 3 Expressive Zero-Shadow & Clipped Boundary Standard**:
+  - Zero elevation (`tonalElevation = 0.dp`, `shadowElevation = 0.dp`, `ButtonDefaults.buttonElevation(0.dp)`) across all cards, dialogs, buttons, and surfaces.
+  - Explicit `Modifier.clip(shape)` applied on every card, button, surface, digit box, status pill, and keypad key for pixel-perfect rounded bounds.
+  - Completely purged all technical networking details (IPs `192.168.0.171`, ports `:8000`, URLs) from user-facing screens in favor of reassuring non-technical badges (*"Ready to pair on Home Wi-Fi"*).
+- **Verification**: 100% passing tests in `:feature:profiles:testDebugUnitTest` and `:app-child:testDebugUnitTest`, full Gradle compilation (`assembleDebug` for `:app` and `:app-child`), installed on physical Google Pixel 9 (`4C050DLAQ001CY`), and verified via on-device screencap.
+
 ### NetNest Kids Hardened Anti-Bypass, PIN Management & Child UX Overhaul (2026-11-08)
 - **Multi-Vector Anti-Bypass Protection (`:app-child`)**:
   - `NetNestAdminReceiver`: Intercepts `onDisableRequested()` to trigger `PinChallengeActivity` immediately, preventing children from disabling device administrator rights.
@@ -102,6 +124,28 @@ This documentation structure adds:
 ## Implementation Status
 
 ### Backend
+
+### Granular Settings Protection, Clean Unpair & Anti-Crash Hardening (2026-11-08)
+- **Granular Network & Settings Protection (`NetNestAccessibilityService`)**:
+  - Gated anti-tampering enforcement behind `isSetupComplete`, preventing self-interception during parent onboarding.
+  - Granular Network & Internet protection: Child can freely access the Network & Internet dashboard, toggle Airplane mode, open Internet settings, connect to new Wi-Fi networks (schools, cafes, friends' houses), and manage SIMs/mobile data.
+  - Pinpointed anti-tamper interception strictly to Private DNS configuration dialogs (`isPrivateDnsDialog`), unauthorized third-party VPN profile additions (`isVpnTampering`), NetNest App Info modifications (force stop, clear storage, disable), Date/Time manipulation, and developer options.
+  - Replaced recursive exponential Binder IPC traversal with a safe, linear BFS queue (max 120 nodes) with comprehensive try-catch crash guards, preventing `IllegalStateException` and transaction overflow.
+- **Compose-Compatible Theme & Clean Uninstallation Flow**:
+  - Updated `PinChallengeActivity` theme in `AndroidManifest.xml` to `@android:style/Theme.Material.Light.NoActionBar` with a Compose-level dark translucent scrim (`Color.Black.copy(alpha = 0.75f)`).
+  - Fixed uninstallation flow in `handleUnpair()`: Calls `dpm.removeActiveAdmin(adminComponent)` to safely release Device Administrator lock upon parent PIN verification, stops VPN, clears pairing state, and triggers `ACTION_DELETE` system uninstallation prompt.
+  - Fixed setup stepper layout wrapping and eliminated premature VPN prompt upon pairing completion.
+- **Verification**: All unit tests in `:app-child:testDebugUnitTest` and `:feature:profiles:testDebugUnitTest` passing 100%, assembled debug APK, installed on Google Pixel 9 (`4C050DLAQ001CY`), and verified live with on-device screencap and logcat audit.
+
+- **Commercial 3-Step Pairing Architecture (`:feature:profiles` & `:app-child`)**:
+  - **Step 1: Parent Creates Passcode**: Parents define their own 4-digit PIN using an on-screen tactile keypad in `PairCompanionBottomSheet` (with one-tap random auto-generation). Eliminates pre-set or guessable default codes.
+  - **Step 2: Persistent Live Waiting State**: Sheet stays locked open with live pulsing indicator (*"Waiting for NetNest Kids on [Child]'s phone…"*), non-technical step guidance, and disabled background dismiss to prevent accidental session drops.
+  - **Step 3: Device Linked Celebration**: Smooth transition upon handshake to a celebratory green crest (*"Device Linked! 🎉"*), confirming Safe DNS and anti-tampering shields before returning to profile view.
+- **Material 3 Expressive Zero-Shadow & Clipped Boundary Standard**:
+  - Zero elevation (`tonalElevation = 0.dp`, `shadowElevation = 0.dp`, `ButtonDefaults.buttonElevation(0.dp)`) across all cards, dialogs, buttons, and surfaces.
+  - Explicit `Modifier.clip(shape)` applied on every card, button, surface, digit box, status pill, and keypad key for pixel-perfect rounded bounds.
+  - Completely purged all technical networking details (IPs `192.168.0.171`, ports `:8000`, URLs) from user-facing screens in favor of reassuring non-technical badges (*"Ready to pair on Home Wi-Fi"*).
+- **Verification**: 100% passing tests in `:feature:profiles:testDebugUnitTest` and `:app-child:testDebugUnitTest`, full Gradle compilation (`assembleDebug` for `:app` and `:app-child`), installed on physical Google Pixel 9 (`4C050DLAQ001CY`), and verified via on-device screencap.
 
 ### NetNest Kids Hardened Anti-Bypass, PIN Management & Child UX Overhaul (2026-11-08)
 - **Multi-Vector Anti-Bypass Protection (`:app-child`)**:

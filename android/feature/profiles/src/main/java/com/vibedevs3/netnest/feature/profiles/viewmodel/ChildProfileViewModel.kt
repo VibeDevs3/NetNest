@@ -35,6 +35,7 @@ import com.vibedevs3.netnest.domain.schedule.usecase.SyncSchedulesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase
 import com.vibedevs3.netnest.feature.profiles.model.ChildProfileEvent
 import com.vibedevs3.netnest.feature.profiles.model.ChildProfileUiState
+import com.vibedevs3.netnest.feature.profiles.model.CompanionPairingStep
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,10 +79,18 @@ class ChildProfileViewModel @Inject constructor(
     private val toggleScheduleUseCase: ToggleScheduleUseCase,
     private val pauseScheduleUseCase: PauseScheduleUseCase,
     private val resumeScheduleUseCase: ResumeScheduleUseCase,
-    savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private val profileId: Int = savedStateHandle.get<Int>("profileId") ?: 0
+
+    private var isCompanionPairedPref: Boolean
+        get() = savedStateHandle.get<Boolean>("companion_paired_$profileId") ?: false
+        set(value) { savedStateHandle["companion_paired_$profileId"] = value }
+
+    private var savedCompanionPinPref: String
+        get() = savedStateHandle.get<String>("companion_pin_$profileId") ?: ""
+        set(value) { savedStateHandle["companion_pin_$profileId"] = value }
 
     private val _uiState = MutableStateFlow(ChildProfileUiState(profileId = profileId))
     val uiState: StateFlow<ChildProfileUiState> = _uiState.asStateFlow()
@@ -93,6 +102,13 @@ class ChildProfileViewModel @Inject constructor(
     private var assignmentsTouched = false
 
     init {
+        val initialPin = savedCompanionPinPref
+        _uiState.update {
+            it.copy(
+                isCompanionPaired = isCompanionPairedPref,
+                pairCompanionPin = initialPin
+            )
+        }
         observeBoxConnection()
         syncInitialData()
         if (profileId > 0) {
@@ -242,10 +258,31 @@ class ChildProfileViewModel @Inject constructor(
         }
     }
 
-    // --- Edit profile ---
+    // --- Edit profile & Companion Pairing ---
 
     fun openPairCompanionSheet() {
-        _uiState.update { it.copy(showPairCompanionSheet = true) }
+        val existingPin = savedCompanionPinPref.ifBlank { _uiState.value.pairCompanionPin }
+        if (existingPin.length == 4) {
+            // Established child profile PIN already exists! Jump straight to waiting/session active.
+            _uiState.update {
+                it.copy(
+                    showPairCompanionSheet = true,
+                    pairCompanionStep = CompanionPairingStep.WAITING_FOR_CHILD,
+                    pairCompanionPin = existingPin,
+                    isPairingActive = true
+                )
+            }
+        } else {
+            // First device pairing: prompt parent to create their 4-digit PIN
+            _uiState.update {
+                it.copy(
+                    showPairCompanionSheet = true,
+                    pairCompanionStep = CompanionPairingStep.CREATE_PIN,
+                    pairCompanionPin = "",
+                    isPairingActive = false
+                )
+            }
+        }
     }
 
     fun updateCompanionPin(pin: String) {
@@ -253,8 +290,109 @@ class ChildProfileViewModel @Inject constructor(
         _uiState.update { it.copy(pairCompanionPin = sanitized) }
     }
 
+    fun startPairingSession(pin: String) {
+        val sanitized = pin.filter { it.isDigit() }.take(4)
+        savedCompanionPinPref = sanitized
+        _uiState.update {
+            it.copy(
+                pairCompanionPin = sanitized,
+                pairCompanionStep = CompanionPairingStep.WAITING_FOR_CHILD,
+                isPairingActive = true
+            )
+        }
+    }
+
+    fun editPairingPin() {
+        _uiState.update {
+            it.copy(
+                pairCompanionStep = CompanionPairingStep.CREATE_PIN,
+                isPairingActive = false
+            )
+        }
+    }
+
+    fun onCompanionPairedSuccess() {
+        isCompanionPairedPref = true
+        _uiState.update {
+            it.copy(
+                isCompanionPaired = true,
+                pairCompanionStep = CompanionPairingStep.PAIRED_SUCCESS,
+                isPairingActive = false
+            )
+        }
+    }
+
+    fun finishPairingAndDismiss() {
+        isCompanionPairedPref = true
+        val existingPin = savedCompanionPinPref.ifBlank { _uiState.value.pairCompanionPin }
+        _uiState.update {
+            it.copy(
+                isCompanionPaired = true,
+                showPairCompanionSheet = false,
+                pairCompanionStep = if (existingPin.length == 4) CompanionPairingStep.WAITING_FOR_CHILD else CompanionPairingStep.CREATE_PIN,
+                isPairingActive = false
+            )
+        }
+    }
+
+    fun cancelPairingSession() {
+        if (_uiState.value.isCompanionPaired) {
+            // Multi-device linking: cancelling simply dismisses the sheet
+            _uiState.update {
+                it.copy(
+                    showPairCompanionSheet = false,
+                    isPairingActive = false
+                )
+            }
+        } else {
+            // First device: return to CREATE_PIN
+            _uiState.update {
+                it.copy(
+                    pairCompanionStep = CompanionPairingStep.CREATE_PIN,
+                    isPairingActive = false
+                )
+            }
+        }
+    }
+
     fun dismissPairCompanionSheet() {
-        _uiState.update { it.copy(showPairCompanionSheet = false) }
+        val existingPin = savedCompanionPinPref.ifBlank { _uiState.value.pairCompanionPin }
+        _uiState.update {
+            it.copy(
+                showPairCompanionSheet = false,
+                pairCompanionStep = if (existingPin.length == 4) CompanionPairingStep.WAITING_FOR_CHILD else CompanionPairingStep.CREATE_PIN,
+                isPairingActive = false
+            )
+        }
+    }
+
+    // --- Companion Device Management ---
+
+    fun openManageCompanionSheet() {
+        _uiState.update { it.copy(showManageCompanionSheet = true) }
+    }
+
+    fun dismissManageCompanionSheet() {
+        _uiState.update { it.copy(showManageCompanionSheet = false) }
+    }
+
+    fun openUnpairCompanionDialog() {
+        _uiState.update { it.copy(showUnpairCompanionDialog = true) }
+    }
+
+    fun dismissUnpairCompanionDialog() {
+        _uiState.update { it.copy(showUnpairCompanionDialog = false) }
+    }
+
+    fun unpairCompanionDevice() {
+        isCompanionPairedPref = false
+        _uiState.update {
+            it.copy(
+                isCompanionPaired = false,
+                showManageCompanionSheet = false,
+                showUnpairCompanionDialog = false
+            )
+        }
     }
 
     fun openEditDialog() {

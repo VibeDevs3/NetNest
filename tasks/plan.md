@@ -1,63 +1,63 @@
-# Architecture & Implementation Plan: Option A — Family Protection & Client-Isolated UX
+# Plan: Fix Setup VPN Trigger, Settings Guardian Crash & Uninstallation Flow
 
-## Executive Summary & Problem Context
-
-NetNest is a parental control system, not an enterprise network firewall.
-Parents reported confusion and poor UX with the current labels:
-- The Home screen showed a large toggle: **"Global DNS Filtering"** with subtitle *"Filtering active across all home devices"*, and the Box card badge displayed `● House Protected`.
-- Meanwhile, the Children screen showed a per-child **"DNS Protection"** toggle.
-- This creates two major problems:
-  1. **Mental Model Collision:** Parents fear NetNest will block YouTube, social media, or games on Dad's phone, Mom's laptop, or the living room Smart TV.
-  2. **Backend Leak Risk:** Unassigned policies in `policy_reconciliation_service.py` were previously capable of emitting global block rules (`||domain^`) without `$client=`, potentially blocking adult devices on the LAN.
-
-## Approved Resolution (Option A)
-
-1. **Client Isolation by Default:** Unassigned devices on the LAN (parents, smart TVs, guests) are 100% unrestricted. Content and service blocks apply ONLY to devices assigned to a Child Profile with DNS Protection turned ON.
-2. **Harmonized Home Screen Copy:**
-   - Pill: `● Protection Active` (instead of `House Protected`).
-   - Section Title: **"Family Protection"** (instead of `Global DNS Filtering`).
-   - Subtitle: Dynamic, reassuring copy:
-     - With children: *"Protecting {childName} ({count} devices) · Unassigned devices browse unrestricted."*
-     - No children/devices yet: *"Ready · Assign devices to children to activate protection. Other devices browse unrestricted."*
-     - Paused: *"Protection paused until {time} · All devices browsing unrestricted."*
-   - Control: Master Protection Switch + Quick Pause buttons (15m, 30m, 1h).
-3. **Harmonized Settings Screen Copy:**
-   - Card Title: **"Family Protection Engine"**
-   - Active: *"Active · Enforcing parental rules on assigned child devices. Unassigned devices browse unrestricted."*
-   - Paused: *"Paused · All devices browsing unrestricted without parental restrictions."*
-4. **Backend Rule Compilation Guard:**
-   - `policy_reconciliation_service.py`: Delete global rule emission for unassigned policies. All content, category, service, and custom domain rules must be client-scoped with `$client={ip}`.
+## 1. Executive Summary & Root Cause Analysis
+User reported three critical defects in the NetNest Kids companion app (`:app-child`):
+1. **Premature VPN prompt:** Right after 4-digit code pairing succeeds, `ChildMainActivity` immediately triggered `requestVpn()` while transitioning into the `PERMISSIONS_WIZARD` setup screen, popping up a system dialog out-of-order before Step 1 (Anti-Uninstall) or Step 2 (Settings Guardian).
+2. **Settings Guardian crash:**
+   - `NetNestAccessibilityService` was inspecting settings during initial onboarding (`!isSetupComplete`), self-triggering on Android's own accessibility enablement UI.
+   - Recursive inspection called `getSubtreeText(node)` on every child, causing exponential tree traversal and Binder transaction buffer overflow.
+   - `PinChallengeActivity` in `AndroidManifest.xml` had theme `@android:style/Theme.Translucent.NoTitleBar`, which is incompatible with Jetpack Compose `ComponentActivity`.
+3. **Cannot uninstall the Kids app:**
+   - `handleUnpair()` in `ChildMainActivity` only cleared SharedPreferences, but failed to call `DevicePolicyManager.removeActiveAdmin(adminComponent)`. Because Device Administrator remained locked in Android system, the parent could never uninstall the app.
+   - Legitimate parent unpair must deactivate Device Admin, stop VPN, clear state, and launch `ACTION_DELETE` package intent for clean uninstallation.
 
 ---
 
-## Detailed Task Breakdown
+## 2. Ponytail Audit Report (`:app-child`)
+- `shrink:` Remove redundant premature `requestVpn()` in `PairingVerificationResult.Success`. Keep VPN invocation strictly scoped to Step 3 button `Start DNS Shield`.
+- `shrink:` Replace exponential recursive tree traversal in `NetNestAccessibilityService` with linear BFS queue inspection (max 150 nodes).
+- `delete:` Remove legacy platform translucent theme from `PinChallengeActivity`; use standard Material theme with Compose-level full-screen translucent scrim.
+- `reuse:` Use `dpm.removeActiveAdmin()` upon parent PIN verification in `handleUnpair()` to seamlessly unlock uninstallation.
+- `net:` 0 new dependencies, -80 risky lines of recursive traversal, 100% stable setup flow.
 
-### Task 1: Backend Policy Reconciliation Guard
-**Files:** `backend/app/services/policy_reconciliation_service.py`, `backend/tests/services/test_policy_reconciliation_service.py`
-- [ ] Remove global block rule compilation for unassigned policies in `compile_adguard_rules`.
-- [ ] Ensure all content/category/service rules require an assigned device IP.
-- [ ] Keep anti-circumvention rules network-wide (DoT bootstrap blocking).
-- [ ] Update unit tests in `test_policy_reconciliation_service.py` and verify with pytest.
-- [ ] Deploy backend to Debian appliance (`192.168.0.171`).
+---
 
-### Task 2: Home Dashboard UI & Copy Harmonization
-**Files:** `android/feature/dashboard/src/main/res/values/strings.xml`, `android/feature/dashboard/src/main/java/com/vibedevs3/netnest/feature/dashboard/ui/DashboardScreen.kt`, `android/feature/dashboard/src/test/...`
-- [ ] Update strings in `strings.xml`:
-  - `dashboard_global_filtering_label` -> "Family Protection"
-  - `dashboard_home_status_protected_pill` -> "Protection Active"
-  - Dynamic subtitle strings explaining that unassigned devices browse unrestricted.
-- [ ] Update `HomeBoxProtectionStrip` in `DashboardScreen.kt` to display dynamic summary of protected children and unassigned devices.
-- [ ] Update dashboard tests.
+## 3. Task Breakdown
 
-### Task 3: Settings Box Profile UI & Copy Harmonization
-**Files:** `android/feature/settings/src/main/res/values/strings.xml`, `android/feature/settings/src/main/java/com/vibedevs3/netnest/feature/settings/boxprofile/BoxProfileScreen.kt`
-- [ ] Update strings in `strings.xml`:
-  - `box_profile_filtering_card_title` -> "Family Protection Engine"
-  - `box_profile_filtering_card_desc_active` -> "Active · Enforcing parental rules on assigned child devices. Unassigned devices browse unrestricted."
-  - `box_profile_filtering_card_desc_paused` -> "Paused · All devices browsing unrestricted without parental restrictions."
-- [ ] Update settings tests.
+### Task 1: Fix VPN Request Timing in Setup Wizard
+**Files:** `android/app-child/src/main/java/com/vibedevs3/netnest/kids/ui/ChildMainActivity.kt`
+- Remove `requestVpn()` call from `PairingVerificationResult.Success`.
+- Ensure `requestVpn()` is ONLY called when parent taps Step 3 ("Start DNS Shield").
+- Fix setup header layout wrapping (`$activeCount of 4 Ready` and title weight).
 
-### Task 4: Build, Test & Physical Device Deployment
-- [ ] Run test suites across affected modules.
-- [ ] Run `:app:assembleDebug`.
-- [ ] Deploy to Pixel 9 and capture screenshot to verify live UX.
+### Task 2: Fix Settings Guardian Crash & Self-Interception
+**Files:** `android/app-child/src/main/java/com/vibedevs3/netnest/kids/security/NetNestAccessibilityService.kt`, `android/app-child/src/main/AndroidManifest.xml`
+- Inject `kidsPairingManager` into `NetNestAccessibilityService`.
+- If `!pairingInfo.isPaired || !pairingInfo.isSetupComplete`: skip interception completely so parents can finish the setup wizard without interference.
+- Replace exponential recursive node traversal with safe, linear BFS queue (max 150 nodes) with try-catch guarding.
+- Update `PinChallengeActivity` theme in `AndroidManifest.xml` to `@android:style/Theme.Material.Light.NoActionBar` with Compose dark scrim overlay.
+
+### Task 3: Implement Clean Parent Uninstallation & Child Anti-Uninstall Enforcement
+**Files:** `android/app-child/src/main/java/com/vibedevs3/netnest/kids/ui/ChildMainActivity.kt`
+- In `handleUnpair()`:
+  - Verify PIN session is unlocked.
+  - Call `dpm.removeActiveAdmin(adminComponent)` if active.
+  - Call `NetNestVpnService.stop(this)`.
+  - Call `kidsPairingManager.clearPairing()`.
+  - Launch `Intent(Intent.ACTION_DELETE, Uri.parse("package:$packageName"))`.
+- Ensure child cannot uninstall when Device Admin is active without going through Parent Controls.
+
+### Task 4: Unit & Integration Tests (TDD)
+**Files:** `android/app-child/src/test/java/com/vibedevs3/netnest/kids/pairing/KidsPairingManagerTest.kt`, `android/app-child/src/test/java/com/vibedevs3/netnest/kids/security/NetNestAccessibilityServiceTest.kt`
+- Test: Verify setup complete flag gates accessibility inspection.
+- Test: Verify unpair flow releases device admin and clears state.
+
+### Task 5: Physical Device Verification on Pixel 9
+- Build and install `:app-child:assembleDebug`.
+- Step through full setup wizard on Pixel 9:
+  1. Pairing -> verify NO early VPN prompt.
+  2. Enable Device Admin -> Verify active.
+  3. Enable Settings Guardian -> Verify NO crash.
+  4. Enable VPN -> Verify system prompt appears at step 3.
+  5. Enable Battery Exemption -> Verify active.
+  6. Tap Parent Controls -> enter PIN -> tap Unpair -> verify clean uninstall prompt.

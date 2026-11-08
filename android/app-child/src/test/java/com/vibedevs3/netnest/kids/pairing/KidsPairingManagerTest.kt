@@ -32,8 +32,8 @@ class KidsPairingManagerTest {
         every { context.getSharedPreferences("netnest_kids_pairing", Context.MODE_PRIVATE) } returns prefs
         every { pinSessionManager.getStoredPin() } returns "1234"
 
-        every { prefs.getBoolean("is_paired", false) } answers {
-            memoryStorage["is_paired"] as? Boolean ?: false
+        every { prefs.getBoolean(any(), any()) } answers {
+            memoryStorage[firstArg()] as? Boolean ?: secondArg()
         }
         every { prefs.getString("box_ip", any()) } answers {
             memoryStorage["box_ip"] as? String ?: secondArg()
@@ -66,15 +66,16 @@ class KidsPairingManagerTest {
     }
 
     @Test
-    fun `default state is unpaired`() {
+    fun `default state is unpaired and setup not complete`() {
         val manager = KidsPairingManager(context, pinSessionManager)
         val info = manager.getPairingInfo()
         assertFalse(info.isPaired)
+        assertFalse(info.isSetupComplete)
         assertEquals(KidsPairingManager.DEFAULT_BOX_IP, info.boxIp)
     }
 
     @Test
-    fun `savePairing saves all fields and updates pin`() {
+    fun `savePairing saves all fields and updates pin with setup incomplete`() {
         val manager = KidsPairingManager(context, pinSessionManager)
         manager.savePairing(
             boxIp = "192.168.0.171",
@@ -85,11 +86,27 @@ class KidsPairingManagerTest {
 
         val info = manager.getPairingInfo()
         assertTrue(info.isPaired)
+        assertFalse(info.isSetupComplete)
         assertEquals("192.168.0.171", info.boxIp)
         assertEquals(3, info.profileId)
         assertEquals("Brother", info.childName)
 
         verify { pinSessionManager.setPin("5678") }
+    }
+
+    @Test
+    fun `setSetupComplete updates setup complete flag and clearPairing resets it`() {
+        val manager = KidsPairingManager(context, pinSessionManager)
+        manager.savePairing("192.168.0.171", 1, "Maya", "1234")
+        assertFalse(manager.getPairingInfo().isSetupComplete)
+
+        manager.setSetupComplete(true)
+        assertTrue(manager.getPairingInfo().isSetupComplete)
+
+        manager.clearPairing()
+        val afterClear = manager.getPairingInfo()
+        assertFalse(afterClear.isPaired)
+        assertFalse(afterClear.isSetupComplete)
     }
 
     @Test
@@ -116,6 +133,18 @@ class KidsPairingManagerTest {
         assertEquals(5, parsed.profileId)
         assertEquals("Junior", parsed.childName)
         assertEquals("4321", parsed.parentPin)
+    }
+
+    @Test
+    fun `parsePairingPayload correctly parses 4-digit numeric code`() {
+        val manager = KidsPairingManager(context, pinSessionManager)
+        val parsed = manager.parsePairingPayload("1234")
+
+        assertNotNull(parsed)
+        assertEquals(KidsPairingManager.DEFAULT_BOX_IP, parsed!!.boxIp)
+        assertEquals(1, parsed.profileId)
+        assertEquals(KidsPairingManager.DEFAULT_CHILD_NAME, parsed.childName)
+        assertEquals("1234", parsed.parentPin)
     }
 
     @Test

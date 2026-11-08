@@ -12,7 +12,8 @@ data class PairingInfo(
     val boxIp: String,
     val profileId: Int,
     val childName: String,
-    val parentPin: String
+    val parentPin: String,
+    val isSetupComplete: Boolean = false
 )
 
 @Singleton
@@ -25,6 +26,7 @@ class KidsPairingManager @Inject constructor(
 
     fun getPairingInfo(): PairingInfo {
         val isPaired = prefs.getBoolean(KEY_IS_PAIRED, false)
+        val isSetupComplete = prefs.getBoolean(KEY_IS_SETUP_COMPLETE, false)
         val boxIp = prefs.getString(KEY_BOX_IP, DEFAULT_BOX_IP) ?: DEFAULT_BOX_IP
         val profileId = prefs.getInt(KEY_PROFILE_ID, 0)
         val childName = prefs.getString(KEY_CHILD_NAME, DEFAULT_CHILD_NAME) ?: DEFAULT_CHILD_NAME
@@ -35,8 +37,15 @@ class KidsPairingManager @Inject constructor(
             boxIp = boxIp,
             profileId = profileId,
             childName = childName,
-            parentPin = pin
+            parentPin = pin,
+            isSetupComplete = isSetupComplete
         )
+    }
+
+    fun setSetupComplete(complete: Boolean = true) {
+        prefs.edit()
+            .putBoolean(KEY_IS_SETUP_COMPLETE, complete)
+            .apply()
     }
 
     fun savePairing(
@@ -54,6 +63,7 @@ class KidsPairingManager @Inject constructor(
 
         prefs.edit()
             .putBoolean(KEY_IS_PAIRED, true)
+            .putBoolean(KEY_IS_SETUP_COMPLETE, false)
             .putString(KEY_BOX_IP, cleanIp)
             .putInt(KEY_PROFILE_ID, profileId)
             .putString(KEY_CHILD_NAME, childName.trim())
@@ -67,6 +77,7 @@ class KidsPairingManager @Inject constructor(
     fun clearPairing() {
         prefs.edit()
             .putBoolean(KEY_IS_PAIRED, false)
+            .putBoolean(KEY_IS_SETUP_COMPLETE, false)
             .remove(KEY_PROFILE_ID)
             .remove(KEY_CHILD_NAME)
             .apply()
@@ -83,6 +94,17 @@ class KidsPairingManager @Inject constructor(
         if (trimmed.isBlank()) return null
 
         try {
+            // Direct 4-digit numeric code from parent app (e.g. "1234")
+            if (trimmed.length == 4 && trimmed.all { it.isDigit() }) {
+                return PairingInfo(
+                    isPaired = true,
+                    boxIp = DEFAULT_BOX_IP,
+                    profileId = 1,
+                    childName = DEFAULT_CHILD_NAME,
+                    parentPin = trimmed
+                )
+            }
+
             if (trimmed.startsWith("netnest://pair", ignoreCase = true)) {
                 val queryString = trimmed.substringAfter("?", "")
                 val params = queryString.split("&").mapNotNull { part ->
@@ -137,6 +159,7 @@ class KidsPairingManager @Inject constructor(
     companion object {
         private const val PREFS_NAME = "netnest_kids_pairing"
         private const val KEY_IS_PAIRED = "is_paired"
+        private const val KEY_IS_SETUP_COMPLETE = "is_setup_complete"
         private const val KEY_BOX_IP = "box_ip"
         private const val KEY_PROFILE_ID = "profile_id"
         private const val KEY_CHILD_NAME = "child_name"

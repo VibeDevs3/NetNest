@@ -7,19 +7,24 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.net.VpnService
-import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.text.TextUtils
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,18 +40,20 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -61,27 +68,68 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
+import com.vibedevs3.netnest.kids.ui.components.CommercialPinEntryView
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import com.vibedevs3.netnest.kids.R
 import com.vibedevs3.netnest.kids.pairing.KidsPairingManager
 import com.vibedevs3.netnest.kids.pairing.PairingInfo
+import com.vibedevs3.netnest.kids.pairing.PairingVerificationResult
+import com.vibedevs3.netnest.kids.pairing.PairingVerificationService
 import com.vibedevs3.netnest.kids.security.NetNestAccessibilityService
 import com.vibedevs3.netnest.kids.security.NetNestAdminReceiver
 import com.vibedevs3.netnest.kids.security.PinSessionManager
+import com.vibedevs3.netnest.kids.ui.components.PinPadBottomSheet
+import com.vibedevs3.netnest.kids.ui.components.ShieldStatusCard
 import com.vibedevs3.netnest.kids.vpn.NetNestVpnService
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+enum class ChildFlowState {
+    UNPAIRED,
+    PERMISSIONS_WIZARD,
+    CHILD_MODE
+}
+
+/**
+ * Clean vertical scrollbar modifier adhering to user specification.
+ * Draws a subtle floating scrollbar on the right edge of scrollable columns.
+ */
+fun Modifier.drawVerticalScrollbar(
+    scrollState: ScrollState,
+    color: Color = Color.Gray.copy(alpha = 0.4f)
+): Modifier = drawWithContent {
+    drawContent()
+    if (scrollState.maxValue > 0) {
+        val viewHeight = this.size.height
+        val totalHeight = (scrollState.maxValue + viewHeight).toFloat()
+        val scrollbarHeight = (viewHeight * (viewHeight / totalHeight)).coerceAtLeast(28.dp.toPx())
+        val scrollProgress = scrollState.value.toFloat() / scrollState.maxValue.toFloat()
+        val scrollbarOffsetY = scrollProgress * (viewHeight - scrollbarHeight)
+
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(this.size.width - 6.dp.toPx(), scrollbarOffsetY),
+            size = Size(4.dp.toPx(), scrollbarHeight),
+            cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
+        )
+    }
+}
 
 @AndroidEntryPoint
 class ChildMainActivity : ComponentActivity() {
@@ -92,17 +140,23 @@ class ChildMainActivity : ComponentActivity() {
     @Inject
     lateinit var kidsPairingManager: KidsPairingManager
 
+    @Inject
+    lateinit var pairingVerificationService: PairingVerificationService
+
     private var isAdminActive by mutableStateOf(false)
     private var isAccessibilityActive by mutableStateOf(false)
     private var isVpnActive by mutableStateOf(false)
     private var isBatteryOptIgnored by mutableStateOf(false)
     private var pairingInfo by mutableStateOf<PairingInfo?>(null)
 
-    private var showManualPairingDialog by mutableStateOf(false)
+    private var isVerifyingPairing by mutableStateOf(false)
+    private var pairingErrorMessage by mutableStateOf<String?>(null)
+
     private var showParentSettingsSheet by mutableStateOf(false)
-    private var showParentPinDialog by mutableStateOf(false)
+    private var showPinPadSheet by mutableStateOf(false)
     private var showChangePinDialog by mutableStateOf(false)
     private var showUnpairConfirmDialog by mutableStateOf(false)
+    private var showHandoffDialog by mutableStateOf(false)
 
     private val vpnLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -126,30 +180,138 @@ class ChildMainActivity : ComponentActivity() {
 
         setContent {
             MaterialTheme {
+                val flowState = when {
+                    pairingInfo == null || !pairingInfo!!.isPaired -> ChildFlowState.UNPAIRED
+                    !pairingInfo!!.isSetupComplete -> ChildFlowState.PERMISSIONS_WIZARD
+                    else -> ChildFlowState.CHILD_MODE
+                }
+
                 ChildMainScreen(
+                    flowState = flowState,
                     pairingInfo = pairingInfo,
                     isAdminActive = isAdminActive,
                     isAccessibilityActive = isAccessibilityActive,
                     isVpnActive = isVpnActive,
                     isBatteryOptIgnored = isBatteryOptIgnored,
+                    isVerifyingPairing = isVerifyingPairing,
+                    pairingErrorMessage = pairingErrorMessage,
+                    onClearPairingError = { pairingErrorMessage = null },
+                    onVerifyPin = { pin, boxIp ->
+                        verifyAndCommitPairing(
+                            boxIp = boxIp,
+                            profileId = 1,
+                            name = "Child Device",
+                            pin = pin
+                        )
+                    },
                     onOpenParentAccess = {
                         if (pinSessionManager.isSessionUnlocked()) {
                             showParentSettingsSheet = true
                         } else {
-                            showParentPinDialog = true
+                            showPinPadSheet = true
                         }
                     },
-                    onRequestScanQr = { startQrScan() },
-                    onRequestManualPair = { showManualPairingDialog = true },
                     onRequestAdmin = { requestDeviceAdmin() },
                     onRequestAccessibility = { requestAccessibility() },
                     onRequestVpn = { requestVpn() },
-                    onRequestBatteryExempt = { requestIgnoreBatteryOptimizations() }
+                    onRequestBatteryExempt = { requestIgnoreBatteryOptimizations() },
+                    onCompleteSetup = { showHandoffDialog = true },
+                    onRequestUnpair = { showUnpairConfirmDialog = true }
                 )
 
-                // Parent Settings Bottom Sheet
+                // Handoff & Setup Completion Celebration Dialog
+                if (showHandoffDialog) {
+                    AlertDialog(
+                        onDismissRequest = { /* Force action */ },
+                        shape = RoundedCornerShape(28.dp),
+                        icon = {
+                            val checkIconShape = CircleShape
+                            Surface(
+                                shape = checkIconShape,
+                                color = Color(0xFF10B981),
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .clip(checkIconShape)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(36.dp)
+                                    )
+                                }
+                            }
+                        },
+                        title = {
+                            Text(
+                                text = stringResource(
+                                    R.string.child_handoff_title,
+                                    pairingInfo?.childName ?: "Child"
+                                ),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
+                            )
+                        },
+                        text = {
+                            Text(
+                                text = stringResource(
+                                    R.string.child_handoff_desc,
+                                    pairingInfo?.childName ?: "your child"
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        confirmButton = {
+                            val handoffBtnShape = RoundedCornerShape(percent = 50)
+                            Button(
+                                onClick = {
+                                    kidsPairingManager.setSetupComplete(true)
+                                    showHandoffDialog = false
+                                    refreshStatuses()
+                                    Toast.makeText(
+                                        this,
+                                        "Protection locked for ${pairingInfo?.childName}",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .clip(handoffBtnShape),
+                                shape = handoffBtnShape,
+                                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.child_handoff_button),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    )
+                }
+
+                // Dedicated 4-Dot Numeric PIN Pad Bottom Sheet
+                if (showPinPadSheet) {
+                    PinPadBottomSheet(
+                        onDismiss = { showPinPadSheet = false },
+                        onPinVerified = {
+                            pinSessionManager.unlockSession()
+                            showPinPadSheet = false
+                            showParentSettingsSheet = true
+                        },
+                        verifyPin = { pin -> pinSessionManager.verifyPin(pin) }
+                    )
+                }
+
+                // Parent Security Controls Bottom Sheet with FIXED Header & FIXED Footer
                 if (showParentSettingsSheet) {
                     ParentSettingsBottomSheet(
+                        pairingInfo = pairingInfo,
                         isAdminActive = isAdminActive,
                         isAccessibilityActive = isAccessibilityActive,
                         isVpnActive = isVpnActive,
@@ -161,23 +323,10 @@ class ChildMainActivity : ComponentActivity() {
                         onChangePinClick = { showChangePinDialog = true },
                         onRepairClick = {
                             showParentSettingsSheet = false
-                            startQrScan()
+                            handleUnpair()
                         },
                         onUnpairClick = { showUnpairConfirmDialog = true },
                         onDismiss = { showParentSettingsSheet = false }
-                    )
-                }
-
-                // Parent PIN Verification Dialog
-                if (showParentPinDialog) {
-                    ParentPinVerificationDialog(
-                        onDismiss = { showParentPinDialog = false },
-                        onPinVerified = {
-                            pinSessionManager.unlockSession()
-                            showParentPinDialog = false
-                            showParentSettingsSheet = true
-                        },
-                        verifyPin = { pin -> pinSessionManager.verifyPin(pin) }
                     )
                 }
 
@@ -189,10 +338,18 @@ class ChildMainActivity : ComponentActivity() {
                             val result = pinSessionManager.changePin(currentPin, newPin)
                             if (result.isSuccess) {
                                 showChangePinDialog = false
-                                Toast.makeText(this, getString(R.string.child_change_pin_success), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    this,
+                                    getString(R.string.child_change_pin_success),
+                                    Toast.LENGTH_SHORT
+                                ).show()
                                 true
                             } else {
-                                Toast.makeText(this, result.exceptionOrNull()?.message ?: "Failed to update PIN", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    this,
+                                    result.exceptionOrNull()?.message ?: "Failed to update PIN",
+                                    Toast.LENGTH_SHORT
+                                ).show()
                                 false
                             }
                         }
@@ -203,48 +360,46 @@ class ChildMainActivity : ComponentActivity() {
                 if (showUnpairConfirmDialog) {
                     AlertDialog(
                         onDismissRequest = { showUnpairConfirmDialog = false },
-                        title = { Text(stringResource(R.string.child_pairing_unpair_button), fontWeight = FontWeight.Bold) },
-                        text = { Text("Are you sure you want to unpair this device? NetNest protection will be disabled until re-paired.") },
+                        shape = RoundedCornerShape(24.dp),
+                        title = {
+                            Text(
+                                stringResource(R.string.child_unpair_confirm_title),
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        text = { Text(stringResource(R.string.child_unpair_confirm_desc)) },
                         confirmButton = {
+                            val confirmUnpairShape = RoundedCornerShape(50)
                             Button(
                                 onClick = {
                                     showUnpairConfirmDialog = false
                                     showParentSettingsSheet = false
                                     handleUnpair()
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                                shape = confirmUnpairShape,
+                                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                                modifier = Modifier.clip(confirmUnpairShape)
                             ) {
-                                Text("Unpair")
+                                Text(
+                                    stringResource(R.string.child_unpair_confirm_button),
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         },
                         dismissButton = {
-                            TextButton(onClick = { showUnpairConfirmDialog = false }) {
+                            val cancelUnpairShape = RoundedCornerShape(50)
+                            TextButton(
+                                onClick = { showUnpairConfirmDialog = false },
+                                shape = cancelUnpairShape,
+                                modifier = Modifier.clip(cancelUnpairShape)
+                            ) {
                                 Text(stringResource(R.string.pin_button_cancel))
                             }
                         }
                     )
                 }
 
-                // Manual Pairing Dialog
-                if (showManualPairingDialog) {
-                    ManualPairingDialog(
-                        currentBoxIp = pairingInfo?.boxIp ?: KidsPairingManager.DEFAULT_BOX_IP,
-                        onDismiss = { showManualPairingDialog = false },
-                        onPairConfirmed = { boxIp, profileId, name, pin ->
-                            kidsPairingManager.savePairing(
-                                boxIp = boxIp,
-                                profileId = profileId,
-                                childName = name,
-                                parentPin = pin
-                            )
-                            pairingInfo = kidsPairingManager.getPairingInfo()
-                            showManualPairingDialog = false
-                            Toast.makeText(this, "Paired for $name", Toast.LENGTH_SHORT).show()
-                            // Also start VPN tunnel
-                            requestVpn()
-                        }
-                    )
-                }
             }
         }
     }
@@ -265,15 +420,62 @@ class ChildMainActivity : ComponentActivity() {
         if (!dataString.isNullOrBlank()) {
             val parsed = kidsPairingManager.parsePairingPayload(dataString)
             if (parsed != null) {
-                kidsPairingManager.savePairing(
+                verifyAndCommitPairing(
                     boxIp = parsed.boxIp,
                     profileId = parsed.profileId,
-                    childName = parsed.childName,
-                    parentPin = parsed.parentPin
+                    name = parsed.childName,
+                    pin = parsed.parentPin
                 )
-                refreshStatuses()
-                Toast.makeText(this, "Paired for ${parsed.childName}", Toast.LENGTH_SHORT).show()
-                requestVpn()
+            }
+        }
+    }
+
+    private fun verifyAndCommitPairing(
+        boxIp: String,
+        profileId: Int = 1,
+        name: String = "Child Device",
+        pin: String
+    ) {
+        isVerifyingPairing = true
+        pairingErrorMessage = null
+
+        lifecycleScope.launch {
+            val result = pairingVerificationService.verifyAndPair(
+                boxIp = boxIp,
+                profileId = profileId,
+                childName = name,
+                parentPin = pin
+            )
+            isVerifyingPairing = false
+
+            when (result) {
+                is PairingVerificationResult.Success -> {
+                    refreshStatuses()
+                    try {
+                        val broadcastIntent = Intent("com.vibedevs3.netnest.ACTION_COMPANION_PAIRED").apply {
+                            putExtra("profileId", profileId)
+                            setPackage("com.vibedevs3.netnest")
+                        }
+                        sendBroadcast(broadcastIntent)
+                    } catch (_: Exception) {}
+                    Toast.makeText(
+                        this@ChildMainActivity,
+                        "Verified & Linked for ${result.info.childName}!",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+
+                is PairingVerificationResult.BoxUnreachable -> {
+                    pairingErrorMessage = result.message
+                }
+
+                is PairingVerificationResult.InvalidCode -> {
+                    pairingErrorMessage = result.message
+                }
+
+                is PairingVerificationResult.RateLimited -> {
+                    pairingErrorMessage = getString(R.string.child_pairing_rate_limit_desc, result.remainingSeconds)
+                }
             }
         }
     }
@@ -294,53 +496,41 @@ class ChildMainActivity : ComponentActivity() {
         isBatteryOptIgnored = pm?.isIgnoringBatteryOptimizations(packageName) == true
     }
 
-    private fun startQrScan() {
-        try {
-            val options = GmsBarcodeScannerOptions.Builder()
-                .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
-                .enableAutoZoom()
-                .build()
-
-            val scanner = GmsBarcodeScanning.getClient(this, options)
-            scanner.startScan()
-                .addOnSuccessListener { barcode ->
-                    val rawValue = barcode.rawValue
-                    if (!rawValue.isNullOrBlank()) {
-                        val parsed = kidsPairingManager.parsePairingPayload(rawValue)
-                        if (parsed != null) {
-                            kidsPairingManager.savePairing(
-                                boxIp = parsed.boxIp,
-                                profileId = parsed.profileId,
-                                childName = parsed.childName,
-                                parentPin = parsed.parentPin
-                            )
-                            refreshStatuses()
-                            Toast.makeText(this, "Paired successfully for ${parsed.childName}", Toast.LENGTH_LONG).show()
-                            requestVpn()
-                        } else {
-                            Toast.makeText(this, "Unrecognized NetNest QR Code", Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }
-                .addOnFailureListener {
-                    showManualPairingDialog = true
-                }
-        } catch (_: Exception) {
-            showManualPairingDialog = true
-        }
-    }
-
     private fun handleUnpair() {
-        if (!pinSessionManager.isSessionUnlocked()) {
+        val pairing = kidsPairingManager.getPairingInfo()
+        if (pairing.isSetupComplete && !pinSessionManager.isSessionUnlocked()) {
             Toast.makeText(this, "Unlock with Parent PIN first", Toast.LENGTH_SHORT).show()
-            val intent = Intent(this, PinChallengeActivity::class.java)
-            startActivity(intent)
+            showPinPadSheet = true
             return
         }
 
+        try {
+            val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+            val adminComponent = ComponentName(this, NetNestAdminReceiver::class.java)
+            if (dpm.isAdminActive(adminComponent)) {
+                dpm.removeActiveAdmin(adminComponent)
+            }
+        } catch (e: Exception) {
+            Log.e("ChildMainActivity", "Failed to remove active device admin", e)
+        }
+
+        try {
+            NetNestVpnService.stop(this)
+        } catch (_: Exception) {}
+
         kidsPairingManager.clearPairing()
         refreshStatuses()
-        Toast.makeText(this, "Device unpaired", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Device unpaired & protection removed", Toast.LENGTH_SHORT).show()
+
+        try {
+            val uninstallIntent = Intent(Intent.ACTION_DELETE).apply {
+                data = Uri.parse("package:$packageName")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            startActivity(uninstallIntent)
+        } catch (e: Exception) {
+            Log.e("ChildMainActivity", "Failed to launch uninstall intent", e)
+        }
     }
 
     private fun requestDeviceAdmin() {
@@ -404,38 +594,63 @@ class ChildMainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChildMainScreen(
+    flowState: ChildFlowState,
     pairingInfo: PairingInfo?,
     isAdminActive: Boolean,
     isAccessibilityActive: Boolean,
     isVpnActive: Boolean,
     isBatteryOptIgnored: Boolean,
+    isVerifyingPairing: Boolean = false,
+    pairingErrorMessage: String? = null,
+    onClearPairingError: () -> Unit = {},
+    onVerifyPin: (pin: String, boxIp: String) -> Unit = { _, _ -> },
     onOpenParentAccess: () -> Unit,
-    onRequestScanQr: () -> Unit,
-    onRequestManualPair: () -> Unit,
     onRequestAdmin: () -> Unit,
     onRequestAccessibility: () -> Unit,
     onRequestVpn: () -> Unit,
-    onRequestBatteryExempt: () -> Unit
+    onRequestBatteryExempt: () -> Unit,
+    onCompleteSetup: () -> Unit,
+    onRequestUnpair: () -> Unit
 ) {
-    val isPaired = pairingInfo?.isPaired == true
-    val allShieldsActive = isAdminActive && isAccessibilityActive && isVpnActive
+    val topBarTitle = when (flowState) {
+        ChildFlowState.UNPAIRED -> "NetNest Kids Guardian"
+        ChildFlowState.PERMISSIONS_WIZARD -> "Device Protection Setup"
+        ChildFlowState.CHILD_MODE -> "NetNest Safe Shield"
+    }
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = if (isPaired) "NetNest Safe Shield" else stringResource(R.string.child_setup_title),
+                        text = topBarTitle,
                         fontWeight = FontWeight.Bold
                     )
                 },
                 actions = {
-                    IconButton(onClick = onOpenParentAccess) {
-                        Icon(
-                            imageVector = Icons.Default.Lock,
-                            contentDescription = stringResource(R.string.child_parent_settings_button),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+                    if (flowState == ChildFlowState.CHILD_MODE) {
+                        val parentPillShape = RoundedCornerShape(percent = 50)
+                        FilledTonalButton(
+                            onClick = onOpenParentAccess,
+                            shape = parentPillShape,
+                            elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .clip(parentPillShape)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Lock,
+                                contentDescription = stringResource(R.string.child_parent_settings_button),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.child_parent_controls_pill),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             )
@@ -449,250 +664,291 @@ fun ChildMainScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            if (isPaired) {
-                // ==================== CHILD FRIENDLY MODE ====================
-                // 1. Hero Reassurance Card
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (allShieldsActive)
-                            Color(0xFFE8F5E9)
-                        else
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+            when (flowState) {
+                ChildFlowState.UNPAIRED -> {
+                    CommercialPinEntryView(
+                        isVerifying = isVerifyingPairing,
+                        errorMessage = pairingErrorMessage,
+                        onClearError = onClearPairingError,
+                        onVerifyPin = onVerifyPin,
+                        defaultBoxIp = pairingInfo?.boxIp ?: KidsPairingManager.DEFAULT_BOX_IP
                     )
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = if (allShieldsActive) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(72.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(40.dp)
-                                )
-                            }
-                        }
-
-                        Text(
-                            text = stringResource(R.string.child_mode_hero_title),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (allShieldsActive) Color(0xFF065F46) else MaterialTheme.colorScheme.onSurface
-                        )
-
-                        Text(
-                            text = "Hi ${pairingInfo.childName}! ${stringResource(R.string.child_mode_hero_subtitle)}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (allShieldsActive) Color(0xFF047857) else MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
                 }
 
-                // 2. Feature Reassurance Badges
-                ReassuranceFeatureCard(
-                    iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check,
-                    iconTint = Color(0xFF10B981),
-                    title = stringResource(R.string.child_mode_rule_web_title),
-                    description = stringResource(R.string.child_mode_rule_web_desc)
-                )
-
-                ReassuranceFeatureCard(
-                    iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule,
-                    iconTint = Color(0xFF3B82F6),
-                    title = stringResource(R.string.child_mode_rule_bedtime_title),
-                    description = stringResource(R.string.child_mode_rule_bedtime_desc)
-                )
-
-                ReassuranceFeatureCard(
-                    iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone,
-                    iconTint = Color(0xFF8B5CF6),
-                    title = stringResource(R.string.child_mode_rule_vpn_title),
-                    description = stringResource(R.string.child_mode_rule_vpn_desc)
-                )
-
-                // 3. Subtle parent alert banner if any shield dropped
-                if (!allShieldsActive) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f)
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_warning),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = "Parent action needed: One or more shields require setup. Tap the lock icon above.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        }
-                    }
-                }
-
-            } else {
-                // ==================== FIRST RUN / SETUP MODE ====================
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.85f)
+                ChildFlowState.PERMISSIONS_WIZARD -> {
+                    CommercialStepperView(
+                        childName = pairingInfo?.childName ?: "Child",
+                        isAdminActive = isAdminActive,
+                        isAccessibilityActive = isAccessibilityActive,
+                        isVpnActive = isVpnActive,
+                        isBatteryOptIgnored = isBatteryOptIgnored,
+                        onRequestAdmin = onRequestAdmin,
+                        onRequestAccessibility = onRequestAccessibility,
+                        onRequestVpn = onRequestVpn,
+                        onRequestBatteryExempt = onRequestBatteryExempt,
+                        onCompleteSetup = onCompleteSetup,
+                        onRequestUnpair = onRequestUnpair
                     )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.size(44.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_camera),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onTertiary,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.child_pairing_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                                )
-                                Text(
-                                    text = stringResource(R.string.child_pairing_desc),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
-                                )
-                            }
-                        }
-
-                        Button(
-                            onClick = onRequestScanQr,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_camera),
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.child_pairing_scan_button))
-                        }
-
-                        OutlinedButton(
-                            onClick = onRequestManualPair,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text(stringResource(R.string.child_pairing_manual_button))
-                        }
-                    }
                 }
 
-                Text(
-                    text = "Required Shields",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                ShieldSetupCard(
-                    title = stringResource(R.string.perm_device_admin_title),
-                    description = stringResource(R.string.perm_device_admin_desc),
-                    isActive = isAdminActive,
-                    actionLabel = if (isAdminActive) "Enabled" else "Enable Admin",
-                    onAction = onRequestAdmin
-                )
-
-                ShieldSetupCard(
-                    title = stringResource(R.string.perm_accessibility_title),
-                    description = stringResource(R.string.perm_accessibility_desc),
-                    isActive = isAccessibilityActive,
-                    actionLabel = if (isAccessibilityActive) "Guarding" else "Open Settings",
-                    onAction = onRequestAccessibility
-                )
-
-                ShieldSetupCard(
-                    title = stringResource(R.string.perm_vpn_title),
-                    description = stringResource(R.string.perm_vpn_desc),
-                    isActive = isVpnActive,
-                    actionLabel = if (isVpnActive) "Active" else "Start Shield",
-                    onAction = onRequestVpn
-                )
-
-                ShieldSetupCard(
-                    title = stringResource(R.string.child_battery_opt_title),
-                    description = stringResource(R.string.child_battery_opt_desc),
-                    isActive = isBatteryOptIgnored,
-                    actionLabel = if (isBatteryOptIgnored) stringResource(R.string.child_battery_opt_active) else stringResource(R.string.child_battery_opt_button),
-                    onAction = onRequestBatteryExempt
-                )
+                ChildFlowState.CHILD_MODE -> {
+                    CommercialChildProtectedView(
+                        childName = pairingInfo?.childName ?: "Child",
+                        isAdminActive = isAdminActive,
+                        isAccessibilityActive = isAccessibilityActive,
+                        isVpnActive = isVpnActive,
+                        onOpenParentAccess = onOpenParentAccess
+                    )
+                }
             }
         }
     }
 }
 
+/**
+ * Screen 2: Commercial Stepper View
+ * Visual progress bar + numbered steps with immediate green checkmarks.
+ */
 @Composable
-private fun ReassuranceFeatureCard(
+private fun CommercialStepperView(
+    childName: String,
+    isAdminActive: Boolean,
+    isAccessibilityActive: Boolean,
+    isVpnActive: Boolean,
+    isBatteryOptIgnored: Boolean,
+    onRequestAdmin: () -> Unit,
+    onRequestAccessibility: () -> Unit,
+    onRequestVpn: () -> Unit,
+    onRequestBatteryExempt: () -> Unit,
+    onCompleteSetup: () -> Unit,
+    onRequestUnpair: () -> Unit
+) {
+    val activeCount = listOf(isAdminActive, isAccessibilityActive, isVpnActive, isBatteryOptIgnored).count { it }
+    val progressFloat by animateFloatAsState(targetValue = activeCount / 4f, label = "progress")
+    val allCriticalActive = isAdminActive && isAccessibilityActive && isVpnActive
+
+    // Progress Guidance Card
+    val guidanceCardShape = RoundedCornerShape(24.dp)
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(guidanceCardShape),
+        shape = guidanceCardShape,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Setting Up Protection",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.weight(1f)
+                )
+
+                val statusPillShape = RoundedCornerShape(50)
+                Surface(
+                    shape = statusPillShape,
+                    color = if (allCriticalActive) Color(0xFFE8F5E9) else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                    modifier = Modifier.clip(statusPillShape)
+                ) {
+                    Text(
+                        text = "$activeCount of 4 Ready",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (allCriticalActive) Color(0xFF047857) else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            LinearProgressIndicator(
+                progress = { progressFloat },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp)),
+                color = if (allCriticalActive) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+
+            Text(
+                text = "Turn on each Android shield below so NetNest can keep $childName safe and prevent uninstallation.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+            )
+        }
+    }
+
+    Text(
+        text = "Required Protection Steps",
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface
+    )
+
+    // Shield 1: Admin
+    ShieldStatusCard(
+        title = "1. Anti-Uninstall Shield",
+        description = "Prevents $childName from uninstalling NetNest without Parent PIN.",
+        isActive = isAdminActive,
+        actionLabel = "Enable Shield",
+        activeLabel = "Protected",
+        onAction = onRequestAdmin
+    )
+
+    // Shield 2: Accessibility
+    ShieldStatusCard(
+        title = "2. Settings Guardian",
+        description = "Prevents tampering with Safe DNS, VPN, or clearing app data.",
+        isActive = isAccessibilityActive,
+        actionLabel = "Enable Guardian",
+        activeLabel = "Guarding",
+        onAction = onRequestAccessibility
+    )
+
+    // Shield 3: VPN
+    ShieldStatusCard(
+        title = "3. Everywhere DNS Shield",
+        description = "Filters web content and enforces bedtime across Wi-Fi and mobile data.",
+        isActive = isVpnActive,
+        actionLabel = "Start DNS Shield",
+        activeLabel = "Active",
+        onAction = onRequestVpn
+    )
+
+    // Shield 4: Battery Keep-Alive
+    ShieldStatusCard(
+        title = "4. Background Keep-Alive",
+        description = "Keeps NetNest running 24/7 without being put to sleep by Android.",
+        isActive = isBatteryOptIgnored,
+        actionLabel = "Allow Background",
+        activeLabel = "Always Active",
+        onAction = onRequestBatteryExempt
+    )
+
+    Spacer(modifier = Modifier.height(4.dp))
+
+    // Completion Button Area
+    if (allCriticalActive) {
+        val completeBtnShape = RoundedCornerShape(percent = 50)
+        Button(
+            onClick = onCompleteSetup,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .clip(completeBtnShape),
+            shape = completeBtnShape,
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
+        ) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Complete Setup & Lock $childName's Phone ➔",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+        }
+    } else {
+        val warnHelperShape = RoundedCornerShape(20.dp)
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(warnHelperShape),
+            shape = warnHelperShape,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "Please turn on the required shields above to complete setup.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        val cancelBtnShape = RoundedCornerShape(50)
+        TextButton(
+            onClick = onRequestUnpair,
+            shape = cancelBtnShape,
+            modifier = Modifier.clip(cancelBtnShape)
+        ) {
+            Text(
+                text = "Cancel & Unpair Device",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+    }
+}
+
+@Composable
+private fun HighlightBenefitRow(
     iconRes: Int,
     iconTint: Color,
     title: String,
-    description: String
+    subtitle: String
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        )
+    val rowShape = RoundedCornerShape(18.dp)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(rowShape),
+        shape = rowShape,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val iconBadgeShape = CircleShape
             Surface(
-                shape = CircleShape,
+                shape = iconBadgeShape,
                 color = iconTint.copy(alpha = 0.15f),
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(iconBadgeShape)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(iconRes),
                         contentDescription = null,
                         tint = iconTint,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -708,7 +964,7 @@ private fun ReassuranceFeatureCard(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = description,
+                    text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -717,9 +973,171 @@ private fun ReassuranceFeatureCard(
     }
 }
 
+/**
+ * Screen 3: Reassuring Child Protected Mode (Active once setup is locked)
+ * Warm, reassuring, friendly, non-threatening for the child.
+ */
+@Composable
+private fun CommercialChildProtectedView(
+    childName: String,
+    isAdminActive: Boolean,
+    isAccessibilityActive: Boolean,
+    isVpnActive: Boolean,
+    onOpenParentAccess: () -> Unit
+) {
+    val allCriticalActive = isAdminActive && isAccessibilityActive && isVpnActive
+
+    // Hero Reassurance Card with Dual Glow Rings
+    val heroCardShape = RoundedCornerShape(28.dp)
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(heroCardShape),
+        shape = heroCardShape,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (allCriticalActive)
+                Color(0xFFE8F5E9)
+            else
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            val outerGlowShape = CircleShape
+            Surface(
+                shape = outerGlowShape,
+                color = if (allCriticalActive) Color(0xFF10B981).copy(alpha = 0.2f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                modifier = Modifier
+                    .size(88.dp)
+                    .clip(outerGlowShape)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    val innerGlowShape = CircleShape
+                    Surface(
+                        shape = innerGlowShape,
+                        color = if (allCriticalActive) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(innerGlowShape)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(36.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Text(
+                text = "You're Protected!",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (allCriticalActive) Color(0xFF065F46) else MaterialTheme.colorScheme.onSurface
+            )
+
+            Text(
+                text = "Hi $childName! NetNest Safe Shield is active and keeping your device safe.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (allCriticalActive) Color(0xFF047857) else MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+
+    // 3 Reassurance Badges
+    HighlightBenefitRow(
+        iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check,
+        iconTint = Color(0xFF10B981),
+        title = "Safe Web Browsing",
+        subtitle = "Harmful, adult, and scam websites are blocked automatically."
+    )
+
+    HighlightBenefitRow(
+        iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule,
+        iconTint = Color(0xFF3B82F6),
+        title = "Bedtime & Routine In Sync",
+        subtitle = "Scheduled downtime rules are active."
+    )
+
+    HighlightBenefitRow(
+        iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone,
+        iconTint = Color(0xFF8B5CF6),
+        title = "Everywhere Shield",
+        subtitle = "Protected across home Wi-Fi and mobile 4G/5G data."
+    )
+
+    // Tamper Alert Card: Shown ONLY if a shield was dropped after setup
+    if (!allCriticalActive) {
+        val alertCardShape = RoundedCornerShape(20.dp)
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(alertCardShape),
+            shape = alertCardShape,
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.9f)
+            )
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = "One or more shields were disabled. Tap to restore protection.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                val unlockBtnShape = RoundedCornerShape(50)
+                FilledTonalButton(
+                    onClick = onOpenParentAccess,
+                    shape = unlockBtnShape,
+                    elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                    modifier = Modifier
+                        .height(36.dp)
+                        .clip(unlockBtnShape)
+                ) {
+                    Text(
+                        text = "Unlock & Fix",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Parent Controls Bottom Sheet with:
+ * - FIXED Header (Title & Linked Device Badge)
+ * - SCROLLABLE Middle Body with Scrollbar Indicator
+ * - FIXED Footer (Close & Unpair Buttons)
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ParentSettingsBottomSheet(
+    pairingInfo: PairingInfo?,
     isAdminActive: Boolean,
     isAccessibilityActive: Boolean,
     isVpnActive: Boolean,
@@ -733,241 +1151,195 @@ fun ParentSettingsBottomSheet(
     onUnpairClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val scrollState = rememberScrollState()
+
     NetNestModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(bottom = 16.dp)
         ) {
-            Text(
-                text = stringResource(R.string.child_parent_settings_sheet_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = stringResource(R.string.child_parent_settings_sheet_desc),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Text(
-                text = "Tamper Protection Status",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            ShieldSetupCard(
-                title = stringResource(R.string.perm_device_admin_title),
-                description = stringResource(R.string.perm_device_admin_desc),
-                isActive = isAdminActive,
-                actionLabel = if (isAdminActive) "Enabled" else "Enable Admin",
-                onAction = onRequestAdmin
-            )
-
-            ShieldSetupCard(
-                title = stringResource(R.string.perm_accessibility_title),
-                description = stringResource(R.string.perm_accessibility_desc),
-                isActive = isAccessibilityActive,
-                actionLabel = if (isAccessibilityActive) "Guarding" else "Open Settings",
-                onAction = onRequestAccessibility
-            )
-
-            ShieldSetupCard(
-                title = stringResource(R.string.perm_vpn_title),
-                description = stringResource(R.string.perm_vpn_desc),
-                isActive = isVpnActive,
-                actionLabel = if (isVpnActive) "Active" else "Start Shield",
-                onAction = onRequestVpn
-            )
-
-            ShieldSetupCard(
-                title = stringResource(R.string.child_battery_opt_title),
-                description = stringResource(R.string.child_battery_opt_desc),
-                isActive = isBatteryOptIgnored,
-                actionLabel = if (isBatteryOptIgnored) stringResource(R.string.child_battery_opt_active) else stringResource(R.string.child_battery_opt_button),
-                onAction = onRequestBatteryExempt
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Action Buttons
-            FilledTonalButton(
-                onClick = onChangePinClick,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(12.dp)
+            // ==================== FIXED HEADER ====================
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(imageVector = Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.child_change_pin_button), fontWeight = FontWeight.Bold)
-            }
-
-            OutlinedButton(
-                onClick = onRepairClick,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_camera), contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Re-pair NetNest Kids (Scan QR)", fontWeight = FontWeight.SemiBold)
-            }
-
-            Button(
-                onClick = onUnpairClick,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                )
-            ) {
-                Text(stringResource(R.string.child_pairing_unpair_button), fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ShieldSetupCard(
-    title: String,
-    description: String,
-    isActive: Boolean,
-    actionLabel: String,
-    onAction: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = if (isActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.size(40.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = if (isActive) Icons.Default.Check else Icons.Default.Close,
-                        contentDescription = null,
-                        tint = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelLarge,
+                    text = stringResource(R.string.child_parent_settings_sheet_title),
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (pairingInfo != null) {
+                    val linkedBadgeShape = RoundedCornerShape(50)
+                    Surface(
+                        shape = linkedBadgeShape,
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                        modifier = Modifier
+                            .height(30.dp)
+                            .clip(linkedBadgeShape)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Linked: ${pairingInfo.childName} · NetNest Box",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+                }
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
 
-            Button(
-                onClick = onAction,
-                enabled = !isActive,
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                    disabledContentColor = MaterialTheme.colorScheme.primary
-                )
+            // ==================== SCROLLABLE BODY WITH SCROLLBAR ====================
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .drawVerticalScrollbar(scrollState)
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 24.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
-                    text = actionLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold
+                    text = "Tamper Protection Status",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
+
+                ShieldStatusCard(
+                    title = "1. Anti-Uninstall Shield",
+                    description = "Prevents NetNest from being uninstalled from device settings.",
+                    isActive = isAdminActive,
+                    actionLabel = "Enable Admin",
+                    activeLabel = "Protected",
+                    onAction = onRequestAdmin
+                )
+
+                ShieldStatusCard(
+                    title = "2. Settings Guardian",
+                    description = "Prevents tampering with Safe DNS or VPN profiles.",
+                    isActive = isAccessibilityActive,
+                    actionLabel = "Open Settings",
+                    activeLabel = "Guarding",
+                    onAction = onRequestAccessibility
+                )
+
+                ShieldStatusCard(
+                    title = "3. Everywhere DNS Shield",
+                    description = "Enforces DNS filtering across Wi-Fi and mobile data.",
+                    isActive = isVpnActive,
+                    actionLabel = "Start Shield",
+                    activeLabel = "Active",
+                    onAction = onRequestVpn
+                )
+
+                ShieldStatusCard(
+                    title = "4. Background Keep-Alive",
+                    description = "Allows continuous background operation without battery throttling.",
+                    isActive = isBatteryOptIgnored,
+                    actionLabel = "Allow Background",
+                    activeLabel = "Always Active",
+                    onAction = onRequestBatteryExempt
+                )
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                val changePinBtnShape = RoundedCornerShape(percent = 50)
+                FilledTonalButton(
+                    onClick = onChangePinClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clip(changePinBtnShape),
+                    shape = changePinBtnShape,
+                    elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp)
+                ) {
+                    Icon(imageVector = Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.child_change_pin_button), fontWeight = FontWeight.Bold)
+                }
+
+                val repairBtnShape = RoundedCornerShape(percent = 50)
+                OutlinedButton(
+                    onClick = onRepairClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clip(repairBtnShape),
+                    shape = repairBtnShape
+                ) {
+                    Icon(
+                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Re-pair with 4-Digit Code", fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+
+            // ==================== FIXED FOOTER ====================
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                val closeBtnShape = RoundedCornerShape(percent = 50)
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(closeBtnShape),
+                    shape = closeBtnShape
+                ) {
+                    Text(stringResource(R.string.child_sheet_close), fontWeight = FontWeight.SemiBold)
+                }
+
+                val sheetUnpairBtnShape = RoundedCornerShape(percent = 50)
+                Button(
+                    onClick = onUnpairClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .clip(sheetUnpairBtnShape),
+                    shape = sheetUnpairBtnShape,
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                ) {
+                    Text(stringResource(R.string.child_pairing_unpair_button), fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
-}
-
-@Composable
-fun ParentPinVerificationDialog(
-    onDismiss: () -> Unit,
-    onPinVerified: () -> Unit,
-    verifyPin: (String) -> Boolean
-) {
-    var pin by remember { mutableStateOf("") }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(stringResource(R.string.pin_challenge_title), fontWeight = FontWeight.Bold)
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    stringResource(R.string.pin_challenge_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedTextField(
-                    value = pin,
-                    onValueChange = {
-                        if (it.length <= 4) {
-                            pin = it.filter { ch -> ch.isDigit() }
-                            errorMessage = null
-                        }
-                    },
-                    label = { Text("4-Digit Parent PIN") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    isError = errorMessage != null,
-                    supportingText = {
-                        if (errorMessage != null) {
-                            Text(errorMessage!!, color = MaterialTheme.colorScheme.error)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    if (verifyPin(pin)) {
-                        onPinVerified()
-                    } else {
-                        errorMessage = "Incorrect PIN. Please try again."
-                    }
-                },
-                enabled = pin.length == 4
-            ) {
-                Text(stringResource(R.string.pin_button_unlock))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.pin_button_cancel))
-            }
-        }
-    )
 }
 
 @Composable
@@ -982,6 +1354,7 @@ fun ChangePinDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Text(stringResource(R.string.child_change_pin_dialog_title), fontWeight = FontWeight.Bold)
         },
@@ -995,6 +1368,7 @@ fun ChangePinDialog(
                             errorMessage = null
                         }
                     },
+                    shape = RoundedCornerShape(16.dp),
                     label = { Text(stringResource(R.string.child_change_pin_current_label)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -1008,6 +1382,7 @@ fun ChangePinDialog(
                             errorMessage = null
                         }
                     },
+                    shape = RoundedCornerShape(16.dp),
                     label = { Text(stringResource(R.string.child_change_pin_new_label)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -1021,6 +1396,7 @@ fun ChangePinDialog(
                             errorMessage = null
                         }
                     },
+                    shape = RoundedCornerShape(16.dp),
                     label = { Text(stringResource(R.string.child_change_pin_confirm_label)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -1035,6 +1411,7 @@ fun ChangePinDialog(
             }
         },
         confirmButton = {
+            val saveBtnShape = RoundedCornerShape(50)
             Button(
                 onClick = {
                     if (newPin != confirmPin) {
@@ -1050,85 +1427,21 @@ fun ChangePinDialog(
                         errorMessage = "Current PIN is incorrect"
                     }
                 },
+                shape = saveBtnShape,
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                modifier = Modifier.clip(saveBtnShape),
                 enabled = currentPin.length == 4 && newPin.length == 4 && confirmPin.length == 4
             ) {
-                Text(stringResource(R.string.child_change_pin_save))
+                Text(stringResource(R.string.child_change_pin_save), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.pin_button_cancel))
-            }
-        }
-    )
-}
-
-@Composable
-fun ManualPairingDialog(
-    currentBoxIp: String,
-    onDismiss: () -> Unit,
-    onPairConfirmed: (boxIp: String, profileId: Int, name: String, pin: String) -> Unit
-) {
-    var boxIp by remember { mutableStateOf(currentBoxIp) }
-    var profileIdText by remember { mutableStateOf("1") }
-    var childName by remember { mutableStateOf("Child Device") }
-    var pin by remember { mutableStateOf("1234") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.child_pairing_manual_dialog_title),
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = boxIp,
-                    onValueChange = { boxIp = it },
-                    label = { Text(stringResource(R.string.child_pairing_manual_ip_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = profileIdText,
-                    onValueChange = { profileIdText = it.filter { ch -> ch.isDigit() } },
-                    label = { Text(stringResource(R.string.child_pairing_manual_profile_label)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = childName,
-                    onValueChange = { childName = it },
-                    label = { Text(stringResource(R.string.child_pairing_manual_name_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = pin,
-                    onValueChange = { if (it.length <= 4) pin = it.filter { ch -> ch.isDigit() } },
-                    label = { Text(stringResource(R.string.child_pairing_manual_pin_label)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val pId = profileIdText.toIntOrNull() ?: 1
-                    onPairConfirmed(boxIp, pId, childName, pin)
-                },
-                enabled = boxIp.isNotBlank() && pin.length >= 4
+            val cancelDialogBtnShape = RoundedCornerShape(50)
+            TextButton(
+                onClick = onDismiss,
+                shape = cancelDialogBtnShape,
+                modifier = Modifier.clip(cancelDialogBtnShape)
             ) {
-                Text(stringResource(R.string.child_pairing_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.pin_button_cancel))
             }
         }
