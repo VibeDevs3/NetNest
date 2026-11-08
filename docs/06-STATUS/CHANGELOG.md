@@ -1,5 +1,30 @@
 # NetNest — Changelog
 
+## 1.3.0 — Commercial Zero-Friction Setup & NetNest Kids Companion App
+
+### Added / Changed
+
+- **Appliance-Side Anti-Leak & Self-Healing LAN Interception (`policy_reconciliation_service.py`)**:
+  - Implemented persistent IPv4 kernel forwarding (`net.ipv4.ip_forward = 1`) and iptables port 53 NAT PREROUTING redirection on Debian appliance (`192.168.0.171`).
+  - Intercepts and redirects all rogue DNS queries sent by native apps to the router gateway (`192.168.0.1:53`) or external public DNS directly to local AdGuard Home.
+- **Live DNS Leak Diagnostic & Smart Router Assistant (`:feature:dashboard`, `:domain:health`, `:data:health`)**:
+  - `DnsDiagnosticRepositoryImpl`: Inspects active `LinkProperties.dnsServers`, extracts default gateway, and matches gateway MAC address against Bangladeshi home router OUIs (Tenda, TP-Link, Netis, Mercusys, Huawei, ZTE GPON).
+  - `DnsHealthCard`: Material 3 Expressive status card on Dashboard displaying Emerald Shield ("100% DNS Shielded") when all traffic is protected, or Amber Alert ("Secondary DNS Leak Detected") with 1-tap "Fix Router DNS" CTA.
+  - `RouterAssistantBottomSheet`: Bilingual (Bangla/English) router assistant bottom sheet with auto-detected router brand, warning against leaving secondary DNS blank, 1-tap copy buttons for Primary & Secondary DNS with clipboard toast feedback, 3-step guide, and 1-tap "Open Router Page" button.
+- **ISP Lock Breaker & Smart DHCP Takeover (`system.py`, `system_service.py`, `client.py`, `schemas.py`)**:
+  - Integrated AdGuard Home DHCP API into `AdGuardClient` (`get_dhcp_status`, `set_dhcp_config`).
+  - Added backend endpoints `GET /api/v1/system/dhcp` and `PUT /api/v1/system/dhcp` to enable AdGuard DHCP takeover when ISP locks router DNS settings.
+  - Added comprehensive unit tests in `test_system.py` (7/7 passed; full backend suite 155/155 passed).
+- **NetNest Kids Companion App (`:app-child`)**:
+  - Created standalone Android child security application (`com.vibedevs3.netnest.kids`).
+  - `NetNestAccessibilityService`: Intercepts child attempts to enter `com.android.settings` (Private DNS, VPN settings, and package uninstallation/force stop) and triggers immediate Parent PIN challenge.
+  - `NetNestAdminReceiver`: Device Administrator receiver protecting against application removal.
+  - `NetNestVpnService`: Local loopback `VpnService` that enforces DNS protection across 4G cellular data and occupies the single Android VPN slot to prevent children from running third-party bypass VPNs.
+  - `PinChallengeActivity`: 4-digit PIN verification overlay with numeric keypad and 60-second administrative grace period.
+  - `ChildMainActivity`: Clean Material 3 Expressive setup dashboard showing live status of the 3 protection layers.
+- **Physical Device Verification on Google Pixel 9 (`4C050DLAQ001CY`)**:
+  - Successfully deployed and verified Parent App and Child App on the physical device. Verified live DNS leak detection banner, Router Assistant bottom sheet, and Kids PIN challenge screen.
+
 ## 1.2.0 — Commercial-Grade 3-Layer Blocking Overhaul & Apps/Games Engine
 
 ### Added / Changed

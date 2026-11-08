@@ -66,3 +66,19 @@ class AdGuardStatsResponse(BaseModel):
     top_clients: list[dict] = Field(default_factory=list)
 
 
+class AdGuardDhcpV4(BaseModel):
+    gateway_ip: str = ""
+    subnet_mask: str = "255.255.255.0"
+    range_start: str = ""
+    range_end: str = ""
+    lease_duration: int = 86400
+
+    model_config = {"extra": "ignore"}
+
+
+class AdGuardDhcpStatus(BaseModel):
+    enabled: bool = False
+    interface_name: str = ""
+    v4: AdGuardDhcpV4 = Field(default_factory=AdGuardDhcpV4)
+
+    model_config = {"extra": "ignore"}

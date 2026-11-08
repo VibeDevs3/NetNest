@@ -1,9 +1,11 @@
 package com.vibedevs3.netnest.data.health.di
 
 import com.vibedevs3.netnest.data.health.remote.SystemApi
+import com.vibedevs3.netnest.data.health.repository.DnsDiagnosticRepositoryImpl
 import com.vibedevs3.netnest.data.health.repository.HealthRepositoryImpl
 import com.vibedevs3.netnest.data.health.repository.NsdBoxDiscoveryRepositoryImpl
 import com.vibedevs3.netnest.domain.health.repository.BoxDiscoveryRepository
+import com.vibedevs3.netnest.domain.health.repository.DnsDiagnosticRepository
 import com.vibedevs3.netnest.domain.health.repository.HealthRepository
 import dagger.Binds
 import dagger.Module
@@ -28,6 +30,12 @@ abstract class HealthDataModule {
     abstract fun bindBoxDiscoveryRepository(
         impl: NsdBoxDiscoveryRepositoryImpl
     ): BoxDiscoveryRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindDnsDiagnosticRepository(
+        impl: DnsDiagnosticRepositoryImpl
+    ): DnsDiagnosticRepository
 
     companion object {
         @Provides

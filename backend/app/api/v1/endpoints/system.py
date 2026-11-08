@@ -6,6 +6,8 @@ from app.schemas.system import (
     FilteringStatusResponse,
     FilteringUpdateRequest,
     SystemInfoResponse,
+    DhcpStatusResponse,
+    DhcpUpdateRequest,
 )
 from app.services import system_service
 from app.integrations.adguard.client import AdGuardError
@@ -90,3 +92,54 @@ def get_system_info(admin: AdminDep, db: SessionDep):
     Appliance identity and DNS diagnostics used by the dashboard status strip.
     """
     return SystemInfoResponse(**system_service.get_system_info(db))
+
+
+@router.get("/dhcp", response_model=DhcpStatusResponse)
+def get_dhcp_status(admin: AdminDep, db: SessionDep):
+    """
+    Get current AdGuard Home DHCP server status.
+    """
+    try:
+        raw = system_service.get_dhcp_status()
+        v4 = raw.get("v4", {})
+        return DhcpStatusResponse(
+            enabled=raw.get("enabled", False),
+            interface_name=raw.get("interface_name", ""),
+            gateway_ip=v4.get("gateway_ip"),
+            subnet_mask=v4.get("subnet_mask", "255.255.255.0"),
+            range_start=v4.get("range_start"),
+            range_end=v4.get("range_end"),
+            lease_duration=v4.get("lease_duration", 86400),
+        )
+    except AdGuardError as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"DNS engine DHCP unavailable: {str(e)}"
+        )
+
+
+@router.put("/dhcp", response_model=DhcpStatusResponse)
+def set_dhcp_status(payload: DhcpUpdateRequest, admin: AdminDep, db: SessionDep):
+    """
+    Enable or disable AdGuard Home DHCP server.
+    Used for ISP Lock Breaker when router DNS settings cannot be modified.
+    """
+    try:
+        config = {
+            "enabled": payload.enabled,
+            "interface_name": payload.interface_name,
+            "v4": {
+                "gateway_ip": payload.gateway_ip,
+                "subnet_mask": payload.subnet_mask,
+                "range_start": payload.range_start,
+                "range_end": payload.range_end,
+                "lease_duration": payload.lease_duration,
+            }
+        }
+        system_service.set_dhcp_config(config)
+        return get_dhcp_status(admin, db)
+    except AdGuardError as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Failed to update DHCP config: {str(e)}"
+        )

@@ -39,17 +39,18 @@ SERVICE_DOMAINS: Dict[str, List[str]] = {
     # ── Social Platforms ──
     "youtube": [
         "youtube.com", "youtu.be", "ytimg.com", "googlevideo.com", "youtubei.googleapis.com",
-        "youtubekids.com", "yt.be", "youtube-nocookie.com", "yt3.ggpht.com", "wide-youtube.l.google.com"
+        "youtubekids.com", "yt.be", "youtube-nocookie.com", "yt3.ggpht.com", "ggpht.com",
+        "wide-youtube.l.google.com", "youtubeeducation.com", "youtubegaming.com"
     ],
     "tiktok": [
         "tiktok.com", "tiktokv.com", "tiktokcdn.com", "byteoversea.com", "musical.ly",
         "ibytedtos.com", "tiktokv.us", "ibyteimg.com", "tiktokcdn-in.com", "ttwstatic.com"
     ],
     "instagram": [
-        "instagram.com", "cdninstagram.com", "igcdn.com", "ig.me", "threads.net"
+        "instagram.com", "cdninstagram.com", "igcdn.com", "ig.me", "threads.net", "threads.com"
     ],
     "facebook": [
-        "facebook.com", "fbcdn.net", "messenger.com", "fbsbx.com", "facebook.net", "fb.com", "fb.watch"
+        "facebook.com", "fbcdn.net", "messenger.com", "fbsbx.com", "facebook.net", "fb.com", "fb.watch", "fb.me", "m.me"
     ],
     "discord": [
         "discord.com", "discordapp.com", "discord.gg", "discordapp.net", "discord.media", "discordcdn.com"
@@ -403,7 +404,44 @@ def reconcile_policies(db: Session, client: AdGuardClient | None = None, force: 
             sync_persistent_clients(db, adguard_client)
         except Exception as e:
             logger.debug("AdGuard persistent client sync non-blocking error: %s", e)
+
+        try:
+            sync_appliance_nat_redirects()
+        except Exception as e:
+            logger.debug("Appliance NAT redirect sync non-blocking error: %s", e)
     else:
         logger.debug("AdGuard not configured, skipping remote rules push. Compiled %d rules.", len(compiled_rules))
 
     return compiled_rules
+
+
+def sync_appliance_nat_redirects() -> bool:
+    """
+    Ensures appliance-level NAT redirection for port 53 (DNS) is active.
+    Catches queries sent to secondary DNS or hardcoded DNS and forces them to local AdGuard Home (port 53).
+    Safe no-op on non-Linux development environments (Windows/macOS).
+    """
+    import sys
+    import shutil
+    import subprocess
+
+    if sys.platform != "linux":
+        return False
+
+    iptables_bin = shutil.which("iptables")
+    if not iptables_bin:
+        return False
+
+    try:
+        # Base redirect: any UDP/TCP port 53 packet received by appliance is redirected to local port 53
+        for proto in ("udp", "tcp"):
+            check_cmd = [iptables_bin, "-t", "nat", "-C", "PREROUTING", "-p", proto, "--dport", "53", "-j", "REDIRECT", "--to-ports", "53"]
+            res = subprocess.run(check_cmd, capture_output=True)
+            if res.returncode != 0:
+                add_cmd = [iptables_bin, "-t", "nat", "-A", "PREROUTING", "-p", proto, "--dport", "53", "-j", "REDIRECT", "--to-ports", "53"]
+                subprocess.run(add_cmd, capture_output=True)
+        return True
+    except Exception as e:
+        logger.debug("Appliance NAT redirect sync error (non-blocking): %s", e)
+        return False
+

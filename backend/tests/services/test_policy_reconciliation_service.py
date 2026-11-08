@@ -516,5 +516,20 @@ def test_sync_persistent_clients(db):
     assert "user_child" in payload["tags"]
 
 
+def test_sync_appliance_nat_redirects():
+    from app.services.policy_reconciliation_service import sync_appliance_nat_redirects
+    from unittest.mock import patch
+
+    with patch("sys.platform", "win32"):
+        # Safe no-op on non-linux
+        assert sync_appliance_nat_redirects() is False
+
+    with patch("sys.platform", "linux"), patch("shutil.which", return_value="/usr/sbin/iptables"), patch("subprocess.run") as mock_run:
+        mock_run.return_value.returncode = 0
+        assert sync_appliance_nat_redirects() is True
+        assert mock_run.call_count >= 2
+
+
+
 
 

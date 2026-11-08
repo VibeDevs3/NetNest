@@ -277,3 +277,24 @@ def get_system_info(db: Session) -> dict:
         "filtering_paused_until": get_paused_until(db),
         "last_activity_sync_at": last_sync,
     }
+
+
+def get_dhcp_status(client: AdGuardClient | None = None) -> dict:
+    if client is None:
+        client = get_system_adguard_client()
+    try:
+        status = client.get_dhcp_status()
+        return status.model_dump()
+    except AdGuardError as e:
+        logger.warning(f"Failed to query AdGuard DHCP status: {e}")
+        raise
+
+
+def set_dhcp_config(config: dict, client: AdGuardClient | None = None) -> bool:
+    if client is None:
+        client = get_system_adguard_client()
+    try:
+        return client.set_dhcp_config(config)
+    except AdGuardError as e:
+        logger.warning(f"Failed to set AdGuard DHCP config: {e}")
+        raise

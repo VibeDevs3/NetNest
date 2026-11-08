@@ -1,6 +1,6 @@
 import httpx
 from pydantic import ValidationError
-from .schemas import AdGuardStatus, QueryLogPage, AdGuardClientsResponse, AdGuardStatsResponse
+from .schemas import AdGuardStatus, QueryLogPage, AdGuardClientsResponse, AdGuardStatsResponse, AdGuardDhcpStatus
 
 class AdGuardError(Exception):
     pass
@@ -235,3 +235,39 @@ class AdGuardClient:
         except (ValueError, ValidationError) as e:
             raise AdGuardResponseError("Invalid stats response from AdGuard") from e
 
+    def get_dhcp_status(self) -> AdGuardDhcpStatus:
+        if not self.auth:
+            raise AdGuardAuthError("AdGuard credentials not configured")
+
+        try:
+            with self._get_client() as client:
+                resp = client.get(f"{self.base_url}/control/dhcp/status")
+        except httpx.RequestError as e:
+            raise AdGuardUnavailableError("Failed to connect to AdGuard") from e
+
+        if resp.status_code == 401 or resp.status_code == 403:
+            raise AdGuardAuthError("AdGuard authentication failed")
+        if resp.status_code != 200:
+            raise AdGuardResponseError(f"AdGuard returned status {resp.status_code}")
+
+        try:
+            return AdGuardDhcpStatus.model_validate(resp.json())
+        except (ValueError, ValidationError) as e:
+            raise AdGuardResponseError("Invalid DHCP status response from AdGuard") from e
+
+    def set_dhcp_config(self, config: dict) -> bool:
+        if not self.auth:
+            raise AdGuardAuthError("AdGuard credentials not configured")
+
+        try:
+            with self._get_client() as client:
+                resp = client.post(f"{self.base_url}/control/dhcp/set_config", json=config)
+        except httpx.RequestError as e:
+            raise AdGuardUnavailableError("Failed to connect to AdGuard") from e
+
+        if resp.status_code == 401 or resp.status_code == 403:
+            raise AdGuardAuthError("AdGuard authentication failed")
+        if resp.status_code != 200:
+            raise AdGuardResponseError(f"AdGuard returned status {resp.status_code}")
+
+        return True

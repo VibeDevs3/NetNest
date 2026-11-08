@@ -31,3 +31,23 @@ class SystemInfoResponse(BaseModel):
     filtering_enabled: bool
     filtering_paused_until: Optional[datetime] = None
     last_activity_sync_at: Optional[datetime] = None
+
+
+class DhcpStatusResponse(BaseModel):
+    enabled: bool = False
+    interface_name: str = ""
+    gateway_ip: Optional[str] = None
+    subnet_mask: Optional[str] = "255.255.255.0"
+    range_start: Optional[str] = None
+    range_end: Optional[str] = None
+    lease_duration: int = 86400
+
+
+class DhcpUpdateRequest(BaseModel):
+    enabled: bool
+    interface_name: Optional[str] = "eth0"
+    gateway_ip: Optional[str] = "192.168.0.1"
+    subnet_mask: Optional[str] = "255.255.255.0"
+    range_start: Optional[str] = "192.168.0.100"
+    range_end: Optional[str] = "192.168.0.250"
+    lease_duration: int = 86400

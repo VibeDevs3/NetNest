@@ -343,5 +343,11 @@
     <string name="dashboard_assign_devices_offline_desc">Cannot connect to your NetNest Box. Make sure it is powered on and connected to your router.</string>
     <string name="dashboard_assign_devices_offline_banner">NetNest Box is offline. Showing last known devices.</string>
     <string name="dashboard_assign_devices_retry_button">Retry Connection</string>
+    <!-- DNS Health & Router Assistant -->
+    <string name="dashboard_dns_health_leak_title">Secondary DNS Leak Detected</string>
+    <string name="dashboard_dns_health_leak_desc">Your home router is distributing an unfiltered backup DNS. Native apps can bypass protection. Tap to fix.</string>
+    <string name="dashboard_dns_health_leak_cta">Fix Router DNS</string>
+    <string name="dashboard_dns_health_shielded_title">100% DNS Shielded</string>
+    <string name="dashboard_dns_health_shielded_desc">All active DNS traffic is filtered through your NetNest Box. Zero leaks detected.</string>
 </resources>
 

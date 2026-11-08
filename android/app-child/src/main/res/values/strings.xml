@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NetNest Kids</string>
+    <string name="accessibility_service_description">Guards parental network protection by preventing unauthorized changes to Android Private DNS, VPN profiles, and uninstallation without Parent PIN.</string>
+    <string name="device_admin_description">Protects NetNest Kids from unauthorized uninstallation by children.</string>
+    <string name="vpn_service_notification_title">Everywhere Shield Active</string>
+    <string name="vpn_service_notification_desc">Protecting home Wi-Fi and 4G cellular data from unsafe content.</string>
+
+    <string name="child_setup_title">NetNest Kids Guardian</string>
+    <string name="child_setup_subtitle">Tamper-Proof Child Protection</string>
+    <string name="child_status_protected">Shield Active &amp; Protected</string>
+    <string name="child_status_unprotected">Setup Action Required</string>
+
+    <string name="perm_device_admin_title">1. Anti-Uninstall Shield</string>
+    <string name="perm_device_admin_desc">Prevents kids from deleting NetNest Kids without Parent PIN.</string>
+    <string name="perm_accessibility_title">2. Settings Guardian</string>
+    <string name="perm_accessibility_desc">Blocks kids from disabling Private DNS or turning on external VPNs.</string>
+    <string name="perm_vpn_title">3. Everywhere Shield (Local DNS)</string>
+    <string name="perm_vpn_desc">Enforces DNS protection on 4G cellular data and reserves VPN slot.</string>
+
+    <string name="pin_challenge_title">Parent PIN Required</string>
+    <string name="pin_challenge_desc">Enter 4-digit Parent PIN to access system settings or modify NetNest Kids.</string>
+    <string name="pin_incorrect">Incorrect PIN. Please try again.</string>
+    <string name="pin_button_unlock">Unlock</string>
+    <string name="pin_button_cancel">Cancel</string>
+</resources>

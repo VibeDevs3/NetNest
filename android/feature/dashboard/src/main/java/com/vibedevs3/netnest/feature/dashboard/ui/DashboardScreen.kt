@@ -94,6 +94,9 @@ import com.vibedevs3.netnest.feature.dashboard.model.AppTab
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeTopAppBar
 import com.vibedevs3.netnest.feature.dashboard.ui.components.NetNestBottomNavigationBar
 import com.vibedevs3.netnest.feature.dashboard.ui.components.ParentUserGuideSheet
+import com.vibedevs3.netnest.domain.health.model.DnsShieldStatus
+import com.vibedevs3.netnest.feature.dashboard.ui.components.RouterAssistantBottomSheet
+
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardNavigationEvent
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardUiState
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardViewModel
@@ -214,6 +217,7 @@ fun DashboardScreen(
                     onResumeProtection = { viewModel.resumeProtection() },
                     onToggleSchedule = { id, enabled -> viewModel.toggleSchedule(id, enabled) },
                     onAddChildProfile = { viewModel.selectTab(AppTab.CHILDREN) },
+                    onFixDnsLeak = { viewModel.openRouterAssistant() },
                     modifier = Modifier.padding(innerPadding)
                 )
                 AppTab.CHILDREN -> Box(
@@ -285,6 +289,13 @@ fun DashboardScreen(
             }
         }
     }
+
+    if (uiState.showRouterAssistantSheet) {
+        RouterAssistantBottomSheet(
+            report = uiState.dnsDiagnosticReport,
+            onDismiss = { viewModel.dismissRouterAssistant() }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -304,7 +315,8 @@ private fun HomeTabContent(
     onPauseProtection: (Int) -> Unit,
     onResumeProtection: () -> Unit,
     onToggleSchedule: (Int, Boolean) -> Unit = { _, _ -> },
-    onAddChildProfile: () -> Unit = onNavigateToChildren
+    onAddChildProfile: () -> Unit = onNavigateToChildren,
+    onFixDnsLeak: () -> Unit = {}
 ) {
     PullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
@@ -380,6 +392,12 @@ private fun HomeTabContent(
                     onManageBoxProfile = onManageBoxProfile
                 )
                 else -> {
+                    // DNS Health Diagnostic Card (Shield vs Leak Alert)
+                    DnsHealthCard(
+                        report = uiState.dnsDiagnosticReport,
+                        onFixLeak = onFixDnsLeak
+                    )
+
                     // NetNest Box Status Card (Untouched per constraints)
                     HomeBoxProtectionStrip(
                         uiState = uiState,
@@ -2234,3 +2252,134 @@ private fun DashboardChecklistItem(
     }
 }
 
+
+
+/**
+ * M3 Expressive DNS Health Card:
+ * Displays an emerald shield when 100% of DNS traffic flows through NetNest Box,
+ * or an amber/error alert card when an unfiltered router secondary DNS is detected.
+ */
+@Composable
+private fun DnsHealthCard(
+    report: com.vibedevs3.netnest.domain.health.model.DnsDiagnosticReport?,
+    onFixLeak: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (report == null || report.status == DnsShieldStatus.UNKNOWN || report.status == DnsShieldStatus.OFF_WIFI) {
+        return
+    }
+
+    if (report.status == DnsShieldStatus.LEAK_DETECTED) {
+        NetNestCard(
+            modifier = modifier
+                .fillMaxWidth()
+                .clickable { onFixLeak() },
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f)
+            ),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.15f),
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_warning),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.dashboard_dns_health_leak_title),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.dashboard_dns_health_leak_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.9f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Button(
+                    onClick = onFixLeak,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.height(40.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.dashboard_dns_health_leak_cta),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
+            }
+        }
+    } else if (report.status == DnsShieldStatus.SHIELDED) {
+        NetNestCard(
+            modifier = modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+            ),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.dashboard_dns_health_shielded_title),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Text(
+                        text = stringResource(R.string.dashboard_dns_health_shielded_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                    )
+                }
+            }
+        }
+    }
+}

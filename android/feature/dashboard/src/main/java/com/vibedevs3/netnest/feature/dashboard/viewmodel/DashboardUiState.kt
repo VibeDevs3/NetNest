@@ -66,6 +66,9 @@ data class DashboardUiState(
     val peakProtectionTime: String? = null,
     val peakProtectionSubtitle: String? = null,
     val filteringEfficacyText: String = "100%",
+    // DNS Health & Leak Diagnostic
+    val dnsDiagnosticReport: com.vibedevs3.netnest.domain.health.model.DnsDiagnosticReport? = null,
+    val showRouterAssistantSheet: Boolean = false,
     // Add Child Profile Sheet State
     val showAddChildProfileSheet: Boolean = false,
     val isCreatingProfile: Boolean = false,

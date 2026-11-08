@@ -22,6 +22,14 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Commercial Zero-Friction Setup & Child Companion App (2026-11-08)
+- **Appliance Anti-Leak Interception**: Enabled IPv4 forwarding and persistent iptables port 53 NAT PREROUTING redirection on Debian appliance (`192.168.0.171`), capturing all secondary DNS failover traffic sent to `192.168.0.1:53`.
+- **Live DNS Leak Diagnostics**: Added `DnsDiagnosticRepository` and `DnsHealthCard` in `:feature:dashboard`, alerting parents when router secondary DNS leaks are detected.
+- **Smart Router Assistant**: Implemented `RouterAssistantBottomSheet` with auto-detected router brand (Tenda, TP-Link, Netis, Mercusys, Huawei, ZTE), bilingual Bangla/English instructions, and 1-tap copy buttons.
+- **ISP Lock Breaker DHCP API**: Added `/api/v1/system/dhcp` endpoints and AdGuard DHCP client methods in backend to handle locked ISP ONUs.
+- **NetNest Kids Companion App (`:app-child`)**: Implemented standalone child security app with `NetNestAccessibilityService` (anti-tamper settings guard), `NetNestAdminReceiver` (anti-uninstall device admin), and `NetNestVpnService` (local loopback VPN DNS protector and VPN slot blocker).
+- **Physical Device Verification**: Tested and verified live on Google Pixel 9 (`4C050DLAQ001CY`). 155/155 backend pytest tests passing, all Android unit tests passing.
+
 ### 3-Layer Blocking & Apps/Games Engine (2026-11-08)
 - **High-Fidelity Apps & Games Signatures**: Added complete multi-endpoint domain bundles for PUBG Mobile, Free Fire, FC Mobile, and eFootball, resolving 0-rule compilation. Expanded YouTube, TikTok, Instagram, Facebook, Discord, and Roblox.
 - **Decoupled 3-Layer Enforcement**: Fixed Layer 3 schedule inversion so child content filtering runs 24/7. When bedtime or curfew is active, universal internet blackout rules (`||*^$client=<ip>`, `/.*/$client=<ip>`) are compiled. Bonus time temporarily lifts curfew blackout while preserving content protection.
@@ -59,6 +67,14 @@ This documentation structure adds:
 ## Implementation Status
 
 ### Backend
+
+### Commercial Zero-Friction Setup & Child Companion App (2026-11-08)
+- **Appliance Anti-Leak Interception**: Enabled IPv4 forwarding and persistent iptables port 53 NAT PREROUTING redirection on Debian appliance (`192.168.0.171`), capturing all secondary DNS failover traffic sent to `192.168.0.1:53`.
+- **Live DNS Leak Diagnostics**: Added `DnsDiagnosticRepository` and `DnsHealthCard` in `:feature:dashboard`, alerting parents when router secondary DNS leaks are detected.
+- **Smart Router Assistant**: Implemented `RouterAssistantBottomSheet` with auto-detected router brand (Tenda, TP-Link, Netis, Mercusys, Huawei, ZTE), bilingual Bangla/English instructions, and 1-tap copy buttons.
+- **ISP Lock Breaker DHCP API**: Added `/api/v1/system/dhcp` endpoints and AdGuard DHCP client methods in backend to handle locked ISP ONUs.
+- **NetNest Kids Companion App (`:app-child`)**: Implemented standalone child security app with `NetNestAccessibilityService` (anti-tamper settings guard), `NetNestAdminReceiver` (anti-uninstall device admin), and `NetNestVpnService` (local loopback VPN DNS protector and VPN slot blocker).
+- **Physical Device Verification**: Tested and verified live on Google Pixel 9 (`4C050DLAQ001CY`). 155/155 backend pytest tests passing, all Android unit tests passing.
 
 ### 3-Layer Blocking & Apps/Games Engine (2026-11-08)
 - **High-Fidelity Apps & Games Signatures**: Added complete multi-endpoint domain bundles for PUBG Mobile, Free Fire, FC Mobile, and eFootball, resolving 0-rule compilation. Expanded YouTube, TikTok, Instagram, Facebook, Discord, and Roblox.

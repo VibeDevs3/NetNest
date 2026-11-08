@@ -78,7 +78,10 @@ class DashboardViewModel @Inject constructor(
     private val pauseFilteringUseCase: PauseFilteringUseCase? = null,
     private val resumeFilteringUseCase: ResumeFilteringUseCase? = null,
     private val observePoliciesUseCase: ObservePoliciesUseCase? = null,
-    private val toggleScheduleUseCase: ToggleScheduleUseCase? = null
+    private val toggleScheduleUseCase: ToggleScheduleUseCase? = null,
+
+    private val diagnoseDnsHealthUseCase: com.vibedevs3.netnest.domain.health.usecase.DiagnoseDnsHealthUseCase? = null
+
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState(isLoading = true))
@@ -511,7 +514,8 @@ class DashboardViewModel @Inject constructor(
                 refreshSystemInfo()
                 refreshFilteringState()
                 refreshTraffic()
-                syncDevices()
+                syncDevices()
+                checkDnsDiagnostics()
             }
         }
     }
@@ -955,4 +959,21 @@ class DashboardViewModel @Inject constructor(
         /** Number of recent blocked requests surfaced on Home. */
         const val RECENT_REQUEST_LIMIT = 4
     }
+
+    fun checkDnsDiagnostics() {
+        viewModelScope.launch {
+            val url = _uiState.value.configuredBoxUrl
+            val report = diagnoseDnsHealthUseCase?.invoke(url)
+            _uiState.update { it.copy(dnsDiagnosticReport = report) }
+        }
+    }
+
+    fun openRouterAssistant() {
+        _uiState.update { it.copy(showRouterAssistantSheet = true) }
+    }
+
+    fun dismissRouterAssistant() {
+        _uiState.update { it.copy(showRouterAssistantSheet = false) }
+    }
+
 }
