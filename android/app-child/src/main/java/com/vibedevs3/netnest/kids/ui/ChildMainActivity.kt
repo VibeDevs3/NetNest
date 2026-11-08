@@ -107,6 +107,7 @@ class ChildMainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handlePairingIntent(intent)
         pairingInfo = kidsPairingManager.getPairingInfo()
 
         setContent {
@@ -152,6 +153,29 @@ class ChildMainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refreshStatuses()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handlePairingIntent(intent)
+    }
+
+    private fun handlePairingIntent(intent: Intent?) {
+        val dataString = intent?.dataString
+        if (!dataString.isNullOrBlank()) {
+            val parsed = kidsPairingManager.parsePairingPayload(dataString)
+            if (parsed != null) {
+                kidsPairingManager.savePairing(
+                    boxIp = parsed.boxIp,
+                    profileId = parsed.profileId,
+                    childName = parsed.childName,
+                    parentPin = parsed.parentPin
+                )
+                pairingInfo = kidsPairingManager.getPairingInfo()
+                Toast.makeText(this, "Paired for ${parsed.childName}", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun refreshStatuses() {
