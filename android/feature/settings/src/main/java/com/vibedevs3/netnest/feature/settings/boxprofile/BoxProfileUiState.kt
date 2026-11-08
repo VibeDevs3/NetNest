@@ -13,6 +13,8 @@ data class BoxProfileUiState(
     val health: BoxHealthUiModel? = null,
     val isFilteringEnabled: Boolean = true,
     val isTogglingFiltering: Boolean = false,
+    val isSmartDhcpEnabled: Boolean = false,
+    val isTogglingDhcp: Boolean = false,
     val isChangePasscodeDialogOpen: Boolean = false,
     val isChangingPasscode: Boolean = false,
     val isUnpairDialogOpen: Boolean = false,

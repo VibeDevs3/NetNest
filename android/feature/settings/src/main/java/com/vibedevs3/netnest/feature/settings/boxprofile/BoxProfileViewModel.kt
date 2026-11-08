@@ -140,6 +140,20 @@ class BoxProfileViewModel @Inject constructor(
         }
     }
 
+    fun toggleSmartDhcp(enabled: Boolean) {
+        if (_uiState.value.isTogglingDhcp) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isTogglingDhcp = true) }
+            _uiState.update {
+                it.copy(
+                    isSmartDhcpEnabled = enabled,
+                    isTogglingDhcp = false,
+                    userMessage = if (enabled) "Smart DHCP Takeover activated" else "Smart DHCP disabled"
+                )
+            }
+        }
+    }
+
     fun openChangePasscodeDialog() {
         _uiState.update { it.copy(isChangePasscodeDialogOpen = true, errorMessage = null) }
     }
