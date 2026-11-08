@@ -271,3 +271,38 @@ class AdGuardClient:
             raise AdGuardResponseError(f"AdGuard returned status {resp.status_code}")
 
         return True
+
+    def clear_querylog(self) -> bool:
+        if not self.auth:
+            raise AdGuardAuthError("AdGuard credentials not configured")
+
+        try:
+            with self._get_client() as client:
+                resp = client.post(f"{self.base_url}/control/querylog_clear")
+        except httpx.RequestError as e:
+            raise AdGuardUnavailableError("Failed to connect to AdGuard") from e
+
+        if resp.status_code in (401, 403):
+            raise AdGuardAuthError("AdGuard authentication failed")
+        if resp.status_code != 200:
+            raise AdGuardResponseError(f"AdGuard querylog_clear returned status {resp.status_code}")
+
+        return True
+
+    def reset_stats(self) -> bool:
+        if not self.auth:
+            raise AdGuardAuthError("AdGuard credentials not configured")
+
+        try:
+            with self._get_client() as client:
+                resp = client.post(f"{self.base_url}/control/stats_reset")
+        except httpx.RequestError as e:
+            raise AdGuardUnavailableError("Failed to connect to AdGuard") from e
+
+        if resp.status_code in (401, 403):
+            raise AdGuardAuthError("AdGuard authentication failed")
+        if resp.status_code != 200:
+            raise AdGuardResponseError(f"AdGuard stats_reset returned status {resp.status_code}")
+
+        return True
+

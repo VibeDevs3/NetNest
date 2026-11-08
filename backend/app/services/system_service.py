@@ -14,7 +14,7 @@ from app.core.config import settings
 from app.integrations.adguard.client import AdGuardClient, AdGuardError
 from app.models.integration_sync_state import IntegrationSyncState
 from app.models.system_state import SystemState
-from app.models.activity import ActivityEvent
+from app.models.activity import ActivityEvent, HourlyActivityAggregate
 from app.models.admin import Admin
 from app.models.device import Device
 from app.models.policy import Policy, Rule
@@ -336,12 +336,17 @@ def factory_reset(
         clients_resp = client.get_clients()
         for c in clients_resp.clients:
             client.delete_client(c.name)
+        if hasattr(client, "clear_querylog"):
+            client.clear_querylog()
+        if hasattr(client, "reset_stats"):
+            client.reset_stats()
         client.set_protection(True)
     except Exception as e:
         logger.warning(f"AdGuard reset warning during factory reset: {e}")
 
     try:
         db.query(ActivityEvent).delete()
+        db.query(HourlyActivityAggregate).delete()
         db.query(Rule).delete()
         db.query(Policy).delete()
         db.query(Schedule).delete()

@@ -121,16 +121,22 @@ def test_factory_reset_unauthorized(client):
 
 
 def test_factory_reset_success(client, test_admin, db):
+    from datetime import datetime, timezone
     from app.models.profile import Profile
     from app.models.device import Device
     from app.models.admin import Admin
+    from app.models.activity import ActivityEvent, HourlyActivityAggregate
 
-    # Seed test profile & device
+    # Seed test profile, device, activity event, and hourly activity aggregate
     prof = Profile(name="FactoryResetChildUnique", description="Test Profile")
     db.add(prof)
     db.commit()
     dev = Device(name="FactoryResetPhone", network_identifier="FE:DC:BA:98:76:54", ip_address="192.168.0.222", profile_id=prof.id)
     db.add(dev)
+    act = ActivityEvent(domain="example.com", client_ip="192.168.0.222", action="BLOCK", timestamp=datetime.now(timezone.utc))
+    db.add(act)
+    agg = HourlyActivityAggregate(hour_start=datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0, tzinfo=None), total_queries=100, blocked_queries=20)
+    db.add(agg)
     db.commit()
 
     login_data = {"username": "testadmin", "password": "testpassword"}
@@ -145,6 +151,8 @@ def test_factory_reset_success(client, test_admin, db):
     fake_agh = MagicMock()
     fake_agh.set_rules.return_value = True
     fake_agh.get_clients.return_value = MagicMock(clients=[])
+    fake_agh.clear_querylog.return_value = True
+    fake_agh.reset_stats.return_value = True
     fake_agh.set_protection.return_value = True
 
     with patch("app.services.system_service.get_system_adguard_client", return_value=fake_agh):
@@ -153,12 +161,16 @@ def test_factory_reset_success(client, test_admin, db):
         assert res.json()["success"] is True
 
         fake_agh.set_rules.assert_called_once_with([])
+        fake_agh.clear_querylog.assert_called_once()
+        fake_agh.reset_stats.assert_called_once()
         fake_agh.set_protection.assert_called_once_with(True)
 
     # Check database is completely wiped
     assert db.query(Admin).count() == 0
     assert db.query(Profile).count() == 0
     assert db.query(Device).count() == 0
+    assert db.query(ActivityEvent).count() == 0
+    assert db.query(HourlyActivityAggregate).count() == 0
 
     # Verify auth status reverts to uninitialized
     status_after = client.get("/api/v1/auth/status")

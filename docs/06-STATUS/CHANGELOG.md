@@ -4,8 +4,13 @@
 
 ### Added / Changed
 
+- **Complete Activity Log & DNS Query Reset on Factory Reset (`system_service.py`, `AdGuardClient`)**:
+  - Resolved activity log and DNS traffic query persistence after factory reset.
+  - Added `HourlyActivityAggregate` wipe to SQLite transactional reset in `factory_reset()`, guaranteeing aggregated today/7d query graphs start completely clean.
+  - Added `clear_querylog()` (`POST /control/querylog_clear`) and `reset_stats()` (`POST /control/stats_reset`) to `AdGuardClient`, ensuring AdGuard Home immediately resets its 24-hour DNS query metrics and flushes all query log records so the background `activity_sync_service` does not re-import past historical events.
+  - Verified clean `0 queries | 0 Blocked` across live AdGuard Home, appliance SQLite, and physical Google Pixel 9 dashboard.
 - **Appliance Hardware Factory Reset Endpoint (`POST /api/v1/system/factory-reset`)**:
-  - Implemented transactional database wipe across SQLite tables in foreign key order (`activity_events`, `schedules`, `rules`, `policies`, `devices`, `profiles`, `system_state`, `admins`).
+  - Implemented transactional database wipe across SQLite tables in foreign key order (`activity_events`, `hourly_activity_aggregates`, `schedules`, `rules`, `policies`, `devices`, `profiles`, `system_state`, `admins`).
   - Integrated AdGuard Home DNS flush: empties custom user rules (`set_rules([])`), wipes individual client records, and restores default upstream configuration.
   - Returns appliance to uninitialized state (`is_initialized = false`), triggering the first-run setup wizard on any discovering parent phone.
 - **Child Phone Continuity & Anti-Tamper Isolation**:

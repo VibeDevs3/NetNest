@@ -227,4 +227,16 @@ def test_sync_client_updates_when_present(client):
                 json={"name": "Existing Child", "data": payload}
             )
 
+def test_clear_querylog_success(client):
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    with patch("httpx.Client.post", return_value=mock_resp) as mock_p:
+        assert client.clear_querylog() is True
+        mock_p.assert_called_once_with("http://127.0.0.1/control/querylog_clear")
 
+def test_reset_stats_success(client):
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    with patch("httpx.Client.post", return_value=mock_resp) as mock_p:
+        assert client.reset_stats() is True
+        mock_p.assert_called_once_with("http://127.0.0.1/control/stats_reset")
