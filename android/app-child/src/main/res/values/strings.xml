@@ -38,4 +38,31 @@
     <string name="child_pairing_manual_pin_label">Parent PIN</string>
     <string name="child_pairing_manual_name_label">Child Name</string>
     <string name="child_pairing_confirm">Save &amp; Pair</string>
+
+    <!-- Child View & UX Overhaul -->
+    <string name="child_mode_hero_title">You\'re Protected!</string>
+    <string name="child_mode_hero_subtitle">NetNest Safe Shield is keeping this device safe.</string>
+    <string name="child_mode_rule_web_title">Safe Browsing Active</string>
+    <string name="child_mode_rule_web_desc">Harmful, adult, and scam sites are blocked automatically.</string>
+    <string name="child_mode_rule_bedtime_title">Bedtime &amp; Routine In Sync</string>
+    <string name="child_mode_rule_bedtime_desc">Bedtime schedules and downtime rules are active.</string>
+    <string name="child_mode_rule_vpn_title">Everywhere Shield</string>
+    <string name="child_mode_rule_vpn_desc">Protected across home Wi-Fi and mobile data networks.</string>
+
+    <!-- Parent Controls & Settings Sheet -->
+    <string name="child_parent_settings_button">Parent Settings</string>
+    <string name="child_parent_settings_sheet_title">Parent Security Controls</string>
+    <string name="child_parent_settings_sheet_desc">Configure tamper protection, update PIN, or unpair this phone.</string>
+    <string name="child_change_pin_button">Change Parent PIN</string>
+    <string name="child_change_pin_dialog_title">Update Parent PIN</string>
+    <string name="child_change_pin_current_label">Current 4-digit PIN</string>
+    <string name="child_change_pin_new_label">New 4-digit PIN</string>
+    <string name="child_change_pin_confirm_label">Confirm New PIN</string>
+    <string name="child_change_pin_success">Parent PIN updated successfully.</string>
+    <string name="child_change_pin_mismatch">New PIN and confirmation do not match.</string>
+    <string name="child_change_pin_save">Save New PIN</string>
+    <string name="child_battery_opt_title">Background Keep-Alive</string>
+    <string name="child_battery_opt_desc">Keep NetNest running continuously without being killed by Android battery saver.</string>
+    <string name="child_battery_opt_button">Disable Battery Saver</string>
+    <string name="child_battery_opt_active">Always Active</string>
 </resources>

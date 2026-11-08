@@ -82,4 +82,43 @@ class PinSessionManagerTest {
         manager.lockSession()
         assertFalse(manager.isSessionUnlocked())
     }
+
+    @Test
+    fun `changePin with correct current pin and valid 4-digit new pin succeeds and updates pin`() {
+        val manager = PinSessionManager(context)
+        val result = manager.changePin("1234", "5678")
+
+        assertTrue(result.isSuccess)
+        assertEquals("5678", manager.getStoredPin())
+        assertTrue(manager.isSessionUnlocked())
+    }
+
+    @Test
+    fun `changePin with incorrect current pin returns failure`() {
+        val manager = PinSessionManager(context)
+        val result = manager.changePin("0000", "5678")
+
+        assertTrue(result.isFailure)
+        assertEquals("1234", manager.getStoredPin())
+    }
+
+    @Test
+    fun `changePin with invalid length returns failure`() {
+        val manager = PinSessionManager(context)
+        val resultShort = manager.changePin("1234", "12")
+        val resultLong = manager.changePin("1234", "12345")
+
+        assertTrue(resultShort.isFailure)
+        assertTrue(resultLong.isFailure)
+        assertEquals("1234", manager.getStoredPin())
+    }
+
+    @Test
+    fun `changePin with non-digit characters returns failure`() {
+        val manager = PinSessionManager(context)
+        val result = manager.changePin("1234", "12a4")
+
+        assertTrue(result.isFailure)
+        assertEquals("1234", manager.getStoredPin())
+    }
 }

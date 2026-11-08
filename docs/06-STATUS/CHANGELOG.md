@@ -1,5 +1,22 @@
 # NetNest — Changelog
 
+## 1.8.0 — Hardened NetNest Kids Anti-Bypass, PIN Management & Child UX Overhaul
+
+### Added / Changed
+
+- **Hardened Multi-Vector Anti-Bypass & Uninstall Protection (`:app-child`)**:
+  - `NetNestAdminReceiver`: Intercepts `onDisableRequested()` and immediately spawns `PinChallengeActivity`, preventing children from deactivating Device Administrator privileges.
+  - `NetNestAccessibilityService`: Upgraded tamper evasion action from `GLOBAL_ACTION_BACK` to `GLOBAL_ACTION_HOME`, instantly dumping any tampering attempt back to the launcher home screen before button clicks register. Added monitoring for Google Play Store (`com.android.vending`), Xiaomi Security (`com.miui.securitycenter`), and Samsung Device Care/Smart Manager (`com.samsung.android.lool`, `com.samsung.android.sm`). Sealing uninstall vectors, Private DNS modification, "Clear data" / "Clear storage", "Force stop", date & time manipulation (to bypass bedtime rules), and developer options.
+  - `BootReceiver`: Auto-starts `NetNestVpnService` on `ACTION_BOOT_COMPLETED`, `ACTION_LOCKED_BOOT_COMPLETED`, and `ACTION_MY_PACKAGE_REPLACED`, guaranteeing persistent protection after phone reboot or app updates.
+  - Added permissions `RECEIVE_BOOT_COMPLETED` and `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
+- **Custom Parent PIN Management (`:app-child` & `:feature:profiles`)**:
+  - `PinSessionManager`: Added `changePin(currentPin: String, newPin: String): Result<Unit>` with 4-digit validation and automated session unlock. Added unit tests in `PinSessionManagerTest.kt` covering successful updates, incorrect current PIN, non-4-digit input, and non-numeric input.
+  - `ChildProfileUiState` & `PairCompanionBottomSheet`: Allowed parents to customize the 4-digit PIN when pairing their child's device, dynamically updating QR code and manual pairing payloads.
+- **Child-Friendly Reassurance UI & PIN-Protected Parent Settings**:
+  - Child View: Clean hero card (*"You're Protected! Hi Maya! NetNest Safe Shield is active"*), reassurance cards for Safe Browsing, Bedtime & Routine in Sync, and Everywhere Shield. No exposed debug, unpair, or configuration buttons to the child!
+  - Parent Settings Sheet: Accessed exclusively via Parent PIN verification. Houses tamper shield status, Battery Saver exemption toggle, Change Parent PIN dialog, Re-pair scanner, and destructive unpair with confirmation.
+- **Verification**: All unit tests in `:app-child:testDebugUnitTest` and `:feature:profiles:testDebugUnitTest` passing, full assembleDebug verified.
+
 ## 1.7.0 — In-App Hardware Factory Reset & Appliance Lifecycle
 
 ### Added / Changed

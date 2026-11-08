@@ -8,7 +8,7 @@ import javax.inject.Singleton
 
 @Singleton
 class PinSessionManager @Inject constructor(
-    @ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context
 ) {
     private val prefs: SharedPreferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -21,6 +21,18 @@ class PinSessionManager @Inject constructor(
 
     fun setPin(newPin: String) {
         prefs.edit().putString(KEY_PIN, newPin).apply()
+    }
+
+    fun changePin(currentPin: String, newPin: String): Result<Unit> {
+        if (currentPin != getStoredPin()) {
+            return Result.failure(IllegalArgumentException("Current PIN is incorrect"))
+        }
+        if (newPin.length != 4 || !newPin.all { it.isDigit() }) {
+            return Result.failure(IllegalArgumentException("New PIN must be exactly 4 digits"))
+        }
+        setPin(newPin)
+        unlockSession()
+        return Result.success(Unit)
     }
 
     fun verifyPin(enteredPin: String): Boolean {

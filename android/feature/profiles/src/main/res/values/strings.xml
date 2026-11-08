@@ -298,6 +298,8 @@
     <string name="child_profile_pair_companion_button">Pair Child Phone</string>
     <string name="child_profile_pair_sheet_title">Scan with NetNest Kids</string>
     <string name="child_profile_pair_sheet_desc">Scan this QR code from the NetNest Kids app on your child\'s phone, or enter the pairing code manually.</string>
+    <string name="child_profile_pair_pin_label">Parent Protection PIN</string>
+    <string name="child_profile_pair_pin_desc">4-digit PIN used to unlock settings or unpair on child\'s phone</string>
     <string name="child_profile_pair_code_label">Pairing Code</string>
     <string name="child_profile_pair_code_copied">Pairing code copied to clipboard</string>
     <string name="child_profile_pair_step_1">1. Install and open NetNest Kids on child\'s phone</string>

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -24,6 +25,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +36,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
@@ -45,6 +48,8 @@ import com.vibedevs3.netnest.feature.profiles.R
 fun PairCompanionBottomSheet(
     pairUri: String,
     manualCode: String,
+    pin: String = "1234",
+    onPinChange: (String) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -96,6 +101,17 @@ fun PairCompanionBottomSheet(
             QrCodeImage(
                 content = pairUri,
                 size = 200.dp
+            )
+
+            // Parent PIN configuration
+            OutlinedTextField(
+                value = pin,
+                onValueChange = { onPinChange(it.filter { ch -> ch.isDigit() }.take(4)) },
+                label = { Text(stringResource(R.string.child_profile_pair_pin_label)) },
+                supportingText = { Text(stringResource(R.string.child_profile_pair_pin_desc)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                modifier = Modifier.fillMaxWidth()
             )
 
             // Manual Pairing Code Card with 1-Tap Copy

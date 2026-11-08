@@ -22,6 +22,20 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### NetNest Kids Hardened Anti-Bypass, PIN Management & Child UX Overhaul (2026-11-08)
+- **Multi-Vector Anti-Bypass Protection (`:app-child`)**:
+  - `NetNestAdminReceiver`: Intercepts `onDisableRequested()` to trigger `PinChallengeActivity` immediately, preventing children from disabling device administrator rights.
+  - `NetNestAccessibilityService`: Upgraded tamper evasion action from `GLOBAL_ACTION_BACK` to `GLOBAL_ACTION_HOME`, instantly dumping any tampering attempt back to the home screen. Added monitoring for Google Play Store (`com.android.vending`), Xiaomi Security (`com.miui.securitycenter`), and Samsung Device Care/Smart Manager (`com.samsung.android.lool`, `com.samsung.android.sm`). Sealing uninstall vectors, Private DNS modification, "Clear data" / "Clear storage", "Force stop", date & time manipulation, and developer options.
+  - `BootReceiver`: Auto-starts `NetNestVpnService` on `ACTION_BOOT_COMPLETED`, `ACTION_LOCKED_BOOT_COMPLETED`, and `ACTION_MY_PACKAGE_REPLACED`, guaranteeing persistent protection after phone reboot or app updates.
+  - Added permissions `RECEIVE_BOOT_COMPLETED` and `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
+- **Custom Parent PIN Management (`:app-child` & `:feature:profiles`)**:
+  - `PinSessionManager`: Added `changePin(currentPin: String, newPin: String): Result<Unit>` with 4-digit validation and automated session unlock. Added unit tests covering successful updates, incorrect current PIN, non-4-digit input, and non-numeric input.
+  - `ChildProfileUiState` & `PairCompanionBottomSheet`: Allowed parents to customize the 4-digit PIN when pairing their child's device, dynamically updating QR code and manual pairing payloads.
+- **Child-Friendly Reassurance UI & PIN-Protected Parent Settings**:
+  - Child View: Clean hero card (*"You're Protected! Hi Maya! NetNest Safe Shield is active"*), reassurance cards for Safe Browsing, Bedtime & Routine in Sync, and Everywhere Shield. No exposed debug or unpair buttons to the child!
+  - Parent Settings Sheet: Accessed exclusively via Parent PIN verification. Features tamper shield status, Battery Saver exemption toggle, Change Parent PIN dialog, Re-pair scanner, and destructive unpair with confirmation.
+- **Verification**: All unit tests in `:app-child:testDebugUnitTest` and `:feature:profiles:testDebugUnitTest` passing, full assembleDebug verified.
+
 ### In-App Hardware Factory Reset & Clean Feedback UX (2026-11-08)
 - **Authoritative Appliance Factory Reset (`POST /api/v1/system/factory-reset`)**: Implemented transactional factory reset service wiping all appliance tables (`admins`, `profiles`, `devices`, `policies`, `rules`, `schedules`, `activity_events`, `hourly_activity_aggregates`, `system_state`) and flushing AdGuard Home custom rules, client configurations, query log (`/control/querylog_clear`), and 24-hour DNS statistics (`/control/stats_reset`). Guaranteed zero query log or hourly stats leakage.
 - **Child Phone Continuity**: Child companion apps (`:app-child`) continue resolving upstream DNS (Quad9) without dropping internet, and local PIN security remains locked via `PinSessionManager` until re-paired.
@@ -88,6 +102,20 @@ This documentation structure adds:
 ## Implementation Status
 
 ### Backend
+
+### NetNest Kids Hardened Anti-Bypass, PIN Management & Child UX Overhaul (2026-11-08)
+- **Multi-Vector Anti-Bypass Protection (`:app-child`)**:
+  - `NetNestAdminReceiver`: Intercepts `onDisableRequested()` to trigger `PinChallengeActivity` immediately, preventing children from disabling device administrator rights.
+  - `NetNestAccessibilityService`: Upgraded tamper evasion action from `GLOBAL_ACTION_BACK` to `GLOBAL_ACTION_HOME`, instantly dumping any tampering attempt back to the home screen. Added monitoring for Google Play Store (`com.android.vending`), Xiaomi Security (`com.miui.securitycenter`), and Samsung Device Care/Smart Manager (`com.samsung.android.lool`, `com.samsung.android.sm`). Sealing uninstall vectors, Private DNS modification, "Clear data" / "Clear storage", "Force stop", date & time manipulation, and developer options.
+  - `BootReceiver`: Auto-starts `NetNestVpnService` on `ACTION_BOOT_COMPLETED`, `ACTION_LOCKED_BOOT_COMPLETED`, and `ACTION_MY_PACKAGE_REPLACED`, guaranteeing persistent protection after phone reboot or app updates.
+  - Added permissions `RECEIVE_BOOT_COMPLETED` and `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
+- **Custom Parent PIN Management (`:app-child` & `:feature:profiles`)**:
+  - `PinSessionManager`: Added `changePin(currentPin: String, newPin: String): Result<Unit>` with 4-digit validation and automated session unlock. Added unit tests covering successful updates, incorrect current PIN, non-4-digit input, and non-numeric input.
+  - `ChildProfileUiState` & `PairCompanionBottomSheet`: Allowed parents to customize the 4-digit PIN when pairing their child's device, dynamically updating QR code and manual pairing payloads.
+- **Child-Friendly Reassurance UI & PIN-Protected Parent Settings**:
+  - Child View: Clean hero card (*"You're Protected! Hi Maya! NetNest Safe Shield is active"*), reassurance cards for Safe Browsing, Bedtime & Routine in Sync, and Everywhere Shield. No exposed debug or unpair buttons to the child!
+  - Parent Settings Sheet: Accessed exclusively via Parent PIN verification. Features tamper shield status, Battery Saver exemption toggle, Change Parent PIN dialog, Re-pair scanner, and destructive unpair with confirmation.
+- **Verification**: All unit tests in `:app-child:testDebugUnitTest` and `:feature:profiles:testDebugUnitTest` passing, full assembleDebug verified.
 
 ### In-App Hardware Factory Reset & Clean Feedback UX (2026-11-08)
 - **Authoritative Appliance Factory Reset (`POST /api/v1/system/factory-reset`)**: Implemented transactional factory reset service wiping all appliance tables (`admins`, `profiles`, `devices`, `policies`, `rules`, `schedules`, `activity_events`, `hourly_activity_aggregates`, `system_state`) and flushing AdGuard Home custom rules, client configurations, query log (`/control/querylog_clear`), and 24-hour DNS statistics (`/control/stats_reset`). Guaranteed zero query log or hourly stats leakage.

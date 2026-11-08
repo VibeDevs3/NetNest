@@ -249,6 +249,8 @@ fun ChildProfileScreen(
             PairCompanionBottomSheet(
                 pairUri = uiState.pairPayloadUri,
                 manualCode = uiState.pairManualCode,
+                pin = uiState.pairCompanionPin,
+                onPinChange = viewModel::updateCompanionPin,
                 onDismiss = viewModel::dismissPairCompanionSheet
             )
         }

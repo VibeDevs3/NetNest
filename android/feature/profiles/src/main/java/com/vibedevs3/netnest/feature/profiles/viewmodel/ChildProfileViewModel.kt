@@ -248,6 +248,11 @@ class ChildProfileViewModel @Inject constructor(
         _uiState.update { it.copy(showPairCompanionSheet = true) }
     }
 
+    fun updateCompanionPin(pin: String) {
+        val sanitized = pin.filter { it.isDigit() }.take(4)
+        _uiState.update { it.copy(pairCompanionPin = sanitized) }
+    }
+
     fun dismissPairCompanionSheet() {
         _uiState.update { it.copy(showPairCompanionSheet = false) }
     }

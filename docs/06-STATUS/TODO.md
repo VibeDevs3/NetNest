@@ -175,6 +175,11 @@ This file tracks verified outstanding work.
 - [x] **Phase 7: Build & Regression Verification**:
   - [x] `:core:ui:testDebugUnitTest`, `:app-child:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, and `:feature:dashboard:testDebugUnitTest` all passed.
   - [x] Compiled debug APKs for `:app` and `:app-child` with zero warnings treated as errors.
+- [x] **Phase 8: Hardened Anti-Bypass, PIN Management & Child UX Overhaul**:
+  - [x] Multi-vector anti-bypass: `NetNestAdminReceiver.onDisableRequested()` triggers PIN challenge; `NetNestAccessibilityService` uses `GLOBAL_ACTION_HOME` and monitors Play Store, Xiaomi Security, Samsung Device Care, Settings App Info (clear data/storage, force stop), Private DNS, VPN, and Date & Time.
+  - [x] Boot persistence: `BootReceiver` auto-starts `NetNestVpnService` on device boot and app update.
+  - [x] Custom Parent PIN: `PinSessionManager.changePin()` with 4-digit validation, unit tests in `PinSessionManagerTest.kt`, and customizable pairing PIN in `PairCompanionBottomSheet.kt` and `ChildProfileUiState.kt`.
+  - [x] Child UX Overhaul: Reassuring hero card and feature badges for the child; full PIN-locked parent settings bottom sheet with battery optimization exemption, PIN change, re-pair, and unpair actions.
 
 ## Verification
 

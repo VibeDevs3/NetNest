@@ -13,6 +13,10 @@ class NetNestAdminReceiver : DeviceAdminReceiver() {
     }
 
     override fun onDisableRequested(context: Context, intent: Intent): CharSequence {
+        val pinIntent = Intent(context, com.vibedevs3.netnest.kids.ui.PinChallengeActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        context.startActivity(pinIntent)
         return "Warning: Deactivating Device Administrator will disable NetNest Kids protections for this device. Parent authorization is required."
     }
 

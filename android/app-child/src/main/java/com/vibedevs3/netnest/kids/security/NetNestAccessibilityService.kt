@@ -18,7 +18,7 @@ class NetNestAccessibilityService : AccessibilityService() {
         if (event == null) return
         val packageName = event.packageName?.toString() ?: return
 
-        // We only inspect Settings and Package Installers
+        // We only inspect Settings, Store, and Package Installers
         if (!isMonitoredPackage(packageName)) return
 
         if (pinSessionManager.isSessionUnlocked()) {
@@ -26,9 +26,9 @@ class NetNestAccessibilityService : AccessibilityService() {
         }
 
         val rootNode = rootInActiveWindow ?: return
-        if (containsRestrictedContent(rootNode)) {
-            // Immediately back out to prevent modification
-            performGlobalAction(GLOBAL_ACTION_BACK)
+        if (containsRestrictedContent(rootNode, packageName)) {
+            // Immediately kick out to launcher Home to prevent tampering or modification
+            performGlobalAction(GLOBAL_ACTION_HOME)
 
             // Trigger Parent PIN Challenge
             val intent = Intent(this, PinChallengeActivity::class.java).apply {
@@ -41,35 +41,76 @@ class NetNestAccessibilityService : AccessibilityService() {
     override fun onInterrupt() {}
 
     private fun isMonitoredPackage(pkg: String): Boolean {
-        return pkg == "com.android.settings" ||
-                pkg.contains("packageinstaller") ||
-                pkg == "com.google.android.packageinstaller"
+        val lower = pkg.lowercase()
+        return lower == "com.android.settings" ||
+                lower == "com.android.vending" || // Google Play Store
+                lower.contains("packageinstaller") ||
+                lower == "com.google.android.packageinstaller" ||
+                lower == "com.miui.securitycenter" || // Xiaomi Security
+                lower == "com.samsung.android.lool" ||  // Samsung Device Care
+                lower == "com.samsung.android.sm"      // Samsung Smart Manager
     }
 
-    private fun containsRestrictedContent(node: AccessibilityNodeInfo): Boolean {
+    private fun containsRestrictedContent(node: AccessibilityNodeInfo, packageName: String): Boolean {
         val text = node.text?.toString()?.lowercase() ?: ""
         val contentDesc = node.contentDescription?.toString()?.lowercase() ?: ""
         val viewId = node.viewIdResourceName?.lowercase() ?: ""
+        val combined = "$text $contentDesc $viewId"
 
-        // Check for Private DNS
-        if (text.contains("private dns") || contentDesc.contains("private dns") ||
-            viewId.contains("private_dns") ||
-            text.contains("dns.google") || text.contains("provider hostname")
-        ) {
-            return true
-        }
-
-        // Check for VPN modifications
-        if (text.contains("vpn") || contentDesc.contains("vpn") || viewId.contains("vpn")) {
-            if (text.contains("add vpn") || text.contains("vpn settings") ||
-                contentDesc.contains("add vpn") || text.contains("always-on vpn")
+        // 1. Google Play Store Uninstall Protection
+        if (packageName == "com.android.vending") {
+            val fullText = getSubtreeText(node).lowercase()
+            if ((fullText.contains("netnest") || fullText.contains("netnest kids")) &&
+                (fullText.contains("uninstall") || fullText.contains("open") || fullText.contains("update"))
             ) {
                 return true
             }
         }
 
-        // Check for Uninstallation / Force Stop of NetNest Kids
-        if (text.contains("uninstall") || text.contains("force stop") || text.contains("disable")) {
+        // 2. Device Administrator Deactivation Protection
+        if (combined.contains("device admin") || combined.contains("device administrator") ||
+            combined.contains("admin apps") || combined.contains("device admin apps")
+        ) {
+            val fullText = getSubtreeText(node).lowercase()
+            if (fullText.contains("netnest") || fullText.contains("deactivate") || fullText.contains("remove")) {
+                return true
+            }
+        }
+
+        // 3. Private DNS Bypass
+        if (combined.contains("private dns") || combined.contains("dns.google") ||
+            combined.contains("provider hostname") || combined.contains("one.one.one.one")
+        ) {
+            return true
+        }
+
+        // 4. VPN Slot & Always-On VPN Tampering
+        if (combined.contains("vpn")) {
+            if (combined.contains("add vpn") || combined.contains("vpn settings") ||
+                combined.contains("always-on vpn") || combined.contains("disconnect") ||
+                combined.contains("forget vpn")
+            ) {
+                return true
+            }
+        }
+
+        // 5. Date & Time Tampering (Preventing bedtime schedule bypass)
+        if (combined.contains("date & time") || combined.contains("date and time") ||
+            combined.contains("automatic date") || combined.contains("set time")
+        ) {
+            return true
+        }
+
+        // 6. Developer Options & USB Debugging
+        if (combined.contains("developer options") || combined.contains("usb debugging")) {
+            return true
+        }
+
+        // 7. App Info: Force Stop, Clear Storage, Clear Data, or Uninstall of NetNest
+        if (combined.contains("uninstall") || combined.contains("force stop") ||
+            combined.contains("disable") || combined.contains("clear storage") ||
+            combined.contains("clear data") || combined.contains("storage & cache")
+        ) {
             val fullText = getSubtreeText(node).lowercase()
             if (fullText.contains("netnest") || fullText.contains("kids")) {
                 return true
@@ -79,7 +120,7 @@ class NetNestAccessibilityService : AccessibilityService() {
         // Recursively inspect children
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
-            if (containsRestrictedContent(child)) {
+            if (containsRestrictedContent(child, packageName)) {
                 return true
             }
         }
