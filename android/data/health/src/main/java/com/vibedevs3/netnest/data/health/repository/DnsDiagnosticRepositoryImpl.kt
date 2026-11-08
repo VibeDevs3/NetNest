@@ -106,15 +106,15 @@ class DnsDiagnosticRepositoryImpl @Inject constructor(
                 ipv6Servers
             )
 
-            // 5. Secondary DNS exists alongside NetNest IP
-            boxIp != null && dnsServers.size > 1 -> Triple(
+            // 5. Secondary DNS exists alongside NetNest IP with a foreign DNS server
+            boxIp != null && dnsServers.any { it != boxIp } -> Triple(
                 DnsShieldStatus.LEAK_DETECTED,
                 DnsLeakType.SECONDARY_ROUTER_DNS,
                 dnsServers.filter { it != boxIp }
             )
 
-            // 6. 100% Shielded: only NetNest IP, Port 53 answering, no Private DNS
-            boxIp != null && dnsServers.all { it == boxIp } && isBoxPort53Alive && !isPrivateDnsActive -> Triple(
+            // 6. 100% Shielded: all active DNS servers are NetNest IP, Port 53 answering, no Private DNS
+            boxIp != null && dnsServers.isNotEmpty() && dnsServers.all { it == boxIp } && isBoxPort53Alive && !isPrivateDnsActive -> Triple(
                 DnsShieldStatus.SHIELDED,
                 DnsLeakType.NONE,
                 emptyList()
