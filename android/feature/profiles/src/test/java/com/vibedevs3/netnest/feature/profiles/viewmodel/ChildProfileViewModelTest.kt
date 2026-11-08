@@ -15,6 +15,7 @@ import com.vibedevs3.netnest.domain.policy.usecase.DeletePolicyRuleUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.SyncPoliciesUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
+import com.vibedevs3.netnest.domain.profile.repository.CompanionPairingRepository
 import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
 import com.vibedevs3.netnest.domain.profile.usecase.DeleteProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfileUseCase
@@ -301,11 +302,29 @@ class ChildProfileViewModelTest {
         }
     }
 
+    private class FakeCompanionPairingRepository : CompanionPairingRepository {
+        val pairedMap = mutableMapOf<Int, Boolean>()
+        val pinMap = mutableMapOf<Int, String>()
+        val deviceMap = mutableMapOf<Int, String?>()
+
+        override fun isCompanionPaired(profileId: Int): Boolean = pairedMap[profileId] ?: false
+        override fun setCompanionPaired(profileId: Int, isPaired: Boolean) { pairedMap[profileId] = isPaired }
+        override fun getCompanionPin(profileId: Int): String = pinMap[profileId] ?: ""
+        override fun setCompanionPin(profileId: Int, pin: String) { pinMap[profileId] = pin }
+        override fun getCompanionDeviceName(profileId: Int): String? = deviceMap[profileId]
+        override fun setCompanionDeviceName(profileId: Int, deviceName: String?) { deviceMap[profileId] = deviceName }
+        override fun clearPairing(profileId: Int) {
+            pairedMap.remove(profileId)
+            deviceMap.remove(profileId)
+        }
+    }
+
     private lateinit var profileRepo: FakeProfileRepository
     private lateinit var deviceRepo: FakeDeviceRepository
     private lateinit var policyRepo: FakePolicyRepository
     private lateinit var scheduleRepo: FakeScheduleRepository
     private lateinit var appSettingsRepository: FakeAppSettingsRepository
+    private lateinit var companionPairingRepo: FakeCompanionPairingRepository
 
     @BeforeEach
     fun setUp() {
@@ -315,6 +334,7 @@ class ChildProfileViewModelTest {
         policyRepo = FakePolicyRepository()
         scheduleRepo = FakeScheduleRepository()
         appSettingsRepository = FakeAppSettingsRepository()
+        companionPairingRepo = FakeCompanionPairingRepository()
 
         val testProfile = Profile(1, "Alice", "Age 10", true, 10, "", "")
         profileRepo.profilesFlow.value = listOf(testProfile)
@@ -387,6 +407,7 @@ class ChildProfileViewModelTest {
             toggleScheduleUseCase = ToggleScheduleUseCase(scheduleRepo),
             pauseScheduleUseCase = PauseScheduleUseCase(scheduleRepo),
             resumeScheduleUseCase = ResumeScheduleUseCase(scheduleRepo),
+            companionPairingRepository = companionPairingRepo,
             savedStateHandle = handle
         )
     }
@@ -910,15 +931,44 @@ class ChildProfileViewModelTest {
     }
 
     @Test
-    fun `cancelPairingSession on initial pairing returns to CREATE_PIN step`() = runTest(testDispatcher) {
+    fun `cancelPairingSession dismisses sheet cleanly without hanging`() = runTest(testDispatcher) {
         val viewModel = createViewModel(1)
         testScheduler.advanceUntilIdle()
 
         viewModel.openPairCompanionSheet()
+        assertTrue(viewModel.uiState.value.showPairCompanionSheet)
         viewModel.updateCompanionPin("12")
         viewModel.cancelPairingSession()
         assertFalse(viewModel.uiState.value.isPairingActive)
-        assertEquals(CompanionPairingStep.CREATE_PIN, viewModel.uiState.value.pairCompanionStep)
+        assertFalse(viewModel.uiState.value.showPairCompanionSheet)
+    }
+
+    @Test
+    fun `companion pairing persists across ViewModel instances using CompanionPairingRepository`() = runTest(testDispatcher) {
+        val viewModel1 = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel1.openPairCompanionSheet()
+        viewModel1.startPairingSession("4821")
+        viewModel1.onCompanionPairedSuccess()
+        viewModel1.finishPairingAndDismiss()
+        assertTrue(viewModel1.uiState.value.isCompanionPaired)
+
+        // Simulate app restart / ViewModel recreation with new instance using same persistent repository
+        val viewModel2 = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel2.uiState.value.isCompanionPaired)
+        assertEquals("4821", viewModel2.uiState.value.pairCompanionPin)
+    }
+
+    @Test
+    fun `onCompanionPinChangedFromChild updates pairing pin and persists it`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onCompanionPinChangedFromChild("7788")
+        assertEquals("7788", viewModel.uiState.value.pairCompanionPin)
+        assertEquals("7788", companionPairingRepo.getCompanionPin(1))
     }
 
     @Test

@@ -22,6 +22,19 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Persistent Companion Pairing, Cross-App PIN Sync & Pairing Sheet Unfreeze (2026-11-08)
+- **Durable Companion Pairing Persistence (`CompanionPairingRepository`)**:
+  - Implemented `CompanionPairingRepository` in `:domain:profile` and `PreferencesCompanionPairingRepository` in `:data:profile`.
+  - Replaced volatile `SavedStateHandle` persistence in `ChildProfileViewModel` with SharedPreferences-backed repository, ensuring pairing status and PIN survive app restarts and navigation.
+- **Bi-Directional Cross-App PIN Synchronization**:
+  - `ChildMainActivity` emits `ACTION_COMPANION_PIN_CHANGED` on PIN change; `ChildProfileScreen` listens and updates repository.
+  - Symmetrically, starting a pairing session or editing PIN in Parent app notifies `com.vibedevs3.netnest.kids`, updating `PinSessionManager` in real time.
+- **Pairing Bottom Sheet Unfreeze & Dismissibility**:
+  - Removed suppression of `onDismissRequest` during active pairing in `PairCompanionBottomSheet.kt`, ensuring outside taps and Back navigation always dismiss cleanly.
+  - Added explicit top-right close `IconButton` (`Icons.Default.Close`) and scrollable column (`verticalScroll`) to ensure all action buttons remain reachable.
+  - Updated `cancelPairingSession()` to cleanly dismiss the sheet.
+- **Verification**: All unit tests in `:feature:profiles:testDebugUnitTest` and `:app-child:testDebugUnitTest` passing 100%, assembled debug APKs, and installed on Google Pixel 9 (`4C050DLAQ001CY`).
+
 ### Kids UI Layout Polish & Parent Settings Sheet Header Redesign (2026-11-08)
 - **Parent Security Controls Bottom Sheet Redesign (`ChildMainActivity.kt`)**:
   - Added a dismiss/close icon button (`IconButton` with `Icons.Default.Close`) on the top-right of the sheet header next to `"Parent Security Controls"`.
@@ -134,6 +147,19 @@ This documentation structure adds:
 ## Implementation Status
 
 ### Backend
+
+### Persistent Companion Pairing, Cross-App PIN Sync & Pairing Sheet Unfreeze (2026-11-08)
+- **Durable Companion Pairing Persistence (`CompanionPairingRepository`)**:
+  - Implemented `CompanionPairingRepository` in `:domain:profile` and `PreferencesCompanionPairingRepository` in `:data:profile`.
+  - Replaced volatile `SavedStateHandle` persistence in `ChildProfileViewModel` with SharedPreferences-backed repository, ensuring pairing status and PIN survive app restarts and navigation.
+- **Bi-Directional Cross-App PIN Synchronization**:
+  - `ChildMainActivity` emits `ACTION_COMPANION_PIN_CHANGED` on PIN change; `ChildProfileScreen` listens and updates repository.
+  - Symmetrically, starting a pairing session or editing PIN in Parent app notifies `com.vibedevs3.netnest.kids`, updating `PinSessionManager` in real time.
+- **Pairing Bottom Sheet Unfreeze & Dismissibility**:
+  - Removed suppression of `onDismissRequest` during active pairing in `PairCompanionBottomSheet.kt`, ensuring outside taps and Back navigation always dismiss cleanly.
+  - Added explicit top-right close `IconButton` (`Icons.Default.Close`) and scrollable column (`verticalScroll`) to ensure all action buttons remain reachable.
+  - Updated `cancelPairingSession()` to cleanly dismiss the sheet.
+- **Verification**: All unit tests in `:feature:profiles:testDebugUnitTest` and `:app-child:testDebugUnitTest` passing 100%, assembled debug APKs, and installed on Google Pixel 9 (`4C050DLAQ001CY`).
 
 ### Kids UI Layout Polish & Parent Settings Sheet Header Redesign (2026-11-08)
 - **Parent Security Controls Bottom Sheet Redesign (`ChildMainActivity.kt`)**:

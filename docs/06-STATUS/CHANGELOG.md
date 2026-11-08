@@ -1,5 +1,29 @@
 # NetNest — Changelog
 
+## 1.10.2 — Persistent Companion Pairing, Cross-App PIN Sync & Pairing Sheet Unfreeze
+
+### Added / Changed
+
+- **Durable Companion Pairing Persistence (`CompanionPairingRepository`)**:
+  - Implemented `CompanionPairingRepository` in `:domain:profile` and `PreferencesCompanionPairingRepository` in `:data:profile`.
+  - Replaced volatile, in-memory `SavedStateHandle` persistence in `ChildProfileViewModel` with SharedPreferences-backed repository.
+  - Ensures paired companion state and PIN survive process termination, app closing, task switching, and navigation.
+- **Bi-Directional Cross-App PIN Synchronization**:
+  - When parent updates PIN in Kids app, `ChildMainActivity` emits `ACTION_COMPANION_PIN_CHANGED` broadcast to `com.vibedevs3.netnest`.
+  - `ChildProfileScreen` registers lifecycle receiver to update and persist changed PIN immediately.
+  - Symmetrically, starting a pairing session or editing PIN in Parent app notifies `com.vibedevs3.netnest.kids`, updating `PinSessionManager` in real time.
+- **Pairing Bottom Sheet Unfreeze & Dismissibility**:
+  - Removed suppression of `onDismissRequest` during active pairing in `PairCompanionBottomSheet.kt`, ensuring outside taps and Back navigation always dismiss gracefully.
+  - Added explicit top-right close `IconButton` (`Icons.Default.Close`).
+  - Added vertical scrolling (`.verticalScroll(rememberScrollState())`) to prevent buttons from being pushed off-screen.
+  - Updated `cancelPairingSession()` to cleanly dismiss the sheet instead of looping into `CREATE_PIN`.
+- **TDD Regression Test Suite**:
+  - Added tests in `ChildProfileViewModelTest`:
+    - `companion pairing persists across ViewModel instances using CompanionPairingRepository`
+    - `onCompanionPinChangedFromChild updates pairing pin and persists it`
+    - `cancelPairingSession dismisses sheet cleanly without hanging`
+  - 100% test pass in `:feature:profiles:testDebugUnitTest` and `:app-child:testDebugUnitTest`.
+
 ## 1.10.1 — Kids UI Layout Polish & Parent Settings Sheet Header Redesign
 
 ### Added / Changed

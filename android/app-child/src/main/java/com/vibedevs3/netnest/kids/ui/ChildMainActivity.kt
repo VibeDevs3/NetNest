@@ -175,8 +175,28 @@ class ChildMainActivity : ComponentActivity() {
         refreshStatuses()
     }
 
+    private val pinChangeReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == "com.vibedevs3.netnest.ACTION_COMPANION_PIN_CHANGED") {
+                val newPin = intent.getStringExtra("newPin")
+                if (!newPin.isNullOrBlank() && newPin.length == 4 && newPin.all { it.isDigit() }) {
+                    pinSessionManager.setPin(newPin)
+                    refreshStatuses()
+                }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        try {
+            androidx.core.content.ContextCompat.registerReceiver(
+                this,
+                pinChangeReceiver,
+                android.content.IntentFilter("com.vibedevs3.netnest.ACTION_COMPANION_PIN_CHANGED"),
+                androidx.core.content.ContextCompat.RECEIVER_EXPORTED
+            )
+        } catch (_: Exception) {}
         handlePairingIntent(intent)
         refreshStatuses()
 
@@ -340,6 +360,14 @@ class ChildMainActivity : ComponentActivity() {
                             val result = pinSessionManager.changePin(currentPin, newPin)
                             if (result.isSuccess) {
                                 showChangePinDialog = false
+                                try {
+                                    val pinIntent = Intent("com.vibedevs3.netnest.ACTION_COMPANION_PIN_CHANGED").apply {
+                                        putExtra("profileId", pairingInfo?.profileId ?: 0)
+                                        putExtra("newPin", newPin)
+                                        setPackage("com.vibedevs3.netnest")
+                                    }
+                                    sendBroadcast(pinIntent)
+                                } catch (_: Exception) {}
                                 Toast.makeText(
                                     this,
                                     getString(R.string.child_change_pin_success),
@@ -409,6 +437,13 @@ class ChildMainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refreshStatuses()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        try {
+            unregisterReceiver(pinChangeReceiver)
+        } catch (_: Exception) {}
     }
 
     override fun onNewIntent(intent: Intent) {

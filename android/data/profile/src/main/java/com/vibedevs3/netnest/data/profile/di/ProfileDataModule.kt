@@ -1,7 +1,9 @@
 package com.vibedevs3.netnest.data.profile.di
 
 import com.vibedevs3.netnest.data.profile.remote.ProfileApi
+import com.vibedevs3.netnest.data.profile.repository.PreferencesCompanionPairingRepository
 import com.vibedevs3.netnest.data.profile.repository.ProfileRepositoryImpl
+import com.vibedevs3.netnest.domain.profile.repository.CompanionPairingRepository
 import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
 import dagger.Binds
 import dagger.Module
@@ -29,4 +31,10 @@ abstract class ProfileRepositoryModule {
     abstract fun bindProfileRepository(
         impl: ProfileRepositoryImpl
     ): ProfileRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCompanionPairingRepository(
+        impl: PreferencesCompanionPairingRepository
+    ): CompanionPairingRepository
 }

@@ -21,6 +21,7 @@ import com.vibedevs3.netnest.domain.policy.usecase.DeletePolicyRuleUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.SyncPoliciesUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
+import com.vibedevs3.netnest.domain.profile.repository.CompanionPairingRepository
 import com.vibedevs3.netnest.domain.profile.usecase.DeleteProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
@@ -79,18 +80,27 @@ class ChildProfileViewModel @Inject constructor(
     private val toggleScheduleUseCase: ToggleScheduleUseCase,
     private val pauseScheduleUseCase: PauseScheduleUseCase,
     private val resumeScheduleUseCase: ResumeScheduleUseCase,
+    private val companionPairingRepository: CompanionPairingRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private val profileId: Int = savedStateHandle.get<Int>("profileId") ?: 0
 
     private var isCompanionPairedPref: Boolean
-        get() = savedStateHandle.get<Boolean>("companion_paired_$profileId") ?: false
-        set(value) { savedStateHandle["companion_paired_$profileId"] = value }
+        get() = companionPairingRepository.isCompanionPaired(profileId)
+        set(value) {
+            companionPairingRepository.setCompanionPaired(profileId, value)
+            savedStateHandle["companion_paired_$profileId"] = value
+        }
 
     private var savedCompanionPinPref: String
-        get() = savedStateHandle.get<String>("companion_pin_$profileId") ?: ""
-        set(value) { savedStateHandle["companion_pin_$profileId"] = value }
+        get() = companionPairingRepository.getCompanionPin(profileId).ifBlank {
+            savedStateHandle.get<String>("companion_pin_$profileId") ?: ""
+        }
+        set(value) {
+            companionPairingRepository.setCompanionPin(profileId, value)
+            savedStateHandle["companion_pin_$profileId"] = value
+        }
 
     private val _uiState = MutableStateFlow(ChildProfileUiState(profileId = profileId))
     val uiState: StateFlow<ChildProfileUiState> = _uiState.asStateFlow()
@@ -335,24 +345,16 @@ class ChildProfileViewModel @Inject constructor(
         }
     }
 
-    fun cancelPairingSession() {
-        if (_uiState.value.isCompanionPaired) {
-            // Multi-device linking: cancelling simply dismisses the sheet
-            _uiState.update {
-                it.copy(
-                    showPairCompanionSheet = false,
-                    isPairingActive = false
-                )
-            }
-        } else {
-            // First device: return to CREATE_PIN
-            _uiState.update {
-                it.copy(
-                    pairCompanionStep = CompanionPairingStep.CREATE_PIN,
-                    isPairingActive = false
-                )
-            }
+    fun onCompanionPinChangedFromChild(newPin: String) {
+        val sanitized = newPin.filter { it.isDigit() }.take(4)
+        if (sanitized.length == 4) {
+            savedCompanionPinPref = sanitized
+            _uiState.update { it.copy(pairCompanionPin = sanitized) }
         }
+    }
+
+    fun cancelPairingSession() {
+        dismissPairCompanionSheet()
     }
 
     fun dismissPairCompanionSheet() {
@@ -385,6 +387,7 @@ class ChildProfileViewModel @Inject constructor(
     }
 
     fun unpairCompanionDevice() {
+        companionPairingRepository.clearPairing(profileId)
         isCompanionPairedPref = false
         _uiState.update {
             it.copy(

@@ -142,32 +142,40 @@ fun ChildProfileScreen(
         }
     }
 
-    DisposableEffect(uiState.isPairingActive) {
-        if (!uiState.isPairingActive) {
-            onDispose {}
-        } else {
-            val receiver = object : BroadcastReceiver() {
-                override fun onReceive(c: Context?, intent: Intent?) {
-                    if (intent?.action == "com.vibedevs3.netnest.ACTION_COMPANION_PAIRED") {
+    DisposableEffect(profileId) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: Intent?) {
+                when (intent?.action) {
+                    "com.vibedevs3.netnest.ACTION_COMPANION_PAIRED" -> {
                         val pairedProfileId = intent.getIntExtra("profileId", 0)
                         if (pairedProfileId == 0 || pairedProfileId == profileId) {
                             viewModel.onCompanionPairedSuccess()
                         }
                     }
+                    "com.vibedevs3.netnest.ACTION_COMPANION_PIN_CHANGED" -> {
+                        val changedProfileId = intent.getIntExtra("profileId", 0)
+                        val newPin = intent.getStringExtra("newPin")
+                        if ((changedProfileId == 0 || changedProfileId == profileId) && !newPin.isNullOrBlank()) {
+                            viewModel.onCompanionPinChangedFromChild(newPin)
+                        }
+                    }
                 }
             }
-            val filter = IntentFilter("com.vibedevs3.netnest.ACTION_COMPANION_PAIRED")
-            ContextCompat.registerReceiver(
-                context,
-                receiver,
-                filter,
-                ContextCompat.RECEIVER_EXPORTED
-            )
-            onDispose {
-                try {
-                    context.unregisterReceiver(receiver)
-                } catch (_: Exception) {}
-            }
+        }
+        val filter = IntentFilter().apply {
+            addAction("com.vibedevs3.netnest.ACTION_COMPANION_PAIRED")
+            addAction("com.vibedevs3.netnest.ACTION_COMPANION_PIN_CHANGED")
+        }
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            filter,
+            ContextCompat.RECEIVER_EXPORTED
+        )
+        onDispose {
+            try {
+                context.unregisterReceiver(receiver)
+            } catch (_: Exception) {}
         }
     }
 
@@ -297,7 +305,17 @@ fun ChildProfileScreen(
                 pairingStep = uiState.pairCompanionStep,
                 isAdditionalDevice = uiState.isCompanionPaired,
                 onPinChange = viewModel::updateCompanionPin,
-                onStartPairing = viewModel::startPairingSession,
+                onStartPairing = { pin ->
+                    viewModel.startPairingSession(pin)
+                    try {
+                        val pinIntent = Intent("com.vibedevs3.netnest.ACTION_COMPANION_PIN_CHANGED").apply {
+                            putExtra("profileId", profileId)
+                            putExtra("newPin", pin)
+                            setPackage("com.vibedevs3.netnest.kids")
+                        }
+                        context.sendBroadcast(pinIntent)
+                    } catch (_: Exception) {}
+                },
                 onChangePin = viewModel::editPairingPin,
                 onCancelPairing = viewModel::cancelPairingSession,
                 onPairingSuccess = viewModel::onCompanionPairedSuccess,
