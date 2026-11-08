@@ -132,6 +132,18 @@ This file tracks verified outstanding work.
 
 ## Commercial Zero-Friction Setup & Child Companion App
 
+## Commercial Zero-Friction Setup & Child Companion App
+
+- [x] **Phase 8: In-App Hardware Factory Reset & Appliance Lifecycle**:
+  - [x] Backend `POST /api/v1/system/factory-reset` wipes all SQLite tables in transactional foreign key order.
+  - [x] Flushes AdGuard Home custom DNS rules (`set_rules([])`), wipes individual client records, and leaves AdGuard running.
+  - [x] Reverts appliance to uninitialized state (`is_initialized = false`), triggering setup wizard upon next discovery.
+  - [x] Child companion app local security continues enforcing parent PIN challenge via `PinSessionManager`.
+  - [x] Android `:domain:health` and `:data:health` `FactoryResetBoxUseCase` and `HealthRepository.factoryReset()` implemented.
+  - [x] Android `:feature:settings` `BoxProfileScreen.kt` updated with "Factory Reset NetNest Box" button and `FactoryResetConfirmationDialog`.
+  - [x] `BoxProfileViewModelTest` verified with 100% passing tests.
+  - [x] Live deployed to Debian VM (`192.168.0.171`) and verified on Google Pixel 9 (`4C050DLAQ001CY`).
+
 - [x] **Phase 1: Appliance Anti-Leak & Self-Healing LAN Interception**:
   - [x] Persistent IPv4 kernel forwarding (`net.ipv4.ip_forward = 1`) and iptables port 53 NAT PREROUTING redirection on Debian appliance (`192.168.0.171`).
   - [x] Captures and redirects all secondary DNS failover queries sent to `192.168.0.1:53` or external DNS to local AdGuard Home.

@@ -5,6 +5,7 @@ import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.usecase.ChangeLocalAdminPasswordUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
+import com.vibedevs3.netnest.domain.health.usecase.FactoryResetBoxUseCase
 import com.vibedevs3.netnest.domain.health.usecase.GetFilteringStatusUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import com.vibedevs3.netnest.domain.health.usecase.SetFilteringStatusUseCase
@@ -39,6 +40,7 @@ class BoxProfileViewModelTest {
     private lateinit var setFilteringStatusUseCase: SetFilteringStatusUseCase
     private lateinit var changeLocalAdminPasswordUseCase: ChangeLocalAdminPasswordUseCase
     private lateinit var logoutLocalAdminUseCase: LogoutLocalAdminUseCase
+    private lateinit var factoryResetBoxUseCase: FactoryResetBoxUseCase
 
     private val boxBaseUrlFlow = MutableStateFlow<Result<String?>>(Result.success(null))
 
@@ -53,6 +55,7 @@ class BoxProfileViewModelTest {
         setFilteringStatusUseCase = mockk()
         changeLocalAdminPasswordUseCase = mockk()
         logoutLocalAdminUseCase = mockk(relaxed = true)
+        factoryResetBoxUseCase = mockk()
     }
 
     @AfterEach
@@ -67,7 +70,8 @@ class BoxProfileViewModelTest {
             getFilteringStatusUseCase = getFilteringStatusUseCase,
             setFilteringStatusUseCase = setFilteringStatusUseCase,
             changeLocalAdminPasswordUseCase = changeLocalAdminPasswordUseCase,
-            logoutLocalAdminUseCase = logoutLocalAdminUseCase
+            logoutLocalAdminUseCase = logoutLocalAdminUseCase,
+            factoryResetBoxUseCase = factoryResetBoxUseCase
         )
     }
 
@@ -288,5 +292,67 @@ class BoxProfileViewModelTest {
         }
         coVerify { logoutLocalAdminUseCase() }
         coVerify { appSettingsRepository.clearBoxBaseUrl() }
+    }
+
+    @Test
+    fun `openFactoryResetDialog and dismissFactoryResetDialog toggle dialog state`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.openFactoryResetDialog()
+        assertTrue(viewModel.uiState.value.isFactoryResetDialogOpen)
+
+        viewModel.dismissFactoryResetDialog()
+        assertFalse(viewModel.uiState.value.isFactoryResetDialogOpen)
+        assertFalse(viewModel.uiState.value.isFactoryResetting)
+    }
+
+    @Test
+    fun `factoryResetBox success wipes box, clears baseUrl, logs out and flags sessionTerminated`() = runTest {
+        coEvery { factoryResetBoxUseCase() } returns Result.success(Unit)
+        coEvery { logoutLocalAdminUseCase() } returns Result.success(Unit)
+        coEvery { appSettingsRepository.clearBoxBaseUrl() } returns Result.success(Unit)
+
+        val viewModel = createViewModel()
+        viewModel.openFactoryResetDialog()
+
+        viewModel.factoryResetBox()
+        advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertFalse(state.isFactoryResetting)
+            assertFalse(state.isFactoryResetDialogOpen)
+            assertFalse(state.isBoxConnected)
+            assertTrue(state.sessionTerminated)
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        coVerify { factoryResetBoxUseCase() }
+        coVerify { logoutLocalAdminUseCase() }
+        coVerify { appSettingsRepository.clearBoxBaseUrl() }
+    }
+
+    @Test
+    fun `factoryResetBox failure sets errorMessage and retains session`() = runTest {
+        coEvery { factoryResetBoxUseCase() } returns Result.failure(Exception("Hardware wipe timeout"))
+
+        val viewModel = createViewModel()
+        viewModel.openFactoryResetDialog()
+
+        viewModel.factoryResetBox()
+        advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertFalse(state.isFactoryResetting)
+            assertFalse(state.isFactoryResetDialogOpen)
+            assertFalse(state.sessionTerminated)
+            assertEquals("Hardware wipe timeout", state.errorMessage)
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        coVerify { factoryResetBoxUseCase() }
+        coVerify(exactly = 0) { logoutLocalAdminUseCase() }
+        coVerify(exactly = 0) { appSettingsRepository.clearBoxBaseUrl() }
     }
 }

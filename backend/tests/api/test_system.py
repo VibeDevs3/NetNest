@@ -113,3 +113,53 @@ def test_put_system_dhcp_status_success(client, test_admin):
         assert res.status_code == 200
         assert res.json()["enabled"] is False
         mock_set.assert_called_once()
+
+
+def test_factory_reset_unauthorized(client):
+    res = client.post("/api/v1/system/factory-reset")
+    assert res.status_code == 401
+
+
+def test_factory_reset_success(client, test_admin, db):
+    from app.models.profile import Profile
+    from app.models.device import Device
+    from app.models.admin import Admin
+
+    # Seed test profile & device
+    prof = Profile(name="FactoryResetChildUnique", description="Test Profile")
+    db.add(prof)
+    db.commit()
+    dev = Device(name="FactoryResetPhone", network_identifier="FE:DC:BA:98:76:54", ip_address="192.168.0.222", profile_id=prof.id)
+    db.add(dev)
+    db.commit()
+
+    login_data = {"username": "testadmin", "password": "testpassword"}
+    r = client.post("/api/v1/auth/login", data=login_data)
+    token = r.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Verify initialized before reset
+    status_before = client.get("/api/v1/auth/status")
+    assert status_before.json()["is_initialized"] is True
+
+    fake_agh = MagicMock()
+    fake_agh.set_rules.return_value = True
+    fake_agh.get_clients.return_value = MagicMock(clients=[])
+    fake_agh.set_protection.return_value = True
+
+    with patch("app.services.system_service.get_system_adguard_client", return_value=fake_agh):
+        res = client.post("/api/v1/system/factory-reset", headers=headers)
+        assert res.status_code == 200
+        assert res.json()["success"] is True
+
+        fake_agh.set_rules.assert_called_once_with([])
+        fake_agh.set_protection.assert_called_once_with(True)
+
+    # Check database is completely wiped
+    assert db.query(Admin).count() == 0
+    assert db.query(Profile).count() == 0
+    assert db.query(Device).count() == 0
+
+    # Verify auth status reverts to uninitialized
+    status_after = client.get("/api/v1/auth/status")
+    assert status_after.json()["is_initialized"] is False

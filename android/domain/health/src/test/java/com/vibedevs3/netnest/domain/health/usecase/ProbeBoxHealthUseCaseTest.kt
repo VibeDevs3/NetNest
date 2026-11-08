@@ -36,6 +36,7 @@ class ProbeBoxHealthUseCaseTest {
                 Result.success(FilteringState(enabled = true))
             override suspend fun getSystemInfo(): Result<BoxSystemInfo> =
                 Result.failure(UnsupportedOperationException("Not used in this test"))
+            override suspend fun factoryReset(): Result<Unit> = Result.success(Unit)
         }
         val useCase = ProbeBoxHealthUseCase(fakeRepo)
         val result = useCase("http://192.168.0.171:8000/api/v1/")
@@ -61,6 +62,8 @@ class ProbeBoxHealthUseCaseTest {
             override suspend fun resumeFiltering(): Result<FilteringState> =
                 Result.failure(java.net.ConnectException("Connection refused"))
             override suspend fun getSystemInfo(): Result<BoxSystemInfo> =
+                Result.failure(java.net.ConnectException("Connection refused"))
+            override suspend fun factoryReset(): Result<Unit> =
                 Result.failure(java.net.ConnectException("Connection refused"))
         }
         val useCase = ProbeBoxHealthUseCase(fakeRepo)

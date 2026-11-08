@@ -22,6 +22,13 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### In-App Hardware Factory Reset & Clean Feedback UX (2026-11-08)
+- **Authoritative Appliance Factory Reset (`POST /api/v1/system/factory-reset`)**: Implemented transactional factory reset service wiping all appliance tables (`admins`, `profiles`, `devices`, `policies`, `rules`, `schedules`, `activity_events`, `system_state`) and flushing AdGuard Home custom rules and client configurations. The box reboots into uninitialized state (`is_initialized = false`), triggering the first-run setup wizard upon next discovery.
+- **Child Phone Continuity**: Child companion apps (`:app-child`) continue resolving upstream DNS (Quad9) without dropping internet, and local PIN security remains locked via `PinSessionManager` until re-paired.
+- **Android Domain & Data Layer**: Added `SystemApi.factoryReset()`, `HealthRepository.factoryReset()`, and `FactoryResetBoxUseCase`.
+- **M3 Expressive Danger Zone UX**: Added "Factory Reset NetNest Box" destructive button in `DangerZoneCard` and `FactoryResetConfirmationDialog` in `BoxProfileScreen.kt`, with complete state handling, session termination, and automated unit tests.
+- **Verification**: 9/9 system backend unit tests passing, all `:domain:health`, `:data:health`, and `:feature:settings` unit tests passing, deployed to Debian VM (`192.168.0.171`), and verified on physical Google Pixel 9.
+
 ### Client-Isolated Family Protection & Reassurance UX (2026-11-08)
 - **Strict Client-Isolated Policy Engine (`policy_reconciliation_service.py`)**: Guaranteed all parental content blocks, app/game signatures, and custom domain rules compile exclusively with `$client={ip}` scoping. Removed unassigned global rule fallback, ensuring parent devices, smart TVs, and guests browse unrestricted.
 - **Harmonized Dashboard & Settings UX**: Replaced legacy "Global DNS Filtering" with "Family Protection", added dynamic reassurance subtitles ("Protecting X assigned devices · Other home devices browse unrestricted"), and reframed Quick Pause to child profile scope.
@@ -81,6 +88,13 @@ This documentation structure adds:
 ## Implementation Status
 
 ### Backend
+
+### In-App Hardware Factory Reset & Clean Feedback UX (2026-11-08)
+- **Authoritative Appliance Factory Reset (`POST /api/v1/system/factory-reset`)**: Implemented transactional factory reset service wiping all appliance tables (`admins`, `profiles`, `devices`, `policies`, `rules`, `schedules`, `activity_events`, `system_state`) and flushing AdGuard Home custom rules and client configurations. The box reboots into uninitialized state (`is_initialized = false`), triggering the first-run setup wizard upon next discovery.
+- **Child Phone Continuity**: Child companion apps (`:app-child`) continue resolving upstream DNS (Quad9) without dropping internet, and local PIN security remains locked via `PinSessionManager` until re-paired.
+- **Android Domain & Data Layer**: Added `SystemApi.factoryReset()`, `HealthRepository.factoryReset()`, and `FactoryResetBoxUseCase`.
+- **M3 Expressive Danger Zone UX**: Added "Factory Reset NetNest Box" destructive button in `DangerZoneCard` and `FactoryResetConfirmationDialog` in `BoxProfileScreen.kt`, with complete state handling, session termination, and automated unit tests.
+- **Verification**: 9/9 system backend unit tests passing, all `:domain:health`, `:data:health`, and `:feature:settings` unit tests passing, deployed to Debian VM (`192.168.0.171`), and verified on physical Google Pixel 9.
 
 ### Client-Isolated Family Protection & Reassurance UX (2026-11-08)
 - **Strict Client-Isolated Policy Engine (`policy_reconciliation_service.py`)**: Guaranteed all parental content blocks, app/game signatures, and custom domain rules compile exclusively with `$client={ip}` scoping. Removed unassigned global rule fallback, ensuring parent devices, smart TVs, and guests browse unrestricted.

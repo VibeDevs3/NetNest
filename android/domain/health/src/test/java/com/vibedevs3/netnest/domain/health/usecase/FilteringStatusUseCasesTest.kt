@@ -49,6 +49,9 @@ class FilteringStatusUseCasesTest {
             return Result.success(FilteringState(true, null))
         }
 
+        var factoryResetCalled = false
+        var factoryResetResult: Result<Unit> = Result.success(Unit)
+
         override suspend fun getSystemInfo(): Result<BoxSystemInfo> = Result.success(
             BoxSystemInfo(
                 boxName = "NetNest Box",
@@ -59,6 +62,11 @@ class FilteringStatusUseCasesTest {
                 filtering = FilteringState(filteringEnabledState, pausedUntil)
             )
         )
+
+        override suspend fun factoryReset(): Result<Unit> {
+            factoryResetCalled = true
+            return factoryResetResult
+        }
     }
 
     @Test
@@ -130,5 +138,15 @@ class FilteringStatusUseCasesTest {
         assertTrue(result.isSuccess)
         assertEquals(null, result.getOrNull()?.dnsLatencyMs)
         assertEquals("NetNest Box", result.getOrNull()?.boxName)
+    }
+
+    @Test
+    fun `FactoryResetBoxUseCase delegates to repository`() = runTest {
+        val repo = FakeHealthRepository()
+        val useCase = FactoryResetBoxUseCase(repo)
+
+        val result = useCase()
+        assertTrue(result.isSuccess)
+        assertTrue(repo.factoryResetCalled)
     }
 }

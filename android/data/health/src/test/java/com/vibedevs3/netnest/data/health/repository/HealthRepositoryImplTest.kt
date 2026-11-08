@@ -231,5 +231,23 @@ class HealthRepositoryImplTest {
                 filteringPausedUntil = null,
                 lastActivitySyncAt = "2026-10-27T10:00:00Z"
             )
+
+        var factoryResetCalled = false
+        override suspend fun factoryReset(): com.vibedevs3.netnest.data.health.remote.FactoryResetResponseDto {
+            factoryResetCalled = true
+            return com.vibedevs3.netnest.data.health.remote.FactoryResetResponseDto(success = true)
+        }
+    }
+
+    @Test
+    fun `factoryReset delegates to SystemApi and returns success`() = runTest {
+        val fakeApi = FakeSystemApi()
+        val repo = HealthRepositoryImpl(
+            json = json,
+            systemApiLazy = { fakeApi }
+        )
+        val result = repo.factoryReset()
+        assertTrue(result.isSuccess)
+        assertTrue(fakeApi.factoryResetCalled)
     }
 }

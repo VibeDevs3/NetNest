@@ -19,6 +19,8 @@ data class BoxProfileUiState(
     val isChangingPasscode: Boolean = false,
     val isUnpairDialogOpen: Boolean = false,
     val isUnpairing: Boolean = false,
+    val isFactoryResetDialogOpen: Boolean = false,
+    val isFactoryResetting: Boolean = false,
     val isDisconnecting: Boolean = false,
     val userMessage: String? = null,
     val errorMessage: String? = null,

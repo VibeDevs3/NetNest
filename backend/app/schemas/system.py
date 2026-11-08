@@ -51,3 +51,8 @@ class DhcpUpdateRequest(BaseModel):
     range_start: Optional[str] = "192.168.0.100"
     range_end: Optional[str] = "192.168.0.250"
     lease_duration: int = 86400
+
+
+class FactoryResetResponse(BaseModel):
+    success: bool
+    message: str

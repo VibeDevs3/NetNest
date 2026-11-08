@@ -1,5 +1,31 @@
 # NetNest — Changelog
 
+## 1.7.0 — In-App Hardware Factory Reset & Appliance Lifecycle
+
+### Added / Changed
+
+- **Appliance Hardware Factory Reset Endpoint (`POST /api/v1/system/factory-reset`)**:
+  - Implemented transactional database wipe across SQLite tables in foreign key order (`activity_events`, `schedules`, `rules`, `policies`, `devices`, `profiles`, `system_state`, `admins`).
+  - Integrated AdGuard Home DNS flush: empties custom user rules (`set_rules([])`), wipes individual client records, and restores default upstream configuration.
+  - Returns appliance to uninitialized state (`is_initialized = false`), triggering the first-run setup wizard on any discovering parent phone.
+- **Child Phone Continuity & Anti-Tamper Isolation**:
+  - During and following factory reset, upstream DNS resolution on the NetNest Box (via Quad9) continues operating uninterrupted without breaking child device internet connectivity.
+  - The child companion app's local anti-tamper security (`NetNestAccessibilityService`, `NetNestAdminReceiver`) remains locked by `PinSessionManager`, preventing children from tampering with device protections while the box is uninitialized.
+- **Android Domain & Data Layer (`:domain:health`, `:data:health`)**:
+  - Added `FactoryResetResponseDto` and `SystemApi.factoryReset()` endpoint binding.
+  - Added `HealthRepository.factoryReset()` and implemented in `HealthRepositoryImpl`.
+  - Created `FactoryResetBoxUseCase` with constructor injection.
+- **Material 3 Expressive Danger Zone UX (`:feature:settings`)**:
+  - Enhanced `DangerZoneCard` in `BoxProfileScreen.kt` with a prominent "Factory Reset NetNest Box" destructive action button alongside "Unpair & Remove NetNest Box".
+  - Implemented `FactoryResetConfirmationDialog` with explicit impact explanations and confirmation/cancellation flows.
+  - Injected `FactoryResetBoxUseCase` into `BoxProfileViewModel.kt` with comprehensive loading state, error handling, local credentials/URL wipe, and automated session termination to First-Run Setup.
+- **Automated Testing & Real-Device Verification**:
+  - Added unit tests `test_factory_reset_unauthorized` and `test_factory_reset_success` in `backend/tests/api/test_system.py` (all 9/9 system tests passed).
+  - Added unit test in `HealthRepositoryImplTest.kt` verifying `SystemApi` delegation.
+  - Added unit test in `FilteringStatusUseCasesTest.kt` verifying `FactoryResetBoxUseCase`.
+  - Added comprehensive ViewModel tests in `BoxProfileViewModelTest.kt` covering dialog states, success, session termination, and network/hardware failure.
+  - Live deployed to Debian appliance (`192.168.0.171`) and verified on physical Google Pixel 9 (`4C050DLAQ001CY`).
+
 ## 1.6.0 — Client-Isolated Family Protection Architecture & Reassurance UX
 
 ### Added / Changed

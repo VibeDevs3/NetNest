@@ -102,13 +102,22 @@
     <string name="box_profile_unpair_dialog_desc">This will remove the NetNest Box from this app. Network DNS filtering on your home router will continue until you reconfigure the router.</string>
     <string name="box_profile_unpair_confirm_button">Unpair Box</string>
     <string name="box_profile_unpair_cancel_button">Cancel</string>
+
+    <!-- Factory Reset NetNest Box -->
+    <string name="box_profile_action_factory_reset">Factory Reset NetNest Box</string>
+    <string name="box_profile_action_factory_reset_desc">Permanently erase all child profiles, rules, schedules, and the admin passcode. The Box will reboot into fresh setup mode.</string>
+    <string name="box_profile_factory_reset_dialog_title">Factory Reset NetNest Box?</string>
+    <string name="box_profile_factory_reset_dialog_desc">This will permanently wipe all child profiles, connected devices, content policies, bedtime schedules, and your Box Admin passcode.\n\nThe NetNest Box will return to brand-new factory state. This action cannot be undone.</string>
+    <string name="box_profile_factory_reset_confirm_button">Factory Reset</string>
+    <string name="box_profile_factory_reset_cancel_button">Cancel</string>
+    <string name="box_profile_factory_reset_success">NetNest Box has been factory reset.</string>
     <string name="box_profile_refresh_button">Refresh Status</string>
     <!-- Box Profile Qualitative Latency & Danger Zone -->
     <string name="box_profile_latency_fast">Fast &amp; Responsive (%1$d ms)</string>
     <string name="box_profile_latency_normal">Good Response (%1$d ms)</string>
     <string name="box_profile_latency_high">Elevated Latency (%1$d ms)</string>
     <string name="box_profile_danger_zone_header">Danger Zone</string>
-    <string name="box_profile_danger_zone_desc">Irreversible hardware actions. Unpairing will disconnect this phone from local appliance management.</string>
+    <string name="box_profile_danger_zone_desc">Irreversible hardware actions. Unpairing will disconnect this phone. Factory reset will permanently wipe all appliance data.</string>
 
     <!-- Diagnostics Subsystem Guidance & Qualitative Latency -->
     <string name="diagnostics_latency_fast">Fast &amp; Responsive (%1$d ms)</string>

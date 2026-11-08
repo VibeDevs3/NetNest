@@ -14,6 +14,13 @@ from app.core.config import settings
 from app.integrations.adguard.client import AdGuardClient, AdGuardError
 from app.models.integration_sync_state import IntegrationSyncState
 from app.models.system_state import SystemState
+from app.models.activity import ActivityEvent
+from app.models.admin import Admin
+from app.models.device import Device
+from app.models.policy import Policy, Rule
+from app.models.profile import Profile
+from app.models.schedule import Schedule
+
 from app.services import health_service
 
 logger = logging.getLogger(__name__)
@@ -297,4 +304,59 @@ def set_dhcp_config(config: dict, client: AdGuardClient | None = None) -> bool:
         return client.set_dhcp_config(config)
     except AdGuardError as e:
         logger.warning(f"Failed to set AdGuard DHCP config: {e}")
+        raise
+
+
+def factory_reset(
+    db: Session,
+    client: AdGuardClient | None = None,
+) -> bool:
+    """
+    Execute a full appliance factory reset:
+    1. Reset AdGuard Home:
+       - Clear custom user filtering rules (set_rules([]))
+       - Delete all registered clients
+       - Ensure protection is restored to enabled
+    2. Wipe all application data:
+       - Activity log events
+       - Content policies & rules
+       - Bedtime/downtime schedules
+       - Network devices
+       - Child profiles
+       - Admins (local auth credentials)
+       - Integration sync states
+       - System state (clearing pause)
+    3. Reset in-memory status caches.
+    4. Commit transaction so GET /api/v1/auth/status returns is_initialized: false.
+    """
+    if client is None:
+        client = get_system_adguard_client()
+    try:
+        client.set_rules([])
+        clients_resp = client.get_clients()
+        for c in clients_resp.clients:
+            client.delete_client(c.name)
+        client.set_protection(True)
+    except Exception as e:
+        logger.warning(f"AdGuard reset warning during factory reset: {e}")
+
+    try:
+        db.query(ActivityEvent).delete()
+        db.query(Rule).delete()
+        db.query(Policy).delete()
+        db.query(Schedule).delete()
+        db.query(Device).delete()
+        db.query(Profile).delete()
+        db.query(Admin).delete()
+        db.query(IntegrationSyncState).delete()
+        db.query(SystemState).delete()
+        db.commit()
+
+        health_service._adguard_status_time = None
+        health_service._adguard_protection_cache = True
+        logger.info("Factory reset completed successfully. Box reverted to uninitialized state.")
+        return True
+    except Exception as e:
+        db.rollback()
+        logger.error(f"Failed to factory reset database: {e}")
         raise

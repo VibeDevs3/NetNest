@@ -74,4 +74,13 @@ interface SystemApi {
 
     @GET("system/info")
     suspend fun getSystemInfo(): SystemInfoDto
+
+    @POST("system/factory-reset")
+    suspend fun factoryReset(): FactoryResetResponseDto
 }
+
+@Serializable
+data class FactoryResetResponseDto(
+    @SerialName("success") val success: Boolean,
+    @SerialName("message") val message: String = ""
+)

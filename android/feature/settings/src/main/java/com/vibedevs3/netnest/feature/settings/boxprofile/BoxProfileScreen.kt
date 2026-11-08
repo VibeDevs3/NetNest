@@ -212,7 +212,9 @@ fun BoxProfileScreen(
                         DangerZoneCard(
                             isUnpairing = uiState.isUnpairing,
                             isDisconnecting = uiState.isDisconnecting,
-                            onUnpair = { viewModel.openUnpairDialog() }
+                            isFactoryResetting = uiState.isFactoryResetting,
+                            onUnpair = { viewModel.openUnpairDialog() },
+                            onFactoryReset = { viewModel.openFactoryResetDialog() }
                         )
 
                         Spacer(modifier = Modifier.height(24.dp))
@@ -244,6 +246,15 @@ fun BoxProfileScreen(
                 isUnpairing = uiState.isUnpairing,
                 onDismiss = { viewModel.dismissUnpairDialog() },
                 onConfirm = { viewModel.unpairBox() }
+            )
+        }
+
+        // Factory Reset Confirmation Dialog
+        if (uiState.isFactoryResetDialogOpen) {
+            FactoryResetConfirmationDialog(
+                isFactoryResetting = uiState.isFactoryResetting,
+                onDismiss = { viewModel.dismissFactoryResetDialog() },
+                onConfirm = { viewModel.factoryResetBox() }
             )
         }
     }
@@ -577,8 +588,10 @@ private fun SessionManagementCard(
 @Composable
 private fun DangerZoneCard(
     isUnpairing: Boolean,
+    isFactoryResetting: Boolean,
     isDisconnecting: Boolean,
     onUnpair: () -> Unit,
+    onFactoryReset: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -619,14 +632,14 @@ private fun DangerZoneCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            // Unpair Box Button (Destructive)
-            Button(
+            // Unpair Box Button (Phone disconnection)
+            OutlinedButton(
                 onClick = onUnpair,
-                enabled = !isDisconnecting && !isUnpairing,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
+                enabled = !isDisconnecting && !isUnpairing && !isFactoryResetting,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error
                 ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp),
@@ -636,7 +649,7 @@ private fun DangerZoneCard(
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
                         strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onError
+                        color = MaterialTheme.colorScheme.error
                     )
                 } else {
                     Icon(
@@ -646,6 +659,36 @@ private fun DangerZoneCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.box_profile_action_unpair))
+                }
+            }
+
+            // Factory Reset Box Button (Hardware Wipe)
+            Button(
+                onClick = onFactoryReset,
+                enabled = !isDisconnecting && !isUnpairing && !isFactoryResetting,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                if (isFactoryResetting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onError
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.box_profile_action_factory_reset))
                 }
             }
         }
@@ -909,4 +952,68 @@ private fun SmartDhcpCard(
             }
         }
     }
+}
+
+@Composable
+private fun FactoryResetConfirmationDialog(
+    isFactoryResetting: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = { if (!isFactoryResetting) onDismiss() },
+        shape = RoundedCornerShape(28.dp),
+        icon = {
+            Icon(
+                imageVector = Icons.Default.Warning,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error
+            )
+        },
+        title = {
+            Text(
+                text = stringResource(R.string.box_profile_factory_reset_dialog_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(R.string.box_profile_factory_reset_dialog_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                enabled = !isFactoryResetting,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                ),
+                shape = RoundedCornerShape(50),
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                if (isFactoryResetting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onError
+                    )
+                } else {
+                    Text(stringResource(R.string.box_profile_factory_reset_confirm_button))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isFactoryResetting,
+                shape = RoundedCornerShape(50),
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(stringResource(R.string.box_profile_factory_reset_cancel_button))
+            }
+        }
+    )
 }

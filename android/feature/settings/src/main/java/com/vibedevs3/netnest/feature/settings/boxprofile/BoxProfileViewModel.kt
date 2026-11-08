@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.usecase.ChangeLocalAdminPasswordUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
+import com.vibedevs3.netnest.domain.health.usecase.FactoryResetBoxUseCase
 import com.vibedevs3.netnest.domain.health.usecase.GetFilteringStatusUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import com.vibedevs3.netnest.domain.health.usecase.SetFilteringStatusUseCase
@@ -24,7 +25,8 @@ class BoxProfileViewModel @Inject constructor(
     private val getFilteringStatusUseCase: GetFilteringStatusUseCase,
     private val setFilteringStatusUseCase: SetFilteringStatusUseCase,
     private val changeLocalAdminPasswordUseCase: ChangeLocalAdminPasswordUseCase,
-    private val logoutLocalAdminUseCase: LogoutLocalAdminUseCase
+    private val logoutLocalAdminUseCase: LogoutLocalAdminUseCase,
+    private val factoryResetBoxUseCase: FactoryResetBoxUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BoxProfileUiState())
@@ -237,6 +239,44 @@ class BoxProfileViewModel @Inject constructor(
                     sessionTerminated = true
                 )
             }
+        }
+    }
+
+    fun openFactoryResetDialog() {
+        _uiState.update { it.copy(isFactoryResetDialogOpen = true) }
+    }
+
+    fun dismissFactoryResetDialog() {
+        _uiState.update { it.copy(isFactoryResetDialogOpen = false, isFactoryResetting = false) }
+    }
+
+    fun factoryResetBox() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isFactoryResetting = true) }
+            val result = factoryResetBoxUseCase()
+            result.fold(
+                onSuccess = {
+                    logoutLocalAdminUseCase()
+                    appSettingsRepository.clearBoxBaseUrl()
+                    _uiState.update {
+                        it.copy(
+                            isFactoryResetting = false,
+                            isFactoryResetDialogOpen = false,
+                            isBoxConnected = false,
+                            sessionTerminated = true
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            isFactoryResetting = false,
+                            isFactoryResetDialogOpen = false,
+                            errorMessage = error.localizedMessage ?: "Factory reset failed"
+                        )
+                    }
+                }
+            )
         }
     }
 

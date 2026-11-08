@@ -8,6 +8,7 @@ from app.schemas.system import (
     SystemInfoResponse,
     DhcpStatusResponse,
     DhcpUpdateRequest,
+    FactoryResetResponse,
 )
 from app.services import system_service
 from app.integrations.adguard.client import AdGuardError
@@ -142,4 +143,25 @@ def set_dhcp_status(payload: DhcpUpdateRequest, admin: AdminDep, db: SessionDep)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=f"Failed to update DHCP config: {str(e)}"
+        )
+
+
+@router.post("/factory-reset", response_model=FactoryResetResponse)
+def factory_reset_appliance(admin: AdminDep, db: SessionDep):
+    """
+    Execute a full appliance factory reset:
+    - Atomically wipes all SQLite tables (admins, profiles, devices, policies, rules, schedules, activity events).
+    - Clears all AdGuard custom rules and registered clients.
+    - Reverts the Box to is_initialized: false.
+    """
+    try:
+        system_service.factory_reset(db)
+        return FactoryResetResponse(
+            success=True,
+            message="Appliance factory reset completed successfully. Re-initialization required."
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Factory reset failed: {str(e)}"
         )

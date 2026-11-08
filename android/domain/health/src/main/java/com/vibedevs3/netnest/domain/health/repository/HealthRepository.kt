@@ -44,4 +44,10 @@ interface HealthRepository {
      * Retrieves appliance identity and DNS diagnostics.
      */
     suspend fun getSystemInfo(): Result<BoxSystemInfo>
+
+    /**
+     * Executes a full factory reset on the Box appliance, wiping all local data,
+     * child profiles, rules, schedules, and admin credentials.
+     */
+    suspend fun factoryReset(): Result<Unit>
 }

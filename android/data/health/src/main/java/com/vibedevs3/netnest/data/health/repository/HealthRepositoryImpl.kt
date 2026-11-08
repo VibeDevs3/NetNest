@@ -137,4 +137,15 @@ class HealthRepositoryImpl internal constructor(
             Result.failure(e)
         }
     }
+
+    override suspend fun factoryReset(): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val api = systemApiLazy?.get()
+                ?: return@withContext Result.failure(IllegalStateException("SystemApi not available"))
+            api.factoryReset()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }
