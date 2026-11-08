@@ -130,6 +130,40 @@ This file tracks verified outstanding work.
   - [x] Run Android `:domain:schedule:testDebugUnitTest` and `:data:schedule:testDebugUnitTest` (all passed).
   - [x] Run Android `:app:assembleDebug` (0 errors).
 
+## Commercial Zero-Friction Setup & Child Companion App
+
+- [x] **Phase 1: Appliance Anti-Leak & Self-Healing LAN Interception**:
+  - [x] Persistent IPv4 kernel forwarding (`net.ipv4.ip_forward = 1`) and iptables port 53 NAT PREROUTING redirection on Debian appliance (`192.168.0.171`).
+  - [x] Captures and redirects all secondary DNS failover queries sent to `192.168.0.1:53` or external DNS to local AdGuard Home.
+  - [x] Policy reconciliation service NAT rule sync with unit tests in `test_policy_reconciliation_service.py` (18/18 passed).
+- [x] **Phase 2: Live DNS Leak Diagnostics & Router Assistant**:
+  - [x] `DnsDiagnosticRepositoryImpl`: Inspects active `LinkProperties.dnsServers`, extracts default gateway, and matches gateway MAC OUI against Bangladeshi home router OUIs (Tenda, TP-Link, Netis, Mercusys, Huawei, ZTE GPON).
+  - [x] `DnsHealthCard`: Material 3 Expressive status card on Dashboard displaying Shielded vs. Secondary DNS Leak Detected alert with 1-tap "Fix Router DNS" CTA.
+  - [x] `RouterAssistantBottomSheet`: Step-by-step router configuration guide with auto-detected router brand, warning against leaving secondary DNS blank, 1-tap copy buttons for Primary & Secondary DNS with clipboard toast feedback, and 1-tap "Open Router Page" button.
+- [x] **Phase 3: ISP Lock Breaker (Smart DHCP Takeover)**:
+  - [x] Integrated AdGuard Home DHCP API into `AdGuardClient` (`get_dhcp_status`, `set_dhcp_config`).
+  - [x] Added backend endpoints `GET /api/v1/system/dhcp` and `PUT /api/v1/system/dhcp` to enable AdGuard DHCP takeover when ISP locks router DNS settings.
+  - [x] Added 1-tap Smart DHCP toggle in `BoxProfileScreen.kt` in `:feature:settings`.
+  - [x] Backend unit tests in `test_system.py` passing (7/7 passed; full backend suite 155/155 passed).
+- [x] **Phase 4: NetNest Kids Companion App (`:app-child`)**:
+  - [x] Standalone child companion security application (`com.vibedevs3.netnest.kids`).
+  - [x] `NetNestAccessibilityService`: Intercepts child attempts to access `com.android.settings` (Private DNS, VPN settings, package uninstallation/force stop) and triggers immediate Parent PIN challenge overlay.
+  - [x] `NetNestAdminReceiver`: Device Administrator receiver protecting against application removal.
+  - [x] `NetNestVpnService`: Local loopback `VpnService` that enforces DNS protection across Wi-Fi and 4G cellular data and occupies the single Android VPN slot to prevent children from running third-party bypass VPNs.
+  - [x] `PinChallengeActivity`: 4-digit PIN verification overlay with numeric keypad and 60-second administrative grace period.
+- [x] **Phase 5: 1-Tap QR Code Pairing & Deep Linking**:
+  - [x] Implemented `QrCodeGenerator` and `QrCodeImage` in `:core:ui` utilizing ZXing core `BitMatrix` rendering.
+  - [x] Added `PairCompanionCard` and `PairCompanionBottomSheet` in `:feature:profiles` displaying dynamically generated QR code (`netnest://pair?box=$boxIp&profile=$profileId&name=$name&pin=$pin`) along with monospace pairing code and 1-tap copy action.
+  - [x] Integrated Google Play Services Code Scanner (`play-services-code-scanner`) into `ChildMainActivity` for zero-permission, native 1-tap camera QR scanning.
+  - [x] Added `netnest://pair` deep link intent filter in `AndroidManifest.xml` and handled in `ChildMainActivity` via `onNewIntent` and `onCreate`.
+  - [x] Added fallback `ManualPairingDialog` in `ChildMainActivity` allowing manual entry of Box IP, Profile ID, and Parent PIN.
+- [x] **Phase 6: Dynamic NetNest Box IP Binding**:
+  - [x] Created `KidsPairingManager` in `:app-child` storing encrypted pairing metadata (`boxIp`, `profileId`, `childName`, `parentPin`) and parsing URI / delimited tokens. Unit tests `KidsPairingManagerTest` (5/5 passed).
+  - [x] Rewired `NetNestVpnService` to dynamically bind to the paired NetNest Box IP rather than a static fallback, providing seamless DNS filtering across Wi-Fi and 4G cellular data.
+- [x] **Phase 7: Build & Regression Verification**:
+  - [x] `:core:ui:testDebugUnitTest`, `:app-child:testDebugUnitTest`, `:feature:profiles:testDebugUnitTest`, and `:feature:dashboard:testDebugUnitTest` all passed.
+  - [x] Compiled debug APKs for `:app` and `:app-child` with zero warnings treated as errors.
+
 ## Verification
 
 - [ ] Unit tests.
