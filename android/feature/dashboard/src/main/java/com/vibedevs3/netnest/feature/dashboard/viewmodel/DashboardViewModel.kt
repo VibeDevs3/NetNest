@@ -468,6 +468,7 @@ class DashboardViewModel @Inject constructor(
     }
 
     fun onResumeRevalidate() {
+        checkDnsDiagnostics()
         val url = _uiState.value.configuredBoxUrl ?: return
         val lastChecked = _uiState.value.lastCheckedTimestamp
         val now = System.currentTimeMillis()
@@ -514,8 +515,10 @@ class DashboardViewModel @Inject constructor(
                 refreshSystemInfo()
                 refreshFilteringState()
                 refreshTraffic()
-                syncDevices()
-                checkDnsDiagnostics()
+                syncDevices()
+
+                checkDnsDiagnostics()
+
             }
         }
     }
@@ -974,6 +977,7 @@ class DashboardViewModel @Inject constructor(
 
     fun dismissRouterAssistant() {
         _uiState.update { it.copy(showRouterAssistantSheet = false) }
+        checkDnsDiagnostics()
     }
 
 }

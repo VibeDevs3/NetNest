@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -51,6 +52,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -220,6 +222,7 @@ fun DashboardScreen(
                     onToggleSchedule = { id, enabled -> viewModel.toggleSchedule(id, enabled) },
                     onAddChildProfile = { viewModel.selectTab(AppTab.CHILDREN) },
                     onFixDnsLeak = { viewModel.openRouterAssistant() },
+                    onRecheckDns = { viewModel.checkDnsDiagnostics() },
                     modifier = Modifier.padding(innerPadding)
                 )
                 AppTab.CHILDREN -> Box(
@@ -318,7 +321,8 @@ private fun HomeTabContent(
     onResumeProtection: () -> Unit,
     onToggleSchedule: (Int, Boolean) -> Unit = { _, _ -> },
     onAddChildProfile: () -> Unit = onNavigateToChildren,
-    onFixDnsLeak: () -> Unit = {}
+    onFixDnsLeak: () -> Unit = {},
+    onRecheckDns: () -> Unit = {}
 ) {
     PullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
@@ -397,7 +401,8 @@ private fun HomeTabContent(
                     // DNS Health Diagnostic Card (Shield vs Leak Alert)
                     DnsHealthCard(
                         report = uiState.dnsDiagnosticReport,
-                        onFixLeak = onFixDnsLeak
+                        onFixLeak = onFixDnsLeak,
+                        onRecheck = onRecheckDns
                     )
 
                     // NetNest Box Status Card (Untouched per constraints)
@@ -2272,6 +2277,7 @@ private data class DnsLeakCardData(
 private fun DnsHealthCard(
     report: com.vibedevs3.netnest.domain.health.model.DnsDiagnosticReport?,
     onFixLeak: () -> Unit,
+    onRecheck: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     if (report == null || report.status == DnsShieldStatus.UNKNOWN || report.status == DnsShieldStatus.OFF_WIFI) {
@@ -2389,19 +2395,44 @@ private fun DnsHealthCard(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                Button(
-                    onClick = config.action,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.height(40.dp)
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(
-                        text = config.cta,
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-                    )
+                    Button(
+                        onClick = config.action,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.height(34.dp)
+                    ) {
+                        Text(
+                            text = config.cta,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                        )
+                    }
+
+                    TextButton(
+                        onClick = onRecheck,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                        modifier = Modifier.height(24.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Re-check",
+                            modifier = Modifier.size(12.dp),
+                            tint = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = "Check",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
                 }
             }
         }

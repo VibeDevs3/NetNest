@@ -184,6 +184,22 @@ fun RouterAssistantBottomSheet(
             InstructionStep(number = "1", text = "Open your router page (usually admin/admin or on bottom sticker).")
             InstructionStep(number = "2", text = "Go to DHCP Server / LAN Settings.")
             InstructionStep(number = "3", text = "Paste $boxIp in Primary DNS and $secondaryDnsIp in Secondary DNS, then Save.")
+            InstructionStep(number = "4", text = "Turn your phone's Wi-Fi OFF and ON so Android picks up the new DNS immediately.")
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Tip: Phones cache router settings. Toggling Wi-Fi forces Android to refresh DNS instantly.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(10.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
 
