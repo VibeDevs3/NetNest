@@ -1,5 +1,21 @@
 # NetNest — Changelog
 
+## 1.4.0 — 1-Tap QR Code Pairing & Dynamic Box IP Synchronization
+
+### Added / Changed
+
+- **1-Tap QR Code Companion Pairing (`:feature:profiles`, `:core:ui`, `:app-child`)**:
+  - Implemented `QrCodeGenerator` and `QrCodeImage` in `:core:ui` utilizing ZXing core `BitMatrix` rendering.
+  - Added `PairCompanionCard` and `PairCompanionBottomSheet` in `:feature:profiles` displaying a dynamically generated QR code encoding `netnest://pair?box=$boxIp&profile=$profileId&name=$name&pin=$pin` along with a monospace pairing code (`$boxIp:$profileId:$pin`) and 1-tap copy action.
+  - Integrated Google Play Services Code Scanner (`play-services-code-scanner`) into `ChildMainActivity` for zero-permission, native 1-tap camera QR scanning.
+  - Added fallback `ManualPairingDialog` in `ChildMainActivity` allowing manual entry of Box IP, Profile ID, and Parent PIN.
+- **Dynamic Box IP Synchronization (`KidsPairingManager`, `NetNestVpnService`)**:
+  - Created `KidsPairingManager` in `:app-child` storing encrypted pairing metadata (`boxIp`, `profileId`, `childName`, `parentPin`) and parsing URI / delimited tokens.
+  - Rewired `NetNestVpnService` to dynamically bind to the paired NetNest Box IP rather than a static fallback, providing seamless DNS filtering across Wi-Fi and 4G cellular data.
+- **Testing & Verification**:
+  - Added unit tests `KidsPairingManagerTest` (5/5 passed), `QrCodeGeneratorTest` (2/2 passed), and state tests in `ChildProfileViewModelTest`.
+  - Rebuilt debug APKs for both `:app` and `:app-child` with zero compilation warnings treated as errors.
+
 ## 1.3.0 — Commercial Zero-Friction Setup & NetNest Kids Companion App
 
 ### Added / Changed

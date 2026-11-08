@@ -31,3 +31,12 @@
 - [x] Task 5.3: Deploy backend to Debian appliance (`192.168.0.171`) and verify active status
 - [x] Task 5.4: Install `:app` and `:app-child` on Google Pixel 9 and perform physical verification (DNS Leak Banner, Router Assistant Sheet, and Kids PIN Challenge verified)
 - [x] Task 5.5: Update `CURRENT_STATUS.md` and `CHANGELOG.md`
+
+## Phase 6: 1-Tap QR Code Pairing & Dynamic Box IP Sync (Feature 5 Extension)
+- [x] Task 6.1: Add `zxing-core` and Google Play Services Code Scanner to `libs.versions.toml`
+- [x] Task 6.2: Implement `QrCodeGenerator` and `QrCodeImage` in `:core:ui` with unit test `QrCodeGeneratorTest`
+- [x] Task 6.3: Implement `PairCompanionBottomSheet` and `PairCompanionCard` in `:feature:profiles` with unit tests in `ChildProfileViewModelTest`
+- [x] Task 6.4: Implement `KidsPairingManager` in `:app-child` with unit tests `KidsPairingManagerTest` (5/5 passed)
+- [x] Task 6.5: Integrate 1-tap Google Code Scanner and manual pairing dialog into `ChildMainActivity`
+- [x] Task 6.6: Wire dynamic Box IP lookup into `NetNestVpnService`
+- [x] Task 6.7: Verify compilation of `:app` and `:app-child` debug APKs

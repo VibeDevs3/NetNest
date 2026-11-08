@@ -291,4 +291,17 @@
     <string name="dashboard_assign_devices_retry_button">Retry Connection</string>
     <string name="dashboard_connect_box_button">Connect Box</string>
     <string name="dashboard_home_status_connected">Connected</string>
+
+    <!-- Pair NetNest Kids Companion App -->
+    <string name="child_profile_pair_companion_title">Pair NetNest Kids App</string>
+    <string name="child_profile_pair_companion_desc">Enforce anti-tampering, settings lock, and 4G SIM protection by pairing your child\'s phone.</string>
+    <string name="child_profile_pair_companion_button">Pair Child Phone</string>
+    <string name="child_profile_pair_sheet_title">Scan with NetNest Kids</string>
+    <string name="child_profile_pair_sheet_desc">Scan this QR code from the NetNest Kids app on your child\'s phone, or enter the pairing code manually.</string>
+    <string name="child_profile_pair_code_label">Pairing Code</string>
+    <string name="child_profile_pair_code_copied">Pairing code copied to clipboard</string>
+    <string name="child_profile_pair_step_1">1. Install and open NetNest Kids on child\'s phone</string>
+    <string name="child_profile_pair_step_2">2. Tap "Scan Parent QR Code"</string>
+    <string name="child_profile_pair_step_3">3. Scan this QR code to lock protection</string>
+    <string name="child_profile_pair_done_button">Done</string>
 </resources>

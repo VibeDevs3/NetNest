@@ -78,7 +78,9 @@ import com.vibedevs3.netnest.feature.profiles.R
 import com.vibedevs3.netnest.feature.profiles.model.ChildProfileEvent
 import com.vibedevs3.netnest.feature.profiles.model.ChildProfileUiState
 import com.vibedevs3.netnest.feature.profiles.ui.components.AddDomainRuleBottomSheet
+import androidx.compose.material3.FilledTonalButton
 import com.vibedevs3.netnest.feature.profiles.ui.components.AddScheduleBottomSheet
+import com.vibedevs3.netnest.feature.profiles.ui.components.PairCompanionBottomSheet
 import com.vibedevs3.netnest.feature.profiles.viewmodel.ChildProfileViewModel
 
 // ---------------------------------------------------------------------------
@@ -163,6 +165,7 @@ fun ChildProfileScreen(
                 onResumeSchedule = viewModel::resumeScheduleProtection,
                 onOpenDeleteDialog = viewModel::openDeleteDialog,
                 onOpenAssignDevices = viewModel::openAssignDevicesDialog,
+                onOpenPairCompanion = viewModel::openPairCompanionSheet,
                 onEdit = viewModel::openEditDialog
             )
         }
@@ -241,6 +244,15 @@ fun ChildProfileScreen(
             )
         }
 
+        // Pair NetNest Kids companion modal bottom sheet
+        if (uiState.showPairCompanionSheet) {
+            PairCompanionBottomSheet(
+                pairUri = uiState.pairPayloadUri,
+                manualCode = uiState.pairManualCode,
+                onDismiss = viewModel::dismissPairCompanionSheet
+            )
+        }
+
         // Add schedule modal bottom sheet
         if (uiState.showAddScheduleDialog) {
             AddScheduleBottomSheet(
@@ -282,6 +294,7 @@ private fun ChildProfileContent(
     onResumeSchedule: (id: Int) -> Unit,
     onOpenDeleteDialog: () -> Unit,
     onOpenAssignDevices: () -> Unit,
+    onOpenPairCompanion: () -> Unit,
     onEdit: () -> Unit
 ) {
     Column(
@@ -333,6 +346,13 @@ private fun ChildProfileContent(
                 )
             }
         }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // 2.1 NetNest Kids Companion App Pairing Card
+        PairCompanionCard(
+            onPairClick = onOpenPairCompanion
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -1298,6 +1318,70 @@ private fun DeleteProfileConfirmationBottomSheet(
                 Text(
                     text = stringResource(R.string.profiles_create_dialog_cancel),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                )
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun PairCompanionCard(
+    onPairClick: () -> Unit
+) {
+    NetNestCard(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_camera),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.child_profile_pair_companion_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.child_profile_pair_companion_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            FilledTonalButton(
+                onClick = onPairClick,
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.child_profile_pair_companion_button),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }

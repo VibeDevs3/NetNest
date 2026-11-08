@@ -23,4 +23,19 @@
     <string name="pin_incorrect">Incorrect PIN. Please try again.</string>
     <string name="pin_button_unlock">Unlock</string>
     <string name="pin_button_cancel">Cancel</string>
+
+    <!-- Pairing -->
+    <string name="child_pairing_title">Connect with Parent App</string>
+    <string name="child_pairing_desc">Scan the pairing QR code from the NetNest Parent App to link this phone to your child\'s profile.</string>
+    <string name="child_pairing_scan_button">Scan Parent QR Code</string>
+    <string name="child_pairing_manual_button">Enter Code Manually</string>
+    <string name="child_pairing_status_linked">Linked to %1$s</string>
+    <string name="child_pairing_box_info">Box: %1$s (Profile #%2$d)</string>
+    <string name="child_pairing_unpair_button">Unpair Device</string>
+    <string name="child_pairing_manual_dialog_title">Enter Pairing Information</string>
+    <string name="child_pairing_manual_ip_label">NetNest Box IP</string>
+    <string name="child_pairing_manual_profile_label">Profile ID</string>
+    <string name="child_pairing_manual_pin_label">Parent PIN</string>
+    <string name="child_pairing_manual_name_label">Child Name</string>
+    <string name="child_pairing_confirm">Save &amp; Pair</string>
 </resources>

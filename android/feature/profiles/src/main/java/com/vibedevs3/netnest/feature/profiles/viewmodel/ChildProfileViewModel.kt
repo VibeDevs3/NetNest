@@ -103,11 +103,18 @@ class ChildProfileViewModel @Inject constructor(
     private fun observeBoxConnection() {
         viewModelScope.launch {
             appSettingsRepository.boxBaseUrl.collect { result ->
-                val configured = !result.getOrNull().isNullOrBlank()
+                val url = result.getOrNull()
+                val configured = !url.isNullOrBlank()
+                val ip = if (configured && url != null) {
+                    url.removePrefix("http://").removePrefix("https://").substringBefore(":").trimEnd('/')
+                } else {
+                    "192.168.0.171"
+                }
                 _uiState.update {
                     it.copy(
                         isBoxConfigured = configured,
-                        isBoxReachable = if (configured) it.isBoxReachable else false
+                        isBoxReachable = if (configured) it.isBoxReachable else false,
+                        pairBoxIp = ip
                     )
                 }
             }
@@ -236,6 +243,14 @@ class ChildProfileViewModel @Inject constructor(
     }
 
     // --- Edit profile ---
+
+    fun openPairCompanionSheet() {
+        _uiState.update { it.copy(showPairCompanionSheet = true) }
+    }
+
+    fun dismissPairCompanionSheet() {
+        _uiState.update { it.copy(showPairCompanionSheet = false) }
+    }
 
     fun openEditDialog() {
         _uiState.update { it.copy(showEditDialog = true) }

@@ -35,8 +35,16 @@ data class ChildProfileUiState(
     val isUpdatingProfile: Boolean = false,
     // Delete child profile
     val showDeleteDialog: Boolean = false,
-    val isDeleting: Boolean = false
+    val isDeleting: Boolean = false,
+    // Pair NetNest Kids Companion App
+    val showPairCompanionSheet: Boolean = false,
+    val pairBoxIp: String = "192.168.0.171"
 ) {
+    val pairPayloadUri: String
+        get() = "netnest://pair?box=$pairBoxIp&profile=$profileId&name=${childName.replace(" ", "+")}&pin=1234"
+
+    val pairManualCode: String
+        get() = "$pairBoxIp:$profileId:1234"
     val isProtected: Boolean get() = profile?.enabled == true
     val childName: String get() = profile?.name.orEmpty()
     val childDescription: String? get() = profile?.description

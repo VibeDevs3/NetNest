@@ -58,10 +58,13 @@ class NetNestVpnService : VpnService() {
         if (vpnInterface != null) return
 
         try {
+            val pairingPrefs = getSharedPreferences("netnest_kids_pairing", Context.MODE_PRIVATE)
+            val boxIp = pairingPrefs.getString("box_ip", "192.168.0.171") ?: "192.168.0.171"
+
             val builder = Builder()
                 .setSession("NetNest Everywhere Shield")
                 .addAddress("10.254.1.1", 32)
-                .addDnsServer("192.168.0.171")
+                .addDnsServer(boxIp)
                 .addDnsServer("94.140.14.14") // AdGuard Family Protection fallback
 
             try {

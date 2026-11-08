@@ -65,6 +65,9 @@ dependencies {
     // Coroutines & Serialization
     implementation(libs.kotlinx.serialization.json)
 
+    // Code Scanner
+    implementation(libs.play.services.code.scanner)
+
     // Testing
     testImplementation(libs.junit.jupiter.api)
     testRuntimeOnly(libs.junit.jupiter.engine)

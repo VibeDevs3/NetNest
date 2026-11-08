@@ -23,6 +23,8 @@ Kotlin + Jetpack Compose
 ### Backend
 
 ### Commercial Zero-Friction Setup & Child Companion App (2026-11-08)
+- **1-Tap QR Code Pairing**: Added `QrCodeGenerator` and `QrCodeImage` in `:core:ui`, `PairCompanionBottomSheet` in `:feature:profiles`, and integrated Google Play Services Code Scanner in `ChildMainActivity` with manual code fallback (`boxIp:profileId:pin`).
+- **Dynamic Box IP Synchronization**: Added `KidsPairingManager` in `:app-child` and wired `NetNestVpnService` to bind dynamically to the paired NetNest Box IP for LAN and 4G SIM data protection.
 - **Appliance Anti-Leak Interception**: Enabled IPv4 forwarding and persistent iptables port 53 NAT PREROUTING redirection on Debian appliance (`192.168.0.171`), capturing all secondary DNS failover traffic sent to `192.168.0.1:53`.
 - **Live DNS Leak Diagnostics**: Added `DnsDiagnosticRepository` and `DnsHealthCard` in `:feature:dashboard`, alerting parents when router secondary DNS leaks are detected.
 - **Smart Router Assistant**: Implemented `RouterAssistantBottomSheet` with auto-detected router brand (Tenda, TP-Link, Netis, Mercusys, Huawei, ZTE), step-by-step English instructions, and 1-tap copy buttons.
@@ -69,6 +71,8 @@ This documentation structure adds:
 ### Backend
 
 ### Commercial Zero-Friction Setup & Child Companion App (2026-11-08)
+- **1-Tap QR Code Pairing**: Added `QrCodeGenerator` and `QrCodeImage` in `:core:ui`, `PairCompanionBottomSheet` in `:feature:profiles`, and integrated Google Play Services Code Scanner in `ChildMainActivity` with manual code fallback (`boxIp:profileId:pin`).
+- **Dynamic Box IP Synchronization**: Added `KidsPairingManager` in `:app-child` and wired `NetNestVpnService` to bind dynamically to the paired NetNest Box IP for LAN and 4G SIM data protection.
 - **Appliance Anti-Leak Interception**: Enabled IPv4 forwarding and persistent iptables port 53 NAT PREROUTING redirection on Debian appliance (`192.168.0.171`), capturing all secondary DNS failover traffic sent to `192.168.0.1:53`.
 - **Live DNS Leak Diagnostics**: Added `DnsDiagnosticRepository` and `DnsHealthCard` in `:feature:dashboard`, alerting parents when router secondary DNS leaks are detected.
 - **Smart Router Assistant**: Implemented `RouterAssistantBottomSheet` with auto-detected router brand (Tenda, TP-Link, Netis, Mercusys, Huawei, ZTE), step-by-step English instructions, and 1-tap copy buttons.

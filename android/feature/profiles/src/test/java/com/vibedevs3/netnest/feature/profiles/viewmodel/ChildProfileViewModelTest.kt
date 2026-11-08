@@ -833,4 +833,26 @@ class ChildProfileViewModelTest {
 
         assertEquals(20, scheduleRepo.lastResumedId)
     }
+
+    @Test
+    fun `openPairCompanionSheet sets showPairCompanionSheet to true`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showPairCompanionSheet)
+        viewModel.openPairCompanionSheet()
+        assertTrue(viewModel.uiState.value.showPairCompanionSheet)
+    }
+
+    @Test
+    fun `dismissPairCompanionSheet sets showPairCompanionSheet to false`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.openPairCompanionSheet()
+        assertTrue(viewModel.uiState.value.showPairCompanionSheet)
+
+        viewModel.dismissPairCompanionSheet()
+        assertFalse(viewModel.uiState.value.showPairCompanionSheet)
+    }
 }
