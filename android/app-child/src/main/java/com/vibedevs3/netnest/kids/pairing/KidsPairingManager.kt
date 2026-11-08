@@ -24,6 +24,8 @@ class KidsPairingManager @Inject constructor(
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    fun isPaired(): Boolean = prefs.getBoolean(KEY_IS_PAIRED, false)
+
     fun getPairingInfo(): PairingInfo {
         val isPaired = prefs.getBoolean(KEY_IS_PAIRED, false)
         val isSetupComplete = prefs.getBoolean(KEY_IS_SETUP_COMPLETE, false)

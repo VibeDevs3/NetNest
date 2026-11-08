@@ -200,6 +200,18 @@ class ChildMainActivity : ComponentActivity() {
         handlePairingIntent(intent)
         refreshStatuses()
 
+        if (kidsPairingManager.isPaired()) {
+            try {
+                val pairIntent = Intent("com.vibedevs3.netnest.ACTION_COMPANION_PAIRED").apply {
+                    putExtra("profileId", kidsPairingManager.getPairingInfo().profileId)
+                    putExtra("pin", pinSessionManager.getStoredPin())
+                    putExtra("deviceName", android.os.Build.MODEL)
+                    setPackage("com.vibedevs3.netnest")
+                }
+                sendBroadcast(pairIntent)
+            } catch (_: Exception) {}
+        }
+
         setContent {
             MaterialTheme {
                 val flowState = when {
@@ -556,6 +568,13 @@ class ChildMainActivity : ComponentActivity() {
         } catch (_: Exception) {}
 
         kidsPairingManager.clearPairing()
+        try {
+            val unpairIntent = Intent("com.vibedevs3.netnest.ACTION_COMPANION_UNPAIRED").apply {
+                putExtra("profileId", pairing.profileId)
+                setPackage("com.vibedevs3.netnest")
+            }
+            sendBroadcast(unpairIntent)
+        } catch (_: Exception) {}
         refreshStatuses()
         Toast.makeText(this, "Device unpaired & protection removed", Toast.LENGTH_SHORT).show()
 

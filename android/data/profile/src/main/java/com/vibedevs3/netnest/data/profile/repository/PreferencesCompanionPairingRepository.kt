@@ -4,6 +4,11 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.vibedevs3.netnest.domain.profile.repository.CompanionPairingRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -23,6 +28,20 @@ class PreferencesCompanionPairingRepository @Inject constructor(
         prefs.edit().putBoolean(KEY_PREFIX_PAIRED + profileId, isPaired).apply()
     }
 
+    override fun observeCompanionPaired(profileId: Int): Flow<Boolean> = callbackFlow {
+        val key = KEY_PREFIX_PAIRED + profileId
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changedKey ->
+            if (changedKey == key || changedKey == null) {
+                trySend(isCompanionPaired(profileId))
+            }
+        }
+        trySend(isCompanionPaired(profileId))
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        awaitClose {
+            prefs.unregisterOnSharedPreferenceChangeListener(listener)
+        }
+    }.distinctUntilChanged().conflate()
+
     override fun getCompanionPin(profileId: Int): String {
         return prefs.getString(KEY_PREFIX_PIN + profileId, "") ?: ""
     }
@@ -30,6 +49,20 @@ class PreferencesCompanionPairingRepository @Inject constructor(
     override fun setCompanionPin(profileId: Int, pin: String) {
         prefs.edit().putString(KEY_PREFIX_PIN + profileId, pin).apply()
     }
+
+    override fun observeCompanionPin(profileId: Int): Flow<String> = callbackFlow {
+        val key = KEY_PREFIX_PIN + profileId
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changedKey ->
+            if (changedKey == key || changedKey == null) {
+                trySend(getCompanionPin(profileId))
+            }
+        }
+        trySend(getCompanionPin(profileId))
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        awaitClose {
+            prefs.unregisterOnSharedPreferenceChangeListener(listener)
+        }
+    }.distinctUntilChanged().conflate()
 
     override fun getCompanionDeviceName(profileId: Int): String? {
         return prefs.getString(KEY_PREFIX_DEVICE + profileId, null)
@@ -46,6 +79,7 @@ class PreferencesCompanionPairingRepository @Inject constructor(
     override fun clearPairing(profileId: Int) {
         prefs.edit()
             .remove(KEY_PREFIX_PAIRED + profileId)
+            .remove(KEY_PREFIX_PIN + profileId)
             .remove(KEY_PREFIX_DEVICE + profileId)
             .apply()
     }

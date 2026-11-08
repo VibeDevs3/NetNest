@@ -84,29 +84,31 @@ class ChildProfileViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val profileId: Int = savedStateHandle.get<Int>("profileId") ?: 0
+    private var activeProfileId: Int = savedStateHandle.get<Int>("profileId") ?: 0
 
     private var isCompanionPairedPref: Boolean
-        get() = companionPairingRepository.isCompanionPaired(profileId)
+        get() = companionPairingRepository.isCompanionPaired(activeProfileId)
         set(value) {
-            companionPairingRepository.setCompanionPaired(profileId, value)
-            savedStateHandle["companion_paired_$profileId"] = value
+            companionPairingRepository.setCompanionPaired(activeProfileId, value)
+            savedStateHandle["companion_paired_$activeProfileId"] = value
         }
 
     private var savedCompanionPinPref: String
-        get() = companionPairingRepository.getCompanionPin(profileId).ifBlank {
-            savedStateHandle.get<String>("companion_pin_$profileId") ?: ""
+        get() = companionPairingRepository.getCompanionPin(activeProfileId).ifBlank {
+            savedStateHandle.get<String>("companion_pin_$activeProfileId") ?: ""
         }
         set(value) {
-            companionPairingRepository.setCompanionPin(profileId, value)
-            savedStateHandle["companion_pin_$profileId"] = value
+            companionPairingRepository.setCompanionPin(activeProfileId, value)
+            savedStateHandle["companion_pin_$activeProfileId"] = value
         }
 
-    private val _uiState = MutableStateFlow(ChildProfileUiState(profileId = profileId))
+    private val _uiState = MutableStateFlow(ChildProfileUiState(profileId = activeProfileId))
     val uiState: StateFlow<ChildProfileUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<ChildProfileEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
+
+    private var pairingObservationJob: kotlinx.coroutines.Job? = null
 
     /** Tracks whether the parent has changed the assignment selection since the dialog opened. */
     private var assignmentsTouched = false
@@ -121,8 +123,27 @@ class ChildProfileViewModel @Inject constructor(
         }
         observeBoxConnection()
         syncInitialData()
-        if (profileId > 0) {
-            observeChildData(profileId)
+        if (activeProfileId > 0) {
+            observeChildData(activeProfileId)
+            observeCompanionPairingState(activeProfileId)
+        }
+    }
+
+    private fun observeCompanionPairingState(id: Int) {
+        pairingObservationJob?.cancel()
+        pairingObservationJob = viewModelScope.launch {
+            launch {
+                companionPairingRepository.observeCompanionPaired(id).collect { paired ->
+                    _uiState.update { it.copy(isCompanionPaired = paired) }
+                }
+            }
+            launch {
+                companionPairingRepository.observeCompanionPin(id).collect { pin ->
+                    if (pin.length == 4) {
+                        _uiState.update { it.copy(pairCompanionPin = pin) }
+                    }
+                }
+            }
         }
     }
 
@@ -159,11 +180,24 @@ class ChildProfileViewModel @Inject constructor(
     }
 
     fun initProfileId(id: Int) {
-        if (profileId == 0 && id > 0) {
-            _uiState.update { it.copy(profileId = id) }
-            syncInitialData()
-            observeChildData(id)
+        if (id <= 0) return
+        activeProfileId = id
+        val isPaired = companionPairingRepository.isCompanionPaired(id)
+        val pin = companionPairingRepository.getCompanionPin(id).ifBlank {
+            savedStateHandle.get<String>("companion_pin_$id") ?: ""
         }
+        val deviceName = companionPairingRepository.getCompanionDeviceName(id) ?: "Child Phone"
+        _uiState.update {
+            it.copy(
+                profileId = id,
+                isCompanionPaired = isPaired,
+                pairCompanionPin = pin.ifBlank { it.pairCompanionPin },
+                companionDeviceName = deviceName
+            )
+        }
+        syncInitialData()
+        observeChildData(id)
+        observeCompanionPairingState(id)
     }
 
     private fun observeChildData(id: Int) {
@@ -349,7 +383,13 @@ class ChildProfileViewModel @Inject constructor(
         val sanitized = newPin.filter { it.isDigit() }.take(4)
         if (sanitized.length == 4) {
             savedCompanionPinPref = sanitized
-            _uiState.update { it.copy(pairCompanionPin = sanitized) }
+            isCompanionPairedPref = true
+            _uiState.update {
+                it.copy(
+                    pairCompanionPin = sanitized,
+                    isCompanionPaired = true
+                )
+            }
         }
     }
 
@@ -387,7 +427,7 @@ class ChildProfileViewModel @Inject constructor(
     }
 
     fun unpairCompanionDevice() {
-        companionPairingRepository.clearPairing(profileId)
+        companionPairingRepository.clearPairing(activeProfileId)
         isCompanionPairedPref = false
         _uiState.update {
             it.copy(
@@ -554,7 +594,7 @@ class ChildProfileViewModel @Inject constructor(
 
     private suspend fun ensurePolicy(): Policy? {
         val currentProfile = _uiState.value.profile
-        val targetProfileId = currentProfile?.id ?: profileId
+        val targetProfileId = currentProfile?.id ?: activeProfileId
 
         val existingPolicy = _uiState.value.policy
         if (existingPolicy != null) {

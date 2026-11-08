@@ -125,13 +125,20 @@ fun ChildProfileScreen(
     onNavigateToConnectBox: () -> Unit = {},
     viewModel: ChildProfileViewModel = hiltViewModel()
 ) {
-    LaunchedEffect(profileId) {
-        viewModel.initProfileId(profileId)
-    }
-
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
+
+    LaunchedEffect(profileId) {
+        viewModel.initProfileId(profileId)
+        try {
+            val queryIntent = Intent("com.vibedevs3.netnest.kids.ACTION_QUERY_KIDS_STATUS").apply {
+                putExtra("profileId", profileId)
+                setPackage("com.vibedevs3.netnest.kids")
+            }
+            context.sendBroadcast(queryIntent)
+        } catch (_: Exception) {}
+    }
 
     LaunchedEffect(viewModel.events) {
         viewModel.events.collect { event ->
@@ -383,7 +390,16 @@ fun ChildProfileScreen(
                 confirmButton = {
                     val unpairBtnShape = RoundedCornerShape(percent = 50)
                     Button(
-                        onClick = viewModel::unpairCompanionDevice,
+                        onClick = {
+                            viewModel.unpairCompanionDevice()
+                            try {
+                                val unpairIntent = Intent("com.vibedevs3.netnest.kids.ACTION_PARENT_UNPAIRED").apply {
+                                    putExtra("profileId", profileId)
+                                    setPackage("com.vibedevs3.netnest.kids")
+                                }
+                                context.sendBroadcast(unpairIntent)
+                            } catch (_: Exception) {}
+                        },
                         shape = unpairBtnShape,
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
                         colors = ButtonDefaults.buttonColors(

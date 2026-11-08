@@ -306,16 +306,33 @@ class ChildProfileViewModelTest {
         val pairedMap = mutableMapOf<Int, Boolean>()
         val pinMap = mutableMapOf<Int, String>()
         val deviceMap = mutableMapOf<Int, String?>()
+        val pairedFlowMap = mutableMapOf<Int, MutableStateFlow<Boolean>>()
+        val pinFlowMap = mutableMapOf<Int, MutableStateFlow<String>>()
 
         override fun isCompanionPaired(profileId: Int): Boolean = pairedMap[profileId] ?: false
-        override fun setCompanionPaired(profileId: Int, isPaired: Boolean) { pairedMap[profileId] = isPaired }
+        override fun setCompanionPaired(profileId: Int, isPaired: Boolean) {
+            pairedMap[profileId] = isPaired
+            pairedFlowMap.getOrPut(profileId) { MutableStateFlow(false) }.value = isPaired
+        }
+        override fun observeCompanionPaired(profileId: Int): Flow<Boolean> =
+            pairedFlowMap.getOrPut(profileId) { MutableStateFlow(isCompanionPaired(profileId)) }
+
         override fun getCompanionPin(profileId: Int): String = pinMap[profileId] ?: ""
-        override fun setCompanionPin(profileId: Int, pin: String) { pinMap[profileId] = pin }
+        override fun setCompanionPin(profileId: Int, pin: String) {
+            pinMap[profileId] = pin
+            pinFlowMap.getOrPut(profileId) { MutableStateFlow("") }.value = pin
+        }
+        override fun observeCompanionPin(profileId: Int): Flow<String> =
+            pinFlowMap.getOrPut(profileId) { MutableStateFlow(getCompanionPin(profileId)) }
+
         override fun getCompanionDeviceName(profileId: Int): String? = deviceMap[profileId]
         override fun setCompanionDeviceName(profileId: Int, deviceName: String?) { deviceMap[profileId] = deviceName }
         override fun clearPairing(profileId: Int) {
             pairedMap.remove(profileId)
             deviceMap.remove(profileId)
+            pairedFlowMap[profileId]?.value = false
+            pinMap.remove(profileId)
+            pinFlowMap[profileId]?.value = ""
         }
     }
 
@@ -1004,5 +1021,27 @@ class ChildProfileViewModelTest {
         assertFalse(viewModel.uiState.value.isCompanionPaired)
         assertFalse(viewModel.uiState.value.showManageCompanionSheet)
         assertFalse(viewModel.uiState.value.showUnpairCompanionDialog)
+    }
+
+    @Test
+    fun `initProfileId initializes pairing state and receives updates reactively`() = runTest(testDispatcher) {
+        companionPairingRepo.setCompanionPaired(2, true)
+        companionPairingRepo.setCompanionPin(2, "9999")
+
+        // Start viewModel with 0 (unbound initially, as in dynamic composable)
+        val viewModel = createViewModel(0)
+        testScheduler.advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isCompanionPaired)
+
+        // Bind profile 2
+        viewModel.initProfileId(2)
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isCompanionPaired)
+        assertEquals("9999", viewModel.uiState.value.pairCompanionPin)
+
+        // Now change PIN externally via repository (simulating background sync)
+        companionPairingRepo.setCompanionPin(2, "1111")
+        testScheduler.advanceUntilIdle()
+        assertEquals("1111", viewModel.uiState.value.pairCompanionPin)
     }
 }

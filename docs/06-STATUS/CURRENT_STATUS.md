@@ -22,6 +22,19 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Resilient Bidirectional Cross-App Sync, Manifest Receivers & Reactive Pairing (2026-11-09)
+- **Manifest-Registered System Receivers (`CompanionSyncReceiver` & `KidsCompanionSyncReceiver`)**:
+  - Registered `CompanionSyncReceiver` in `android/app/src/main/AndroidManifest.xml` (`ACTION_COMPANION_PAIRED`, `ACTION_COMPANION_PIN_CHANGED`, `ACTION_COMPANION_UNPAIRED`), guaranteeing cross-app broadcasts are received even when Parent app is backgrounded, closed, or cold-started.
+  - Registered `KidsCompanionSyncReceiver` in `android/app-child/src/main/AndroidManifest.xml` (`ACTION_COMPANION_PIN_CHANGED`, `ACTION_PARENT_UNPAIRED`, `ACTION_QUERY_KIDS_STATUS`), ensuring PIN updates and unpair events sync bidirectionally without dropped intents.
+- **Reactive Flow-Driven Pairing Repository (`CompanionPairingRepository`)**:
+  - Added `observeCompanionPaired(profileId: Int): Flow<Boolean>` and `observeCompanionPin(profileId: Int): Flow<String>` to `CompanionPairingRepository`.
+  - Implemented `callbackFlow` backed by `SharedPreferences.OnSharedPreferenceChangeListener` in `PreferencesCompanionPairingRepository`.
+  - Added full test suite in `PreferencesCompanionPairingRepositoryTest` validating persistent emission and multi-profile isolation.
+- **Self-Healing State Synchronization & ViewModel Reactivity**:
+  - Fixed `profileId` binding in `ChildProfileViewModel.kt`: Updated `initProfileId(id)` to rebind `activeProfileId` and actively collect reactive flows from `CompanionPairingRepository`.
+  - Added startup handshake: `ChildMainActivity` broadcasts pairing state on launch if paired, and `ChildProfileScreen` issues `ACTION_QUERY_KIDS_STATUS` upon entry to self-heal state.
+- **Verification**: 100% test pass across `:data:profile:test`, `:feature:profiles:test`, `:app-child:testDebugUnitTest`, and `:app:testDebugUnitTest`. Live verified on physical Google Pixel 9 (`4C050DLAQ001CY`).
+
 ### Persistent Companion Pairing, Cross-App PIN Sync & Pairing Sheet Unfreeze (2026-11-08)
 - **Durable Companion Pairing Persistence (`CompanionPairingRepository`)**:
   - Implemented `CompanionPairingRepository` in `:domain:profile` and `PreferencesCompanionPairingRepository` in `:data:profile`.

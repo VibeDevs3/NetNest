@@ -1,5 +1,23 @@
 # NetNest — Changelog
 
+## 1.10.3 — Resilient Bidirectional Cross-App Sync, Manifest Receivers & Reactive Pairing
+
+### Added / Changed
+
+- **Manifest-Registered System Receivers (`CompanionSyncReceiver` & `KidsCompanionSyncReceiver`)**:
+  - Registered `CompanionSyncReceiver` in `android/app/src/main/AndroidManifest.xml` with intent filters for `ACTION_COMPANION_PAIRED`, `ACTION_COMPANION_PIN_CHANGED`, and `ACTION_COMPANION_UNPAIRED`. Guarantees delivery and persistence even when Parent app is backgrounded, suspended, or process terminated.
+  - Registered `KidsCompanionSyncReceiver` in `android/app-child/src/main/AndroidManifest.xml` with intent filters for `ACTION_COMPANION_PIN_CHANGED`, `ACTION_PARENT_UNPAIRED`, and `ACTION_QUERY_KIDS_STATUS`. Ensures PIN modifications on Parent app immediately update `PinSessionManager` and active protection state on Child phone.
+- **Reactive Flow-Driven Pairing Architecture (`CompanionPairingRepository`)**:
+  - Extended `CompanionPairingRepository` in `:domain:profile` with `observeCompanionPaired(profileId: Int): Flow<Boolean>` and `observeCompanionPin(profileId: Int): Flow<String>`.
+  - Implemented `callbackFlow` in `PreferencesCompanionPairingRepository` (`:data:profile`) observing `SharedPreferences.OnSharedPreferenceChangeListener`.
+  - Added unit tests in `PreferencesCompanionPairingRepositoryTest` verifying live flow emissions, multi-profile isolation, and persistent storage.
+- **Self-Healing State Synchronization in ViewModel & Screen**:
+  - Resolved `profileId` state trap in `ChildProfileViewModel.kt`: Refactored to `var activeProfileId`, added `observeCompanionPairingState(id)` which collects reactive flows from `CompanionPairingRepository`, ensuring `isCompanionPaired` and `pairCompanionPin` auto-update in real time.
+  - Added startup handshake: `ChildMainActivity.kt` emits `ACTION_COMPANION_PAIRED` on `onCreate` when already paired; `ChildProfileScreen.kt` issues `ACTION_QUERY_KIDS_STATUS` upon navigation to automatically synchronize state without manual user intervention.
+- **Automated Verification**:
+  - 100% test pass across all affected test suites: `:data:profile:test`, `:feature:profiles:testDebugUnitTest`, `:app-child:testDebugUnitTest`, and `:app:testDebugUnitTest`.
+  - Full debug assembly verified (`assembleDebug`) and verified on physical Google Pixel 9 (`4C050DLAQ001CY`).
+
 ## 1.10.2 — Persistent Companion Pairing, Cross-App PIN Sync & Pairing Sheet Unfreeze
 
 ### Added / Changed

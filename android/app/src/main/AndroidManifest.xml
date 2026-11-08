@@ -36,6 +36,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".receiver.CompanionSyncReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.vibedevs3.netnest.ACTION_COMPANION_PAIRED" />
+                <action android:name="com.vibedevs3.netnest.ACTION_COMPANION_PIN_CHANGED" />
+                <action android:name="com.vibedevs3.netnest.ACTION_COMPANION_UNPAIRED" />
+                <action android:name="com.vibedevs3.netnest.ACTION_QUERY_COMPANION_STATUS" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

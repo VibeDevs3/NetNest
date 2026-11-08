@@ -84,6 +84,18 @@
             </intent-filter>
         </receiver>
 
+        <!-- Companion Synchronization Receiver -->
+        <receiver
+            android:name=".receiver.KidsCompanionSyncReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.vibedevs3.netnest.kids.ACTION_COMPANION_PIN_CHANGED" />
+                <action android:name="com.vibedevs3.netnest.kids.ACTION_PARENT_UNPAIRED" />
+                <action android:name="com.vibedevs3.netnest.kids.ACTION_QUERY_KIDS_STATUS" />
+            </intent-filter>
+        </receiver>
+
         <!-- Everywhere Shield Local DNS Loopback VPN -->
         <service
             android:name=".vpn.NetNestVpnService"
