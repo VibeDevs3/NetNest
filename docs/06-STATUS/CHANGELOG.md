@@ -4,6 +4,11 @@
 
 ### Added / Changed
 
+- **Transient Snackbar & "Silence Is Health" UX Alignment (`ConnectBoxScreen.kt`, `DashboardScreen.kt`)**:
+  - Replaced persistent static success cards with standard Material 3 transient Snackbars (auto-dismissing in 3–4 seconds).
+  - Eliminated the redundant static "100% DNS Shielded" card in `DashboardScreen.kt`, adopting the industry-standard network security companion pattern (*Cloudflare 1.1.1.1, AdGuard, NextDNS*): banners are reserved for active actionable issues (`LEAK_DETECTED`); healthy operation is reflected cleanly in the main Protection Badge without pushing parent content below the fold.
+  - Added transient celebration snackbar (*"DNS Shield verified! 100% protected."*) when manual DNS diagnostics are rechecked or router issues are resolved.
+  - Removed static `Global Success Banner` from `ConnectBoxScreen.kt` and wired `ConnectBoxEvent.ShowMessage` directly to `SnackbarHostState`.
 - **Client-Isolated Policy Compilation Engine (`policy_reconciliation_service.py`)**:
   - Eliminated global rule leakage: removed fallback unassigned policy compilation that previously emitted global block rules (`||domain^`) affecting all network devices.
   - Strict `$client={ip}` scoping: guaranteed that content filtering, safe browsing, app/game category restrictions, and custom domain blocks apply exclusively to devices assigned to a child profile.
