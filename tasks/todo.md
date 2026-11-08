@@ -8,7 +8,7 @@
 ## Phase 2: Feature 3 — Smart Router Assistant & Live DNS Leak Diagnostic (Parent App)
 - [x] Task 2.1: Implement `DnsLeakDetector` via `DnsDiagnosticRepositoryImpl` inspecting `LinkProperties.dnsServers`
 - [x] Task 2.2: Add DNS Health status banner / alert card to `DashboardScreen.kt` (Emerald Shield vs. Orange Leak Alert)
-- [x] Task 2.3: Implement `RouterAssistantBottomSheet` in `:feature:dashboard` with auto-detected router OUI, bilingual copy, and 1-tap copy buttons
+- [x] Task 2.3: Implement `RouterAssistantBottomSheet` in `:feature:dashboard` with auto-detected router OUI, English copy, and 1-tap copy buttons
 - [x] Task 2.4: Write unit tests in `:feature:dashboard` and `:domain:health` and verify Android compilation (`assembleDebug`)
 
 ## Phase 3: Feature 4 — ISP Lock Breaker (Smart DHCP Takeover)
