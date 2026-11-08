@@ -50,6 +50,7 @@ class KidsPairingManager @Inject constructor(
             .removePrefix("https://")
             .substringBefore(":")
             .trimEnd('/')
+            .trimEnd('\\')
 
         prefs.edit()
             .putBoolean(KEY_IS_PAIRED, true)
@@ -89,10 +90,10 @@ class KidsPairingManager @Inject constructor(
                     if (kv.size == 2) kv[0].lowercase() to kv[1] else null
                 }.toMap()
 
-                val box = params["box"]?.trim().orEmpty()
-                val profileId = params["profile"]?.trim()?.toIntOrNull() ?: 0
-                val name = params["name"]?.trim()?.replace("+", " ").orEmpty()
-                val pin = params["pin"]?.trim().orEmpty()
+                val box = params["box"]?.trim()?.trimEnd('\\').orEmpty()
+                val profileId = params["profile"]?.trim()?.trimEnd('\\')?.toIntOrNull() ?: 0
+                val name = params["name"]?.trim()?.trimEnd('\\')?.replace("+", " ").orEmpty()
+                val pin = params["pin"]?.trim()?.trimEnd('\\').orEmpty()
 
                 if (box.isNotBlank()) {
                     return PairingInfo(
