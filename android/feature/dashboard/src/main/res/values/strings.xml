@@ -345,8 +345,19 @@
     <string name="dashboard_assign_devices_retry_button">Retry Connection</string>
     <!-- DNS Health & Router Assistant -->
     <string name="dashboard_dns_health_leak_title">Secondary DNS Leak Detected</string>
-    <string name="dashboard_dns_health_leak_desc">Your home router is distributing an unfiltered backup DNS. Native apps can bypass protection. Tap to fix.</string>
+    <string name="dashboard_dns_health_leak_desc">Your home router is distributing an unfiltered backup DNS (%1$s). Native apps can bypass protection. Tap to fix.</string>
     <string name="dashboard_dns_health_leak_cta">Fix Router DNS</string>
+    <string name="dashboard_dns_health_private_dns_title">Private DNS Overriding NetNest</string>
+    <string name="dashboard_dns_health_private_dns_desc">Android Private DNS (%1$s) is encrypting queries directly to public resolvers. Turn it off in Android settings.</string>
+    <string name="dashboard_dns_health_private_dns_cta">Open Settings</string>
+    <string name="dashboard_dns_health_ipv6_title">IPv6 DNS Leak Detected</string>
+    <string name="dashboard_dns_health_ipv6_desc">Your home router is broadcasting unfiltered IPv6 DNS (%1$s). Queries bypass NetNest. Disable IPv6 DNS in router.</string>
+    <string name="dashboard_dns_health_not_configured_title">Router DNS Not Configured</string>
+    <string name="dashboard_dns_health_not_configured_desc">Your home Wi-Fi is using external DNS (%1$s). Set your router Primary &amp; Secondary DNS to NetNest Box.</string>
+    <string name="dashboard_dns_health_not_configured_cta">Set Up DNS</string>
+    <string name="dashboard_dns_health_unreachable_title">NetNest DNS Unreachable</string>
+    <string name="dashboard_dns_health_unreachable_desc">Router points to NetNest (%1$s), but Port 53 is not answering. Check box power and LAN cable.</string>
+    <string name="dashboard_dns_health_unreachable_cta">Check Box</string>
     <string name="dashboard_dns_health_shielded_title">100% DNS Shielded</string>
     <string name="dashboard_dns_health_shielded_desc">All active DNS traffic is filtered through your NetNest Box. Zero leaks detected.</string>
 </resources>

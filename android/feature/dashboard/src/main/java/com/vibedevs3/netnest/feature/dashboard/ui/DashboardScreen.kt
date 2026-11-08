@@ -95,6 +95,8 @@ import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeTopAppBar
 import com.vibedevs3.netnest.feature.dashboard.ui.components.NetNestBottomNavigationBar
 import com.vibedevs3.netnest.feature.dashboard.ui.components.ParentUserGuideSheet
 import com.vibedevs3.netnest.domain.health.model.DnsShieldStatus
+import com.vibedevs3.netnest.domain.health.model.DnsLeakType
+import android.content.Intent
 import com.vibedevs3.netnest.feature.dashboard.ui.components.RouterAssistantBottomSheet
 
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardNavigationEvent
@@ -2259,6 +2261,13 @@ private fun DashboardChecklistItem(
  * Displays an emerald shield when 100% of DNS traffic flows through NetNest Box,
  * or an amber/error alert card when an unfiltered router secondary DNS is detected.
  */
+private data class DnsLeakCardData(
+    val title: String,
+    val desc: String,
+    val cta: String,
+    val action: () -> Unit
+)
+
 @Composable
 private fun DnsHealthCard(
     report: com.vibedevs3.netnest.domain.health.model.DnsDiagnosticReport?,
@@ -2269,11 +2278,71 @@ private fun DnsHealthCard(
         return
     }
 
+    val context = LocalContext.current
+
     if (report.status == DnsShieldStatus.LEAK_DETECTED) {
+        val leakingIp = report.leakingDnsServers.firstOrNull() ?: report.activeDnsServers.firstOrNull().orEmpty()
+        val config = when (report.leakType) {
+            DnsLeakType.PRIVATE_DNS_OVERRIDE -> {
+                val serverName = report.privateDnsServerName ?: "DoT"
+                DnsLeakCardData(
+                    title = stringResource(R.string.dashboard_dns_health_private_dns_title),
+                    desc = stringResource(R.string.dashboard_dns_health_private_dns_desc, serverName),
+                    cta = stringResource(R.string.dashboard_dns_health_private_dns_cta),
+                    action = {
+                        try {
+                            val intent = Intent(android.provider.Settings.ACTION_NETWORK_OPERATOR_SETTINGS)
+                            context.startActivity(intent)
+                        } catch (_: Exception) {
+                            try {
+                                val intent = Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS)
+                                context.startActivity(intent)
+                            } catch (_: Exception) {
+                                onFixLeak()
+                            }
+                        }
+                    }
+                )
+            }
+            DnsLeakType.IPV6_UNPROTECTED -> {
+                DnsLeakCardData(
+                    title = stringResource(R.string.dashboard_dns_health_ipv6_title),
+                    desc = stringResource(R.string.dashboard_dns_health_ipv6_desc, leakingIp),
+                    cta = stringResource(R.string.dashboard_dns_health_leak_cta),
+                    action = onFixLeak
+                )
+            }
+            DnsLeakType.NETNEST_NOT_CONFIGURED -> {
+                DnsLeakCardData(
+                    title = stringResource(R.string.dashboard_dns_health_not_configured_title),
+                    desc = stringResource(R.string.dashboard_dns_health_not_configured_desc, leakingIp.ifBlank { "ISP" }),
+                    cta = stringResource(R.string.dashboard_dns_health_not_configured_cta),
+                    action = onFixLeak
+                )
+            }
+            DnsLeakType.NETNEST_UNREACHABLE -> {
+                val boxHost = report.expectedBoxIp ?: "NetNest"
+                DnsLeakCardData(
+                    title = stringResource(R.string.dashboard_dns_health_unreachable_title),
+                    desc = stringResource(R.string.dashboard_dns_health_unreachable_desc, boxHost),
+                    cta = stringResource(R.string.dashboard_dns_health_unreachable_cta),
+                    action = onFixLeak
+                )
+            }
+            else -> {
+                DnsLeakCardData(
+                    title = stringResource(R.string.dashboard_dns_health_leak_title),
+                    desc = stringResource(R.string.dashboard_dns_health_leak_desc, leakingIp.ifBlank { "Secondary" }),
+                    cta = stringResource(R.string.dashboard_dns_health_leak_cta),
+                    action = onFixLeak
+                )
+            }
+        }
+
         NetNestCard(
             modifier = modifier
                 .fillMaxWidth()
-                .clickable { onFixLeak() },
+                .clickable { config.action() },
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f)
             ),
@@ -2304,13 +2373,13 @@ private fun DnsHealthCard(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.dashboard_dns_health_leak_title),
+                        text = config.title,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onErrorContainer
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = stringResource(R.string.dashboard_dns_health_leak_desc),
+                        text = config.desc,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.9f),
                         maxLines = 2,
@@ -2321,7 +2390,7 @@ private fun DnsHealthCard(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Button(
-                    onClick = onFixLeak,
+                    onClick = config.action,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
@@ -2330,7 +2399,7 @@ private fun DnsHealthCard(
                     modifier = Modifier.height(40.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.dashboard_dns_health_leak_cta),
+                        text = config.cta,
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 }
