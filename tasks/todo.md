@@ -1,13 +1,17 @@
-# Task List: Dual-IP DNS Appliance Architecture (Tenda Router Fix)
+# Task List: Option A — Family Protection & Client-Isolated UX
 
-- [x] Test live binding of secondary IP `192.168.0.172` on Debian appliance `enp0s3:1`
-- [x] Verify DNS resolution on secondary IP: `nslookup google.com 192.168.0.172` succeeds
-- [x] Task 1.1: Add `sync_secondary_virtual_ip()` to `backend/app/services/policy_reconciliation_service.py`
-- [x] Task 1.2: Add unit tests in `backend/tests/services/test_policy_reconciliation_service.py` (19/19 passed)
-- [x] Task 1.3: Configure persistent secondary IP in `/etc/network/interfaces.d/netnest-secondary.cfg` and deploy to appliance
-- [x] Task 2.1: Update `RouterAssistantBottomSheet.kt` with Primary (`.171`) and Secondary (`.172`) 1-tap copy cards
-- [x] Task 2.2: Update `DnsDiagnosticRepositoryImpl.kt` to recognize dual NetNest IPs as `SHIELDED`
-- [x] Task 2.3: Run Android unit tests and compile `:app:assembleDebug`
-- [x] Task 2.4: Install updated APK to Google Pixel 9
-- [x] Task 3.1: Guide user to enter `192.168.0.171` and `192.168.0.172` into Tenda router portal
-- [x] Task 3.2: Verify zero-leak blocking on physical device (Verified by user: "great, it working perfectly!")
+- [x] Task 1: Backend Policy Reconciliation Guard
+  - [x] 1.1: Scope all content, category, service rules to `$client={ip}` in `policy_reconciliation_service.py`
+  - [x] 1.2: Update and verify pytest in `test_policy_reconciliation_service.py` (156/156 passed)
+  - [x] 1.3: Deploy backend to Debian appliance (`192.168.0.171`)
+- [x] Task 2: Home Dashboard UI & Copy Harmonization
+  - [x] 2.1: Update string resources in `feature/dashboard/res/values/strings.xml`
+  - [x] 2.2: Update `HomeBoxProtectionStrip` in `DashboardScreen.kt` for dynamic child/device summary
+  - [x] 2.3: Verify and update unit tests in `:feature:dashboard`
+- [x] Task 3: Settings Box Profile UI & Copy Harmonization
+  - [x] 3.1: Update string resources in `feature/settings/res/values/strings.xml`
+  - [x] 3.2: Verify and update unit tests in `:feature:settings`
+- [x] Task 4: Verification & Physical Device Deployment
+  - [x] 4.1: Run all unit tests across modified modules
+  - [x] 4.2: Build debug APK (`:app:assembleDebug`)
+  - [x] 4.3: Install on Pixel 9 (`4C050DLAQ001CY`) and capture screenshot

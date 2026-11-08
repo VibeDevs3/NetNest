@@ -65,10 +65,10 @@
     <string name="box_profile_latency_label">Network Latency</string>
     <string name="box_profile_last_verified_label">Last Verified</string>
 
-    <string name="box_profile_filtering_card_title">Global DNS Filtering</string>
-    <string name="box_profile_filtering_card_desc_active">NetNest is currently enforcing DNS safety policies across all devices on your home network.</string>
-    <string name="box_profile_filtering_card_desc_paused">Global DNS filtering is paused. DNS queries are resolving without parental restrictions.</string>
-    <string name="box_profile_filtering_switch_label">DNS Filtering</string>
+    <string name="box_profile_filtering_card_title">Family Protection Engine</string>
+    <string name="box_profile_filtering_card_desc_active">Active · Enforcing parental rules on assigned child devices. Unassigned devices browse unrestricted.</string>
+    <string name="box_profile_filtering_card_desc_paused">Paused · All devices are resolving without parental restrictions.</string>
+    <string name="box_profile_filtering_switch_label">Protection Engine</string>
 
     <string name="box_profile_actions_header">Management &amp; Tools</string>
     <string name="box_profile_action_diagnostics">System Diagnostics</string>

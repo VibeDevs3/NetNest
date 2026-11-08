@@ -247,62 +247,10 @@ def compile_adguard_rules(db: Session, current_time_utc: datetime | None = None)
     for d in db.query(Device).filter(Device.override_policy_id.isnot(None)).all():
         assigned_policy_ids.add(d.override_policy_id)
 
-    # 2. General/Global policy rules (e.g. unassigned policies, network-wide default protection)
-    # Child-specific and device-override policies are strictly excluded to maintain client isolation.
-    if assigned_policy_ids:
-        active_policies = db.query(Policy).filter(
-            Policy.enabled == True,
-            ~Policy.id.in_(assigned_policy_ids)
-        ).all()
-    else:
-        active_policies = db.query(Policy).filter(Policy.enabled == True).all()
-
-    for policy in active_policies:
-        if not is_policy_active(db, policy.id, eval_time):
-            continue
-
-        for rule in policy.rules:
-            if not rule.enabled:
-                continue
-
-            action_is_allow = rule.action.strip().upper() == "ALLOW"
-            prefix = "@@||" if action_is_allow else "||"
-
-            rule_type = rule.type.strip().upper()
-            if rule_type == "DOMAIN":
-                clean_target = rule.target.strip().lstrip("*.").strip()
-                if clean_target:
-                    # Global rule (no client modifier)
-                    rule_str = f"{prefix}{clean_target}^"
-                    add_rule(rule_str, action_is_allow)
-
-            elif rule_type == "CATEGORY":
-                category_key = rule.target.strip().lower()
-                for cat_domain in CATEGORY_DOMAINS.get(category_key, []):
-                    rule_str = f"{prefix}{cat_domain}^"
-                    add_rule(rule_str, action_is_allow)
-
-            elif rule_type == "SERVICE":
-                service_key = rule.target.strip().lower()
-                for svc_domain in SERVICE_DOMAINS.get(service_key, []):
-                    rule_str = f"{prefix}{svc_domain}^"
-                    add_rule(rule_str, action_is_allow)
-
-        # Safety shields compilation for global policy
-        if policy.safe_search_enabled:
-            for s_domain, s_rewrite in SAFE_SEARCH_REWRITES.items():
-                rule_str = f"||{s_domain}^$dnsrewrite={s_rewrite}"
-                add_rule(rule_str, is_allow=False)
-
-        if policy.safe_browsing_enabled:
-            for sb_domain in SAFE_BROWSING_DOMAINS:
-                rule_str = f"||{sb_domain}^"
-                add_rule(rule_str, is_allow=False)
-
-        if policy.parental_control_enabled:
-            for adult_domain in CATEGORY_DOMAINS.get("adult", []):
-                rule_str = f"||{adult_domain}^"
-                add_rule(rule_str, is_allow=False)
+    # 2. Strict Client Isolation Guarantee
+    # Content, category, and service blocking policies are strictly client-scoped to assigned child devices.
+    # Unassigned devices (parents, IoT, smart TVs, guests) are NEVER blocked by parental policies.
+    # Unassigned policies in the database remain dormant until explicitly linked to a child profile or device.
 
     # AdGuard convention: exceptions/allowlist first, then blocklist
     return allow_rules + block_rules

@@ -37,10 +37,13 @@
     <string name="dashboard_home_box_unreachable_title">NetNest Box Unreachable</string>
     <string name="dashboard_home_box_unreachable_desc">Cannot connect to your NetNest Box. Check power and home network.</string>
     <string name="dashboard_home_retry_connection">Retry Connection</string>
-    <string name="dashboard_global_filtering_label">Global DNS Filtering</string>
-    <string name="dashboard_global_filtering_desc_on">Filtering active across all home devices</string>
-    <string name="dashboard_global_filtering_desc_off">Protection paused · DNS filtering disabled globally</string>
-    <string name="dashboard_filtering_toggle_failed">Failed to update filtering state. Please check Box connection.</string>
+    <string name="dashboard_global_filtering_label">Family Protection</string>
+    <string name="dashboard_global_filtering_desc_on">Enforcing rules on assigned child devices · Other devices browse unrestricted</string>
+    <string name="dashboard_global_filtering_desc_on_children">Enforcing rules for %1$s (%2$d devices) · Unassigned devices browse unrestricted</string>
+    <string name="dashboard_global_filtering_desc_on_devices">Protecting %1$d assigned devices · Other home devices browse unrestricted</string>
+    <string name="dashboard_global_filtering_desc_on_ready">Ready · Assign devices to children to activate protection. Other devices browse unrestricted.</string>
+    <string name="dashboard_global_filtering_desc_off">Protection paused · All devices browsing unrestricted</string>
+    <string name="dashboard_filtering_toggle_failed">Failed to update protection state. Please check Box connection.</string>
 
     <!-- Navigation Bar Tab Labels -->
     <string name="dashboard_tab_home">Home</string>
@@ -137,8 +140,8 @@
     <string name="dashboard_shortcut_children_desc">Family limits &amp; bedtimes</string>
     <string name="dashboard_shortcut_devices">Devices</string>
     <string name="dashboard_shortcut_devices_desc">%1$d connected home devices</string>
-    <string name="dashboard_home_status_protected_pill">House Protected</string>
-    <string name="dashboard_home_status_unprotected_pill">Protection Inactive</string>
+    <string name="dashboard_home_status_protected_pill">Protection Active</string>
+    <string name="dashboard_home_status_unprotected_pill">Protection Paused</string>
     <string name="dashboard_home_unassigned_devices_alert">Unassigned Devices Need Setup</string>
     <string name="dashboard_home_unassigned_devices_desc">%1$d devices are not yet assigned to a child profile</string>
     <string name="dashboard_home_assign_devices_cta">Assign</string>
@@ -195,11 +198,11 @@
     <string name="dashboard_home_box_meta">LAN %1$s · DNS port %2$d</string>
     <string name="dashboard_home_box_meta_no_ip">DNS port %1$d</string>
     <string name="dashboard_home_latency">%1$d ms</string>
-    <string name="dashboard_pause_desc">Pause filtering for every device on this network</string>
-    <string name="dashboard_pause_active">Filtering paused until %1$s</string>
+    <string name="dashboard_pause_desc">Pause protection for all child profiles</string>
+    <string name="dashboard_pause_active">Protection paused until %1$s · All devices browsing unrestricted</string>
 
-    <string name="dashboard_attention_filtering_off_title">DNS filtering is off</string>
-    <string name="dashboard_attention_filtering_off_desc">No site is being blocked for any device right now.</string>
+    <string name="dashboard_attention_filtering_off_title">Family protection is paused</string>
+    <string name="dashboard_attention_filtering_off_desc">All devices are currently browsing without parental restrictions.</string>
     <string name="dashboard_attention_turn_on">Turn on</string>
 
     <string name="dashboard_layers_title">Protection layers</string>

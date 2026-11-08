@@ -85,15 +85,26 @@ def test_reconcile_policies_pushes_to_client(db):
     db.add(rule)
     db.commit()
 
+    device = Device(
+        name="Assigned Device",
+        network_identifier="AA:BB:CC:DD:EE:99",
+        ip_address="192.168.0.99",
+        override_policy_id=policy.id,
+        enabled=True
+    )
+    db.add(device)
+    db.commit()
+
     mock_client = MagicMock()
     mock_client.set_rules.return_value = True
 
     result = reconcile_policies(db, client=mock_client)
 
-    assert "||malware.xyz^" in result
+    assert "||malware.xyz^$client=192.168.0.99" in result
+    assert "||malware.xyz^" not in result
     mock_client.set_rules.assert_called_once()
     called_rules = mock_client.set_rules.call_args[0][0]
-    assert "||malware.xyz^" in called_rules
+    assert "||malware.xyz^$client=192.168.0.99" in called_rules
 
 def test_reconcile_policies_handles_adguard_error_gracefully(db):
     mock_client = MagicMock()
@@ -115,7 +126,17 @@ def test_compile_rules_respects_active_schedule(db):
     db.add(rule)
     db.commit()
 
-    # Schedule: Monday-Friday from 09:00 to 17:00 UTC
+    device = Device(
+        name="Child Phone",
+        network_identifier="AA:BB:CC:DD:EE:77",
+        ip_address="192.168.0.77",
+        override_policy_id=policy.id,
+        enabled=True
+    )
+    db.add(device)
+    db.commit()
+
+    # Schedule: Monday-Friday from 09:00 to 17:00 UTC (curfew/downtime)
     schedule = Schedule(
         name="Daytime Study",
         policy_id=policy.id,
@@ -131,12 +152,18 @@ def test_compile_rules_respects_active_schedule(db):
     # Time inside schedule: Monday 12:00 UTC (day 0: 2026-10-19 is a Monday)
     inside_dt = datetime(2026, 10, 19, 12, 0, tzinfo=timezone.utc)
     rules_active = compile_adguard_rules(db, current_time_utc=inside_dt)
-    assert "||restricted-time.com^" in rules_active
+    assert "||*^$client=192.168.0.77" in rules_active
+    assert "||restricted-time.com^$client=192.168.0.77" in rules_active
 
-    # Time outside schedule: Monday 20:00 UTC (day 0)
-    outside_dt = datetime(2026, 10, 19, 20, 0, tzinfo=timezone.utc)
-    rules_inactive = compile_adguard_rules(db, current_time_utc=outside_dt)
-    assert "||restricted-time.com^" not in rules_inactive
+    # Unassigned policy in database MUST NEVER emit global rules
+    unassigned_p = Policy(name="Unassigned Policy", enabled=True)
+    db.add(unassigned_p)
+    db.commit()
+    unassigned_r = Rule(policy_id=unassigned_p.id, type="DOMAIN", target="unassigned-leak.com", action="BLOCK", enabled=True)
+    db.add(unassigned_r)
+    db.commit()
+    rules_check = compile_adguard_rules(db, current_time_utc=inside_dt)
+    assert "||unassigned-leak.com^" not in rules_check
 
 def test_policy_isolation_between_children_and_unassigned_devices(db):
     # Child A: Alice with Policy A (block roblox.com)

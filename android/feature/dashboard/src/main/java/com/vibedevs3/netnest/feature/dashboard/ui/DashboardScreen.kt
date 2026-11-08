@@ -602,14 +602,27 @@ private fun HomeBoxProtectionStrip(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(2.dp))
+                val activeSubtitle = if (uiState.protectedDevicesCount > 0) {
+                    val protectedChildren = uiState.familyGlance.filter { it.isProtected && it.assignedDeviceCount > 0 }
+                    if (protectedChildren.isNotEmpty()) {
+                        val names = protectedChildren.joinToString(", ") { it.name }
+                        stringResource(
+                            R.string.dashboard_global_filtering_desc_on_children,
+                            names,
+                            uiState.protectedDevicesCount
+                        )
+                    } else {
+                        stringResource(
+                            R.string.dashboard_global_filtering_desc_on_devices,
+                            uiState.protectedDevicesCount
+                        )
+                    }
+                } else {
+                    stringResource(R.string.dashboard_global_filtering_desc_on_ready)
+                }
+
                 Text(
-                    text = stringResource(
-                        if (uiState.isFilteringEnabled) {
-                            R.string.dashboard_global_filtering_desc_on
-                        } else {
-                            R.string.dashboard_global_filtering_desc_off
-                        }
-                    ),
+                    text = if (uiState.isFilteringEnabled) activeSubtitle else stringResource(R.string.dashboard_global_filtering_desc_off),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (uiState.isFilteringEnabled) {
                         MaterialTheme.colorScheme.onSurfaceVariant
