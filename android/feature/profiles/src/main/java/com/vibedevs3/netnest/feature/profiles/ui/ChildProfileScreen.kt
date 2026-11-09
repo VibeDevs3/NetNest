@@ -60,6 +60,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -1251,6 +1253,22 @@ private fun SchedulesGroup(
         }
         return
     }
+
+    var scheduleToDelete by remember { mutableStateOf<Schedule?>(null) }
+
+    if (scheduleToDelete != null) {
+        val targetSchedule = scheduleToDelete!!
+        DeleteScheduleConfirmationBottomSheet(
+            scheduleName = targetSchedule.name,
+            onDismiss = { scheduleToDelete = null },
+            onConfirm = {
+                val id = targetSchedule.id
+                scheduleToDelete = null
+                onDeleteSchedule(id)
+            }
+        )
+    }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         val allDaysLabel = stringResource(R.string.child_profile_schedule_days_all)
         val weekdaysLabel = stringResource(R.string.child_profile_schedule_days_weekdays)
@@ -1296,16 +1314,16 @@ private fun SchedulesGroup(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp)
+                        .padding(14.dp)
                 ) {
-                    // Header Row: Schedule Icon Badge + Info + Trailing Switch
+                    // Header Row: Schedule Icon + Info Column (left) & Delete Button + Switch (right)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(36.dp)
                                 .clip(CircleShape)
                                 .background(
                                     if (schedule.enabled) MaterialTheme.colorScheme.primaryContainer
@@ -1318,39 +1336,21 @@ private fun SchedulesGroup(
                                 contentDescription = null,
                                 tint = if (schedule.enabled) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
 
                         Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = schedule.name,
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = if (schedule.enabled) MaterialTheme.colorScheme.onSurface
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                if (schedule.isCrossMidnight) {
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.child_profile_schedule_overnight),
-                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                        )
-                                    }
-                                }
-                            }
+                            Text(
+                                text = schedule.name,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = if (schedule.enabled) MaterialTheme.colorScheme.onSurface
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
 
                             Spacer(modifier = Modifier.height(2.dp))
 
@@ -1375,16 +1375,38 @@ private fun SchedulesGroup(
 
                         Spacer(modifier = Modifier.width(8.dp))
 
-                        Switch(
-                            checked = schedule.enabled,
-                            onCheckedChange = { onToggleSchedule(schedule.id, it) },
-                            enabled = !isToggling && !isOperating
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            IconButton(
+                                onClick = { scheduleToDelete = schedule },
+                                modifier = Modifier
+                                    .size(width = 30.dp, height = 36.dp)
+                                    .background(
+                                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                        shape = RoundedCornerShape(8.dp)
+                                    )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = stringResource(R.string.profiles_action_delete),
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+
+                            Switch(
+                                checked = schedule.enabled,
+                                onCheckedChange = { onToggleSchedule(schedule.id, it) },
+                                enabled = !isToggling && !isOperating
+                            )
+                        }
                     }
 
                     // Bonus Time Active Alert Banner (Layer 3)
                     if (isPaused) {
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f),
@@ -1451,75 +1473,133 @@ private fun SchedulesGroup(
                                 }
                             }
                         }
-                    }
-
-                    // Bottom Action Row: Quick Bonus Time Chips (left) & Delete Button (right)
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        if (schedule.enabled && !isPaused) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Surface(
-                                    onClick = { onGrantBonusTime(schedule.id, 30) },
-                                    shape = RoundedCornerShape(50),
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    enabled = !isOperating,
-                                    modifier = Modifier.clip(RoundedCornerShape(50))
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.child_profile_bonus_time_30m),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                    )
-                                }
-                                Surface(
-                                    onClick = { onGrantBonusTime(schedule.id, 60) },
-                                    shape = RoundedCornerShape(50),
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    enabled = !isOperating,
-                                    modifier = Modifier.clip(RoundedCornerShape(50))
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.child_profile_bonus_time_1h),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                    )
-                                }
-                                if (isOperating) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(14.dp),
-                                        color = MaterialTheme.colorScheme.primary,
-                                        strokeWidth = 2.dp
-                                    )
-                                }
-                            }
-                        } else {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
-
-                        IconButton(
-                            onClick = { onDeleteSchedule(schedule.id) },
-                            modifier = Modifier.size(32.dp)
+                    } else if (schedule.enabled) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = stringResource(R.string.profiles_action_delete),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                modifier = Modifier.size(16.dp)
-                            )
+                            Surface(
+                                onClick = { onGrantBonusTime(schedule.id, 30) },
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                enabled = !isOperating,
+                                modifier = Modifier.clip(RoundedCornerShape(50))
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.child_profile_bonus_time_30m),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                )
+                            }
+                            Surface(
+                                onClick = { onGrantBonusTime(schedule.id, 60) },
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                enabled = !isOperating,
+                                modifier = Modifier.clip(RoundedCornerShape(50))
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.child_profile_bonus_time_1h),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                )
+                            }
+                            if (isOperating) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(14.dp),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    strokeWidth = 2.dp
+                                )
+                            }
                         }
                     }
                 }
             }
             if (index < schedules.size - 1) Spacer(modifier = Modifier.height(2.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DeleteScheduleConfirmationBottomSheet(
+    scheduleName: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    NetNestModalBottomSheet(
+        onDismissRequest = onDismiss
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.errorContainer,
+                modifier = Modifier.size(56.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.child_profile_schedule_delete_confirm_title),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+
+            Text(
+                text = stringResource(R.string.child_profile_schedule_delete_confirm_desc, scheduleName),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                shape = RoundedCornerShape(50),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(50))
+            ) {
+                Text(
+                    text = stringResource(R.string.child_profile_schedule_delete_confirm_action),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                )
+            }
+
+            OutlinedButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(50),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(50))
+            ) {
+                Text(
+                    text = stringResource(R.string.profiles_create_dialog_cancel),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                )
+            }
         }
     }
 }

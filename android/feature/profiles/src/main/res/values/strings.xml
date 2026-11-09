@@ -190,6 +190,9 @@
     <string name="child_profile_schedule_turns_off_hint">Internet turns OFF</string>
     <string name="child_profile_schedule_turns_on_hint">Internet restored</string>
     <string name="child_profile_schedule_impact_overnight">Internet pauses overnight (%1$s – %2$s)</string>
+    <string name="child_profile_schedule_delete_confirm_title">Delete Schedule?</string>
+    <string name="child_profile_schedule_delete_confirm_desc">Are you sure you want to delete \"%1$s\"? Internet will no longer turn off during this time.</string>
+    <string name="child_profile_schedule_delete_confirm_action">Delete Schedule</string>
     <string name="child_profile_schedule_overnight">Overnight</string>
     <string name="child_profile_schedule_impact_daytime">Internet pauses during the day (%1$s – %2$s)</string>
     <string name="child_profile_schedule_repeats_on">Repeats on %1$s</string>
