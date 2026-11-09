@@ -2,7 +2,9 @@ package com.vibedevs3.netnest.feature.profiles.ui
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,8 +38,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -47,13 +50,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
-import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.feature.profiles.R
 import com.vibedevs3.netnest.feature.profiles.model.CompanionPairingStep
 import com.vibedevs3.netnest.feature.profiles.ui.components.PairCompanionBottomSheet
@@ -63,9 +66,11 @@ private const val PLAYSTORE_URL = "https://play.google.com/store/apps/details?id
 private const val PLAYSTORE_URL_DISPLAY = "play.google.com/store/apps/details?id=com.vibedevs3.netnest.kids"
 
 /**
- * Commercial separate screen explaining why to pair the NetNest Kids companion app,
- * directing the parent to download from Google Play Store with link sharing/opening,
- * and presenting a fixed footer action to pair child phone.
+ * Commercial companion intro screen:
+ * 1. Prominent Kids App Logo hero image.
+ * 2. Clear, simple explanation (3 focused benefits) in a 24.dp rounded surface card.
+ * 3. Where to download card (Google Play Store with copyable link).
+ * 4. Fixed footer CTA to pair child phone.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,7 +104,7 @@ fun PairKidsAppScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Button(
@@ -139,19 +144,64 @@ fun PairKidsAppScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 540.dp)
+                    .widthIn(max = 500.dp)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Hero Header
-                PairKidsHeroHeader(childName = effectiveName)
+                // Kids App Logo Hero Image
+                Image(
+                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_kids_logo),
+                    contentDescription = stringResource(R.string.pair_kids_screen_title),
+                    modifier = Modifier
+                        .size(84.dp)
+                        .shadow(elevation = 8.dp, shape = RoundedCornerShape(22.dp), spotColor = Color(0x33000000))
+                        .clip(RoundedCornerShape(22.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(22.dp)),
+                    contentScale = ContentScale.Crop
+                )
 
-                // Step 1: Install from Play Store
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Spacer(modifier = Modifier.height(16.dp))
+
+                val heroTitle = if (effectiveName.isNotBlank()) {
+                    stringResource(R.string.pair_kids_hero_title, effectiveName)
+                } else {
+                    stringResource(R.string.pair_kids_hero_title_generic)
+                }
+                Text(
+                    text = heroTitle,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.5).sp
+                    ),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = stringResource(R.string.pair_kids_hero_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 20.sp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Section 1: Why it's needed (Concise 3 benefits)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
-                        text = stringResource(R.string.pair_kids_step_download_section),
+                        text = stringResource(R.string.pair_kids_why_section_title),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.2.sp
@@ -161,37 +211,88 @@ fun PairKidsAppScreen(
                     )
 
                     Surface(
-                        shape = groupedCornerShape(index = 0, totalCount = 1),
+                        shape = RoundedCornerShape(24.dp),
                         color = MaterialTheme.colorScheme.surface,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            BenefitRow(
+                                icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_globe),
+                                iconTint = MaterialTheme.colorScheme.primary,
+                                iconBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                title = stringResource(R.string.pair_kids_benefit_everywhere_title),
+                                description = stringResource(R.string.pair_kids_benefit_everywhere_desc)
+                            )
+                            BenefitRow(
+                                icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
+                                iconTint = Color(0xFF10B981),
+                                iconBg = Color(0xFF10B981).copy(alpha = 0.12f),
+                                title = stringResource(R.string.pair_kids_benefit_tamper_title),
+                                description = stringResource(R.string.pair_kids_benefit_tamper_desc)
+                            )
+                            BenefitRow(
+                                icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule),
+                                iconTint = Color(0xFF8B5CF6),
+                                iconBg = Color(0xFF8B5CF6).copy(alpha = 0.12f),
+                                title = stringResource(R.string.pair_kids_benefit_schedule_title),
+                                description = stringResource(R.string.pair_kids_benefit_schedule_desc)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Section 2: Where to Download (Google Play Store)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.pair_kids_download_section_title),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.2.sp
+                        ),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 4.dp)
+                    )
+
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(all = 18.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(42.dp)
+                                        .size(44.dp)
                                         .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)),
+                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_globe),
+                                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_google_logo),
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(22.dp)
+                                        tint = Color.Unspecified,
+                                        modifier = Modifier.size(24.dp)
                                     )
                                 }
 
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = stringResource(R.string.pair_kids_step_download_title),
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
@@ -203,7 +304,7 @@ fun PairKidsAppScreen(
                                 }
                             }
 
-                            // Play Store link row
+                            // Copyable / Clickable Link Pill
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -226,14 +327,17 @@ fun PairKidsAppScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = stringResource(R.string.pair_kids_playstore_link_label),
-                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 11.sp
+                                            ),
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                         Spacer(modifier = Modifier.height(2.dp))
@@ -241,6 +345,7 @@ fun PairKidsAppScreen(
                                             text = PLAYSTORE_URL_DISPLAY,
                                             style = MaterialTheme.typography.bodySmall.copy(
                                                 fontFamily = FontFamily.Monospace,
+                                                fontSize = 11.sp,
                                                 fontWeight = FontWeight.Medium
                                             ),
                                             color = MaterialTheme.colorScheme.onSurface,
@@ -249,7 +354,10 @@ fun PairKidsAppScreen(
                                         )
                                     }
 
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
                                         IconButton(
                                             onClick = {
                                                 clipboardManager.setText(AnnotatedString(PLAYSTORE_URL))
@@ -259,13 +367,13 @@ fun PairKidsAppScreen(
                                                     Toast.LENGTH_SHORT
                                                 ).show()
                                             },
-                                            modifier = Modifier.size(36.dp)
+                                            modifier = Modifier.size(32.dp)
                                         ) {
                                             Icon(
                                                 painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_copy),
                                                 contentDescription = "Copy Link",
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(18.dp)
+                                                modifier = Modifier.size(16.dp)
                                             )
                                         }
 
@@ -282,114 +390,29 @@ fun PairKidsAppScreen(
                                                     ).show()
                                                 }
                                             },
-                                            modifier = Modifier.size(36.dp)
+                                            modifier = Modifier.size(32.dp)
                                         ) {
                                             Icon(
                                                 painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_globe),
                                                 contentDescription = "Open Link",
                                                 tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(18.dp)
+                                                modifier = Modifier.size(16.dp)
                                             )
                                         }
                                     }
                                 }
                             }
-
-                            Text(
-                                text = stringResource(R.string.pair_kids_playstore_tap_hint),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                            )
                         }
                     }
                 }
 
-                // Section 2: Why Pair NetNest Kids?
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = stringResource(R.string.pair_kids_why_section_title),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.2.sp
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 4.dp)
-                    )
-
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        BenefitItemRow(
-                            index = 0,
-                            totalCount = 3,
-                            icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
-                            iconTint = Color(0xFF10B981),
-                            title = stringResource(R.string.pair_kids_benefit_everywhere_title),
-                            description = stringResource(R.string.pair_kids_benefit_everywhere_desc)
-                        )
-                        BenefitItemRow(
-                            index = 1,
-                            totalCount = 3,
-                            icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield),
-                            iconTint = MaterialTheme.colorScheme.primary,
-                            title = stringResource(R.string.pair_kids_benefit_tamper_title),
-                            description = stringResource(R.string.pair_kids_benefit_tamper_desc)
-                        )
-                        BenefitItemRow(
-                            index = 2,
-                            totalCount = 3,
-                            icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule),
-                            iconTint = MaterialTheme.colorScheme.tertiary,
-                            title = stringResource(R.string.pair_kids_benefit_schedules_title),
-                            description = stringResource(R.string.pair_kids_benefit_schedules_desc)
-                        )
-                    }
-                }
-
-                // Section 3: How Pairing Works
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = stringResource(R.string.pair_kids_how_it_works_section),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.2.sp
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 4.dp)
-                    )
-
-                    Surface(
-                        shape = groupedCornerShape(index = 0, totalCount = 1),
-                        color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            PairingInstructionStep(
-                                number = "1",
-                                text = stringResource(R.string.pair_kids_how_it_works_step1)
-                            )
-                            PairingInstructionStep(
-                                number = "2",
-                                text = stringResource(R.string.pair_kids_how_it_works_step2)
-                            )
-                            PairingInstructionStep(
-                                number = "3",
-                                text = stringResource(R.string.pair_kids_how_it_works_step3)
-                            )
-                        }
-                    }
-                }
-
+                // Extra breathing room before bottom bar
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
 
-    // Pair NetNest Kids companion modal bottom sheet
+    // Pairing Bottom Sheet
     if (uiState.showPairCompanionSheet) {
         PairCompanionBottomSheet(
             childName = effectiveName,
@@ -410,155 +433,69 @@ fun PairKidsAppScreen(
             },
             onChangePin = viewModel::editPairingPin,
             onCancelPairing = viewModel::cancelPairingSession,
-            onPairingSuccess = viewModel::onCompanionPairedSuccess,
+            onPairingSuccess = {
+                viewModel.onCompanionPairedSuccess()
+                onNavigateBack()
+            },
             pairUri = uiState.pairPayloadUri,
             manualCode = uiState.pairManualCode,
-            onDismiss = {
-                if (uiState.pairCompanionStep == CompanionPairingStep.PAIRED_SUCCESS) {
+            onDismiss = if (uiState.pairCompanionStep == CompanionPairingStep.PAIRED_SUCCESS) {
+                {
                     viewModel.finishPairingAndDismiss()
                     onNavigateBack()
-                } else {
-                    viewModel.dismissPairCompanionSheet()
                 }
+            } else {
+                viewModel::dismissPairCompanionSheet
             }
         )
     }
 }
 
+/**
+ * Clean benefit row with icon badge, title, and concise 1-line description.
+ */
 @Composable
-private fun PairKidsHeroHeader(
-    childName: String,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(32.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = if (childName.isNotBlank()) {
-                stringResource(R.string.pair_kids_hero_title, childName)
-            } else {
-                stringResource(R.string.pair_kids_hero_title_generic)
-            },
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.Bold,
-                lineHeight = 32.sp
-            ),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = stringResource(R.string.pair_kids_hero_desc),
-            style = MaterialTheme.typography.bodyLarge.copy(
-                lineHeight = 22.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        )
-    }
-}
-
-@Composable
-private fun BenefitItemRow(
-    index: Int,
-    totalCount: Int,
+private fun BenefitRow(
     icon: Painter,
     iconTint: Color,
+    iconBg: Color,
     title: String,
     description: String,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = groupedCornerShape(index = index, totalCount = totalCount),
-        color = MaterialTheme.colorScheme.surface,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(iconTint.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PairingInstructionStep(
-    number: String,
-    text: String,
-    modifier: Modifier = Modifier
-) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(24.dp)
+                .size(40.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)),
+                .background(iconBg),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = number,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary
+            Icon(
+                painter = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(20.dp)
             )
         }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f)
-        )
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                lineHeight = 16.sp
+            )
+        }
     }
 }
