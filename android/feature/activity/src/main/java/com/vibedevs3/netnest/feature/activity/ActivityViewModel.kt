@@ -73,7 +73,7 @@ class ActivityViewModel @Inject constructor(
                     DeviceFilterOption(id = null, name = "All Devices")
                 ) + assignedDevices.map {
                     val label = it.customName?.takeIf { n -> n.isNotBlank() } ?: it.name
-                    DeviceFilterOption(id = it.id.toLong(), name = label)
+                    DeviceFilterOption(id = it.id.toLong(), name = label, category = it.deviceCategory)
                 }
                 _uiState.update { current ->
                     val newSelectedDeviceId = current.selectedDeviceId?.takeIf { selId ->

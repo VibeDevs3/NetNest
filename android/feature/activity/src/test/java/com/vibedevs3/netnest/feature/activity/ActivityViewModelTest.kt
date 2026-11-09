@@ -315,6 +315,7 @@ class ActivityViewModelTest {
             Device(
                 id = 101,
                 name = "Kid iPad",
+                deviceCategory = "phone",
                 ipAddress = "192.168.1.50",
                 networkIdentifier = "AA:BB:CC:DD:EE:01",
                 profileId = 1, // Assigned
@@ -349,6 +350,7 @@ class ActivityViewModelTest {
             assertNull(state.deviceOptions[0].id)
             assertEquals("Kid iPad", state.deviceOptions[1].name)
             assertEquals(101L, state.deviceOptions[1].id)
+            assertEquals("phone", state.deviceOptions[1].category)
         }
     }
 

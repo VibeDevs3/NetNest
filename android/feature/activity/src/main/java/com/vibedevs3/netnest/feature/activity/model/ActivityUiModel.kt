@@ -45,7 +45,8 @@ data class ChildFilterOption(
 @Immutable
 data class DeviceFilterOption(
     val id: Long?,
-    val name: String
+    val name: String,
+    val category: String? = null
 )
 
 sealed interface ClearActivityScope {

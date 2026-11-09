@@ -1,14 +1,13 @@
 package com.vibedevs3.netnest.feature.activity
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,7 +29,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -42,8 +40,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -63,7 +59,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -74,10 +69,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
+import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.core.ui.components.NetNestTopBarActionButton
 import com.vibedevs3.netnest.core.ui.text.UiText
+import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
 import com.vibedevs3.netnest.feature.activity.model.ActivityEventUiModel
 import com.vibedevs3.netnest.feature.activity.model.ClearActivityScope
 
@@ -183,10 +180,15 @@ fun ActivityScreen(
                         action = {
                             Button(
                                 onClick = onNavigateToConnectBox,
-                                shape = RoundedCornerShape(24.dp),
-                                modifier = Modifier.height(48.dp)
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(50))
                             ) {
-                                Text(stringResource(R.string.activity_connect_button))
+                                Text(
+                                    text = stringResource(R.string.activity_connect_button),
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                                )
                             }
                         },
                         modifier = Modifier.fillMaxSize()
@@ -196,7 +198,7 @@ fun ActivityScreen(
                 else -> {
                     LazyColumn(
                         contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
                         // 1. Inline Error Banner (when previous data exists and refresh fails)
@@ -234,7 +236,7 @@ fun ActivityScreen(
                             }
                         }
 
-                        // 4. Scope-Specific Filter Pills (Children OR Devices)
+                        // 3. Scope-Specific Filter Pills (Children OR Devices)
                         if (activeFilterScope == ActivityFilterScope.CHILDREN && uiState.childrenOptions.isNotEmpty()) {
                             item(key = "children_filter_pills") {
                                 Row(
@@ -255,8 +257,15 @@ fun ActivityScreen(
                                             label = label,
                                             isSelected = isSelected,
                                             onClick = { viewModel.onChildFilterSelected(child.id) },
-                                            leadingIcon = if (child.id != null) {
-                                                {
+                                            leadingIcon = {
+                                                if (child.id == null) {
+                                                    Icon(
+                                                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_nav_children_filled),
+                                                        contentDescription = null,
+                                                        tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                } else {
                                                     Icon(
                                                         imageVector = Icons.Default.Person,
                                                         contentDescription = null,
@@ -264,7 +273,7 @@ fun ActivityScreen(
                                                         modifier = Modifier.size(16.dp)
                                                     )
                                                 }
-                                            } else null,
+                                            },
                                             selectedContainerColor = MaterialTheme.colorScheme.primary,
                                             selectedContentColor = MaterialTheme.colorScheme.onPrimary
                                         )
@@ -287,20 +296,23 @@ fun ActivityScreen(
                                         } else {
                                             dev.name
                                         }
+                                        val iconRes = if (dev.id == null) {
+                                            com.vibedevs3.netnest.core.ui.R.drawable.ic_nav_devices_filled
+                                        } else {
+                                            DeviceIconHelper.getDeviceIconRes(dev.category)
+                                        }
                                         ActivityFilterPill(
                                             label = label,
                                             isSelected = isSelected,
                                             onClick = { viewModel.onDeviceFilterSelected(dev.id) },
-                                            leadingIcon = if (dev.id != null) {
-                                                {
-                                                    Icon(
-                                                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_router),
-                                                        contentDescription = null,
-                                                        tint = if (isSelected) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        modifier = Modifier.size(16.dp)
-                                                    )
-                                                }
-                                            } else null,
+                                            leadingIcon = {
+                                                Icon(
+                                                    painter = painterResource(iconRes),
+                                                    contentDescription = null,
+                                                    tint = if (isSelected) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            },
                                             selectedContainerColor = MaterialTheme.colorScheme.tertiary,
                                             selectedContentColor = MaterialTheme.colorScheme.onTertiary
                                         )
@@ -309,7 +321,7 @@ fun ActivityScreen(
                             }
                         }
 
-                        // 5. Category Filter Chips (when available)
+                        // 4. Category Filter Chips (when available)
                         if (uiState.availableCategories.isNotEmpty()) {
                             item(key = "category_filter_chips") {
                                 Row(
@@ -388,7 +400,7 @@ fun ActivityScreen(
                                 }
                             }
 
-                            // A specific filter is selected (Device, Child, or Category) but has 0 events!
+                            // A specific filter is selected (Device, Child, or Category) but has 0 events
                             uiState.filteredEvents.isEmpty() -> {
                                 item(key = "filtered_empty_state") {
                                     val (emptyTitle, emptyDesc) = when {
@@ -429,13 +441,13 @@ fun ActivityScreen(
                                 }
                             }
 
-                            // Populated Event Stream with Timeline
+                            // Commercial Activity Log Event Cards
                             else -> {
                                 items(
                                     items = uiState.filteredEvents,
                                     key = { it.id }
                                 ) { event ->
-                                    ProtectionEventTimelineItem(
+                                    ProtectionEventCard(
                                         event = event,
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -450,61 +462,13 @@ fun ActivityScreen(
         }
     }
 
-    // Clear Activity Confirmation Dialog
+    // Clear Activity Bottom Sheet (Unified NetNestModalBottomSheet)
     if (uiState.showClearDialog) {
-        val titleText = stringResource(R.string.activity_clear_dialog_title)
-        val descText = when (val s = uiState.clearTargetScope) {
-            is ClearActivityScope.All -> stringResource(R.string.activity_clear_dialog_desc_all)
-            is ClearActivityScope.Profile -> stringResource(R.string.activity_clear_dialog_desc_profile, s.profileName)
-            is ClearActivityScope.Device -> stringResource(R.string.activity_clear_dialog_desc_device, s.deviceName)
-        }
-
-        AlertDialog(
-            onDismissRequest = { viewModel.onDismissClearDialog() },
-            title = {
-                Text(
-                    text = titleText,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    text = descText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = { viewModel.confirmClearActivity() },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    ),
-                    shape = RoundedCornerShape(24.dp),
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    if (uiState.isClearing) {
-                        CircularProgressIndicator(
-                            color = MaterialTheme.colorScheme.onError,
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Text(stringResource(R.string.activity_clear_confirm))
-                    }
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { viewModel.onDismissClearDialog() },
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Text(stringResource(R.string.activity_clear_cancel))
-                }
-            },
-            shape = RoundedCornerShape(28.dp)
+        ClearActivityBottomSheet(
+            targetScope = uiState.clearTargetScope,
+            isClearing = uiState.isClearing,
+            onConfirm = { viewModel.confirmClearActivity() },
+            onDismiss = { viewModel.onDismissClearDialog() }
         )
     }
 }
@@ -523,7 +487,7 @@ private fun ActivityFilteredEmptyCard(
     modifier: Modifier = Modifier
 ) {
     Card(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface
@@ -577,8 +541,10 @@ private fun ActivityFilteredEmptyCard(
 
             OutlinedButton(
                 onClick = onClearFilter,
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.height(44.dp)
+                shape = RoundedCornerShape(50),
+                modifier = Modifier
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(50))
             ) {
                 Text(
                     text = buttonText,
@@ -591,7 +557,7 @@ private fun ActivityFilteredEmptyCard(
 
 /**
  * Unfiltered empty card displayed when the entire household network has zero blocked events.
- * Features the custom empty state artwork with 24.dp rounded surface card and refresh action.
+ * Features the custom empty state artwork with rounded surface card and refresh action.
  */
 @Composable
 private fun ActivityUnfilteredEmptyCard(
@@ -599,7 +565,7 @@ private fun ActivityUnfilteredEmptyCard(
     modifier: Modifier = Modifier
 ) {
     Card(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface
@@ -615,7 +581,7 @@ private fun ActivityUnfilteredEmptyCard(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 32.dp)
         ) {
-            androidx.compose.foundation.Image(
+            Image(
                 painter = painterResource(R.drawable.img_empty_activity),
                 contentDescription = null,
                 modifier = Modifier
@@ -644,8 +610,10 @@ private fun ActivityUnfilteredEmptyCard(
 
             OutlinedButton(
                 onClick = onRefresh,
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.height(44.dp)
+                shape = RoundedCornerShape(50),
+                modifier = Modifier
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(50))
             ) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
@@ -663,164 +631,129 @@ private fun ActivityUnfilteredEmptyCard(
 }
 
 /**
- * Custom DrawScope Timeline Connector stem and threat event node.
+ * Commercial Protection Event Card.
+ * Clean, flat surface card following industry-standard activity/security logs (e.g., eero, NextDNS, AdGuard).
+ * Features:
+ * - Surface container background (MaterialTheme.colorScheme.surface) with zero borders and zero nested cards
+ * - 40dp circular block emblem with soft error container tint
+ * - Clear typographic hierarchy: prominent domain name, metadata subtitle (device/child • relative time), and subtle category
+ * - Pill badge for status / repeat burst count
  */
 @Composable
-private fun TimelineConnectorCanvas(
-    modifier: Modifier = Modifier
-) {
-    val nodeColor = MaterialTheme.colorScheme.error
-    val haloColor = MaterialTheme.colorScheme.errorContainer
-    val lineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-
-    Canvas(modifier = modifier) {
-        val centerX = size.width / 2f
-        val centerY = 24.dp.toPx().coerceAtMost(size.height / 2f)
-
-        // DrawScope: Vertical timeline track line
-        drawLine(
-            color = lineColor,
-            start = Offset(centerX, 0f),
-            end = Offset(centerX, size.height),
-            strokeWidth = 1.5.dp.toPx()
-        )
-
-        // DrawScope: Outer halo ring
-        drawCircle(
-            color = haloColor,
-            radius = 6.dp.toPx(),
-            center = Offset(centerX, centerY)
-        )
-
-        // DrawScope: Inner core node
-        drawCircle(
-            color = nodeColor,
-            radius = 3.5.dp.toPx(),
-            center = Offset(centerX, centerY)
-        )
-    }
-}
-
-/**
- * Protection Event Timeline Item.
- * Combines DrawScope timeline track with a 24.dp rounded surface card.
- * Zero borders, zero nested cards, and zero chips/pills.
- * Displays aggregate attempt count if domain was queried repeatedly in a burst.
- */
-@Composable
-private fun ProtectionEventTimelineItem(
+private fun ProtectionEventCard(
     event: ActivityEventUiModel,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier.height(IntrinsicSize.Min)
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = null,
+        modifier = modifier
     ) {
-        // DrawScope Timeline Connector Track & Node
-        TimelineConnectorCanvas(
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .width(22.dp)
-                .fillMaxHeight()
-        )
-
-        Spacer(modifier = Modifier.width(6.dp))
-
-        // Surface Card with 24.dp rounded corners and zero borders
-        Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            border = null,
-            modifier = Modifier.weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            // Block Status Emblem (40dp circular container with subtle error tint)
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)),
+                contentAlignment = Alignment.Center
             ) {
-                // Info Column
-                Column(modifier = Modifier.weight(1f)) {
-                    // Domain Name
+                Icon(
+                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_block),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            // Main Info Column
+            Column(modifier = Modifier.weight(1f)) {
+                // Domain Name
+                Text(
+                    text = event.domain,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                // Client Info • Relative Timestamp
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Text(
-                        text = event.domain,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        text = event.clientInfo,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-
-                    Spacer(modifier = Modifier.height(3.dp))
-
-                    // Client Info • Timestamp (and repeat attempt count if > 1)
-                    val timeAndRepeat = if (event.repeatCount > 1) {
-                        "${event.formattedTime} • ${event.repeatCount} attempts"
-                    } else {
-                        event.formattedTime
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = event.clientInfo,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "•",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                        )
-                        Text(
-                            text = timeAndRepeat,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    // Category & Rule Details (Clean semantic typography, zero nested chip/pill!)
-                    val detailText = listOfNotNull(
-                        event.category?.takeIf { it.isNotBlank() },
-                        event.ruleInfo?.takeIf { it.isNotBlank() }
-                    ).joinToString(" • ")
-
-                    if (detailText.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(3.dp))
-                        Text(
-                            text = detailText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(10.dp))
-
-                // Typographic Status (Clean typography, zero pill under card)
-                Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = stringResource(R.string.activity_status_blocked),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.error
+                        text = "•",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                     )
-                    if (event.repeatCount > 1) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "${event.repeatCount}×",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
-                        )
-                    }
+                    Text(
+                        text = event.formattedTime,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
+
+                // Category Tag (if present and non-blank)
+                val detailText = listOfNotNull(
+                    event.category?.takeIf { it.isNotBlank() },
+                    event.ruleInfo?.takeIf { it.isNotBlank() }
+                ).joinToString(" • ")
+
+                if (detailText.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = detailText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            // Trailing Status Pill Badge (with repeat count if > 1)
+            val badgeText = if (event.repeatCount > 1) {
+                "${event.repeatCount}× ${stringResource(R.string.activity_status_blocked)}"
+            } else {
+                stringResource(R.string.activity_status_blocked)
+            }
+
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
+                contentColor = MaterialTheme.colorScheme.error
+            ) {
+                Text(
+                    text = badgeText,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                )
             }
         }
     }
@@ -829,7 +762,7 @@ private fun ProtectionEventTimelineItem(
 /**
  * Material 3 Expressive full-screen error state for activity.
  * Features an expressive squircle emblem container, clear hierarchy,
- * non-technical guidance, and a prominent 48dp retry action.
+ * non-technical guidance, and a prominent 48dp retry action with pill corners.
  */
 @Composable
 private fun ActivityFullScreenError(
@@ -883,9 +816,11 @@ private fun ActivityFullScreenError(
 
         OutlinedButton(
             onClick = onRetry,
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(50),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
-            modifier = Modifier.height(48.dp)
+            modifier = Modifier
+                .height(48.dp)
+                .clip(RoundedCornerShape(50))
         ) {
             Icon(
                 imageVector = Icons.Default.Refresh,
@@ -914,7 +849,7 @@ private fun ActivitySyncErrorBanner(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
         border = null,
@@ -1061,8 +996,8 @@ private enum class ActivityFilterScope {
 
 /**
  * Material 3 Expressive Segmented Scope Switcher.
- * Provides an intuitive, explicit selector between Children filters and Device filters.
- * Eliminates confusion by ensuring Children and Devices are never mixed in a single confusing row.
+ * Provides an intuitive, pill-shaped selector between Children filters and Device filters.
+ * Uses the bottom nav tab filled icons for Children and Devices with full pill geometry.
  */
 @Composable
 private fun ActivityScopeSegmentedBar(
@@ -1071,7 +1006,7 @@ private fun ActivityScopeSegmentedBar(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(50),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = null,
@@ -1098,14 +1033,14 @@ private fun ActivityScopeSegmentedBar(
             )
 
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(50),
                 color = childrenBgColor,
                 contentColor = childrenContentColor,
                 border = null,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(50))
                     .clickable { onScopeSelected(ActivityFilterScope.CHILDREN) }
             ) {
                 Row(
@@ -1113,7 +1048,7 @@ private fun ActivityScopeSegmentedBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Person,
+                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_nav_children_filled),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -1138,14 +1073,14 @@ private fun ActivityScopeSegmentedBar(
             )
 
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(50),
                 color = devicesBgColor,
                 contentColor = devicesContentColor,
                 border = null,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(50))
                     .clickable { onScopeSelected(ActivityFilterScope.DEVICES) }
             ) {
                 Row(
@@ -1153,7 +1088,7 @@ private fun ActivityScopeSegmentedBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_router),
+                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_nav_devices_filled),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -1164,6 +1099,112 @@ private fun ActivityScopeSegmentedBar(
                         fontWeight = if (isDevices) FontWeight.Bold else FontWeight.Medium
                     )
                 }
+            }
+        }
+    }
+}
+
+/**
+ * NetNest Bottom Sheet for confirming protection history deletion.
+ * Replaces standard AlertDialog with the unified NetNestModalBottomSheet pattern.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ClearActivityBottomSheet(
+    targetScope: ClearActivityScope?,
+    isClearing: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    NetNestModalBottomSheet(
+        onDismissRequest = { if (!isClearing) onDismiss() }
+    ) {
+        val titleText = stringResource(R.string.activity_clear_dialog_title)
+        val descText = when (targetScope) {
+            is ClearActivityScope.Profile -> stringResource(R.string.activity_clear_dialog_desc_profile, targetScope.profileName)
+            is ClearActivityScope.Device -> stringResource(R.string.activity_clear_dialog_desc_device, targetScope.deviceName)
+            else -> stringResource(R.string.activity_clear_dialog_desc_all)
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.errorContainer,
+                modifier = Modifier.size(56.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = titleText,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+
+            Text(
+                text = descText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Button(
+                onClick = onConfirm,
+                enabled = !isClearing,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                ),
+                shape = RoundedCornerShape(50),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(50))
+            ) {
+                if (isClearing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = MaterialTheme.colorScheme.onError,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.activity_clear_confirm),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
+            }
+
+            OutlinedButton(
+                onClick = onDismiss,
+                enabled = !isClearing,
+                shape = RoundedCornerShape(50),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(50))
+            ) {
+                Text(
+                    text = stringResource(R.string.activity_clear_cancel),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                )
             }
         }
     }
