@@ -45,6 +45,7 @@
     <string name="devices_detail_section_parental_control">PARENTAL CONTROL</string>
     <string name="devices_detail_section_hardware">HARDWARE &amp; IDENTITY</string>
     <string name="devices_detail_section_network">NETWORK SPECS</string>
+    <string name="devices_detail_section_actions">ACTIONS</string>
     <string name="devices_detail_manufacturer">Manufacturer</string>
     <string name="devices_detail_original_name">Network Hostname</string>
     <string name="devices_detail_category">Device Type</string>

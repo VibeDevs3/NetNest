@@ -26,7 +26,6 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,19 +38,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
+import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
 import com.vibedevs3.netnest.feature.devices.R
 import com.vibedevs3.netnest.feature.devices.model.DeviceUiModel
@@ -59,6 +57,7 @@ import com.vibedevs3.netnest.feature.devices.model.DeviceUiModel
 /**
  * Modern Commercial Device Details bottom sheet displaying complete device identity,
  * parental control ownership, hardware & network specifications, and quick actions.
+ * All content groups use Material 3 Expressive groupedCornerShape() styling.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Suppress("DEPRECATION")
@@ -213,7 +212,7 @@ fun DeviceDetailsBottomSheet(
                 )
 
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = groupedCornerShape(index = 0, totalCount = 1),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -260,7 +259,7 @@ fun DeviceDetailsBottomSheet(
                                     onDismiss()
                                     onAssignToChildClicked()
                                 },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(50),
                                 contentPadding = ButtonDefaults.TextButtonContentPadding
                             ) {
                                 Text(
@@ -298,7 +297,7 @@ fun DeviceDetailsBottomSheet(
                                     onDismiss()
                                     onAssignToChildClicked()
                                 },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(50),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -314,7 +313,7 @@ fun DeviceDetailsBottomSheet(
                 }
             }
 
-            // Section 2: Hardware & Identity Card
+            // Section 2: Hardware & Identity Card Group
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -327,39 +326,65 @@ fun DeviceDetailsBottomSheet(
                     color = MaterialTheme.colorScheme.primary
                 )
 
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    // Item 0: Manufacturer
+                    Surface(
+                        shape = groupedCornerShape(index = 0, totalCount = 4),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         DeviceInfoRow(
                             label = stringResource(R.string.devices_detail_manufacturer),
-                            value = brandValue
+                            value = brandValue,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    }
+
+                    // Item 1: Model
+                    Surface(
+                        shape = groupedCornerShape(index = 1, totalCount = 4),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         DeviceInfoRow(
                             label = stringResource(R.string.devices_detail_model),
-                            value = modelValue
+                            value = modelValue,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    }
+
+                    // Item 2: Original Name
+                    Surface(
+                        shape = groupedCornerShape(index = 2, totalCount = 4),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         DeviceInfoRow(
                             label = stringResource(R.string.devices_detail_original_name),
-                            value = device.originalHostname.ifBlank { stringResource(R.string.devices_unknown_value) }
+                            value = device.originalHostname.ifBlank { stringResource(R.string.devices_unknown_value) },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    }
+
+                    // Item 3: Category
+                    Surface(
+                        shape = groupedCornerShape(index = 3, totalCount = 4),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         DeviceInfoRow(
                             label = stringResource(R.string.devices_detail_category),
-                            value = device.categoryLabel
+                            value = device.categoryLabel,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
                         )
                     }
                 }
             }
 
-            // Section 3: Network Specifications Card
+            // Section 3: Network Specifications Card Group
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -372,78 +397,145 @@ fun DeviceDetailsBottomSheet(
                     color = MaterialTheme.colorScheme.primary
                 )
 
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    // Item 0: IP Address (tap to copy)
+                    Surface(
+                        shape = groupedCornerShape(index = 0, totalCount = 4),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(groupedCornerShape(index = 0, totalCount = 4))
+                            .then(
+                                if (device.ipAddress != null) {
+                                    Modifier.clickable { copyValue("IP Address", ipValue) }
+                                } else Modifier
+                            )
                     ) {
                         DeviceInfoRow(
                             label = stringResource(R.string.devices_detail_ip),
                             value = ipValue,
                             onCopy = if (device.ipAddress != null) {
                                 { copyValue("IP Address", ipValue) }
-                            } else null
+                            } else null,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    }
+
+                    // Item 1: MAC Address (tap to copy)
+                    Surface(
+                        shape = groupedCornerShape(index = 1, totalCount = 4),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(groupedCornerShape(index = 1, totalCount = 4))
+                            .then(
+                                if (device.macAddress.isNotBlank()) {
+                                    Modifier.clickable { copyValue("MAC Address", macValue) }
+                                } else Modifier
+                            )
+                    ) {
                         DeviceInfoRow(
                             label = stringResource(R.string.devices_detail_mac),
                             value = macValue,
                             onCopy = if (device.macAddress.isNotBlank()) {
                                 { copyValue("MAC Address", macValue) }
-                            } else null
+                            } else null,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    }
+
+                    // Item 2: First Seen
+                    Surface(
+                        shape = groupedCornerShape(index = 2, totalCount = 4),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         DeviceInfoRow(
                             label = stringResource(R.string.devices_detail_first_seen),
-                            value = firstSeenValue
+                            value = firstSeenValue,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    }
+
+                    // Item 3: Last Active
+                    Surface(
+                        shape = groupedCornerShape(index = 3, totalCount = 4),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         DeviceInfoRow(
                             label = stringResource(R.string.devices_detail_last_seen),
-                            value = lastActiveValue
+                            value = lastActiveValue,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
                         )
                     }
                 }
             }
 
-            // Section 4: Actions (Rename Device)
+            // Section 4: Actions Card
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Row(
+                Text(
+                    text = stringResource(R.string.devices_detail_section_actions),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Surface(
+                    shape = groupedCornerShape(index = 0, totalCount = 1),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .clip(groupedCornerShape(index = 0, totalCount = 1))
                         .clickable {
                             onDismiss()
                             onRenameClicked()
                         }
-                        .padding(horizontal = 24.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Edit,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Text(
-                        text = stringResource(R.string.devices_action_rename),
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(14.dp))
+
+                        Text(
+                            text = stringResource(R.string.devices_action_rename),
+                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
@@ -469,7 +561,8 @@ private fun DeviceInfoRow(
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.weight(1f, fill = false).padding(start = 12.dp)
         ) {
             Text(
                 text = value,
