@@ -1,5 +1,24 @@
 # NetNest — Changelog
 
+## 1.10.20 - Commercial NetNest Kids Companion Screen, Card & Manage Bottom Sheet Redesign
+
+### Added / Changed
+
+- **Paired Companion Card (`ChildProfileScreen.kt`, `strings.xml`)**:
+  - Removed status badge chips.
+  - Set card title to `"NetNest Kids app Paired"` (`child_profile_paired_companion_title_clean`).
+  - Set subtitle to the paired device hardware name (`deviceName`).
+  - Added full-width pill button for `"Link Another Device"` matching the `Manage` button style (`RoundedCornerShape(50)`).
+- **Companion Device Manage Bottom Sheet (`CompanionDeviceDetailsBottomSheet.kt`, `strings.xml`)**:
+  - Stripped all walls of text, 4 shield descriptions, and status pills.
+  - Converted into a clean, modern commercial manage/option bottom sheet:
+    - Device Header: Hardware icon, device name, and NetNest Kids subtitle.
+    - Option 1: `"Re-pair Phone"` action row (`groupedCornerShape(0, 2)`).
+    - Option 2: `"Unpair Phone"` destructive action row (`groupedCornerShape(1, 2)`).
+- **Verification**:
+  - `:feature:profiles:compileDebugKotlin` and `:feature:profiles:testDebugUnitTest` passed cleanly.
+  - Full `:app:assembleDebug` completed with 0 errors.
+
 ## 1.10.19 - Home Dashboard TalkBack Accessibility Pass
 
 ### Added / Changed
