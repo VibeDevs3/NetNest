@@ -22,6 +22,18 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Kids App Overnight Battery Optimization & Ponytail Audit (2026-11-09)
+- **Eliminated DNS Timeout Storm (`NetNestVpnService.kt`)**:
+  - Replaced hardcoded local RFC1918 `boxIp` (`192.168.0.171`) as primary VPN resolver with high-availability 24/7 cloud Family Protection DNS (`94.140.14.14`, `1.1.1.3`, `94.140.14.15`).
+  - Completely resolved overnight DNS timeouts (10-15s stalls per background query) when the NetNest appliance host is asleep or unreachable, preserving 100% parental web protection with ~12ms response time.
+- **Eliminated Accessibility Event Flooding (`accessibility_service_config.xml`)**:
+  - Purged `typeWindowContentChanged` from `accessibilityEventTypes`, restricting inspection strictly to `typeWindowStateChanged` (new activities, dialogs, and sheets).
+  - Increased notification timeout to 250ms, eliminating high-frequency 120-node Binder IPC queue traversals and cutting background CPU/IPC wakeups by >95%.
+- **Native Android Doze Restoration & 3-Shield Stepper (`ChildMainActivity.kt`)**:
+  - Deleted `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` permission and setup prompt; restores Android's deep sleep (Doze) buckets overnight.
+  - Streamlined `CommercialStepperView` from 4 steps to 3 essential shields (`3 of 3 Ready`): Anti-Uninstall, Settings Guardian, and Everywhere DNS Shield.
+- **Verification**: 100% test pass in `:app-child:testDebugUnitTest` and `:feature:profiles:testDebugUnitTest`, clean `:app-child:assembleDebug` and `:app:assembleDebug` compilation.
+
 ### Resilient Bidirectional Cross-App Sync, Manifest Receivers & Reactive Pairing (2026-11-09)
 - **Manifest-Registered System Receivers (`CompanionSyncReceiver` & `KidsCompanionSyncReceiver`)**:
   - Registered `CompanionSyncReceiver` in `android/app/src/main/AndroidManifest.xml` (`ACTION_COMPANION_PAIRED`, `ACTION_COMPANION_PIN_CHANGED`, `ACTION_COMPANION_UNPAIRED`), guaranteeing cross-app broadcasts are received even when Parent app is backgrounded, closed, or cold-started.

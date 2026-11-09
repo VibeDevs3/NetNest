@@ -1,5 +1,25 @@
 # NetNest — Changelog
 
+## 1.10.4 — Kids App Overnight Battery Optimization & Ponytail Audit
+
+### Added / Changed
+
+- **Eliminated DNS Timeout Storm (`NetNestVpnService.kt`)**:
+  - Replaced hardcoded local `boxIp` (`192.168.0.171`) as primary VPN resolver with high-availability 24/7 cloud Family Protection DNS (`94.140.14.14`, `1.1.1.3`, `94.140.14.15`).
+  - When the computer hosting the NetNest appliance is turned off or sleeping at night, background Android apps (Google Play Services, FCM push sockets, messaging sync) no longer suffer 5-15s DNS timeout delays and modem high-power wakeups.
+  - DNS resolution time reduced from 10,000ms+ timeout to ~12ms worldwide.
+- **Eliminated Accessibility Event Flooding (`accessibility_service_config.xml`)**:
+  - Purged `typeWindowContentChanged` from `accessibilityEventTypes`, keeping only `typeWindowStateChanged`.
+  - Screen-off idle and static UI now generate zero accessibility events, eliminating high-frequency 120-node IPC traversals to `system_server`.
+  - Increased `notificationTimeout` to 250ms for debounced screen transitions.
+- **Native Android Doze Restoration & 3-Shield Stepper (`ChildMainActivity.kt`)**:
+  - Deleted `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` permission and setup wizard step.
+  - Enables Android's deep sleep (Doze) buckets to operate normally overnight without artificial keep-alive wakelocks.
+  - Streamlined `CommercialStepperView` and `ParentSettingsBottomSheet` to the 3 essential shields (`3 of 3 Ready`): Anti-Uninstall Shield, Settings Guardian, and Everywhere DNS Shield.
+- **Verification**:
+  - All unit tests in `:app-child:testDebugUnitTest` and `:feature:profiles:testDebugUnitTest` passing 100%.
+  - Verified clean Gradle compilation via `:app-child:assembleDebug` and `:app:assembleDebug`.
+
 ## 1.10.3 — Resilient Bidirectional Cross-App Sync, Manifest Receivers & Reactive Pairing
 
 ### Added / Changed

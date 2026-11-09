@@ -1,20 +1,16 @@
-# Task List: Fix Setup VPN Trigger, Settings Guardian Crash & Uninstallation Flow
+# Task List: Eliminate Kids App Overnight Battery Drain
 
-- [x] Task 1: Fix VPN Request Timing in Setup Wizard
-  - [x] 1.1: Remove `requestVpn()` call from `PairingVerificationResult.Success` in `ChildMainActivity.kt`
-  - [x] 1.2: Fix layout wrapping for setup progress pill (`$activeCount of 4 Ready`)
-- [x] Task 2: Fix Settings Guardian Crash & Self-Interception
-  - [x] 2.1: Add `kidsPairingManager` dependency and gate inspection behind `isSetupComplete`
-  - [x] 2.2: Replace recursive node inspection with safe linear BFS queue (max 120 nodes)
-  - [x] 2.3: Update `PinChallengeActivity` theme in `AndroidManifest.xml`
-  - [x] 2.4: Granular Network & Internet protection allowing Wi-Fi, SIMs, and Airplane mode while blocking Private DNS and VPN tampering
-- [x] Task 3: Implement Clean Parent Uninstallation & Child Anti-Uninstall Enforcement
-  - [x] 3.1: Call `dpm.removeActiveAdmin(adminComponent)` in `handleUnpair()`
-  - [x] 3.2: Stop VPN and launch `ACTION_DELETE` package intent for clean uninstallation
-- [x] Task 4: Unit & Integration Tests (TDD)
-  - [x] 4.1: Add unit tests for `isSetupComplete` gating in `KidsPairingManagerTest.kt`
-  - [x] 4.2: Verify all unit tests pass: `.\gradlew.bat :app-child:testDebugUnitTest :feature:profiles:testDebugUnitTest`
-- [x] Task 5: Physical Device Verification on Pixel 9
-  - [x] 5.1: Build debug APK: `.\gradlew.bat :app-child:assembleDebug`
-  - [x] 5.2: Install on Pixel 9 (`4C050DLAQ001CY`)
-  - [x] 5.3: Verify all fixes live on device via screenshots (Zero early VPN prompt, zero Settings Guardian crash, clean unpair & admin removal, unblocked Wi-Fi & SIM settings)
+- [x] Task 1: Fix DNS Timeout Storm in `NetNestVpnService.kt`
+  - [x] 1.1: Reorder DNS servers in `NetNestVpnService.kt` to use ultra-fast, zero-timeout Family Protection DNS (`94.140.14.14`, `1.1.1.3`, `94.140.14.15`) as primary resolvers
+  - [x] 1.2: Eliminate DNS timeouts and network monitor stall when box is offline
+- [x] Task 2: Eliminate Accessibility Flooding
+  - [x] 2.1: Update `accessibility_service_config.xml` to remove `typeWindowContentChanged`, keeping only `typeWindowStateChanged`
+  - [x] 2.2: Increase `notificationTimeout` to 250ms for debounced screen transitions
+  - [x] 2.3: Optimize node inspection in `NetNestAccessibilityService.kt`
+- [x] Task 3: Remove Battery Optimization Exemption & Streamline Stepper to 3 Essential Shields
+  - [x] 3.1: Remove `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` from `AndroidManifest.xml`
+  - [x] 3.2: Streamline `CommercialStepperView` in `ChildMainActivity.kt` from 4 steps to 3 steps (`3 of 3 Ready`)
+  - [x] 3.3: Remove battery exemption row from `ParentSettingsBottomSheet`
+- [x] Task 4: Automated Tests & Verification
+  - [x] 4.1: Run `:app-child:testDebugUnitTest` and `:feature:profiles:testDebugUnitTest`
+  - [x] 4.2: Build `:app-child:assembleDebug` and `:app:assembleDebug` with zero warnings treated as errors

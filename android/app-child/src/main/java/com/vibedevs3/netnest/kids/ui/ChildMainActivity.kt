@@ -148,7 +148,6 @@ class ChildMainActivity : ComponentActivity() {
     private var isAdminActive by mutableStateOf(false)
     private var isAccessibilityActive by mutableStateOf(false)
     private var isVpnActive by mutableStateOf(false)
-    private var isBatteryOptIgnored by mutableStateOf(false)
     private var pairingInfo by mutableStateOf<PairingInfo?>(null)
 
     private var isVerifyingPairing by mutableStateOf(false)
@@ -226,7 +225,6 @@ class ChildMainActivity : ComponentActivity() {
                     isAdminActive = isAdminActive,
                     isAccessibilityActive = isAccessibilityActive,
                     isVpnActive = isVpnActive,
-                    isBatteryOptIgnored = isBatteryOptIgnored,
                     isVerifyingPairing = isVerifyingPairing,
                     pairingErrorMessage = pairingErrorMessage,
                     onClearPairingError = { pairingErrorMessage = null },
@@ -248,7 +246,6 @@ class ChildMainActivity : ComponentActivity() {
                     onRequestAdmin = { requestDeviceAdmin() },
                     onRequestAccessibility = { requestAccessibility() },
                     onRequestVpn = { requestVpn() },
-                    onRequestBatteryExempt = { requestIgnoreBatteryOptimizations() },
                     onCompleteSetup = { showHandoffDialog = true },
                     onRequestUnpair = { showUnpairConfirmDialog = true }
                 )
@@ -349,11 +346,9 @@ class ChildMainActivity : ComponentActivity() {
                         isAdminActive = isAdminActive,
                         isAccessibilityActive = isAccessibilityActive,
                         isVpnActive = isVpnActive,
-                        isBatteryOptIgnored = isBatteryOptIgnored,
                         onRequestAdmin = { requestDeviceAdmin() },
                         onRequestAccessibility = { requestAccessibility() },
                         onRequestVpn = { requestVpn() },
-                        onRequestBatteryExempt = { requestIgnoreBatteryOptimizations() },
                         onChangePinClick = { showChangePinDialog = true },
                         onRepairClick = {
                             showParentSettingsSheet = false
@@ -540,9 +535,6 @@ class ChildMainActivity : ComponentActivity() {
 
         val vpnIntent = VpnService.prepare(this)
         isVpnActive = vpnIntent == null
-
-        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
-        isBatteryOptIgnored = pm?.isIgnoringBatteryOptimizations(packageName) == true
     }
 
     private fun handleUnpair() {
@@ -616,18 +608,6 @@ class ChildMainActivity : ComponentActivity() {
         }
     }
 
-    private fun requestIgnoreBatteryOptimizations() {
-        try {
-            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                data = Uri.parse("package:$packageName")
-            }
-            startActivity(intent)
-        } catch (_: Exception) {
-            val fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-            startActivity(fallback)
-        }
-    }
-
     private fun isAccessibilityServiceEnabled(context: Context, serviceClass: Class<*>): Boolean {
         val expectedComponentName = ComponentName(context, serviceClass)
         val enabledServices = Settings.Secure.getString(
@@ -655,7 +635,6 @@ fun ChildMainScreen(
     isAdminActive: Boolean,
     isAccessibilityActive: Boolean,
     isVpnActive: Boolean,
-    isBatteryOptIgnored: Boolean,
     isVerifyingPairing: Boolean = false,
     pairingErrorMessage: String? = null,
     onClearPairingError: () -> Unit = {},
@@ -664,7 +643,6 @@ fun ChildMainScreen(
     onRequestAdmin: () -> Unit,
     onRequestAccessibility: () -> Unit,
     onRequestVpn: () -> Unit,
-    onRequestBatteryExempt: () -> Unit,
     onCompleteSetup: () -> Unit,
     onRequestUnpair: () -> Unit
 ) {
@@ -717,11 +695,9 @@ fun ChildMainScreen(
                         isAdminActive = isAdminActive,
                         isAccessibilityActive = isAccessibilityActive,
                         isVpnActive = isVpnActive,
-                        isBatteryOptIgnored = isBatteryOptIgnored,
                         onRequestAdmin = onRequestAdmin,
                         onRequestAccessibility = onRequestAccessibility,
                         onRequestVpn = onRequestVpn,
-                        onRequestBatteryExempt = onRequestBatteryExempt,
                         onCompleteSetup = onCompleteSetup,
                         onRequestUnpair = onRequestUnpair
                     )
@@ -752,17 +728,15 @@ private fun CommercialStepperView(
     isAdminActive: Boolean,
     isAccessibilityActive: Boolean,
     isVpnActive: Boolean,
-    isBatteryOptIgnored: Boolean,
     onRequestAdmin: () -> Unit,
     onRequestAccessibility: () -> Unit,
     onRequestVpn: () -> Unit,
-    onRequestBatteryExempt: () -> Unit,
     onCompleteSetup: () -> Unit,
     onRequestUnpair: () -> Unit
 ) {
     val scrollState = rememberScrollState()
-    val activeCount = listOf(isAdminActive, isAccessibilityActive, isVpnActive, isBatteryOptIgnored).count { it }
-    val progressFloat by animateFloatAsState(targetValue = activeCount / 4f, label = "progress")
+    val activeCount = listOf(isAdminActive, isAccessibilityActive, isVpnActive).count { it }
+    val progressFloat by animateFloatAsState(targetValue = activeCount / 3f, label = "progress")
     val allCriticalActive = isAdminActive && isAccessibilityActive && isVpnActive
 
     Column(
@@ -814,7 +788,7 @@ private fun CommercialStepperView(
                             modifier = Modifier.clip(statusPillShape)
                         ) {
                             Text(
-                                text = "$activeCount of 4 Ready",
+                                text = "$activeCount of 3 Ready",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = if (allCriticalActive) Color(0xFF047857) else MaterialTheme.colorScheme.primary,
@@ -876,16 +850,6 @@ private fun CommercialStepperView(
                 actionLabel = "Start DNS Shield",
                 activeLabel = "Active",
                 onAction = onRequestVpn
-            )
-
-            // Shield 4: Battery Keep-Alive
-            ShieldStatusCard(
-                title = "4. Background Keep-Alive",
-                description = "Keeps NetNest running 24/7 without being put to sleep by Android.",
-                isActive = isBatteryOptIgnored,
-                actionLabel = "Allow Background",
-                activeLabel = "Always Active",
-                onAction = onRequestBatteryExempt
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -1264,11 +1228,9 @@ fun ParentSettingsBottomSheet(
     isAdminActive: Boolean,
     isAccessibilityActive: Boolean,
     isVpnActive: Boolean,
-    isBatteryOptIgnored: Boolean,
     onRequestAdmin: () -> Unit,
     onRequestAccessibility: () -> Unit,
     onRequestVpn: () -> Unit,
-    onRequestBatteryExempt: () -> Unit,
     onChangePinClick: () -> Unit,
     onRepairClick: () -> Unit,
     onUnpairClick: () -> Unit,
@@ -1385,15 +1347,6 @@ fun ParentSettingsBottomSheet(
                     actionLabel = "Start Shield",
                     activeLabel = "Active",
                     onAction = onRequestVpn
-                )
-
-                ShieldStatusCard(
-                    title = "4. Background Keep-Alive",
-                    description = "Allows continuous background operation without battery throttling.",
-                    isActive = isBatteryOptIgnored,
-                    actionLabel = "Allow Background",
-                    activeLabel = "Always Active",
-                    onAction = onRequestBatteryExempt
                 )
 
                 Spacer(modifier = Modifier.height(2.dp))
