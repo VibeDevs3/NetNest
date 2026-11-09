@@ -328,6 +328,7 @@
     <string name="child_profile_pair_done_button">Done</string>
 
     <!-- Paired Companion Device Management -->
+    <string name="child_profile_paired_companion_title_clean">NetNest Kids app Paired</string>
     <string name="child_profile_paired_companion_title">%1$s\'s Protected Phone</string>
     <string name="child_profile_paired_companion_title_generic">Protected Child Phone</string>
     <string name="child_profile_paired_companion_badge">Protected &amp; Guarding</string>

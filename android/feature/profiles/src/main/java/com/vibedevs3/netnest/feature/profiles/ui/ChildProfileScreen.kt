@@ -1578,11 +1578,12 @@ private fun PairCompanionCard(
 }
 
 /**
- * Commercial Paired Companion Devices Group.
- * Follows Google Family Link and modern M3 Expressive companion patterns:
- * 1. Prominently displays the paired device name (e.g. "Pixel 8", "Galaxy S23", etc.) with live active shield status.
- * 2. Tapping the device row opens full companion protection management details.
- * 3. Provides an integrated "+ Link Another Device" / "Pair another device" row button in the grouped card container.
+ * Commercial Paired Companion Device Card.
+ * Clean, distraction-free layout:
+ * - Title: "NetNest Kids app Paired"
+ * - Subtitle: Device name (e.g. "Pixel 8", "Galaxy S23")
+ * - Clicking the card row opens companion management
+ * - Full-width pill Button for "Link Another Device", matching the Manage button style
  */
 @Composable
 private fun PairedCompanionCard(
@@ -1597,30 +1598,18 @@ private fun PairedCompanionCard(
     val deviceList = if (rawDevices.isNotEmpty()) {
         rawDevices
     } else {
-        listOf(
-            if (childName.isNotBlank()) {
-                stringResource(R.string.child_profile_paired_companion_title, childName)
-            } else {
-                stringResource(R.string.child_profile_paired_companion_title_generic)
-            }
-        )
+        listOf(deviceName.ifBlank { "Child Phone" })
     }
 
-    val totalRows = deviceList.size + 1
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        // Paired Device Rows
+    Column(modifier = Modifier.fillMaxWidth()) {
         deviceList.forEachIndexed { index, name ->
-            val rowShape = groupedCornerShape(index = index, totalCount = totalRows)
+            val cardShape = groupedCornerShape(index = index, totalCount = deviceList.size)
             Surface(
-                shape = rowShape,
+                shape = cardShape,
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(rowShape)
+                    .clip(cardShape)
                     .clickable(onClick = onManageClick)
             ) {
                 Row(
@@ -1647,51 +1636,16 @@ private fun PairedCompanionCard(
                     Spacer(modifier = Modifier.width(14.dp))
 
                     Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = name,
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-
-                            Surface(
-                                shape = RoundedCornerShape(percent = 50),
-                                color = Color(0xFF10B981).copy(alpha = 0.14f),
-                                modifier = Modifier.clip(RoundedCornerShape(percent = 50))
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(6.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(0xFF10B981))
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.child_profile_paired_companion_badge),
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = Color(0xFF047857)
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(2.dp))
-
                         Text(
-                            text = stringResource(R.string.child_profile_companion_active_subtitle),
+                            text = stringResource(R.string.child_profile_paired_companion_title_clean),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = name,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -1709,78 +1663,30 @@ private fun PairedCompanionCard(
                     )
                 }
             }
+            if (index < deviceList.size - 1) {
+                Spacer(modifier = Modifier.height(2.dp))
+            }
         }
 
-        // "Pair Another Device" Action Row Button
-        val pairAnotherShape = groupedCornerShape(index = totalRows - 1, totalCount = totalRows)
-        Surface(
-            shape = pairAnotherShape,
-            color = MaterialTheme.colorScheme.surface,
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Button(
+            onClick = onPairAnotherClick,
+            shape = RoundedCornerShape(50),
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(pairAnotherShape)
-                .clickable(onClick = onPairAnotherClick)
+                .clip(RoundedCornerShape(50))
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(14.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (childName.isNotBlank()) {
-                            stringResource(R.string.child_profile_pair_another_title, childName)
-                        } else {
-                            stringResource(R.string.child_profile_pair_another_title_generic)
-                        },
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    Text(
-                        text = if (childName.isNotBlank()) {
-                            stringResource(R.string.child_profile_pair_another_subtitle, childName)
-                        } else {
-                            stringResource(R.string.child_profile_pair_another_subtitle_generic)
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(10.dp))
-
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.child_profile_pair_another_title_generic),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+            )
         }
     }
 }
