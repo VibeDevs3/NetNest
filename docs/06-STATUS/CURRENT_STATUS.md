@@ -22,6 +22,52 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Commercial Multi-Screen Step Wizard for Router DNS Setup (2026-11-09)
+- **4-Step Wizard with Fixed Sticky Footer (`RouterDnsGuideScreen.kt`)**:
+  - Rebuilt `RouterDnsGuideScreen` into a commercial-grade 4-step wizard using `HorizontalPager` and `rememberPagerState`.
+  - **Fixed Footer (Non-scrollable bottom bar)**: Anchored in `Scaffold(bottomBar = { ... })` outside the scrollable content area, complete with animated page indicator dots (`PageIndicatorDots`) and context-aware action buttons:
+    - Step 1: Full-width `"Continue"` pill button.
+    - Steps 2 & 3: `"Back"` (Outlined) + `"Continue"` (Primary) pill buttons.
+    - Step 4: `"Back"` (Outlined) + `"Finish Setup"` (Primary) pill buttons.
+  - **Single Focused Task Per Step**:
+    - Step 1: Copy NetNest DNS IP (hero emblem, monospace display, 1-tap copy with check feedback, safety reassurance).
+    - Step 2: Log in to router (detected gateway URL, router brand, 1-tap "Open Router Page", password sticker tip).
+    - Step 3: Update DNS settings (Primary DNS NetNest IP copy shortcut, Secondary DNS blank/0.0.0.0, protection note).
+    - Step 4: Reboot & verify (reconnect checklist, "Verify DNS Enforcement" test action with live progress and success/error states).
+- **Dynamic Gateway & No Hardcoded Data (`RouterDnsGuideViewModel.kt`)**:
+  - Purged hardcoded 192.168.0.171; observes real IP from `appSettingsRepository` and dynamically detects router gateway IP / brand via `DiagnoseDnsHealthUseCase`.
+- **Verification**: 100% tests passing in `:feature:settings:testDebugUnitTest`, clean `:app:assembleDebug`.
+
+### Commercial Account Detail Screen & Dedicated Edit Profile Workflow (2026-11-09)
+- **Account Screen View Detail Redesign (`AccountScreen.kt`, `AccountViewModel.kt`)**:
+  - Rebuilt AccountScreen as a pure read-only commercial account overview screen.
+  - Features 96dp circular hero avatar with initials badge fallback, display name, email, and 'Edit Profile' CTA button.
+  - Grouped cards using `groupedCornerShape(index, totalCount = 3)` for Full Name, Family Role, and Verified Email.
+  - Sign out pill button with `NetNestModalBottomSheet` confirmation.
+  - Automatically re-queries profile data on `ON_RESUME` so edits take effect immediately upon returning.
+- **Dedicated Edit Profile Screen (`EditProfileScreen.kt`, `EditProfileViewModel.kt`)**:
+  - Dedicated screen under `EditProfileRoute` with secondary top app bar.
+  - Avatar picker with WebP compression, full name input with validation (2..70 chars), and family role dropdown.
+  - Uploads to Supabase Storage, updates Firebase Auth, and syncs to Supabase PostgreSQL.
+- **Verification**: 100% tests passing in `:feature:settings:testDebugUnitTest` and `:feature:dashboard:testDebugUnitTest`, clean `:app:assembleDebug`.
+### Dedicated Account Screen & More Screen Modular Extraction (2026-11-09)
+- **Parent Account Profile Management (`AccountScreen.kt`, `AccountViewModel.kt`)**:
+  - Built dedicated screen in `:feature:settings:account` allowing parents to view and update profile picture, full name, and family role (`FamilyRole`).
+  - Uploads compressed avatar images to Supabase Storage and syncs profiles to Supabase PostgreSQL via `SyncUserProfileUseCase`.
+  - Read-only email field with lock indicator and sign-out confirmation via `NetNestModalBottomSheet`.
+- **Modular More Screen (`MoreScreen.kt`, `MoreViewModel.kt`)**:
+  - Extracted More screen out of `DashboardScreen.kt` into `:feature:settings:more`, making all bottom navigation tabs slot-based in `:feature:dashboard`.
+- **Verification**: 100% tests passing in `:feature:settings:testDebugUnitTest` and `:feature:dashboard:testDebugUnitTest`, clean `:app:assembleDebug`.
+
+### More Screen Commercial Redesign (2026-11-09)
+- **Streamlined Commercial More Screen (`DashboardScreen.kt`)**:
+  - Renamed topbar to "More".
+  - Built Parent Profile Card with avatar/initials badge, display name, email, and right chevron hint.
+  - Purged hardware, diagnostics, and raw activity logs from the secondary menu.
+  - Adopted `groupedCornerShape()` on multi-row sections and surface container background.
+  - Replaced sign out dialog with `NetNestModalBottomSheet`.
+- **Verification**: 100% tests passing in `:feature:dashboard:testDebugUnitTest`, clean `:app:assembleDebug`.
+
 ### Activity Screen Redesign, Device Name Resolution & Child Avatar Chips (2026-11-09)
 - **Resolved Device Names in Threat Cards (`ActivityViewModel.kt`, `ActivityUiModel.kt`)**:
   - Mapped AdGuard client IPs (e.g. `192.168.0.147`) and device IDs to consumer device labels (`Ovi-PC (Desktop PC)`, `Maya's iPad`, etc.) via Room `observeDevicesUseCase`.

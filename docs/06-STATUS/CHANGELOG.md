@@ -1,5 +1,142 @@
 # NetNest — Changelog
 
+## 1.10.10 - Commercial Multi-Screen Step Wizard for Router DNS Setup
+
+### Added / Changed
+
+- **4-Step Wizard with Fixed Sticky Footer (RouterDnsGuideScreen.kt)**:
+  - Replaced the single scrolling guide with an Apple / Google / Meta-style 4-step wizard using `HorizontalPager` and `rememberPagerState`.
+  - **Fixed Footer (Non-scrollable bottom bar)**: Anchored in `Scaffold(bottomBar = { ... })` outside the scrollable content area, complete with animated page indicator dots (`PageIndicatorDots`) and context-aware action buttons:
+    - Step 1: Full-width `"Continue"` pill button.
+    - Steps 2 & 3: `"Back"` (Outlined) + `"Continue"` (Primary) pill buttons.
+    - Step 4: `"Back"` (Outlined) + `"Finish Setup"` (Primary) pill buttons.
+    - Uses `navigationBarsPadding()` so navigation and gesture insets are cleanly respected.
+  - **Bite-Sized Micro-Tasks Per Step**:
+    - **Step 1: Copy Your NetNest DNS IP**: Hero emblem, bold monospace IP display, 1-tap "Copy" button with "Copied!" feedback, and reassurance badge confirming Wi-Fi passwords and settings are safe.
+    - **Step 2: Log in to Router**: Detected gateway URL (`http://<gatewayIp>`), router brand badge, 1-tap "Open Router Page" button, and password sticker tip.
+    - **Step 3: Update DNS Settings**: Visual Primary DNS NetNest IP copy shortcut, Secondary DNS set to blank/0.0.0.0, and crucial note against entering 8.8.8.8.
+    - **Step 4: Reboot & Verify**: Checklist before testing, "Verify DNS Enforcement" test action with live progress and success/error states.
+  - Buttons use 50% pill styling (`RoundedCornerShape(50)`), and surfaces strictly use `MaterialTheme.colorScheme.surface`.
+
+- **Quality & Build Verification**:
+  - 100% tests passing in `:feature:settings:testDebugUnitTest`.
+  - 100% clean compilation in `:app:assembleDebug`.
+
+## 1.10.9 - Commercial Router DNS Setup Guide & Dynamic Gateway Detection
+
+### Added / Changed
+
+- **Commercial Timeline Stepper Guide (RouterDnsGuideScreen.kt)**:
+  - Completely replaced the card-heavy nested layout with a modern, connected vertical timeline stepper (matching Google Nest / eero companion apps).
+  - Built TimelineStepItem with IntrinsicSize.Min so continuous vertical track lines seamlessly connect step node circles (steps 1–4).
+  - Interactive completed checkmarks and status feedback per step.
+  - Buttons upgraded with RoundedCornerShape(50) pill styling.
+  - Card/surface backgrounds standardized strictly to MaterialTheme.colorScheme.surface.
+
+- **Removed Hardcoded Data & Added Dynamic Gateway Detection (RouterDnsGuideViewModel.kt)**:
+  - Removed hardcoded default IP (192.168.0.171); oxIpAddress is dynamically observed from ppSettingsRepository.boxBaseUrl.
+  - Displays friendly unconfigured state if no Box is paired over Wi-Fi, prompting users clearly instead of presenting fake IPs.
+  - Injected DiagnoseDnsHealthUseCase to detect the actual router default gateway IP (e.g. 192.168.1.1) and brand (TP-Link, Tenda, Asus, etc.).
+  - Added 1-tap 'Open Router Admin' shortcut directly opening the detected gateway in the browser.
+  - 1-tap 'Copy IP' with temporary 'Copied!' visual indicator.
+
+- **Automated Tests & Quality Gates**:
+  - Updated RouterDnsGuideViewModelTest.kt covering dynamic unconfigured state, gateway detection, step toggling, and verification states.
+  - 100% test pass in :feature:settings:testDebugUnitTest.
+  - Zero compilation errors/warnings in :app:assembleDebug.
+
+## 1.10.8 - Commercial Account Detail Screen & Dedicated Edit Profile Workflow
+
+### Added / Changed
+
+- **Commercial Account Detail Screen (AccountScreen.kt, AccountViewModel.kt, AccountUiState.kt)**:
+  - Redesigned the parent account screen into a read-only detail view following commercial companion app design patterns.
+  - **Hero Header Profile Card**:
+    - Generous 96dp circular avatar (displaying kid avatar, Coil remote image, or signature brand gradient initials badge InitialsAvatarBadge).
+    - Prominent bold display name and secondary email address.
+    - Prominent 'Edit Profile' pill button (Icons.Rounded.Edit) navigating to the dedicated EditProfileScreen.
+  - **Grouped Personal Information Section**:
+    - Utilizes groupedCornerShape(index, totalCount = 3) on clean surface containers.
+    - Full Name row with primary tinted icon.
+    - Relationship / Family Role row with secondary tinted icon (profile_role_*).
+    - Account Email row with tertiary tinted icon and green 'Verified' badge (statusOnlineContainer / onStatusOnlineContainer).
+  - **Security & Session Section**:
+    - Clean error-accented 'Sign Out' pill button opening AccountSignOutBottomSheet (NetNestModalBottomSheet).
+  - **Lifecycle-Aware Auto Refresh**:
+    - Added LifecycleEventObserver listening to ON_RESUME to instantly revalidate and display profile updates when returning from EditProfileScreen.
+
+- **Dedicated Edit Profile Screen (EditProfileScreen.kt, EditProfileViewModel.kt, EditProfileUiState.kt)**:
+  - Created standalone edit screen registered under EditProfileRoute.
+  - Secondary top app bar with 'Edit Profile' title and back navigation.
+  - Avatar picker with photo picker integration, high-performance WebP compression (ImageCompressor), and photo removal option.
+  - Form validation for full name (2 to 70 characters) and family role dropdown (ExposedDropdownMenuBox).
+  - 'Save Changes' pill button (56dp height) uploading avatar to Supabase Storage, updating Firebase Auth profile, and syncing to Supabase PostgreSQL via SyncUserProfileUseCase.
+
+- **Architecture & Shared Logic (AccountCommon.kt)**:
+  - Extracted shared FamilyRole.getLabelResId() string mapping and InitialsAvatarBadge composable into :feature:settings:account:AccountCommon.kt.
+  - Registered route and navigation transition in MainActivity.kt.
+
+- **Automated Tests & Quality Gates**:
+  - Unit tests in AccountViewModelTest.kt (profile loading, fallback to CloudUser, sign-out sheet, sign-out flow).
+  - Unit tests in EditProfileViewModelTest.kt (form population, input validation, avatar upload, cloud synchronization, error handling).
+  - 100% test pass in :feature:settings:testDebugUnitTest and :feature:dashboard:testDebugUnitTest.
+  - Zero compilation errors/warnings in :app:assembleDebug.
+
+## 1.10.7 — Dedicated Account / Parent Profile Screen & More Screen Modular Extraction
+
+### Added / Changed
+
+- **Dedicated Parent Account Profile Screen (`AccountScreen.kt`, `AccountViewModel.kt`, `AccountUiState.kt`)**:
+  - Implemented the complete Account / Parent Profile management screen in `:feature:settings:account`, registered with `@Serializable data object AccountRoute` in `SettingsNavigation.kt`.
+  - Accessible directly by tapping the Parent Profile Card on the **More** screen with smooth touch feedback and navigation.
+  - **Profile Picture Management**:
+    - Displays 104dp circular avatar with Coil remote image loading, local bitmap preview when picking a new photo, and NetNest signature brand gradient (`NetNestViolet` & `NetNestCoral`) initials badge fallback.
+    - Integrated system photo picker (`ActivityResultContracts.PickVisualMedia`) with high-efficiency WebP image compression (`ImageCompressor`).
+    - Dedicated "Change Photo" button and contextual "Remove Photo" option.
+  - **Account Details Form**:
+    - Editable **Full Name** with live validation (2 to 70 characters, non-blank).
+    - Read-only **Email Address** with leading email icon and lock trailing badge (`account_email_helper`), preserving cloud identity integrity.
+    - **Relationship to Family Dropdown**: M3 Expressive `ExposedDropdownMenuBox` allowing selection among `FamilyRole` enum entries (Father, Mother, Guardian, Brother, Sister, Other) with checkmark indicators.
+  - **Profile Update & Cloud Sync**:
+    - "Save Changes" 56dp pill button (`RoundedCornerShape(50)`) enabled strictly when the form is valid and dirty (`isDirty`).
+    - Uploads compressed avatar bytes to Supabase Storage via `AvatarStorageRepository.uploadAvatar(uid, bytes)`.
+    - Updates Firebase Auth display name and photo URL via `CloudAuthRepository.updateProfile(name, url)`.
+    - Synchronizes updated role, name, and avatar to Supabase PostgreSQL database via `SyncUserProfileUseCase`.
+    - Real-time success feedback via Material 3 `SnackbarHost`.
+  - **Sign Out & Bottom Sheet Confirmation**:
+    - Error-accented "Sign Out" outlined pill button opening a `NetNestModalBottomSheet` confirmation.
+    - Features circular warning emblem, clear reassurance message, destructive "Sign Out" confirm button, and dismissible "Cancel" button.
+- **Architectural Extraction of More Screen (`MoreScreen.kt`, `MoreViewModel.kt`)**:
+  - Extracted 511 lines of More screen UI from `DashboardScreen.kt` into a standalone, modular screen `:feature:settings:more:MoreScreen`.
+  - Converted `moreTabContent: (@Composable () -> Unit)?` into a decoupled composable slot in `DashboardScreen`, adhering strictly to Clean Architecture and feature isolation.
+  - Wired in `MainActivity.kt` composition root.
+- **Testing & Verification**:
+  - 100% test pass in `:feature:settings:testDebugUnitTest` (covering `AccountViewModelTest` and `MoreViewModelTest`).
+  - 100% test pass in `:feature:dashboard:testDebugUnitTest`.
+  - Clean compilation with `:app:compileDebugKotlin` and full debug APK packaging via `:app:assembleDebug`.
+
+## 1.10.6 — More Screen Commercial Redesign
+
+### Added / Changed
+
+- **Commercial More Screen Experience (`DashboardScreen.kt`, `strings.xml`)**:
+  - Renamed top bar title to `"More"` (was `"Settings & More"`).
+  - Added **Parent Profile Card** (`ParentProfileCard`) featuring illustrated child/parent avatar or remote image with gradient initials fallback (`InitialsBadge`), display name, email, and non-clickable right chevron navigation hint.
+  - Replaced technical diagnostics, box hardware settings, activity logs, and lengthy user guides with clean consumer-focused sections:
+    1. Parent Account Card (`ParentProfileCard`)
+    2. Router DNS Setup Guide Card (`RouterDnsGuideCard`)
+    3. Legal & Privacy Group (Terms of Service, Privacy Policy)
+    4. About NetNest Group (Version, Protection Engine Architecture)
+    5. Fully Rounded Sign Out Button
+- **Apple & Material 3 Grouped Corner Styling (`groupedCornerShape()`)**:
+  - Eliminated 2-column grid layout and nested cards in favor of a single-column layout with surface container colors (`MaterialTheme.colorScheme.surface`).
+  - Implemented `groupedCornerShape(index, totalCount)` on multi-item lists (Legal & Privacy, About NetNest) with 24dp exterior corners and 6dp inner connecting corners.
+- **Unified Sign Out Bottom Sheet (`SignOutBottomSheet`)**:
+  - Replaced legacy `AlertDialog` with the unified `NetNestModalBottomSheet` pattern, including exit emblem, confirmation message, and 50% rounded action buttons.
+- **Verification**:
+  - `:feature:dashboard:testDebugUnitTest` passing 100%.
+  - Full app compilation verified with `:app:assembleDebug`.
+
 ## 1.10.5 — Activity Screen Redesign, Device Name Resolution & Child Avatar Chips
 
 ### Added / Changed

@@ -73,7 +73,8 @@
     <string name="dashboard_topbar_family_title">Family</string>
     <string name="dashboard_topbar_child_title">Children</string>
     <string name="dashboard_topbar_devices_title">Devices</string>
-    <string name="dashboard_topbar_more_title">Settings &amp; More</string>
+    <string name="dashboard_topbar_more_title">More</string>
+    <string name="dashboard_more_default_email">parent@netnest.local</string>
     <string name="dashboard_topbar_more_subtitle">System status, rules &amp; account</string>
 
     <!-- More Tab Content -->

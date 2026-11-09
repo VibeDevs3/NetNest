@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- System Diagnostics -->
     <string name="diagnostics_title">System Diagnostics</string>
@@ -36,13 +36,13 @@
     <string name="router_guide_ip_copied">IP address copied to clipboard</string>
     <string name="router_guide_copy_ip">Copy IP</string>
     <string name="router_guide_step1_title">1. Access Router Admin Panel</string>
-    <string name="router_guide_step1_desc">Open your web browser and navigate to your router\'s gateway (usually 192.168.0.1 or 192.168.1.1). Enter your router administrator credentials.</string>
+    <string name="router_guide_step1_desc">Open your web browser and navigate to your router\'s gateway (%1$s). Enter your router administrator credentials.</string>
     <string name="router_guide_step1_tip">Tip: Router credentials are typically printed on a sticker underneath your physical router.</string>
     <string name="router_guide_step2_title">2. Locate DHCP or DNS Settings</string>
     <string name="router_guide_step2_desc">Find the Network, LAN, or DHCP server configuration section in your router\'s administration interface.</string>
     <string name="router_guide_step2_tip">Look for fields labeled \'Primary DNS\', \'DNS Server 1\', or \'Nameserver\'.</string>
     <string name="router_guide_step3_title">3. Set Primary DNS to NetNest Box</string>
-    <string name="router_guide_step3_desc">Enter the NetNest Box IP address as the Primary DNS. Clear or leave Secondary DNS empty to ensure all requests route through NetNest.</string>
+    <string name="router_guide_step3_desc">Enter the NetNest Box IP (%1$s) as the Primary DNS. Clear or leave Secondary DNS empty to ensure all requests route through NetNest.</string>
     <string name="router_guide_step3_tip">Setting Secondary DNS to 8.8.8.8 allows devices to bypass parental controls if NetNest is unreachable.</string>
     <string name="router_guide_step4_title">4. Save &amp; Reconnect Devices</string>
     <string name="router_guide_step4_desc">Save settings and reboot your router. Reconnect your smartphones, computers, and tablets to Wi-Fi to obtain the new DNS settings.</string>
@@ -52,6 +52,17 @@
     <string name="router_guide_test_verifying">Testing DNS Connectivity…</string>
     <string name="router_guide_test_success">DNS Enforcement Active! Your NetNest Box is actively filtering network traffic.</string>
     <string name="router_guide_test_failure">DNS Enforcement Not Detected. Ensure your router\'s Primary DNS is saved and devices are reconnected.</string>
+    <string name="router_guide_box_unconnected">NetNest Box Not Connected</string>
+    <string name="router_guide_box_unconnected_desc">Connect or pair your NetNest Box over local Wi-Fi to retrieve your local DNS server IP.</string>
+    <string name="router_guide_open_router">Open Router Admin (%1$s)</string>
+    <string name="router_guide_dns_port_label">Port 53 (UDP / TCP)</string>
+    <string name="router_guide_steps_header">Configuration Steps</string>
+    <string name="router_guide_steps_subheader">Follow these 4 steps in your router\'s administration dashboard</string>
+    <string name="router_guide_reassurance_badge">Safe &amp; Reversible</string>
+    <string name="router_guide_reassurance_text">DNS filtering only routes domain names. Your Wi-Fi name, network password, and connected devices remain completely untouched.</string>
+    <string name="router_guide_verify_header">Verify DNS Setup</string>
+    <string name="router_guide_verify_subheader">Confirm your home router is actively protecting your family network.</string>
+    <string name="router_guide_detected_router">Detected Router: %1$s</string>
 
     <!-- NetNest Box Profile -->
     <string name="box_profile_title">NetNest Box Profile</string>
@@ -132,4 +143,85 @@
     <string name="router_guide_reassurance_title">Peace of Mind</string>
     <string name="router_guide_reassurance_desc">Changing your router\'s DNS is completely safe. Your Wi-Fi network name, password, and connected devices remain untouched. You can restore Automatic DNS anytime in your router settings.</string>
     <string name="router_guide_ip_copied_btn">Copied!</string>
+    <string name="router_guide_btn_continue">Next</string>
+    <string name="router_guide_btn_back">Back</string>
+    <string name="router_guide_btn_finish">Finish Setup</string>
+    <string name="router_guide_step_counter">Step %1$d of %2$d</string>
+    <string name="router_guide_step1_hero_title">Copy your NetNest DNS IP</string>
+    <string name="router_guide_step1_hero_desc">Set this IP as your router\'s Primary DNS to protect every phone, tablet, and smart device on your home network without installing any software.</string>
+    <string name="router_guide_step2_hero_title">Log in to your router</string>
+    <string name="router_guide_step2_hero_desc">Open your router\'s administration portal in any web browser to access your local network configuration.</string>
+    <string name="router_guide_step2_open_btn">Open Router Page</string>
+    <string name="router_guide_step2_sticker_tip">Tip: Router login credentials (username and password) are typically printed on a sticker underneath your router.</string>
+    <string name="router_guide_step3_hero_title">Update DNS settings</string>
+    <string name="router_guide_step3_hero_desc">Find the Network, WAN, or DHCP section in your router settings and assign NetNest as your Primary DNS.</string>
+    <string name="router_guide_step3_primary_label">Primary DNS</string>
+    <string name="router_guide_step3_secondary_label">Secondary DNS</string>
+    <string name="router_guide_step3_secondary_hint">Leave blank (or 0.0.0.0)</string>
+    <string name="router_guide_step3_protection_note">Crucial: Leaving Secondary DNS empty prevents connected devices from bypassing NetNest parental filtering.</string>
+    <string name="router_guide_step4_hero_title">Reboot &amp; verify</string>
+    <string name="router_guide_step4_hero_desc">Save your router settings and restart the router. Then verify that NetNest is actively filtering queries across your home.</string>
+    <string name="router_guide_dns_address_label">YOUR DNS ADDRESS</string>
+    <string name="router_guide_router_admin_label">ROUTER ADMIN</string>
+    <string name="router_guide_step4_save_tip">Save your router settings and restart the router.</string>
+    <string name="router_guide_step4_reconnect_tip">After restarting your router, disconnect and reconnect your phone to Wi-Fi to load the new DNS settings.</string>
+    <string name="router_guide_tap_to_copy">Tap card to copy IP address</string>
+    <string name="router_guide_tap_to_open">Tap card to open router admin in browser</string>
+    <string name="router_guide_finish_anyway">Finish Setup Anyway</string>
+
+    <!-- Parent Account Profile -->
+    <string name="account_title">Account</string>
+    <string name="account_section_avatar">Profile Picture</string>
+    <string name="account_change_photo">Change Photo</string>
+    <string name="account_remove_photo">Remove Photo</string>
+    <string name="account_section_info">Account Information</string>
+    <string name="account_full_name_label">Full Name</string>
+    <string name="account_full_name_hint">Enter your full name</string>
+    <string name="account_email_label">Email Address</string>
+    <string name="account_email_helper">Primary account email (read-only)</string>
+    <string name="account_role_label">Relationship</string>
+    <string name="account_role_placeholder">Select your relationship</string>
+    <string name="account_save_button">Save Changes</string>
+    <string name="account_sign_out_button">Sign Out</string>
+    <string name="account_update_success">Profile updated successfully</string>
+    <string name="account_sign_out_title">Sign Out</string>
+    <string name="account_sign_out_desc">Are you sure you want to sign out of NetNest? You\'ll need to sign back in to manage your network and profiles.</string>
+    <string name="account_sign_out_confirm">Sign Out</string>
+    <string name="account_sign_out_cancel">Cancel</string>
+    <string name="account_error_name_empty">Full name cannot be empty</string>
+    <string name="account_error_name_invalid">Full name must be between 2 and 70 characters</string>
+    <string name="account_error_role_required">Please select your relationship</string>
+    <string name="account_error_avatar_failed">Failed to upload profile picture</string>
+    <string name="account_error_generic">Failed to update profile. Please try again.</string>
+
+    <!-- More / Settings Screen -->
+    <string name="more_title">More</string>
+    <string name="more_default_email">parent@netnest.local</string>
+    <string name="more_user_fallback">Parent</string>
+    <string name="more_profile_picture_desc">Parent profile picture</string>
+    <string name="more_hardware_section">NetNest Hardware &amp; Network</string>
+    <string name="more_router_setup_title">Router DNS Setup Guide</string>
+    <string name="more_router_setup_desc">Step-by-step guide to route home network DNS through NetNest</string>
+    <string name="more_legal_section">Legal &amp; Privacy</string>
+    <string name="more_terms">Terms of Service</string>
+    <string name="more_privacy">Privacy Policy</string>
+    <string name="more_about_section">About NetNest</string>
+    <string name="more_version_label">Version</string>
+    <string name="more_version_value">1.0.0 (Local MVP)</string>
+    <string name="more_architecture_label">Architecture</string>
+    <string name="more_architecture_value">Hybrid Local-First DNS Protection</string>
+    <string name="more_sign_out_button">Sign Out</string>
+    <string name="more_sign_out_title">Sign Out</string>
+    <string name="more_sign_out_message">Are you sure you want to sign out of NetNest? You\'ll need to sign back in to manage your network and profiles.</string>
+    <string name="more_sign_out_confirm">Sign Out</string>
+    <string name="more_sign_out_cancel">Cancel</string>
+
+    <!-- Edit Profile & Account View -->
+    <string name="account_edit_profile_btn">Edit Profile</string>
+    <string name="account_personal_info_section">Personal Information</string>
+    <string name="account_security_section">Security &amp; Session</string>
+    <string name="account_status_verified">Verified</string>
+    <string name="account_role_not_set">Not specified</string>
+    <string name="edit_profile_title">Edit Profile</string>
+    <string name="edit_profile_desc">Update your personal details, profile photo, and family role.</string>
 </resources>

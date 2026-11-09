@@ -46,12 +46,17 @@ import com.vibedevs3.netnest.feature.devices.ui.DevicesScreen
 import com.vibedevs3.netnest.feature.profiles.ui.ChildProfileScreen
 import com.vibedevs3.netnest.feature.profiles.ui.ChildrenScreen
 import com.vibedevs3.netnest.feature.profiles.navigation.ChildProfileDetailRoute
+import com.vibedevs3.netnest.feature.settings.AccountRoute
+import com.vibedevs3.netnest.feature.settings.EditProfileRoute
+import com.vibedevs3.netnest.feature.settings.account.EditProfileScreen
 import com.vibedevs3.netnest.feature.settings.BoxProfileRoute
 import com.vibedevs3.netnest.feature.settings.DiagnosticsRoute
 import com.vibedevs3.netnest.feature.settings.RouterDnsGuideRoute
+import com.vibedevs3.netnest.feature.settings.account.AccountScreen
 import com.vibedevs3.netnest.feature.settings.boxprofile.BoxProfileScreen
 import com.vibedevs3.netnest.feature.settings.diagnostics.DiagnosticsScreen
 import com.vibedevs3.netnest.feature.settings.guide.RouterDnsGuideScreen
+import com.vibedevs3.netnest.feature.settings.more.MoreScreen
 import com.vibedevs3.netnest.feature.setup.ConnectBoxRoute
 import com.vibedevs3.netnest.feature.setup.ConnectBoxScreen
 import dagger.hilt.android.AndroidEntryPoint
@@ -281,6 +286,24 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onManageBoxProfile = {
                                             navController.navigate(BoxProfileRoute)
+                                        },
+                                        onNavigateToAccount = {
+                                            navController.navigate(AccountRoute)
+                                        },
+                                        moreTabContent = {
+                                            MoreScreen(
+                                                onNavigateToRouterGuide = {
+                                                    navController.navigate(RouterDnsGuideRoute)
+                                                },
+                                                onNavigateToAccount = {
+                                                    navController.navigate(AccountRoute)
+                                                },
+                                                onSignOut = {
+                                                    navController.navigate(AuthRoute) {
+                                                        popUpTo<DashboardRoute> { inclusive = true }
+                                                    }
+                                                }
+                                            )
                                         }
                                     )
                                 }
@@ -313,6 +336,22 @@ class MainActivity : ComponentActivity() {
                                 }
                                 composable<RouterDnsGuideRoute> {
                                     RouterDnsGuideScreen(
+                                        onNavigateBack = { navController.popBackStack() }
+                                    )
+                                }
+                                composable<AccountRoute> {
+                                    AccountScreen(
+                                        onNavigateBack = { navController.popBackStack() },
+                                        onNavigateToEditProfile = { navController.navigate(EditProfileRoute) },
+                                        onSignOut = {
+                                            navController.navigate(AuthRoute) {
+                                                popUpTo<DashboardRoute> { inclusive = true }
+                                            }
+                                        }
+                                    )
+                                }
+                                composable<EditProfileRoute> {
+                                    EditProfileScreen(
                                         onNavigateBack = { navController.popBackStack() }
                                     )
                                 }

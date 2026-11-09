@@ -3,6 +3,10 @@ package com.vibedevs3.netnest.feature.settings.guide
 import app.cash.turbine.test
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
+import com.vibedevs3.netnest.domain.health.model.DnsDiagnosticReport
+import com.vibedevs3.netnest.domain.health.model.DnsShieldStatus
+import com.vibedevs3.netnest.domain.health.model.RouterBrand
+import com.vibedevs3.netnest.domain.health.usecase.DiagnoseDnsHealthUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import io.mockk.coEvery
 import io.mockk.every
@@ -18,6 +22,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -28,7 +33,16 @@ class RouterDnsGuideViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var appSettingsRepository: AppSettingsRepository
     private lateinit var probeBoxHealthUseCase: ProbeBoxHealthUseCase
+    private lateinit var diagnoseDnsHealthUseCase: DiagnoseDnsHealthUseCase
     private val boxBaseUrlFlow = MutableStateFlow<Result<String?>>(Result.success(null))
+
+    private val defaultDnsReport = DnsDiagnosticReport(
+        status = DnsShieldStatus.UNKNOWN,
+        activeDnsServers = listOf("192.168.1.1"),
+        detectedRouterBrand = RouterBrand.TP_LINK,
+        gatewayIp = "192.168.1.1",
+        expectedBoxIp = null
+    )
 
     @BeforeEach
     fun setUp() {
@@ -37,6 +51,9 @@ class RouterDnsGuideViewModelTest {
             every { boxBaseUrl } returns boxBaseUrlFlow
         }
         probeBoxHealthUseCase = mockk()
+        diagnoseDnsHealthUseCase = mockk {
+            coEvery { this@mockk.invoke(any()) } returns defaultDnsReport
+        }
     }
 
     @AfterEach
@@ -44,10 +61,31 @@ class RouterDnsGuideViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private fun createViewModel() = RouterDnsGuideViewModel(
+        appSettingsRepository = appSettingsRepository,
+        probeBoxHealthUseCase = probeBoxHealthUseCase,
+        diagnoseDnsHealthUseCase = diagnoseDnsHealthUseCase
+    )
+
+    @Test
+    fun `initial state starts unconfigured when boxBaseUrl is null`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertEquals("", state.boxIpAddress)
+            assertFalse(state.isBoxConfigured)
+            assertEquals("192.168.1.1", state.gatewayIp)
+            assertEquals("TP-Link", state.routerBrand)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun `extracts IP address correctly from boxBaseUrl`() = runTest {
         boxBaseUrlFlow.value = Result.success("http://192.168.0.171:8000")
-        val viewModel = RouterDnsGuideViewModel(appSettingsRepository, probeBoxHealthUseCase)
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.uiState.test {
@@ -60,7 +98,7 @@ class RouterDnsGuideViewModelTest {
 
     @Test
     fun `toggleStepCompleted adds and removes steps`() = runTest {
-        val viewModel = RouterDnsGuideViewModel(appSettingsRepository, probeBoxHealthUseCase)
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.toggleStepCompleted(1)
@@ -94,7 +132,7 @@ class RouterDnsGuideViewModelTest {
         )
         coEvery { probeBoxHealthUseCase("http://192.168.0.171:8000") } returns Result.success(sampleHealth)
 
-        val viewModel = RouterDnsGuideViewModel(appSettingsRepository, probeBoxHealthUseCase)
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.verifyDnsEnforcement()
@@ -104,7 +142,7 @@ class RouterDnsGuideViewModelTest {
             val state = awaitItem()
             assertFalse(state.isVerifyingDns)
             assertEquals(true, state.isDnsActive)
-            assertEquals(null, state.verificationErrorMessage)
+            assertNull(state.verificationErrorMessage)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -114,7 +152,7 @@ class RouterDnsGuideViewModelTest {
         boxBaseUrlFlow.value = Result.success("http://192.168.0.171:8000")
         coEvery { probeBoxHealthUseCase("http://192.168.0.171:8000") } returns Result.failure(Exception("Port 53 unreachable"))
 
-        val viewModel = RouterDnsGuideViewModel(appSettingsRepository, probeBoxHealthUseCase)
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.verifyDnsEnforcement()
@@ -127,5 +165,19 @@ class RouterDnsGuideViewModelTest {
             assertEquals("Port 53 unreachable", state.verificationErrorMessage)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `verifyDnsEnforcement without box fails immediately`() = runTest {
+        boxBaseUrlFlow.value = Result.success(null)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.verifyDnsEnforcement()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isDnsActive == true)
+        assertEquals("No NetNest Box connected to verify", state.verificationErrorMessage)
     }
 }

@@ -3,6 +3,8 @@ package com.vibedevs3.netnest.feature.settings.guide
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
+import com.vibedevs3.netnest.domain.health.model.RouterBrand
+import com.vibedevs3.netnest.domain.health.usecase.DiagnoseDnsHealthUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,7 +15,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class RouterDnsGuideUiState(
-    val boxIpAddress: String = "192.168.0.171",
+    val boxIpAddress: String = "",
+    val gatewayIp: String = "192.168.0.1",
+    val routerBrand: String? = null,
     val dnsPort: Int = 53,
     val isBoxConfigured: Boolean = false,
     val completedSteps: Set<Int> = emptySet(),
@@ -25,7 +29,8 @@ data class RouterDnsGuideUiState(
 @HiltViewModel
 class RouterDnsGuideViewModel @Inject constructor(
     private val appSettingsRepository: AppSettingsRepository,
-    private val probeBoxHealthUseCase: ProbeBoxHealthUseCase
+    private val probeBoxHealthUseCase: ProbeBoxHealthUseCase,
+    private val diagnoseDnsHealthUseCase: DiagnoseDnsHealthUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RouterDnsGuideUiState())
@@ -52,9 +57,31 @@ class RouterDnsGuideViewModel @Inject constructor(
                         )
                     }
                 } else {
-                    _uiState.update { it.copy(isBoxConfigured = false) }
+                    _uiState.update {
+                        it.copy(
+                            boxIpAddress = "",
+                            isBoxConfigured = false
+                        )
+                    }
                 }
+                detectGateway(url)
             }
+        }
+    }
+
+    private suspend fun detectGateway(expectedBoxUrl: String?) {
+        try {
+            val report = diagnoseDnsHealthUseCase(expectedBoxUrl)
+            _uiState.update { current ->
+                current.copy(
+                    gatewayIp = report.gatewayIp ?: current.gatewayIp,
+                    routerBrand = if (report.detectedRouterBrand != RouterBrand.GENERIC) {
+                        report.detectedRouterBrand.displayName
+                    } else null
+                )
+            }
+        } catch (_: Exception) {
+            // Non-fatal, retain default gateway
         }
     }
 
@@ -70,7 +97,18 @@ class RouterDnsGuideViewModel @Inject constructor(
     }
 
     fun verifyDnsEnforcement() {
-        val url = _uiState.value.boxIpAddress
+        val boxIp = _uiState.value.boxIpAddress
+        if (boxIp.isBlank()) {
+            _uiState.update {
+                it.copy(
+                    isVerifyingDns = false,
+                    isDnsActive = false,
+                    verificationErrorMessage = "No NetNest Box connected to verify"
+                )
+            }
+            return
+        }
+
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -79,7 +117,7 @@ class RouterDnsGuideViewModel @Inject constructor(
                 )
             }
 
-            val probeUrl = "http://${_uiState.value.boxIpAddress}:8000"
+            val probeUrl = "http://$boxIp:8000"
             val result = probeBoxHealthUseCase(probeUrl)
 
             if (result.isSuccess) {
@@ -89,7 +127,9 @@ class RouterDnsGuideViewModel @Inject constructor(
                     it.copy(
                         isVerifyingDns = false,
                         isDnsActive = isDnsOk,
-                        verificationErrorMessage = if (!isDnsOk) "DNS Engine reported inactive status: ${health.dnsEngine}" else null
+                        verificationErrorMessage = if (!isDnsOk) {
+                            "DNS Engine reported inactive status: ${health.dnsEngine}"
+                        } else null
                     )
                 }
             } else {
@@ -97,7 +137,8 @@ class RouterDnsGuideViewModel @Inject constructor(
                     it.copy(
                         isVerifyingDns = false,
                         isDnsActive = false,
-                        verificationErrorMessage = result.exceptionOrNull()?.localizedMessage ?: "Could not reach NetNest DNS engine"
+                        verificationErrorMessage = result.exceptionOrNull()?.localizedMessage
+                            ?: "Could not reach NetNest DNS engine"
                     )
                 }
             }

@@ -72,6 +72,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -83,19 +84,22 @@ import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
-import com.vibedevs3.netnest.core.ui.components.NetNestGridCard
+import coil.compose.SubcomposeAsyncImage
 import com.vibedevs3.netnest.core.ui.components.NetNestHeroCard
+import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
+import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 import com.vibedevs3.netnest.domain.activity.model.TrafficRange
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.model.AppTab
+import com.vibedevs3.netnest.feature.dashboard.model.UserUiModel
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeTopAppBar
+import com.vibedevs3.netnest.feature.dashboard.ui.components.InitialsBadge
 import com.vibedevs3.netnest.feature.dashboard.ui.components.NetNestBottomNavigationBar
-import com.vibedevs3.netnest.feature.dashboard.ui.components.ParentUserGuideSheet
 import com.vibedevs3.netnest.domain.health.model.DnsShieldStatus
 import com.vibedevs3.netnest.domain.health.model.DnsLeakType
 import android.content.Intent
@@ -124,6 +128,8 @@ fun DashboardScreen(
     onNavigateToActivity: () -> Unit = {},
     onNavigateToDiagnostics: () -> Unit = {},
     onNavigateToRouterGuide: () -> Unit = {},
+    onNavigateToAccount: () -> Unit = {},
+    moreTabContent: (@Composable () -> Unit)? = null,
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -187,9 +193,11 @@ fun DashboardScreen(
                         title = stringResource(AppTab.ACTIVITY.topBarTitleResId)
                     )
                 }
-                AppTab.MORE -> NetNestTopAppBar(
-                    title = stringResource(AppTab.MORE.topBarTitleResId)
-                )
+                AppTab.MORE -> if (moreTabContent == null) {
+                    NetNestTopAppBar(
+                        title = stringResource(AppTab.MORE.topBarTitleResId)
+                    )
+                }
             }
         },
         bottomBar = {
@@ -289,15 +297,19 @@ fun DashboardScreen(
                 ) {
                     activityTabContent?.invoke()
                 }
-                AppTab.MORE -> MoreTabContent(
-                    isLoading = uiState.isLoading,
-                    onSignOut = { viewModel.signOut() },
-                    onManageBoxProfile = onManageBoxProfile,
-                    onNavigateToActivity = { viewModel.selectTab(AppTab.ACTIVITY) },
-                    onNavigateToDiagnostics = onNavigateToDiagnostics,
-                    onNavigateToRouterGuide = onNavigateToRouterGuide,
-                    modifier = Modifier.padding(innerPadding)
-                )
+                AppTab.MORE -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (moreTabContent != null) {
+                                Modifier.padding(bottom = innerPadding.calculateBottomPadding())
+                            } else {
+                                Modifier.padding(innerPadding)
+                            }
+                        )
+                ) {
+                    moreTabContent?.invoke()
+                }
             }
         }
     }
@@ -1581,326 +1593,6 @@ private fun trafficBarLabel(startLocal: String, range: TrafficRange): String = t
 } catch (_: Exception) {
     ""
 }
-
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun MoreTabContent(
-    isLoading: Boolean,
-    onSignOut: () -> Unit,
-    onManageBoxProfile: () -> Unit,
-    onNavigateToActivity: () -> Unit,
-    onNavigateToDiagnostics: () -> Unit,
-    onNavigateToRouterGuide: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val uriHandler = LocalUriHandler.current
-    var showUserGuideSheet by remember { mutableStateOf(false) }
-    var showSignOutConfirmDialog by remember { mutableStateOf(false) }
-
-    if (showUserGuideSheet) {
-        ParentUserGuideSheet(
-            onDismiss = { showUserGuideSheet = false }
-        )
-    }
-
-    if (showSignOutConfirmDialog) {
-        SignOutConfirmDialog(
-            onConfirm = onSignOut,
-            onDismiss = { showSignOutConfirmDialog = false }
-        )
-    }
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
-    ) {
-        // Section 1: Secondary Feature Hub Grid (2 columns + full-width Parent Guide)
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                text = stringResource(R.string.dashboard_more_features_section),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 4.dp)
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(modifier = Modifier.weight(1f)) {
-                    NetNestGridCard(
-                        title = stringResource(R.string.dashboard_more_activity_title),
-                        description = stringResource(R.string.dashboard_more_activity_desc),
-                        icon = painterResource(R.drawable.ic_nav_insights_filled),
-                        onClick = onNavigateToActivity
-                    )
-                }
-                Box(modifier = Modifier.weight(1f)) {
-                    NetNestGridCard(
-                        title = stringResource(R.string.dashboard_more_box_profile_title),
-                        description = stringResource(R.string.dashboard_more_box_profile_desc),
-                        icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_router),
-                        onClick = onManageBoxProfile
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(modifier = Modifier.weight(1f)) {
-                    NetNestGridCard(
-                        title = stringResource(R.string.dashboard_more_system_status_title),
-                        description = stringResource(R.string.dashboard_more_system_status_desc),
-                        icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_health),
-                        onClick = onNavigateToDiagnostics
-                    )
-                }
-                Box(modifier = Modifier.weight(1f)) {
-                    NetNestGridCard(
-                        title = stringResource(R.string.dashboard_more_router_setup_title),
-                        description = stringResource(R.string.dashboard_more_router_setup_desc),
-                        icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_dns),
-                        onClick = onNavigateToRouterGuide
-                    )
-                }
-            }
-
-            NetNestGridCard(
-                title = stringResource(R.string.dashboard_more_user_guide_title),
-                description = stringResource(R.string.dashboard_more_user_guide_desc),
-                icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_menu_book),
-                onClick = { showUserGuideSheet = true },
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        // Section 2: Legal & Privacy
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                text = stringResource(R.string.dashboard_more_legal_section),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 4.dp)
-            )
-
-            NetNestCard(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { uriHandler.openUri(TERMS_OF_SERVICE_URL) }
-                            .padding(vertical = 12.dp, horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_more_terms),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                        thickness = 0.5.dp,
-                        modifier = Modifier.padding(vertical = 4.dp)
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { uriHandler.openUri(PRIVACY_POLICY_URL) }
-                            .padding(vertical = 12.dp, horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_more_privacy),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        // Section 3: About NetNest
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                text = stringResource(R.string.dashboard_more_about_section),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 4.dp)
-            )
-
-            NetNestCard(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_more_version_label),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = stringResource(R.string.dashboard_more_version_value),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_more_architecture_label),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = stringResource(R.string.dashboard_more_architecture_value),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            }
-        }
-
-        // Section 4: Account & Session
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                text = stringResource(R.string.dashboard_more_account_section),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 4.dp)
-            )
-
-            OutlinedButton(
-                onClick = { showSignOutConfirmDialog = true },
-                enabled = !isLoading,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error
-                )
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.error,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                        contentDescription = stringResource(R.string.dashboard_sign_out_button),
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.dashboard_sign_out_button),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-    }
-}
-
-@Composable
-private fun SignOutConfirmDialog(
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.dashboard_sign_out_confirm_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Text(
-                text = stringResource(R.string.dashboard_sign_out_confirm_message),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onDismiss()
-                    onConfirm()
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
-                ),
-                shape = RoundedCornerShape(50),
-                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.dashboard_sign_out_confirm_action),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                )
-            }
-        },
-        dismissButton = {
-            OutlinedButton(
-                onClick = onDismiss,
-                shape = RoundedCornerShape(50),
-                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.dashboard_sign_out_cancel_action),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
-                )
-            }
-        },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 0.dp
-    )
-}
-
 
 
 @OptIn(ExperimentalMaterial3Api::class)
