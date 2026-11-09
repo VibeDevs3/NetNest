@@ -331,10 +331,8 @@
     <string name="child_profile_paired_companion_title_clean">NetNest Kids app Paired</string>
     <string name="child_profile_paired_companion_title">%1$s\'s Protected Phone</string>
     <string name="child_profile_paired_companion_title_generic">Protected Child Phone</string>
-    <string name="child_profile_paired_companion_badge">Protected &amp; Guarding</string>
     <string name="child_profile_paired_companion_desc">NetNest Kids Safe Shield is actively filtering and anti-tamper locked.</string>
     <string name="child_profile_manage_companion_button">Manage Protection</string>
-    <string name="child_profile_pair_another_device">+ Link Another Device</string>
     <string name="child_profile_pair_another_title">Link Another Device to %1$s</string>
     <string name="child_profile_pair_another_title_generic">Link Another Device</string>
     <string name="child_profile_pair_another_subtitle">Protect another phone or tablet for %1$s</string>

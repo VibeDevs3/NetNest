@@ -87,8 +87,6 @@ fun PairCompanionBottomSheet(
     onChangePin: () -> Unit = {},
     onCancelPairing: () -> Unit = {},
     onPairingSuccess: () -> Unit = {},
-    pairUri: String = "",
-    manualCode: String = "",
     onDismiss: () -> Unit
 ) {
     var localPin by remember(pin) { mutableStateOf(pin) }

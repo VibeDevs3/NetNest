@@ -5,7 +5,6 @@ import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -263,8 +262,6 @@ fun PairKidsAppScreen(
                 viewModel.onCompanionPairedSuccess()
                 onNavigateBack()
             },
-            pairUri = uiState.pairPayloadUri,
-            manualCode = uiState.pairManualCode,
             onDismiss = if (uiState.pairCompanionStep == CompanionPairingStep.PAIRED_SUCCESS) {
                 {
                     viewModel.finishPairingAndDismiss()

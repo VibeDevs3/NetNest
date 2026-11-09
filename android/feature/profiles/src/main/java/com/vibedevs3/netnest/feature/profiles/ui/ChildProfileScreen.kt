@@ -72,7 +72,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -325,8 +324,6 @@ fun ChildProfileScreen(
                 onChangePin = viewModel::editPairingPin,
                 onCancelPairing = viewModel::cancelPairingSession,
                 onPairingSuccess = viewModel::onCompanionPairedSuccess,
-                pairUri = uiState.pairPayloadUri,
-                manualCode = uiState.pairManualCode,
                 onDismiss = if (uiState.pairCompanionStep == com.vibedevs3.netnest.feature.profiles.model.CompanionPairingStep.PAIRED_SUCCESS) {
                     viewModel::finishPairingAndDismiss
                 } else {
@@ -529,7 +526,6 @@ private fun ChildProfileContent(
         Spacer(modifier = Modifier.height(8.dp))
         if (uiState.isCompanionPaired) {
             PairedCompanionCard(
-                childName = uiState.childName,
                 deviceName = uiState.companionDeviceName,
                 onManageClick = onOpenManageCompanion,
                 onPairAnotherClick = onOpenPairCompanion
@@ -1587,7 +1583,6 @@ private fun PairCompanionCard(
  */
 @Composable
 private fun PairedCompanionCard(
-    childName: String,
     deviceName: String,
     onManageClick: () -> Unit,
     onPairAnotherClick: () -> Unit
@@ -1646,7 +1641,9 @@ private fun PairedCompanionCard(
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = name,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontWeight = FontWeight.Medium
+                            ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
