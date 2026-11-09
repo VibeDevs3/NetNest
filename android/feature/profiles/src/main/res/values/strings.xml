@@ -336,6 +336,9 @@
     <string name="child_profile_pair_another_device">+ Link Another Device</string>
     <string name="child_profile_pair_another_title">Link Another Device to %1$s</string>
     <string name="child_profile_pair_another_title_generic">Link Another Device</string>
+    <string name="child_profile_pair_another_subtitle">Protect another phone or tablet for %1$s</string>
+    <string name="child_profile_pair_another_subtitle_generic">Protect another phone or tablet</string>
+    <string name="child_profile_companion_active_subtitle">NetNest Kids • Safe Shield Active</string>
     <string name="child_profile_pair_another_desc">Enter %1$s\'s 4-digit code on the new phone or tablet. Both devices will share the same rules and curfews.</string>
     <string name="child_profile_pair_another_desc_generic">Enter your child\'s 4-digit code on the new phone or tablet. Both devices will share the same rules and curfews.</string>
     <string name="child_profile_manage_sheet_title">Companion Device Protection</string>

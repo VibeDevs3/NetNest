@@ -224,6 +224,11 @@
 
     <!-- Home dashboard: query volume for today -->
     <string name="dashboard_network_today_title">Network today</string>
+    <string name="dashboard_network_range_today">Today</string>
+    <string name="dashboard_network_range_7d">7 Days</string>
+    <string name="dashboard_home_dns_traffic_7d">DNS TRAFFIC (7 DAYS)</string>
+    <string name="dashboard_network_range_today_headline">Hourly Activity</string>
+    <string name="dashboard_network_range_7d_headline">Daily Activity</string>
     <string name="dashboard_network_stat_queries">Queries</string>
     <string name="dashboard_network_stat_blocked">Blocked</string>
     <string name="dashboard_network_stat_devices">Protected devices</string>
@@ -231,6 +236,7 @@
     <string name="dashboard_network_updated">Updated %1$s</string>
     <string name="dashboard_network_cached">Cached · as of %1$s</string>
     <string name="dashboard_network_empty">No DNS queries recorded yet today</string>
+    <string name="dashboard_network_empty_7d">No DNS queries recorded in the past 7 days</string>
     <string name="dashboard_network_legend_total">All queries</string>
     <string name="dashboard_network_legend_blocked">Blocked</string>
     <string name="dashboard_network_chart_desc">Query volume today. Total: %1$d. Blocked: %2$d.</string>

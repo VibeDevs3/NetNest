@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.domain.activity.model.QueryAction
+import com.vibedevs3.netnest.domain.activity.model.TrafficRange
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivityEventsUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivitySummaryUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.ObserveTrafficSeriesUseCase
@@ -718,6 +719,17 @@ class DashboardViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    /**
+     * Switches the active query volume window (Today 24h vs. Past 7 days).
+     * Triggers a live Room subscription switch and kicks off an asynchronous fetch.
+     */
+    fun selectTrafficRange(range: TrafficRange) {
+        if (_uiState.value.trafficRange == range) return
+        _uiState.update { it.copy(trafficRange = range) }
+        observeTraffic()
+        refreshTraffic()
     }
 
     private fun refreshSystemInfo() {

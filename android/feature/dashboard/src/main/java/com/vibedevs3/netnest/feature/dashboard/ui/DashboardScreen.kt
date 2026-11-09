@@ -3,6 +3,7 @@ package com.vibedevs3.netnest.feature.dashboard.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -238,6 +239,7 @@ fun DashboardScreen(
                     onAddChildProfile = { viewModel.selectTab(AppTab.CHILDREN) },
                     onFixDnsLeak = { viewModel.openRouterAssistant() },
                     onRecheckDns = { viewModel.checkDnsDiagnostics(userTriggered = true) },
+                    onSelectTrafficRange = { range -> viewModel.selectTrafficRange(range) },
                     modifier = Modifier.padding(innerPadding)
                 )
                 AppTab.CHILDREN -> Box(
@@ -341,7 +343,8 @@ private fun HomeTabContent(
     onToggleSchedule: (Int, Boolean) -> Unit = { _, _ -> },
     onAddChildProfile: () -> Unit = onNavigateToChildren,
     onFixDnsLeak: () -> Unit = {},
-    onRecheckDns: () -> Unit = {}
+    onRecheckDns: () -> Unit = {},
+    onSelectTrafficRange: (TrafficRange) -> Unit = {}
 ) {
     PullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
@@ -444,7 +447,8 @@ private fun HomeTabContent(
                     // Section 2: DNS Traffic Today
                     HomeDnsTrafficHeroCard(
                         uiState = uiState,
-                        onNavigateToActivity = onNavigateToActivity
+                        onNavigateToActivity = onNavigateToActivity,
+                        onSelectTrafficRange = onSelectTrafficRange
                     )
 
                     // Section 3: Active Schedules
@@ -1008,11 +1012,21 @@ private fun HomeFamilyProfilesSection(
 @Composable
 private fun HomeDnsTrafficHeroCard(
     uiState: DashboardUiState,
-    onNavigateToActivity: () -> Unit
+    onNavigateToActivity: () -> Unit,
+    onSelectTrafficRange: (TrafficRange) -> Unit = {}
 ) {
     val numberFormatter = remember { NumberFormat.getIntegerInstance() }
-    val totalQueries = uiState.totalQueriesToday
-    val blockedQueries = uiState.blockedQueriesToday
+    val is7d = uiState.trafficRange == TrafficRange.SEVEN_DAYS
+    val totalQueries = if (is7d) {
+        uiState.trafficSeries?.totals?.total ?: uiState.totalQueriesToday
+    } else {
+        uiState.totalQueriesToday
+    }
+    val blockedQueries = if (is7d) {
+        uiState.trafficSeries?.totals?.blocked ?: uiState.blockedQueriesToday
+    } else {
+        uiState.blockedQueriesToday
+    }
 
     Surface(
         shape = RoundedCornerShape(28.dp),
@@ -1034,7 +1048,10 @@ private fun HomeDnsTrafficHeroCard(
             ) {
                 Column {
                     Text(
-                        text = stringResource(R.string.dashboard_home_dns_traffic_today),
+                        text = stringResource(
+                            if (is7d) R.string.dashboard_home_dns_traffic_7d
+                            else R.string.dashboard_home_dns_traffic_today
+                        ),
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp
@@ -1170,6 +1187,40 @@ private fun HomeDnsTrafficHeroCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
+            // Traffic Range Switcher & Activity Headline
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(
+                        if (is7d) R.string.dashboard_network_range_7d_headline
+                        else R.string.dashboard_network_range_today_headline
+                    ),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    TrafficRangePill(
+                        label = stringResource(R.string.dashboard_network_range_today),
+                        isSelected = !is7d,
+                        onClick = { onSelectTrafficRange(TrafficRange.TODAY) }
+                    )
+                    TrafficRangePill(
+                        label = stringResource(R.string.dashboard_network_range_7d),
+                        isSelected = is7d,
+                        onClick = { onSelectTrafficRange(TrafficRange.SEVEN_DAYS) }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             // Real Time Distribution Chart from Room TrafficSeries
             Surface(
                 shape = RoundedCornerShape(18.dp),
@@ -1210,7 +1261,7 @@ private fun HomeDnsTrafficHeroCard(
                                 ) {}
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = trafficBarLabel(bucket.startLocal, TrafficRange.TODAY),
+                                    text = trafficBarLabel(bucket.startLocal, uiState.trafficRange),
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -1225,7 +1276,10 @@ private fun HomeDnsTrafficHeroCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = stringResource(R.string.dashboard_network_empty),
+                            text = stringResource(
+                                if (is7d) R.string.dashboard_network_empty_7d
+                                else R.string.dashboard_network_empty
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1602,10 +1656,33 @@ private fun trafficBarLabel(startLocal: String, range: TrafficRange): String = t
     if (range == TrafficRange.TODAY) {
         NetNestTimeFormat.formatHourLabel(parsed.toInstant())
     } else {
-        parsed.dayOfMonth.toString()
+        parsed.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
     }
 } catch (_: Exception) {
     ""
+}
+
+@Composable
+private fun TrafficRangePill(
+    label: String,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        border = if (isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+            ),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+        )
+    }
 }
 
 

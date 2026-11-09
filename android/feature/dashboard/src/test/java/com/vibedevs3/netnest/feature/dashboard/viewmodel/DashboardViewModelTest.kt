@@ -862,6 +862,38 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `selecting traffic range switches range and refreshes timeseries`() = runTest(testDispatcher) {
+        viewModel = createHomeViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(TEST_BOX_URL)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(TrafficRange.TODAY, viewModel.uiState.value.trafficRange)
+
+        viewModel.selectTrafficRange(TrafficRange.SEVEN_DAYS)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(TrafficRange.SEVEN_DAYS, viewModel.uiState.value.trafficRange)
+        assertEquals(TrafficRange.SEVEN_DAYS, fakeActivityRepo.lastRefreshRange)
+    }
+
+    @Test
+    fun `selecting same traffic range does not trigger redundant refresh`() = runTest(testDispatcher) {
+        viewModel = createHomeViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeAppSettingsRepo.emitBoxBaseUrl(TEST_BOX_URL)
+        testScheduler.advanceUntilIdle()
+
+        val initialCallCount = fakeActivityRepo.refreshCallCount
+        viewModel.selectTrafficRange(TrafficRange.TODAY)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(initialCallCount, fakeActivityRepo.refreshCallCount)
+    }
+
+    @Test
     fun `refreshing a reachable box loads system info, filtering state and traffic`() = runTest(testDispatcher) {
         viewModel = createHomeViewModel()
         testScheduler.advanceUntilIdle()

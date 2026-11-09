@@ -22,6 +22,21 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### 7-Day Chart Toggle on Network Today (2026-11-09)
+- **7-Day & Today Traffic Range Switcher (`DashboardScreen.kt`, `DashboardViewModel.kt`)**:
+  - Integrated dual-pill toggle (`Today` vs `7 Days`) into `HomeDnsTrafficHeroCard` using Material 3 Expressive 50% pill styling (`TrafficRangePill`).
+  - Wired `DashboardViewModel.selectTrafficRange()` to trigger `observeTraffic()` and `refreshTraffic()` with `TrafficRange.SEVEN_DAYS` (`range=7d&bucket=day`).
+  - Hero card dynamically updates total and blocked queries based on active range totals (`uiState.trafficSeries?.totals`).
+  - Added short day-of-week axis labels (`Mon`, `Tue`, etc.) for 7-day mode while preserving 12-hour AM/PM hour labels (`NetNestTimeFormat.formatHourLabel`) for Today mode.
+  - Added range-aware empty state message (`R.string.dashboard_network_empty_7d`).
+- **Child Profile Companion Device Card Subtitle Polish (`ChildProfileScreen.kt`)**:
+  - Added localized subtitles `child_profile_companion_active_subtitle` ("NetNest Kids • Safe Shield Active") and `child_profile_pair_another_subtitle`.
+  - Added `maxLines = 2` on paired companion card title to prevent text clipping.
+- **Verification**:
+  - 100% unit tests passing in `:feature:dashboard:testDebugUnitTest` and `:feature:profiles:testDebugUnitTest`.
+  - Clean compilation in `:app:assembleDebug`.
+  - On-device validation verified on Google Pixel 9 hardware.
+
 ### Step J: App-Wide 12-Hour AM/PM Time Format Verification & Stale Telemetry Indicator (2026-11-09)
 - **Schedule Time Range Formatting (`ChildProfileScreen.kt`)**:
   - Replaced raw 24-hour string display with `NetNestTimeFormat.formatWallClockRange(schedule.startTime, schedule.endTime)` (e.g. `9:00 PM – 7:00 AM`).

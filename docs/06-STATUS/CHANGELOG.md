@@ -1,5 +1,22 @@
 # NetNest — Changelog
 
+## 1.10.17 - 7-Day Chart Toggle on Home Network Card & Profile Card Subtitles
+
+### Added / Changed
+
+- **Home Traffic Range Switcher (`DashboardScreen.kt`, `DashboardViewModel.kt`)**:
+  - Integrated dual-pill toggle (`Today` vs `7 Days`) into `HomeDnsTrafficHeroCard` using Material 3 Expressive 50% pill styling (`TrafficRangePill`).
+  - Added `DashboardViewModel.selectTrafficRange()` to switch active range (`range=7d&bucket=day` vs `range=today&bucket=hour`), triggering timeseries observation and network refresh.
+  - Dynamically computes total and blocked queries from active range totals (`uiState.trafficSeries?.totals`).
+  - Added short day-of-week axis labels (`Mon`, `Tue`, etc.) for 7-day mode alongside 12-hour AM/PM hour labels for Today mode.
+  - Added range-aware empty state message (`R.string.dashboard_network_empty_7d`).
+- **Child Profile Companion Device Subtitles (`ChildProfileScreen.kt`, `strings.xml`)**:
+  - Added localized subtitles `child_profile_companion_active_subtitle` ("NetNest Kids • Safe Shield Active") and `child_profile_pair_another_subtitle`.
+  - Added `maxLines = 2` on paired companion card title to prevent clipping.
+- **Verification**:
+  - Unit tests passing in `:feature:dashboard:testDebugUnitTest` and `:feature:profiles:testDebugUnitTest`.
+  - Tested on physical Google Pixel 9 hardware via `adb`.
+
 ## 1.10.16 - App-Wide 12-Hour AM/PM Time Formatting & Cached Network Telemetry Label
 
 ### Added / Changed

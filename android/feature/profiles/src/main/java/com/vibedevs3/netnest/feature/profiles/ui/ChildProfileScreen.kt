@@ -1578,9 +1578,11 @@ private fun PairCompanionCard(
 }
 
 /**
- * Commercial Paired Companion Device Card Button.
- * Shown when child phone is successfully paired with NetNest Kids.
- * Tapping anywhere opens companion management details.
+ * Commercial Paired Companion Devices Group.
+ * Follows Google Family Link and modern M3 Expressive companion patterns:
+ * 1. Prominently displays the paired device name (e.g. "Pixel 8", "Galaxy S23", etc.) with live active shield status.
+ * 2. Tapping the device row opens full companion protection management details.
+ * 3. Provides an integrated "+ Link Another Device" / "Pair another device" row button in the grouped card container.
  */
 @Composable
 private fun PairedCompanionCard(
@@ -1589,99 +1591,196 @@ private fun PairedCompanionCard(
     onManageClick: () -> Unit,
     onPairAnotherClick: () -> Unit
 ) {
-    val cardShape = groupedCornerShape(index = 0, totalCount = 1)
-    Surface(
-        shape = cardShape,
-        color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(cardShape)
-            .clickable(onClick = onManageClick)
+    val rawDevices = deviceName.split(",")
+        .map { it.trim() }
+        .filter { it.isNotBlank() }
+    val deviceList = if (rawDevices.isNotEmpty()) {
+        rawDevices
+    } else {
+        listOf(
+            if (childName.isNotBlank()) {
+                stringResource(R.string.child_profile_paired_companion_title, childName)
+            } else {
+                stringResource(R.string.child_profile_paired_companion_title_generic)
+            }
+        )
+    }
+
+    val totalRows = deviceList.size + 1
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val iconShape = CircleShape
+        // Paired Device Rows
+        deviceList.forEachIndexed { index, name ->
+            val rowShape = groupedCornerShape(index = index, totalCount = totalRows)
             Surface(
-                shape = iconShape,
-                color = Color(0xFF10B981).copy(alpha = 0.16f),
+                shape = rowShape,
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(iconShape)
+                    .fillMaxWidth()
+                    .clip(rowShape)
+                    .clickable(onClick = onManageClick)
             ) {
-                Box(contentAlignment = Alignment.Center) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF10B981).copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone),
+                            contentDescription = null,
+                            tint = Color(0xFF047857),
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(14.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = name,
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+
+                            Surface(
+                                shape = RoundedCornerShape(percent = 50),
+                                color = Color(0xFF10B981).copy(alpha = 0.14f),
+                                modifier = Modifier.clip(RoundedCornerShape(percent = 50))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFF10B981))
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.child_profile_paired_companion_badge),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = Color(0xFF047857)
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(2.dp))
+
+                        Text(
+                            text = stringResource(R.string.child_profile_companion_active_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
                     Icon(
-                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone),
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = Color(0xFF047857),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         modifier = Modifier.size(22.dp)
                     )
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+        // "Pair Another Device" Action Row Button
+        val pairAnotherShape = groupedCornerShape(index = totalRows - 1, totalCount = totalRows)
+        Surface(
+            shape = pairAnotherShape,
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(pairAnotherShape)
+                .clickable(onClick = onPairAnotherClick)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)),
+                    contentAlignment = Alignment.Center
                 ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (childName.isNotBlank()) {
-                            stringResource(R.string.child_profile_paired_companion_title, childName)
+                            stringResource(R.string.child_profile_pair_another_title, childName)
                         } else {
-                            stringResource(R.string.child_profile_paired_companion_title_generic)
+                            stringResource(R.string.child_profile_pair_another_title_generic)
                         },
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
 
-                    val badgeShape = RoundedCornerShape(percent = 50)
-                    Surface(
-                        shape = badgeShape,
-                        color = Color(0xFF10B981).copy(alpha = 0.15f),
-                        modifier = Modifier.clip(badgeShape)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF10B981))
-                            )
-                            Text(
-                                text = stringResource(R.string.child_profile_paired_companion_badge),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF047857)
-                            )
-                        }
-                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+
+                    Text(
+                        text = if (childName.isNotBlank()) {
+                            stringResource(R.string.child_profile_pair_another_subtitle, childName)
+                        } else {
+                            stringResource(R.string.child_profile_pair_another_subtitle_generic)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = stringResource(R.string.child_profile_paired_companion_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                    modifier = Modifier.size(22.dp)
                 )
             }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp)
-            )
         }
     }
 }
