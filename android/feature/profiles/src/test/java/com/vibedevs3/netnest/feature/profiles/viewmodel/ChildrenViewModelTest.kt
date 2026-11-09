@@ -15,7 +15,7 @@ import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.schedule.model.Schedule
 import com.vibedevs3.netnest.domain.schedule.repository.ScheduleRepository
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
-import com.vibedevs3.netnest.feature.profiles.model.ShortcutType
+import com.vibedevs3.netnest.feature.profiles.R
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
 import com.vibedevs3.netnest.domain.profile.usecase.CreateProfileUseCase
@@ -627,7 +627,7 @@ class ChildrenViewModelTest {
         }
     }
     @Test
-    fun `maps active schedules and blocked apps into profile shortcuts`() = runTest {
+    fun `maps active schedules, blocked app icons, and content filtering with custom domains`() = runTest {
         viewModel = createViewModel()
 
         val policy = Policy(
@@ -636,10 +636,11 @@ class ChildrenViewModelTest {
             safeSearchEnabled = true,
             rules = listOf(
                 PolicyRule(id = 1, policyId = 101, type = "SERVICE", target = "youtube", action = "BLOCK"),
-                PolicyRule(id = 2, policyId = 101, type = "SERVICE", target = "tiktok", action = "BLOCK")
+                PolicyRule(id = 2, policyId = 101, type = "SERVICE", target = "tiktok", action = "BLOCK"),
+                PolicyRule(id = 3, policyId = 101, type = "DOMAIN", target = "example.com", action = "BLOCK")
             )
         )
-        val schedule = Schedule(
+        val enabledSchedule = Schedule(
             id = 1,
             name = "Bedtime",
             policyId = 101,
@@ -648,34 +649,45 @@ class ChildrenViewModelTest {
             endTime = "07:00",
             enabled = true
         )
+        val disabledSchedule = Schedule(
+            id = 2,
+            name = "Study Hours",
+            policyId = 101,
+            days = "0,1,2,3,4",
+            startTime = "16:00",
+            endTime = "18:00",
+            enabled = false
+        )
 
         profileRepository.profilesFlow.value = listOf(
             Profile(id = 1, name = "Ayaan", description = "Age 8", enabled = true, policyId = 101, createdAt = "2026-10-16", updatedAt = "2026-10-16")
         )
         policyRepository.policiesFlow.value = listOf(policy)
-        scheduleRepository.schedulesFlow.value = listOf(schedule)
+        scheduleRepository.schedulesFlow.value = listOf(enabledSchedule, disabledSchedule)
 
         advanceUntilIdle()
 
         val ayaan = viewModel.uiState.value.profiles.first()
-        assertEquals(3, ayaan.shortcuts.size)
+        val overview = ayaan.overview
+        assertTrue(overview.hasAnyActiveControls)
 
-        val schedShortcut = ayaan.shortcuts.find { it.type == ShortcutType.SCHEDULE }
-        assertNotNull(schedShortcut)
-        assertTrue(schedShortcut!!.label.contains("Bedtime"))
+        // Blocked app icons
+        assertEquals(2, overview.blockedAppIcons.size)
+        assertTrue(overview.blockedAppIcons.contains(R.drawable.ic_logo_youtube))
+        assertTrue(overview.blockedAppIcons.contains(R.drawable.ic_logo_tiktok))
 
-        val appsShortcut = ayaan.shortcuts.find { it.type == ShortcutType.BLOCKED_APPS }
-        assertNotNull(appsShortcut)
-        assertTrue(appsShortcut!!.label.contains("YouTube"))
-        assertTrue(appsShortcut.label.contains("TikTok"))
+        // Only enabled schedules are shown
+        assertEquals(1, overview.activeSchedules.size)
+        assertEquals("Bedtime", overview.activeSchedules.first().name)
 
-        val webShortcut = ayaan.shortcuts.find { it.type == ShortcutType.WEB_FILTER }
-        assertNotNull(webShortcut)
-        assertEquals("SafeSearch", webShortcut!!.label)
+        // Content filtering includes full name and + Custom Domain
+        assertNotNull(overview.contentFilterSummary)
+        assertTrue(overview.contentFilterSummary!!.contains("SafeSearch"))
+        assertTrue(overview.contentFilterSummary!!.contains("+ Custom Domain"))
     }
 
     @Test
-    fun `shows quick setup shortcut when no rules or schedules are configured`() = runTest {
+    fun `overview has no active controls when nothing is configured`() = runTest {
         viewModel = createViewModel()
 
         profileRepository.profilesFlow.value = listOf(
@@ -685,7 +697,6 @@ class ChildrenViewModelTest {
         advanceUntilIdle()
 
         val ayaan = viewModel.uiState.value.profiles.first()
-        assertEquals(1, ayaan.shortcuts.size)
-        assertEquals(ShortcutType.QUICK_SETUP, ayaan.shortcuts.first().type)
+        assertFalse(ayaan.overview.hasAnyActiveControls)
     }
 }

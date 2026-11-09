@@ -2,6 +2,8 @@ package com.vibedevs3.netnest.feature.profiles.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +64,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -74,8 +77,7 @@ import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
 import com.vibedevs3.netnest.feature.profiles.R
 import com.vibedevs3.netnest.feature.profiles.model.ChildrenEvent
 import com.vibedevs3.netnest.feature.profiles.model.ChildrenUiState
-import com.vibedevs3.netnest.feature.profiles.model.ChildShortcutUiModel
-import com.vibedevs3.netnest.feature.profiles.model.ShortcutType
+import com.vibedevs3.netnest.feature.profiles.model.SchedulePillUiModel
 import com.vibedevs3.netnest.feature.profiles.model.ProfileUiModel
 import com.vibedevs3.netnest.feature.profiles.viewmodel.ChildrenViewModel
 
@@ -429,19 +431,51 @@ private fun ChildProfileCard(
                 }
             }
 
-            // Row 2.5: Active Shortcuts & Quick Look (Schedules, Apps & Games, Web Filtering)
-            if (profile.shortcuts.isNotEmpty()) {
+            // Row 2.5: Active Controls FlowRow (1. Stacked App Icons, 2. Schedule Pills, 3. Content Filtering text)
+            if (profile.overview.hasAnyActiveControls) {
                 Spacer(modifier = Modifier.height(10.dp))
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    profile.shortcuts.forEach { shortcut ->
-                        ChildShortcutChip(
-                            shortcut = shortcut,
-                            onClick = onProfileClicked
+                    // 1. App and games icon stack (NO chip/pill!)
+                    if (profile.overview.blockedAppIcons.isNotEmpty()) {
+                        BlockedAppsIconStack(
+                            icons = profile.overview.blockedAppIcons,
+                            overflowCount = profile.overview.overflowCount
                         )
+                    }
+
+                    // 2. Schedule (pill/chip with distinct design & color, only if turned on)
+                    profile.overview.activeSchedules.forEach { schedule ->
+                        SchedulePill(schedule = schedule)
+                    }
+
+                    // 3. Content filtering (no chip/pill, full name, + Custom Domain if added, smaller text)
+                    val filterSummary = profile.overview.contentFilterSummary
+                    if (!filterSummary.isNullOrBlank()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = filterSummary,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
@@ -464,8 +498,8 @@ private fun ChildProfileCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             painter = painterResource(
@@ -526,8 +560,7 @@ private fun AssignedDeviceChip(
         modifier = modifier
     ) {
         Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
         ) {
             Icon(
                 painter = painterResource(id = iconRes),
@@ -548,106 +581,86 @@ private fun AssignedDeviceChip(
 }
 
 @Composable
-private fun ChildShortcutChip(
-    shortcut: ChildShortcutUiModel,
-    onClick: () -> Unit,
+private fun BlockedAppsIconStack(
+    icons: List<Int>,
+    overflowCount: Int,
     modifier: Modifier = Modifier
 ) {
-    val (containerColor, contentColor, iconTint) = when (shortcut.type) {
-        ShortcutType.SCHEDULE -> when {
-            shortcut.isPaused -> Triple(
-                MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f),
-                MaterialTheme.colorScheme.onTertiaryContainer,
-                MaterialTheme.colorScheme.tertiary
-            )
-            shortcut.isHighlighted -> Triple(
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
-                MaterialTheme.colorScheme.onPrimaryContainer,
-                MaterialTheme.colorScheme.primary
-            )
-            else -> Triple(
-                MaterialTheme.colorScheme.background,
-                MaterialTheme.colorScheme.onSurface,
-                MaterialTheme.colorScheme.primary
-            )
+    val displayIcons = remember(icons) { icons.take(3) }
+    val remaining = overflowCount + (icons.size - displayIcons.size)
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+    ) {
+        Box {
+            displayIcons.forEachIndexed { index, iconRes ->
+                Image(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .padding(start = (index * 16).dp)
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                )
+            }
+            if (remaining > 0) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface),
+                    modifier = Modifier
+                        .padding(start = (displayIcons.size * 16).dp)
+                        .size(24.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "+$remaining",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
         }
-        ShortcutType.BLOCKED_APPS -> Triple(
-            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
-            MaterialTheme.colorScheme.onErrorContainer,
-            MaterialTheme.colorScheme.error
-        )
-        ShortcutType.WEB_FILTER -> Triple(
-            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
-            MaterialTheme.colorScheme.onSecondaryContainer,
-            MaterialTheme.colorScheme.secondary
-        )
-        ShortcutType.QUICK_SETUP -> Triple(
-            MaterialTheme.colorScheme.background,
-            MaterialTheme.colorScheme.primary,
-            MaterialTheme.colorScheme.primary
-        )
     }
+}
 
-    val iconRes = when (shortcut.type) {
-        ShortcutType.SCHEDULE -> R.drawable.ic_schedule
-        ShortcutType.BLOCKED_APPS -> R.drawable.ic_block
-        ShortcutType.WEB_FILTER -> com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check
-        ShortcutType.QUICK_SETUP -> null
-    }
-
+@Composable
+private fun SchedulePill(
+    schedule: SchedulePillUiModel,
+    modifier: Modifier = Modifier
+) {
     Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
-        color = containerColor,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
         modifier = modifier
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         ) {
-            if (iconRes != null) {
-                Icon(
-                    painter = painterResource(id = iconRes),
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(14.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-            } else {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(14.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-            }
-
-            Text(
-                text = shortcut.label,
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            Icon(
+                painter = painterResource(id = R.drawable.ic_schedule),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(12.dp)
             )
-
-            if (shortcut.type == ShortcutType.SCHEDULE && shortcut.isHighlighted && !shortcut.isPaused) {
-                Spacer(modifier = Modifier.width(6.dp))
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary)
-                )
-            } else if (shortcut.type == ShortcutType.SCHEDULE && shortcut.isPaused) {
-                Spacer(modifier = Modifier.width(6.dp))
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.tertiary)
-                )
-            }
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = if (schedule.name.isNotBlank()) "${schedule.name}: ${schedule.timeRange}" else schedule.timeRange,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                maxLines = 1
+            )
         }
     }
 }

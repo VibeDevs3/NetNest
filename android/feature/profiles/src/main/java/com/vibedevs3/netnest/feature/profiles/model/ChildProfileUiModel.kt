@@ -10,21 +10,23 @@ data class AssignedDeviceChipUiModel(
 )
 
 @Immutable
-enum class ShortcutType {
-    SCHEDULE,
-    BLOCKED_APPS,
-    WEB_FILTER,
-    QUICK_SETUP
-}
+data class SchedulePillUiModel(
+    val id: Int,
+    val name: String,
+    val timeRange: String,
+    val isEnabled: Boolean
+)
 
 @Immutable
-data class ChildShortcutUiModel(
-    val id: String,
-    val label: String,
-    val type: ShortcutType,
-    val isHighlighted: Boolean = false,
-    val isPaused: Boolean = false
-)
+data class ChildOverviewUiModel(
+    val blockedAppIcons: List<Int> = emptyList(),
+    val overflowCount: Int = 0,
+    val activeSchedules: List<SchedulePillUiModel> = emptyList(),
+    val contentFilterSummary: String? = null
+) {
+    val hasAnyActiveControls: Boolean
+        get() = blockedAppIcons.isNotEmpty() || activeSchedules.isNotEmpty() || !contentFilterSummary.isNullOrBlank()
+}
 
 @Immutable
 data class ProfileUiModel(
@@ -37,7 +39,7 @@ data class ProfileUiModel(
     val linkedDeviceCount: Int,
     val linkedDeviceNames: List<String> = emptyList(),
     val linkedDevices: List<AssignedDeviceChipUiModel> = emptyList(),
-    val shortcuts: List<ChildShortcutUiModel> = emptyList(),
+    val overview: ChildOverviewUiModel = ChildOverviewUiModel(),
     val avatarInitial: String,
     val avatarColorIndex: Int
 )

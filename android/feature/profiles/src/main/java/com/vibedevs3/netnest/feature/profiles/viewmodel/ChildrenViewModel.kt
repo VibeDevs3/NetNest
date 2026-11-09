@@ -15,8 +15,8 @@ import com.vibedevs3.netnest.domain.policy.model.Policy
 import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.schedule.model.Schedule
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
-import com.vibedevs3.netnest.feature.profiles.model.ChildShortcutUiModel
-import com.vibedevs3.netnest.feature.profiles.model.ShortcutType
+import com.vibedevs3.netnest.feature.profiles.model.ChildOverviewUiModel
+import com.vibedevs3.netnest.feature.profiles.model.SchedulePillUiModel
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.usecase.CreateProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.DeleteProfileUseCase
@@ -460,7 +460,7 @@ class ChildrenViewModel @Inject constructor(
                 (profile.policyId != null && it.policyId == profile.policyId) ||
                     (childPolicy != null && it.policyId == childPolicy.id)
             }
-            val shortcuts = buildShortcuts(childPolicy, childSchedules)
+            val overview = buildOverview(childPolicy, childSchedules)
 
             ProfileUiModel(
                 id = profile.id,
@@ -472,44 +472,24 @@ class ChildrenViewModel @Inject constructor(
                 linkedDeviceCount = deviceCount,
                 linkedDeviceNames = deviceNames,
                 linkedDevices = deviceChips,
-                shortcuts = shortcuts,
+                overview = overview,
                 avatarInitial = initial,
                 avatarColorIndex = colorIndex
             )
         }
     }
 
-    private fun buildShortcuts(
+    private fun buildOverview(
         policy: Policy?,
         schedules: List<Schedule>
-    ): List<ChildShortcutUiModel> {
-        val shortcuts = mutableListOf<ChildShortcutUiModel>()
+    ): ChildOverviewUiModel {
+        val blockedAppIcons = mutableListOf<Int>()
+        var totalBlockedCount = 0
 
-        // 1. Internet Schedules
-        val enabledSchedules = schedules.filter { it.enabled }
-        enabledSchedules.forEach { schedule ->
-            val timeRange = NetNestTimeFormat.formatWallClockRange(schedule.startTime, schedule.endTime)
-            val scheduleLabel = if (schedule.name.isNotBlank()) {
-                "${schedule.name} ($timeRange)"
-            } else {
-                timeRange
-            }
-            shortcuts.add(
-                ChildShortcutUiModel(
-                    id = "schedule_${schedule.id}",
-                    label = scheduleLabel,
-                    type = ShortcutType.SCHEDULE,
-                    isHighlighted = schedule.isCurrentlyActive(),
-                    isPaused = schedule.isPaused
-                )
-            )
-        }
-
-        // 2. Apps & Games (Blocked services and categories)
         if (policy != null) {
             val blockedServices = policy.rules
                 .filter { it.type.equals("SERVICE", ignoreCase = true) && it.action.equals("BLOCK", ignoreCase = true) && it.enabled }
-                .map { formatServiceName(it.target) }
+                .map { it.target.lowercase() }
 
             val isGamingBlocked = policy.rules.any {
                 it.type.equals("CATEGORY", ignoreCase = true) &&
@@ -518,51 +498,42 @@ class ChildrenViewModel @Inject constructor(
                     it.enabled
             }
 
-            val isSocialBlocked = policy.rules.any {
-                it.type.equals("CATEGORY", ignoreCase = true) &&
-                    it.target.equals("social", ignoreCase = true) &&
-                    it.action.equals("BLOCK", ignoreCase = true) &&
-                    it.enabled
+            val allBlockedTargets = mutableListOf<String>()
+            if (isGamingBlocked) allBlockedTargets.add("gaming")
+            allBlockedTargets.addAll(blockedServices)
+
+            totalBlockedCount = allBlockedTargets.size
+            allBlockedTargets.distinct().forEach { target ->
+                blockedAppIcons.add(getAppIconRes(target))
             }
+        }
 
-            val allBlockedApps = mutableListOf<String>()
-            if (isGamingBlocked) allBlockedApps.add("Gaming")
-            if (isSocialBlocked) allBlockedApps.add("Social Media")
-            allBlockedApps.addAll(blockedServices)
+        val displayIcons = blockedAppIcons.take(3)
+        val overflowCount = (totalBlockedCount - displayIcons.size).coerceAtLeast(0)
 
-            if (allBlockedApps.isNotEmpty()) {
-                val label = if (allBlockedApps.size <= 2) {
-                    allBlockedApps.joinToString(", ")
-                } else {
-                    "${allBlockedApps.take(2).joinToString(", ")} +${allBlockedApps.size - 2}"
-                }
-                shortcuts.add(
-                    ChildShortcutUiModel(
-                        id = "blocked_apps",
-                        label = label,
-                        type = ShortcutType.BLOCKED_APPS
-                    )
+        // 2. Schedules (only if turned on!)
+        val activeSchedules = schedules
+            .filter { it.enabled }
+            .map { schedule ->
+                val timeRange = NetNestTimeFormat.formatWallClockRange(schedule.startTime, schedule.endTime)
+                SchedulePillUiModel(
+                    id = schedule.id,
+                    name = schedule.name,
+                    timeRange = timeRange,
+                    isEnabled = schedule.enabled
                 )
             }
 
-            // 3. Others: Web filtering & content shields
+        // 3. Content Filtering (full names, no chip/pill, + Custom Domain if added)
+        val filterNames = mutableListOf<String>()
+        var hasCustomDomain = false
+
+        if (policy != null) {
             if (policy.safeSearchEnabled) {
-                shortcuts.add(
-                    ChildShortcutUiModel(
-                        id = "web_safesearch",
-                        label = "SafeSearch",
-                        type = ShortcutType.WEB_FILTER
-                    )
-                )
+                filterNames.add("SafeSearch")
             }
             if (policy.safeBrowsingEnabled) {
-                shortcuts.add(
-                    ChildShortcutUiModel(
-                        id = "web_safebrowsing",
-                        label = "Web Shield",
-                        type = ShortcutType.WEB_FILTER
-                    )
-                )
+                filterNames.add("Safe Browsing")
             }
             val isAdultBlocked = policy.rules.any {
                 it.type.equals("CATEGORY", ignoreCase = true) &&
@@ -571,43 +542,59 @@ class ChildrenViewModel @Inject constructor(
                     it.enabled
             }
             if (isAdultBlocked) {
-                shortcuts.add(
-                    ChildShortcutUiModel(
-                        id = "web_adult",
-                        label = "Adult Blocked",
-                        type = ShortcutType.WEB_FILTER
-                    )
-                )
+                filterNames.add("Adult Content")
+            }
+
+            val isSocialBlocked = policy.rules.any {
+                it.type.equals("CATEGORY", ignoreCase = true) &&
+                    it.target.equals("social", ignoreCase = true) &&
+                    it.action.equals("BLOCK", ignoreCase = true) &&
+                    it.enabled
+            }
+            if (isSocialBlocked) {
+                filterNames.add("Social Media")
+            }
+
+            hasCustomDomain = policy.rules.any {
+                it.type.equals("DOMAIN", ignoreCase = true) &&
+                    it.action.equals("BLOCK", ignoreCase = true) &&
+                    it.enabled
             }
         }
 
-        // 4. Quick setup nudge if no restrictions configured yet
-        if (shortcuts.isEmpty()) {
-            shortcuts.add(
-                ChildShortcutUiModel(
-                    id = "quick_setup",
-                    label = "Set Schedules or Limits",
-                    type = ShortcutType.QUICK_SETUP
-                )
-            )
+        val contentFilterSummary = if (filterNames.isNotEmpty() || hasCustomDomain) {
+            val base = filterNames.joinToString(", ")
+            if (hasCustomDomain) {
+                if (base.isNotBlank()) "$base + Custom Domain" else "+ Custom Domain"
+            } else {
+                base
+            }
+        } else {
+            null
         }
 
-        return shortcuts
+        return ChildOverviewUiModel(
+            blockedAppIcons = displayIcons,
+            overflowCount = overflowCount,
+            activeSchedules = activeSchedules,
+            contentFilterSummary = contentFilterSummary
+        )
     }
 
-    private fun formatServiceName(target: String): String {
+    private fun getAppIconRes(target: String): Int {
         return when (target.lowercase()) {
-            "youtube" -> "YouTube"
-            "tiktok" -> "TikTok"
-            "instagram" -> "Instagram"
-            "facebook" -> "Facebook"
-            "discord" -> "Discord"
-            "roblox" -> "Roblox"
-            "pubg" -> "PUBG"
-            "freefire" -> "Free Fire"
-            "fcmobile" -> "FC Mobile"
-            "efootball" -> "eFootball"
-            else -> target.replaceFirstChar { it.uppercase() }
+            "youtube" -> R.drawable.ic_logo_youtube
+            "tiktok" -> R.drawable.ic_logo_tiktok
+            "instagram" -> R.drawable.ic_logo_instagram
+            "facebook" -> R.drawable.ic_logo_facebook
+            "discord" -> R.drawable.ic_logo_discord
+            "roblox" -> R.drawable.ic_logo_roblox
+            "pubg" -> R.drawable.ic_logo_pubg_mobile
+            "freefire" -> R.drawable.ic_logo_freefire
+            "fcmobile" -> R.drawable.ic_logo_fc_mobile
+            "efootball" -> R.drawable.ic_logo_efootball
+            "gaming" -> R.drawable.ic_logo_roblox
+            else -> R.drawable.ic_block
         }
     }
 }

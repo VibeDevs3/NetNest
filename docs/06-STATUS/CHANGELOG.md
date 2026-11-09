@@ -1,5 +1,22 @@
 # NetNest — Changelog
 
+## 1.10.23 - Commercial Active Controls Overview on ChildProfileCard
+
+### Added / Changed
+
+- **Direct Data Active Controls FlowRow (`ChildrenScreen.kt`, `ChildProfileUiModel.kt`, `ChildrenViewModel.kt`)**:
+  - Replaced generic shortcut chips on `ChildProfileCard` with an active controls `FlowRow`:
+    - **1. Blocked Apps & Games Avatar Stack**: Displays circular 24dp brand logos (YouTube, TikTok, Roblox, PUBG, etc.) stacked with 8dp overlap (`index * 16.dp` offset), 1.5dp surface cutout border, and a `+N` badge when more than 3 apps are blocked. Rendered directly without chips or pills.
+    - **2. Schedule Pill**: Styled schedule pill (`primaryContainer` soft background, 12dp schedule icon, 11sp semi-bold text, e.g. `Bedtime: 9:00 PM – 7:00 AM`). Strictly shown only when enabled (`schedule.enabled == true`).
+    - **3. Content Filtering Full Names**: Renders active protection names (e.g. `SafeSearch`, `Adult Content`, `Safe Browsing`) alongside a 13dp shield icon in 11sp font, automatically appending `+ Custom Domain` if custom blocked/allowed domains exist. Rendered without chip/pill wrapper.
+  - Eliminated filler status badges ("Active", headers, counters) to provide parents with a clean, immediate glance at actual protection rules.
+- **Unit Tests & Build Verification**:
+  - Added unit test in `ChildrenViewModelTest.kt` verifying enabled schedule filtering, icon resolution, and custom domain inclusion.
+  - 100% tests passing in `:feature:profiles:testDebugUnitTest`.
+  - Clean compilation in `:app:assembleDebug`.
+
+---
+
 ## 1.10.22 - Quick Look Shortcuts on ChildProfileCard & Clarified Extra Internet Copy
 
 ### Added / Changed
