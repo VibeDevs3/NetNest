@@ -22,6 +22,13 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Companion Device Details Bottom Sheet Redesign (2026-11-09)
+- **Material 3 Expressive Refinement (`CompanionDeviceDetailsBottomSheet.kt`)**:
+  - Replaced individual rounded cards with `groupedCornerShape(index, totalCount = 4)` group for the 4 shield rows.
+  - Standardized background to `MaterialTheme.colorScheme.surface`.
+  - Extracted all remaining hardcoded strings to `strings.xml`.
+- **Verification**: 100% tests passing in `:feature:profiles:testDebugUnitTest`.
+
 ### Dedicated Pair NetNest Kids Screen Redesign (2026-11-09)
 - **Commercial Kids Companion Intro Screen (`PairKidsAppScreen.kt`)**:
   - Converted `PairCompanionCard` on Child Profile screen into a full-card clickable button (`groupedCornerShape(0, 1)`, surface container, right chevron).

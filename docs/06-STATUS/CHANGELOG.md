@@ -1,5 +1,16 @@
 # NetNest — Changelog
 
+## 1.10.12 - Companion Device Details Bottom Sheet Redesign
+
+### Added / Changed
+
+- **Grouped Shapes & String Localization (`CompanionDeviceDetailsBottomSheet.kt`)**:
+  - Replaced standalone card items with `groupedCornerShape(index, totalCount = 4)` group for the 4 active protection shield items.
+  - Set surface color to `MaterialTheme.colorScheme.surface`.
+  - Extracted all remaining hardcoded strings to `strings.xml`.
+- **Verification**:
+  - 100% tests passing in `:feature:profiles:testDebugUnitTest`.
+
 ## 1.10.11 - Dedicated Pair NetNest Kids Companion Intro Screen Redesign
 
 ### Added / Changed
