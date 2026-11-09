@@ -1,11 +1,9 @@
 package com.vibedevs3.netnest.kids.ui
 
-import android.app.Activity
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.net.VpnService
 import android.os.Bundle
 import android.provider.Settings
@@ -77,6 +75,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import com.vibedevs3.netnest.kids.R
@@ -539,7 +538,7 @@ class ChildMainActivity : ComponentActivity() {
         }
 
         try {
-            val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+            val dpm = getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager
             val adminComponent = ComponentName(this, NetNestAdminReceiver::class.java)
             if (dpm.isAdminActive(adminComponent)) {
                 dpm.removeActiveAdmin(adminComponent)
@@ -565,7 +564,7 @@ class ChildMainActivity : ComponentActivity() {
 
         try {
             val uninstallIntent = Intent(Intent.ACTION_DELETE).apply {
-                data = Uri.parse("package:$packageName")
+                data = "package:$packageName".toUri()
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
             startActivity(uninstallIntent)
@@ -620,7 +619,6 @@ class ChildMainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChildMainScreen(
     flowState: ChildFlowState,
@@ -886,7 +884,7 @@ private fun CommercialStepperView(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Complete Setup & Lock $childName's Phone ➔",
+                            text = "Complete Setup",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
@@ -925,7 +923,7 @@ private fun CommercialStepperView(
                 TextButton(
                     onClick = onRequestUnpair,
                     shape = cancelBtnShape,
-                    modifier = Modifier.clip(cancelBtnShape)
+                    modifier = Modifier.fillMaxWidth().clip(cancelBtnShape)
                 ) {
                     Text(
                         text = "Cancel & Unpair Device",
