@@ -17,11 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -40,12 +37,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import com.vibedevs3.netnest.core.ui.components.simpleVerticalScrollbar
+import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.feature.profiles.R
 
 /**
  * Material 3 Expressive Companion Device Details Bottom Sheet.
  * Displays real-time shield statuses and parental anti-bypass security for a paired child phone.
- * Flat surfaces, zero elevation/shadows, clipped boundaries, and zero technical IP/port clutter.
+ * All content groups use Material 3 Expressive groupedCornerShape() styling.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,7 +100,7 @@ fun CompanionDeviceDetailsBottomSheet(
                                     .background(Color(0xFF10B981))
                             )
                             Text(
-                                text = "Online on Home Wi-Fi",
+                                text = stringResource(R.string.child_profile_manage_status_online),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -136,35 +134,49 @@ fun CompanionDeviceDetailsBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Active Protection Shields",
+                    text = stringResource(R.string.child_profile_manage_shields_section),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                CompanionShieldRow(
-                    title = stringResource(R.string.child_profile_manage_shield_admin_title),
-                    description = stringResource(R.string.child_profile_manage_shield_admin_desc),
-                    badgeLabel = "Protected"
-                )
+                // Grouped 4 Shield Items
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    CompanionShieldRow(
+                        index = 0,
+                        totalCount = 4,
+                        title = stringResource(R.string.child_profile_manage_shield_admin_title),
+                        description = stringResource(R.string.child_profile_manage_shield_admin_desc),
+                        badgeLabel = stringResource(R.string.child_profile_manage_badge_protected)
+                    )
 
-                CompanionShieldRow(
-                    title = stringResource(R.string.child_profile_manage_shield_access_title),
-                    description = stringResource(R.string.child_profile_manage_shield_access_desc),
-                    badgeLabel = "Guarding"
-                )
+                    CompanionShieldRow(
+                        index = 1,
+                        totalCount = 4,
+                        title = stringResource(R.string.child_profile_manage_shield_access_title),
+                        description = stringResource(R.string.child_profile_manage_shield_access_desc),
+                        badgeLabel = stringResource(R.string.child_profile_manage_badge_guarding)
+                    )
 
-                CompanionShieldRow(
-                    title = stringResource(R.string.child_profile_manage_shield_vpn_title),
-                    description = stringResource(R.string.child_profile_manage_shield_vpn_desc),
-                    badgeLabel = "Active"
-                )
+                    CompanionShieldRow(
+                        index = 2,
+                        totalCount = 4,
+                        title = stringResource(R.string.child_profile_manage_shield_vpn_title),
+                        description = stringResource(R.string.child_profile_manage_shield_vpn_desc),
+                        badgeLabel = stringResource(R.string.child_profile_manage_badge_active)
+                    )
 
-                CompanionShieldRow(
-                    title = stringResource(R.string.child_profile_manage_shield_battery_title),
-                    description = stringResource(R.string.child_profile_manage_shield_battery_desc),
-                    badgeLabel = "Always Active"
-                )
+                    CompanionShieldRow(
+                        index = 3,
+                        totalCount = 4,
+                        title = stringResource(R.string.child_profile_manage_shield_battery_title),
+                        description = stringResource(R.string.child_profile_manage_shield_battery_desc),
+                        badgeLabel = stringResource(R.string.child_profile_manage_badge_always_active)
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(4.dp))
 
@@ -185,7 +197,7 @@ fun CompanionDeviceDetailsBottomSheet(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Re-pair with 4-Digit Code",
+                        text = stringResource(R.string.child_profile_manage_repair_button),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -214,7 +226,7 @@ fun CompanionDeviceDetailsBottomSheet(
                     shape = closeBtnShape
                 ) {
                     Text(
-                        text = "Close",
+                        text = stringResource(R.string.child_profile_manage_close_button),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -247,20 +259,19 @@ fun CompanionDeviceDetailsBottomSheet(
 
 @Composable
 private fun CompanionShieldRow(
+    index: Int,
+    totalCount: Int,
     title: String,
     description: String,
     badgeLabel: String
 ) {
-    val cardShape = RoundedCornerShape(16.dp)
-    Card(
+    val cardShape = groupedCornerShape(index = index, totalCount = totalCount)
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clip(cardShape),
         shape = cardShape,
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color(0xFFE8F5E9).copy(alpha = 0.5f)
-        )
+        color = MaterialTheme.colorScheme.surface
     ) {
         Row(
             modifier = Modifier
