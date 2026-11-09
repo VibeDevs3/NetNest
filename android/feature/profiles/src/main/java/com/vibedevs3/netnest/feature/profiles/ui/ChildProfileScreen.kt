@@ -33,6 +33,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
@@ -569,7 +571,7 @@ private fun ChildProfileContent(
                 .clip(RoundedCornerShape(50))
         ) {
             Icon(
-                imageVector = Icons.Default.Add,
+                imageVector = Icons.Rounded.Add,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp)
             )
@@ -1183,16 +1185,16 @@ private fun DomainRuleRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(50),
                 color = if (isBlock) MaterialTheme.colorScheme.errorContainer
-                        else MaterialTheme.colorScheme.primaryContainer
+                        else Color(0xFF04DE5B)
             ) {
                 Text(
                     text = if (isBlock) stringResource(R.string.child_profile_rule_blocked)
                            else stringResource(R.string.child_profile_rule_allowed),
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = if (isBlock) MaterialTheme.colorScheme.onErrorContainer
-                            else MaterialTheme.colorScheme.onPrimaryContainer,
+                            else Color(0xFF0C4721),
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
@@ -1210,7 +1212,7 @@ private fun DomainRuleRow(
                 modifier = Modifier.size(36.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Close,
+                    imageVector = Icons.Rounded.Close,
                     contentDescription = stringResource(R.string.profiles_action_delete),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
@@ -1590,9 +1592,7 @@ private fun PairedCompanionCard(
     val rawDevices = deviceName.split(",")
         .map { it.trim() }
         .filter { it.isNotBlank() }
-    val deviceList = if (rawDevices.isNotEmpty()) {
-        rawDevices
-    } else {
+    val deviceList = rawDevices.ifEmpty {
         listOf(deviceName.ifBlank { "Child Phone" })
     }
 
