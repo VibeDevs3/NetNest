@@ -22,6 +22,23 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Pair NetNest Kids Intro Screen Commercial Redesign (2026-11-09)
+- **Commercial Kids Companion Intro Screen (`PairKidsAppScreen.kt`)**:
+  - Hero panel (28dp radius, soft violet→surface gradient) with the 108dp NetNest Kids app icon sourced from `android/app-child/src/main/ic_launcher-playstore.png`, bold headline, and a plain-language explanation of why the router alone stops protecting the child outside home.
+  - Connected three-step "How it works" timeline: **At home** (Wi-Fi filtering) → **Away from home** (mobile data skips the router) → **With NetNest Kids** (protection stays on, PIN-locked), plus a filters/app limits/bedtime reassurance line.
+  - Removed the fake Play Store URL pill and copy/open actions. Replaced with the official Google Play badge (`img_google_play_badge_en.png`) on a white tile; opens `market://` with an https fallback and a toast only when unavailable.
+  - Fixed 52dp "Pair Child Phone" pill stays in the `Scaffold` bottom bar; the existing `PairCompanionBottomSheet` pairing flow is unchanged.
+  - All new copy is parent-friendly English with no DNS/VPN/router jargon, localized in `values/strings.xml`; superseded `pair_kids_*` strings removed.
+- **Verification**: 100% tests passing in `:feature:profiles:testDebugUnitTest`, clean `:app:assembleDebug`.
+
+### Commercial Pair NetNest Kids Intro Screen Redesign (2026-11-09)
+- **Commercial Companion Intro Screen (`PairKidsAppScreen.kt`)**:
+  - 28dp rounded hero panel: soft violet-to-surface gradient, 108dp NetNest Kids app icon (`img_netnest_kids_logo.png`), bold headline, plain-language value proposition.
+  - Connected 3-step vertical timeline: **At home** → **Away from home** → **With NetNest Kids**, with reassurance line for filters, app limits, and bedtime rules.
+  - Official Google Play badge (`img_google_play_badge_en.png`) on matching white tile linking to `market://` with web fallback.
+  - Fixed 52dp pill "Pair Child Phone" button outside scroll area triggering `PairCompanionBottomSheet`.
+- **Verification**: 100% tests passing in `:feature:profiles:testDebugUnitTest`, clean `:app:assembleDebug`.
+
 ### Paired Companion Card Modernization (2026-11-09)
 - **Full Card Button UX (`ChildProfileScreen.kt`)**:
   - Replaced multi-button paired companion card with a unified card button (`groupedCornerShape(0, 1)`, `surface` container, right chevron).
@@ -36,7 +53,7 @@ Kotlin + Jetpack Compose
   - Extracted all remaining hardcoded strings to `strings.xml`.
 - **Verification**: 100% tests passing in `:feature:profiles:testDebugUnitTest`.
 
-### Dedicated Pair NetNest Kids Screen Redesign (2026-11-09)
+### Dedicated Pair NetNest Kids Screen Redesign (2026-11-09) — superseded by the commercial redesign above
 - **Commercial Kids Companion Intro Screen (`PairKidsAppScreen.kt`)**:
   - Converted `PairCompanionCard` on Child Profile screen into a full-card clickable button (`groupedCornerShape(0, 1)`, surface container, right chevron).
   - Tapping opens the dedicated `PairKidsAppScreen` (`PairKidsAppRoute`).

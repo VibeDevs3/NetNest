@@ -1,5 +1,19 @@
 # NetNest — Changelog
 
+## 1.10.14 - Commercial Pair NetNest Kids Intro Screen Redesign
+
+### Added / Changed
+
+- **Commercial Kids Companion Intro Screen (`PairKidsAppScreen.kt`)**:
+  - Replaced the 84dp logo row and ALL-CAPS section labels with a 28dp rounded hero panel: soft violet-to-surface gradient, 108dp NetNest Kids app icon (`app-child/src/main/ic_launcher-playstore.png`), bold headline, and plain-language explanation of why protection is needed away from home.
+  - Replaced the generic benefit rows with a connected three-step "How it works" timeline: **At home** → **Away from home** → **With NetNest Kids**, plus a reassurance line for filters, app limits, and bedtime rules.
+  - Removed the fake Play Store URL pill, copy action, and monospace link. Added the official Google Play badge (`img_google_play_badge_en.png`) on a matching white tile; tapping opens `market://` with an https fallback and only shows a toast when neither can be resolved.
+  - Kept the fixed 52dp "Pair Child Phone" pill in the `Scaffold` bottom bar and reused the existing `PairCompanionBottomSheet` flow unchanged.
+  - All new copy is simple English (no DNS/VPN/router jargon), localized in `values/strings.xml`; removed the superseded `pair_kids_*` strings.
+- **Verification**:
+  - 100% tests passing in `:feature:profiles:testDebugUnitTest`.
+  - Clean `:app:assembleDebug` compilation.
+
 ## 1.10.13 - Paired Companion Card Modernization on Child Profile Screen
 
 ### Added / Changed
