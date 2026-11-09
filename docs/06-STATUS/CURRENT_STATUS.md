@@ -22,6 +22,17 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Step J: App-Wide 12-Hour AM/PM Time Format Verification & Stale Telemetry Indicator (2026-11-09)
+- **Schedule Time Range Formatting (`ChildProfileScreen.kt`)**:
+  - Replaced raw 24-hour string display with `NetNestTimeFormat.formatWallClockRange(schedule.startTime, schedule.endTime)` (e.g. `9:00 PM – 7:00 AM`).
+  - Added live pause expiry timestamp (`Paused until %1$s`) using `NetNestTimeFormat.formatClock(schedule.pausedUntil)` during bonus time.
+- **Schedule Form Time Cards (`AddScheduleBottomSheet.kt`)**:
+  - Adopted `NetNestTimeFormat.formatWallClock(time24)` to eliminate machine-like leading zeros and enforce Latin digits and uppercase AM/PM.
+- **Home Telemetry Stale Cache Label (`DashboardScreen.kt`)**:
+  - Integrated `dashboard_network_cached` timestamp label (`Cached · as of %1$s`) with `NetNestTimeFormat.formatClock(traffic.generatedAtMillis)`.
+- **Verification**:
+  - 100% unit tests passing across `:core:common`, `:feature:profiles`, `:feature:dashboard`, `:feature:activity`, and `:feature:settings`.
+
 ### Animated Scroll FAB & 3-Step Play Store Guide for Kids App Pairing (2026-11-09)
 - **Animated Scroll-to-Bottom / Top FAB (`PairKidsAppScreen.kt`)**:
   - Centered circular FloatingActionButton (`primaryContainer` / 44dp) with dynamic `ic_keyboard_arrow_down` icon that rotates 180° when scrolled to bottom.

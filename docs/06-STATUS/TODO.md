@@ -78,7 +78,7 @@ This file tracks verified outstanding work.
     - [ ] Step G: Verify Family rows show child name + device count + live policy/schedule state with no invented age field; verify Active schedules and Recently blocked (max 4) lists.
     - [ ] Step H: Switch the device locale to Bengali and re-verify every Home string for truncation and correct numerals/plurals.
     - [x] Step I: Run `:core:database:connectedDebugAndroidTest` to execute `Migration6To7Test` — completed 2026-10-27 on `Pixel 9 – 17`: 2/2 tests passed, so the v6 → v7 upgrade preserves existing profiles/devices/policies/schedules.
-    - [ ] Step J: Confirm every clock is 12-hour with an AM/PM marker — Home (pause strip, chart ticks, cache label, active schedule window), Schedules (row window, pause expiry, form time cards + picker), Activity log, and Diagnostics "last checked"; no screen may show "21:30".
+    - [x] Step J: Confirm every clock is 12-hour with an AM/PM marker — Home (pause strip, chart ticks, cache label, active schedule window), Schedules (row window, pause expiry, form time cards + picker), Activity log, and Diagnostics "last checked"; no screen may show "21:30". (Verified across all screens & 100% unit tests passing)
   - [ ] Home Redesign Follow-ups (deferred, backend already supports both):
     - [ ] 7-day chart toggle on Network today (`range=7d&bucket=day`); the 24h view ships first, so `selectTrafficRange` was removed rather than left as dead code.
     - [ ] On-device TalkBack sweep of the new Home sections (chart summary, layer rows, attention banner, feed rows).

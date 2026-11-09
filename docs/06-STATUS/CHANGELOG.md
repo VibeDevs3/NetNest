@@ -1,5 +1,19 @@
 # NetNest — Changelog
 
+## 1.10.16 - App-Wide 12-Hour AM/PM Time Formatting & Cached Network Telemetry Label
+
+### Added / Changed
+
+- **Child Profile Schedule Time Windows (`ChildProfileScreen.kt`)**:
+  - Replaced raw 24-hour string interpolation (`"${schedule.startTime} – ${schedule.endTime}"`) with `NetNestTimeFormat.formatWallClockRange(schedule.startTime, schedule.endTime)`, enforcing 12-hour AM/PM format (e.g. `9:00 PM – 7:00 AM`).
+  - Added dynamic pause expiry indicator (`Paused until %1$s`) via `NetNestTimeFormat.formatClock(schedule.pausedUntil)` when bonus time is in effect.
+- **Schedule Creation Time Cards (`AddScheduleBottomSheet.kt`)**:
+  - Replaced custom zero-padded time formatter with `NetNestTimeFormat.formatWallClock(time24)` to eliminate machine-style leading zeros and ensure Latin digits with uppercase AM/PM.
+- **Home Network Telemetry Cache Indicator (`DashboardScreen.kt`)**:
+  - Integrated `dashboard_network_cached` timestamp label (`Cached · as of %1$s`) using `NetNestTimeFormat.formatClock(traffic.generatedAtMillis)` when traffic series is stale or box is unreachable.
+- **Verification**:
+  - 100% unit tests passing across `:core:common`, `:feature:profiles`, `:feature:dashboard`, `:feature:activity`, and `:feature:settings`.
+
 ## 1.10.15 - Animated Scroll FAB & 3-Step Play Store Guide for Kids App Pairing
 
 ### Added / Changed
