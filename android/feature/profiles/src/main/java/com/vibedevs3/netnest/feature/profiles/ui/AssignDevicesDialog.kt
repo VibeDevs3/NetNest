@@ -38,19 +38,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.vibedevs3.netnest.feature.profiles.model.AssignableDeviceUiModel
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
 import com.vibedevs3.netnest.feature.profiles.R
+import com.vibedevs3.netnest.feature.profiles.model.AssignableDeviceUiModel
 
 /**
  * Assign Devices view conforming exactly to the Course Offering Card reference design:
@@ -622,7 +622,7 @@ fun DeviceOfferingCard(
                         color = if (isSelected) {
                             MaterialTheme.colorScheme.surface.copy(alpha = 0.25f)
                         } else if (device.isConnected) {
-                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+                            Color(0xFF1FB652) // Light green for online
                         } else {
                             MaterialTheme.colorScheme.surfaceContainerHigh
                         }
@@ -637,7 +637,7 @@ fun DeviceOfferingCard(
                             color = if (isSelected) {
                                 MaterialTheme.colorScheme.onPrimaryContainer
                             } else if (device.isConnected) {
-                                MaterialTheme.colorScheme.onSecondaryContainer
+                                Color(0xFF05491A) // Dark green for online
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
@@ -671,24 +671,6 @@ fun DeviceOfferingCard(
                             color = metaTextColor
                         )
                     }
-                    if (!isSelectable && device.currentProfileName != null) {
-                        Text(
-                            text = stringResource(
-                                R.string.dashboard_assign_devices_managed_by,
-                                device.currentProfileName
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    if (!device.isProtectionEnabled) {
-                        Text(
-                            text = stringResource(R.string.dashboard_assign_device_paused),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = metaTextColor
-                        )
-                    }
                     val connectedDisplay = if (device.isConnected) {
                         device.connectedTime.ifBlank {
                             stringResource(R.string.dashboard_assign_device_connected)
@@ -707,6 +689,31 @@ fun DeviceOfferingCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = metaTextColor
                     )
+                    if (!device.isProtectionEnabled) {
+                        Text(
+                            text = stringResource(R.string.dashboard_assign_device_paused),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = metaTextColor
+                        )
+                    }
+                    if (!isSelectable && device.currentProfileName != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.dashboard_assign_devices_managed_by,
+                                    device.currentProfileName
+                                ),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                 }
             }
 

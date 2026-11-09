@@ -264,7 +264,7 @@
     <string name="dashboard_assign_device_paused">Paused (protection off)</string>
     <string name="dashboard_assign_device_status_online">Online</string>
     <string name="dashboard_assign_device_status_offline">Offline</string>
-    <string name="dashboard_assign_devices_managed_by">Managed by %1$s</string>
+    <string name="dashboard_assign_devices_managed_by">Assigned to %1$s</string>
     <string name="dashboard_assign_devices_empty_title">No Devices Discovered</string>
     <string name="dashboard_assign_devices_empty_desc">No devices found on your home network. Ensure your NetNest Box is running, then tap scan.</string>
     <string name="dashboard_assign_devices_empty_connected_title">No New Devices Connected</string>
