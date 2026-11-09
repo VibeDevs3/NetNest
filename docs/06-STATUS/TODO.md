@@ -79,7 +79,7 @@ This file tracks verified outstanding work.
     - [ ] Step H: Switch the device locale to Bengali and re-verify every Home string for truncation and correct numerals/plurals.
     - [x] Step I: Run `:core:database:connectedDebugAndroidTest` to execute `Migration6To7Test` — completed 2026-10-27 on `Pixel 9 – 17`: 2/2 tests passed, so the v6 → v7 upgrade preserves existing profiles/devices/policies/schedules.
     - [x] Step J: Confirm every clock is 12-hour with an AM/PM marker — Home (pause strip, chart ticks, cache label, active schedule window), Schedules (row window, pause expiry, form time cards + picker), Activity log, and Diagnostics "last checked"; no screen may show "21:30". (Verified across all screens & 100% unit tests passing)
-  - [ ] Home Redesign Follow-ups (deferred, backend already supports both):
+  - [x] Home Redesign Follow-ups:
     - [x] 7-day chart toggle on Network today (`range=7d&bucket=day`): dual-pill range toggle (`Today` vs `7 Days`), wired to `DashboardViewModel.selectTrafficRange()`, dynamic query totals, and daily short day-of-week axis labels.
     - [x] On-device TalkBack sweep of the new Home sections: merged chart summary sentence + clearAndSetSemantics on bar container, filtering switch description, family profile cards, schedule toggles, and recent feed rows.
     - [x] Attention-banner edge cases: unassigned-devices priority when filtering is off but devices are also unassigned (filtering off takes priority; unassigned banner surfaces once filtering is on).
