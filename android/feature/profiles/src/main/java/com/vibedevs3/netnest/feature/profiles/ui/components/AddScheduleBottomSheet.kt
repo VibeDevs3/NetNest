@@ -42,6 +42,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberTimePickerState
+import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -378,7 +379,7 @@ fun AddScheduleBottomSheet(
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = formatDisplayTime(startTime),
+                                    text = NetNestTimeFormat.formatWallClock(startTime),
                                     style = MaterialTheme.typography.titleLarge.copy(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 20.sp,
@@ -413,7 +414,7 @@ fun AddScheduleBottomSheet(
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = formatDisplayTime(endTime),
+                                    text = NetNestTimeFormat.formatWallClock(endTime),
                                     style = MaterialTheme.typography.titleLarge.copy(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 20.sp,
@@ -655,22 +656,4 @@ private fun TimePickerDialog(
         shape = RoundedCornerShape(24.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
     )
-}
-
-/**
- * Formats a 24-hour "HH:mm" time string into standard 12-hour "hh:mm AM/PM" format.
- */
-@SuppressLint("DefaultLocale")
-private fun formatDisplayTime(time24: String): String {
-    val parts = time24.split(":")
-    if (parts.size != 2) return time24
-    val hour = parts[0].toIntOrNull() ?: return time24
-    val minute = parts[1].toIntOrNull() ?: return time24
-    val period = if (hour < 12) "AM" else "PM"
-    val hour12 = when {
-        hour == 0 -> 12
-        hour > 12 -> hour - 12
-        else -> hour
-    }
-    return String.format("%02d:%02d %s", hour12, minute, period)
 }

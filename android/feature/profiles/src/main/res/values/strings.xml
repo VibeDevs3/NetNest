@@ -143,6 +143,7 @@
 
     <!-- Layer 3: Bonus Time & Schedules -->
     <string name="child_profile_bonus_time_active">Bonus Time Active (Paused)</string>
+    <string name="child_profile_schedule_paused_until">Paused until %1$s</string>
     <string name="child_profile_bonus_time_30m">+30m Bonus</string>
     <string name="child_profile_bonus_time_1h">+1h Bonus</string>
     <string name="child_profile_resume_protection">Resume</string>
@@ -293,6 +294,7 @@
     <string name="dashboard_home_status_connected">Connected</string>
 
     <!-- Pair NetNest Kids Companion App -->
+    <string name="child_profile_pair_companion_section_header">Off-Network Protection</string>
     <string name="child_profile_pair_companion_title">Pair NetNest Kids App</string>
     <string name="child_profile_pair_companion_desc">Keep your child protected, even away from home.</string>
     <string name="child_profile_pair_companion_button">Pair Child Phone</string>

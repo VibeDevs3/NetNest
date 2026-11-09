@@ -4,7 +4,7 @@ package com.vibedevs3.netnest.feature.dashboard.model
  * A schedule that is in effect right now.
  *
  * Only currently-active schedules are surfaced on Home; upcoming ones belong to
- * the Schedules tab. [windowLabel] is pre-formatted ("21:00 – 07:00") so the UI
+ * the Schedules tab. [windowLabel] is pre-formatted ("9:00 PM – 7:00 AM") so the UI
  * does not re-parse time strings per recomposition.
  *
  * @property timezone IANA zone the window is evaluated in, shown when it differs
