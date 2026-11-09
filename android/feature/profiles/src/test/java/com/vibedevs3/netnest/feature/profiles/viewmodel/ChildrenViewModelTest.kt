@@ -12,6 +12,10 @@ import com.vibedevs3.netnest.domain.policy.model.Policy
 import com.vibedevs3.netnest.domain.policy.model.PolicyRule
 import com.vibedevs3.netnest.domain.policy.repository.PolicyRepository
 import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
+import com.vibedevs3.netnest.domain.schedule.model.Schedule
+import com.vibedevs3.netnest.domain.schedule.repository.ScheduleRepository
+import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
+import com.vibedevs3.netnest.feature.profiles.model.ShortcutType
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.repository.ProfileRepository
 import com.vibedevs3.netnest.domain.profile.usecase.CreateProfileUseCase
@@ -185,6 +189,26 @@ class ChildrenViewModelTest {
         override suspend fun deleteRule(ruleId: Int): Result<Unit> = Result.success(Unit)
     }
 
+    private class FakeScheduleRepository : ScheduleRepository {
+        val schedulesFlow = MutableStateFlow<List<Schedule>>(emptyList())
+        override fun observeSchedules(): Flow<List<Schedule>> = schedulesFlow.asStateFlow()
+        override fun observeSchedule(id: Int): Flow<Schedule?> = schedulesFlow.map { it.find { s -> s.id == id } }
+        override suspend fun syncSchedules(): Result<Unit> = Result.success(Unit)
+        override suspend fun createSchedule(
+            name: String, policyId: Int, days: String, startTime: String, endTime: String,
+            timezone: String, enabled: Boolean, targetProfileId: Int?, targetDeviceId: Int?
+        ): Result<Schedule> = Result.success(Schedule(1, name, policyId, days, startTime, endTime, timezone, enabled))
+        override suspend fun updateSchedule(
+            id: Int, name: String?, policyId: Int?, days: String?, startTime: String?,
+            endTime: String?, timezone: String?, enabled: Boolean?, targetProfileId: Int?, targetDeviceId: Int?
+        ): Result<Schedule> = Result.success(Schedule(id, name ?: "", policyId ?: 1, days ?: "", startTime ?: "", endTime ?: ""))
+        override suspend fun deleteSchedule(id: Int): Result<Unit> = Result.success(Unit)
+        override suspend fun toggleSchedule(id: Int, enabled: Boolean): Result<Schedule> = Result.success(Schedule(id, "", 1, "", "", "", enabled = enabled))
+        override suspend fun pauseSchedule(id: Int, durationMinutes: Int): Result<Schedule> = Result.success(Schedule(id, "", 1, "", "", ""))
+        override suspend fun resumeSchedule(id: Int): Result<Schedule> = Result.success(Schedule(id, "", 1, "", "", ""))
+    }
+
+    private lateinit var scheduleRepository: FakeScheduleRepository
     private lateinit var appSettingsRepository: FakeAppSettingsRepository
     private lateinit var profileRepository: FakeProfileRepository
     private lateinit var deviceRepository: FakeDeviceRepository
@@ -198,6 +222,7 @@ class ChildrenViewModelTest {
         profileRepository = FakeProfileRepository()
         deviceRepository = FakeDeviceRepository()
         policyRepository = FakePolicyRepository()
+        scheduleRepository = FakeScheduleRepository()
     }
 
     @AfterEach
@@ -216,6 +241,7 @@ class ChildrenViewModelTest {
             syncDevicesUseCase = SyncDevicesUseCase(deviceRepository),
             updateDeviceUseCase = UpdateDeviceUseCase(deviceRepository),
             observePoliciesUseCase = ObservePoliciesUseCase(policyRepository),
+            observeSchedulesUseCase = ObserveSchedulesUseCase(scheduleRepository),
             appSettingsRepository = appSettingsRepository
         )
     }
@@ -599,5 +625,67 @@ class ChildrenViewModelTest {
                 updatedAt = "2026-10-16T12:00:00Z"
             )
         }
+    }
+    @Test
+    fun `maps active schedules and blocked apps into profile shortcuts`() = runTest {
+        viewModel = createViewModel()
+
+        val policy = Policy(
+            id = 101,
+            name = "Kids Policy",
+            safeSearchEnabled = true,
+            rules = listOf(
+                PolicyRule(id = 1, policyId = 101, type = "SERVICE", target = "youtube", action = "BLOCK"),
+                PolicyRule(id = 2, policyId = 101, type = "SERVICE", target = "tiktok", action = "BLOCK")
+            )
+        )
+        val schedule = Schedule(
+            id = 1,
+            name = "Bedtime",
+            policyId = 101,
+            days = "0,1,2,3,4,5,6",
+            startTime = "21:00",
+            endTime = "07:00",
+            enabled = true
+        )
+
+        profileRepository.profilesFlow.value = listOf(
+            Profile(id = 1, name = "Ayaan", description = "Age 8", enabled = true, policyId = 101, createdAt = "2026-10-16", updatedAt = "2026-10-16")
+        )
+        policyRepository.policiesFlow.value = listOf(policy)
+        scheduleRepository.schedulesFlow.value = listOf(schedule)
+
+        advanceUntilIdle()
+
+        val ayaan = viewModel.uiState.value.profiles.first()
+        assertEquals(3, ayaan.shortcuts.size)
+
+        val schedShortcut = ayaan.shortcuts.find { it.type == ShortcutType.SCHEDULE }
+        assertNotNull(schedShortcut)
+        assertTrue(schedShortcut!!.label.contains("Bedtime"))
+
+        val appsShortcut = ayaan.shortcuts.find { it.type == ShortcutType.BLOCKED_APPS }
+        assertNotNull(appsShortcut)
+        assertTrue(appsShortcut!!.label.contains("YouTube"))
+        assertTrue(appsShortcut.label.contains("TikTok"))
+
+        val webShortcut = ayaan.shortcuts.find { it.type == ShortcutType.WEB_FILTER }
+        assertNotNull(webShortcut)
+        assertEquals("SafeSearch", webShortcut!!.label)
+    }
+
+    @Test
+    fun `shows quick setup shortcut when no rules or schedules are configured`() = runTest {
+        viewModel = createViewModel()
+
+        profileRepository.profilesFlow.value = listOf(
+            Profile(id = 1, name = "Ayaan", description = "Age 8", enabled = true, policyId = null, createdAt = "2026-10-16", updatedAt = "2026-10-16")
+        )
+
+        advanceUntilIdle()
+
+        val ayaan = viewModel.uiState.value.profiles.first()
+        assertEquals(1, ayaan.shortcuts.size)
+        assertEquals(ShortcutType.QUICK_SETUP, ayaan.shortcuts.first().type)
     }
 }

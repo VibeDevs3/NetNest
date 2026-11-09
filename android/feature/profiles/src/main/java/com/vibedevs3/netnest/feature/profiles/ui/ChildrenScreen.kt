@@ -1,6 +1,7 @@
 package com.vibedevs3.netnest.feature.profiles.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,6 +74,8 @@ import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
 import com.vibedevs3.netnest.feature.profiles.R
 import com.vibedevs3.netnest.feature.profiles.model.ChildrenEvent
 import com.vibedevs3.netnest.feature.profiles.model.ChildrenUiState
+import com.vibedevs3.netnest.feature.profiles.model.ChildShortcutUiModel
+import com.vibedevs3.netnest.feature.profiles.model.ShortcutType
 import com.vibedevs3.netnest.feature.profiles.model.ProfileUiModel
 import com.vibedevs3.netnest.feature.profiles.viewmodel.ChildrenViewModel
 
@@ -303,7 +306,7 @@ private fun ChildProfileCard(
     modifier: Modifier = Modifier
 ) {
     NetNestCard(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
@@ -426,6 +429,23 @@ private fun ChildProfileCard(
                 }
             }
 
+            // Row 2.5: Active Shortcuts & Quick Look (Schedules, Apps & Games, Web Filtering)
+            if (profile.shortcuts.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    profile.shortcuts.forEach { shortcut ->
+                        ChildShortcutChip(
+                            shortcut = shortcut,
+                            onClick = onProfileClicked
+                        )
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(14.dp))
 
             // Row 3: DNS Protection (Anchored at the bottom)
@@ -523,6 +543,111 @@ private fun AssignedDeviceChip(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+    }
+}
+
+@Composable
+private fun ChildShortcutChip(
+    shortcut: ChildShortcutUiModel,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val (containerColor, contentColor, iconTint) = when (shortcut.type) {
+        ShortcutType.SCHEDULE -> when {
+            shortcut.isPaused -> Triple(
+                MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f),
+                MaterialTheme.colorScheme.onTertiaryContainer,
+                MaterialTheme.colorScheme.tertiary
+            )
+            shortcut.isHighlighted -> Triple(
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
+                MaterialTheme.colorScheme.onPrimaryContainer,
+                MaterialTheme.colorScheme.primary
+            )
+            else -> Triple(
+                MaterialTheme.colorScheme.background,
+                MaterialTheme.colorScheme.onSurface,
+                MaterialTheme.colorScheme.primary
+            )
+        }
+        ShortcutType.BLOCKED_APPS -> Triple(
+            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
+            MaterialTheme.colorScheme.onErrorContainer,
+            MaterialTheme.colorScheme.error
+        )
+        ShortcutType.WEB_FILTER -> Triple(
+            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+            MaterialTheme.colorScheme.onSecondaryContainer,
+            MaterialTheme.colorScheme.secondary
+        )
+        ShortcutType.QUICK_SETUP -> Triple(
+            MaterialTheme.colorScheme.background,
+            MaterialTheme.colorScheme.primary,
+            MaterialTheme.colorScheme.primary
+        )
+    }
+
+    val iconRes = when (shortcut.type) {
+        ShortcutType.SCHEDULE -> R.drawable.ic_schedule
+        ShortcutType.BLOCKED_APPS -> R.drawable.ic_block
+        ShortcutType.WEB_FILTER -> com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check
+        ShortcutType.QUICK_SETUP -> null
+    }
+
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        color = containerColor,
+        modifier = modifier
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+        ) {
+            if (iconRes != null) {
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+
+            Text(
+                text = shortcut.label,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            if (shortcut.type == ShortcutType.SCHEDULE && shortcut.isHighlighted && !shortcut.isPaused) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary)
+                )
+            } else if (shortcut.type == ShortcutType.SCHEDULE && shortcut.isPaused) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.tertiary)
+                )
+            }
         }
     }
 }

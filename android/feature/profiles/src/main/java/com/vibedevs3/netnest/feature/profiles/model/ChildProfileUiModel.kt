@@ -10,6 +10,23 @@ data class AssignedDeviceChipUiModel(
 )
 
 @Immutable
+enum class ShortcutType {
+    SCHEDULE,
+    BLOCKED_APPS,
+    WEB_FILTER,
+    QUICK_SETUP
+}
+
+@Immutable
+data class ChildShortcutUiModel(
+    val id: String,
+    val label: String,
+    val type: ShortcutType,
+    val isHighlighted: Boolean = false,
+    val isPaused: Boolean = false
+)
+
+@Immutable
 data class ProfileUiModel(
     val id: Int,
     val name: String,
@@ -20,6 +37,7 @@ data class ProfileUiModel(
     val linkedDeviceCount: Int,
     val linkedDeviceNames: List<String> = emptyList(),
     val linkedDevices: List<AssignedDeviceChipUiModel> = emptyList(),
+    val shortcuts: List<ChildShortcutUiModel> = emptyList(),
     val avatarInitial: String,
     val avatarColorIndex: Int
 )

@@ -13,6 +13,10 @@ import com.vibedevs3.netnest.domain.device.usecase.SyncDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.policy.model.Policy
 import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
+import com.vibedevs3.netnest.domain.schedule.model.Schedule
+import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
+import com.vibedevs3.netnest.feature.profiles.model.ChildShortcutUiModel
+import com.vibedevs3.netnest.feature.profiles.model.ShortcutType
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.usecase.CreateProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.DeleteProfileUseCase
@@ -48,6 +52,7 @@ class ChildrenViewModel @Inject constructor(
     private val syncDevicesUseCase: SyncDevicesUseCase,
     private val updateDeviceUseCase: UpdateDeviceUseCase,
     private val observePoliciesUseCase: ObservePoliciesUseCase,
+    private val observeSchedulesUseCase: ObserveSchedulesUseCase,
     private val appSettingsRepository: AppSettingsRepository
 ) : ViewModel() {
 
@@ -87,10 +92,11 @@ class ChildrenViewModel @Inject constructor(
             combine(
                 observeProfilesUseCase(),
                 observeDevicesUseCase(),
-                observePoliciesUseCase()
-            ) { profiles, devices, policies ->
+                observePoliciesUseCase(),
+                observeSchedulesUseCase()
+            ) { profiles, devices, policies, schedules ->
                 val policyMap = policies.associateBy { it.id }
-                val uiModels = mapToUiModels(profiles, devices, policyMap)
+                val uiModels = mapToUiModels(profiles, devices, policyMap, schedules)
                 val policyOptions = policies.map { PolicyUiOption(it.id, it.name) }
                 val clientDevices = devices.filter { device ->
                     val cat = device.deviceCategory?.lowercase().orEmpty()
@@ -430,7 +436,8 @@ class ChildrenViewModel @Inject constructor(
     private fun mapToUiModels(
         profiles: List<Profile>,
         devices: List<Device>,
-        policyMap: Map<Int, Policy>
+        policyMap: Map<Int, Policy>,
+        schedules: List<Schedule>
     ): List<ProfileUiModel> {
         val devicesCountByProfile = devices.groupBy { it.profileId }
         return profiles.map { profile ->
@@ -446,7 +453,15 @@ class ChildrenViewModel @Inject constructor(
             val deviceNames = deviceChips.map { it.name }
             val initial = profile.name.trim().take(1).uppercase().ifBlank { "?" }
             val colorIndex = abs(profile.id) % 4
-            val policyName = profile.policyId?.let { policyMap[it]?.name }
+            val childPolicy = profile.policyId?.let { policyMap[it] }
+            val policyName = childPolicy?.name
+
+            val childSchedules = schedules.filter {
+                (profile.policyId != null && it.policyId == profile.policyId) ||
+                    (childPolicy != null && it.policyId == childPolicy.id)
+            }
+            val shortcuts = buildShortcuts(childPolicy, childSchedules)
+
             ProfileUiModel(
                 id = profile.id,
                 name = profile.name.ifBlank { "Child Profile" },
@@ -457,9 +472,142 @@ class ChildrenViewModel @Inject constructor(
                 linkedDeviceCount = deviceCount,
                 linkedDeviceNames = deviceNames,
                 linkedDevices = deviceChips,
+                shortcuts = shortcuts,
                 avatarInitial = initial,
                 avatarColorIndex = colorIndex
             )
+        }
+    }
+
+    private fun buildShortcuts(
+        policy: Policy?,
+        schedules: List<Schedule>
+    ): List<ChildShortcutUiModel> {
+        val shortcuts = mutableListOf<ChildShortcutUiModel>()
+
+        // 1. Internet Schedules
+        val enabledSchedules = schedules.filter { it.enabled }
+        enabledSchedules.forEach { schedule ->
+            val timeRange = NetNestTimeFormat.formatWallClockRange(schedule.startTime, schedule.endTime)
+            val scheduleLabel = if (schedule.name.isNotBlank()) {
+                "${schedule.name} ($timeRange)"
+            } else {
+                timeRange
+            }
+            shortcuts.add(
+                ChildShortcutUiModel(
+                    id = "schedule_${schedule.id}",
+                    label = scheduleLabel,
+                    type = ShortcutType.SCHEDULE,
+                    isHighlighted = schedule.isCurrentlyActive(),
+                    isPaused = schedule.isPaused
+                )
+            )
+        }
+
+        // 2. Apps & Games (Blocked services and categories)
+        if (policy != null) {
+            val blockedServices = policy.rules
+                .filter { it.type.equals("SERVICE", ignoreCase = true) && it.action.equals("BLOCK", ignoreCase = true) && it.enabled }
+                .map { formatServiceName(it.target) }
+
+            val isGamingBlocked = policy.rules.any {
+                it.type.equals("CATEGORY", ignoreCase = true) &&
+                    it.target.equals("gaming", ignoreCase = true) &&
+                    it.action.equals("BLOCK", ignoreCase = true) &&
+                    it.enabled
+            }
+
+            val isSocialBlocked = policy.rules.any {
+                it.type.equals("CATEGORY", ignoreCase = true) &&
+                    it.target.equals("social", ignoreCase = true) &&
+                    it.action.equals("BLOCK", ignoreCase = true) &&
+                    it.enabled
+            }
+
+            val allBlockedApps = mutableListOf<String>()
+            if (isGamingBlocked) allBlockedApps.add("Gaming")
+            if (isSocialBlocked) allBlockedApps.add("Social Media")
+            allBlockedApps.addAll(blockedServices)
+
+            if (allBlockedApps.isNotEmpty()) {
+                val label = if (allBlockedApps.size <= 2) {
+                    allBlockedApps.joinToString(", ")
+                } else {
+                    "${allBlockedApps.take(2).joinToString(", ")} +${allBlockedApps.size - 2}"
+                }
+                shortcuts.add(
+                    ChildShortcutUiModel(
+                        id = "blocked_apps",
+                        label = label,
+                        type = ShortcutType.BLOCKED_APPS
+                    )
+                )
+            }
+
+            // 3. Others: Web filtering & content shields
+            if (policy.safeSearchEnabled) {
+                shortcuts.add(
+                    ChildShortcutUiModel(
+                        id = "web_safesearch",
+                        label = "SafeSearch",
+                        type = ShortcutType.WEB_FILTER
+                    )
+                )
+            }
+            if (policy.safeBrowsingEnabled) {
+                shortcuts.add(
+                    ChildShortcutUiModel(
+                        id = "web_safebrowsing",
+                        label = "Web Shield",
+                        type = ShortcutType.WEB_FILTER
+                    )
+                )
+            }
+            val isAdultBlocked = policy.rules.any {
+                it.type.equals("CATEGORY", ignoreCase = true) &&
+                    it.target.equals("adult", ignoreCase = true) &&
+                    it.action.equals("BLOCK", ignoreCase = true) &&
+                    it.enabled
+            }
+            if (isAdultBlocked) {
+                shortcuts.add(
+                    ChildShortcutUiModel(
+                        id = "web_adult",
+                        label = "Adult Blocked",
+                        type = ShortcutType.WEB_FILTER
+                    )
+                )
+            }
+        }
+
+        // 4. Quick setup nudge if no restrictions configured yet
+        if (shortcuts.isEmpty()) {
+            shortcuts.add(
+                ChildShortcutUiModel(
+                    id = "quick_setup",
+                    label = "Set Schedules or Limits",
+                    type = ShortcutType.QUICK_SETUP
+                )
+            )
+        }
+
+        return shortcuts
+    }
+
+    private fun formatServiceName(target: String): String {
+        return when (target.lowercase()) {
+            "youtube" -> "YouTube"
+            "tiktok" -> "TikTok"
+            "instagram" -> "Instagram"
+            "facebook" -> "Facebook"
+            "discord" -> "Discord"
+            "roblox" -> "Roblox"
+            "pubg" -> "PUBG"
+            "freefire" -> "Free Fire"
+            "fcmobile" -> "FC Mobile"
+            "efootball" -> "eFootball"
+            else -> target.replaceFirstChar { it.uppercase() }
         }
     }
 }
