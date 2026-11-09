@@ -1,10 +1,7 @@
-package com.vibedevs3.netnest.feature.activity
+package com.vibedevs3.netnest.feature.activity.model
 
 import androidx.compose.runtime.Immutable
 import com.vibedevs3.netnest.core.ui.text.UiText
-import com.vibedevs3.netnest.feature.activity.model.ActivityEventUiModel
-import com.vibedevs3.netnest.feature.activity.model.ActivityFilterType
-import com.vibedevs3.netnest.feature.activity.model.ActivitySummaryUiModel
 
 @Immutable
 data class ActivityUiState(
@@ -17,12 +14,12 @@ data class ActivityUiState(
     val selectedFilter: ActivityFilterType = ActivityFilterType.ALL,
     val selectedCategory: String? = null,
     val availableCategories: List<String> = emptyList(),
-    val childrenOptions: List<com.vibedevs3.netnest.feature.activity.model.ChildFilterOption> = emptyList(),
+    val childrenOptions: List<ChildFilterOption> = emptyList(),
     val selectedChildId: Long? = null,
-    val deviceOptions: List<com.vibedevs3.netnest.feature.activity.model.DeviceFilterOption> = emptyList(),
+    val deviceOptions: List<DeviceFilterOption> = emptyList(),
     val selectedDeviceId: Long? = null,
     val showClearDialog: Boolean = false,
-    val clearTargetScope: com.vibedevs3.netnest.feature.activity.model.ClearActivityScope = com.vibedevs3.netnest.feature.activity.model.ClearActivityScope.All,
+    val clearTargetScope: ClearActivityScope = ClearActivityScope.All,
     val errorMessage: UiText? = null,
     val userMessage: UiText? = null
 ) {

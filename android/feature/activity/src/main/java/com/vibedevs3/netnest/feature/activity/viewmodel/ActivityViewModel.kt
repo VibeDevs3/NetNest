@@ -1,4 +1,4 @@
-package com.vibedevs3.netnest.feature.activity
+package com.vibedevs3.netnest.feature.activity.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,6 +18,8 @@ import com.vibedevs3.netnest.feature.activity.model.toAggregatedUiModels
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.domain.activity.model.ActivityEvent
 import com.vibedevs3.netnest.domain.device.model.Device
+import com.vibedevs3.netnest.feature.activity.model.ActivityUiState
+import com.vibedevs3.netnest.feature.activity.R
 import com.vibedevs3.netnest.feature.activity.model.toUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +27,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.InterruptedIOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import javax.inject.Inject
 
 @HiltViewModel
@@ -268,16 +274,16 @@ class ActivityViewModel @Inject constructor(
         val name = this::class.java.name
         val message = this.message.orEmpty()
         return when {
-            this is java.net.ConnectException ||
-            this is java.net.UnknownHostException ||
+            this is ConnectException ||
+            this is UnknownHostException ||
             name.contains("ConnectException") ||
             name.contains("UnknownHostException") ||
             message.contains("Failed to connect", ignoreCase = true) ||
             message.contains("Connection refused", ignoreCase = true) -> {
                 UiText.StringResource(R.string.activity_error_box_unreachable)
             }
-            this is java.net.SocketTimeoutException ||
-            this is java.io.InterruptedIOException ||
+            this is SocketTimeoutException ||
+            this is InterruptedIOException ||
             name.contains("SocketTimeoutException") ||
             message.contains("timeout", ignoreCase = true) -> {
                 UiText.StringResource(R.string.activity_error_timeout)

@@ -20,6 +20,7 @@ import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.feature.activity.model.ActivityFilterType
 import com.vibedevs3.netnest.feature.activity.model.ClearActivityScope
+import com.vibedevs3.netnest.feature.activity.viewmodel.ActivityViewModel
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

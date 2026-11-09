@@ -32,7 +32,6 @@ import com.vibedevs3.netnest.domain.auth.model.UserProfile
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.repository.UserProfileRepository
-import com.vibedevs3.netnest.feature.activity.ActivityRoute
 import com.vibedevs3.netnest.feature.activity.ActivityScreen
 import com.vibedevs3.netnest.feature.auth.navigation.AuthRoute
 import com.vibedevs3.netnest.feature.auth.navigation.OnboardingRoute

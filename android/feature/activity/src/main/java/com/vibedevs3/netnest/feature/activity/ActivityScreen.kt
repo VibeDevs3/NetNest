@@ -9,9 +9,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,9 +27,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -39,6 +40,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LoadingIndicatorDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -61,10 +64,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,8 +84,9 @@ import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
 import com.vibedevs3.netnest.feature.activity.model.ActivityEventUiModel
 import com.vibedevs3.netnest.feature.activity.model.ClearActivityScope
+import com.vibedevs3.netnest.feature.activity.viewmodel.ActivityViewModel
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ActivityScreen(
     modifier: Modifier = Modifier,
@@ -120,7 +126,7 @@ fun ActivityScreen(
             val topBarActions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
                 if (uiState.isBoxConnected && uiState.events.isNotEmpty()) {
                     NetNestTopBarActionButton(
-                        icon = Icons.Default.Delete,
+                        icon = Icons.Rounded.Delete,
                         contentDescription = stringResource(R.string.activity_clear_button),
                         onClick = {
                             val scope = when {
@@ -256,29 +262,25 @@ fun ActivityScreen(
                                         isSelected = isSelected,
                                         onClick = { viewModel.onChildFilterSelected(child.id) },
                                         leadingIcon = {
-                                            if (child.id == null) {
-                                                Icon(
-                                                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_nav_children_filled),
-                                                    contentDescription = null,
-                                                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            } else if (child.avatarResId != null) {
-                                                Image(
-                                                    painter = painterResource(child.avatarResId),
-                                                    contentDescription = null,
-                                                    contentScale = ContentScale.Crop,
-                                                    modifier = Modifier
-                                                        .size(20.dp)
-                                                        .clip(CircleShape)
-                                                )
-                                            } else {
-                                                Icon(
-                                                    imageVector = Icons.Default.Person,
-                                                    contentDescription = null,
-                                                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
+                                            if (child.id != null) {
+                                                if (child.avatarResId != null) {
+                                                    Image(
+                                                        painter = painterResource(child.avatarResId),
+                                                        contentDescription = null,
+                                                        contentScale = ContentScale.Crop,
+                                                        modifier = Modifier
+                                                            .size(20.dp)
+                                                            .clip(CircleShape)
+                                                    )
+                                                } else {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Person,
+                                                        contentDescription = null,
+                                                        tint = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
                                             }
                                         },
                                         selectedContainerColor = MaterialTheme.colorScheme.primary,
@@ -303,7 +305,7 @@ fun ActivityScreen(
                                         dev.name
                                     }
                                     val iconRes = if (dev.id == null) {
-                                        com.vibedevs3.netnest.core.ui.R.drawable.ic_nav_devices_filled
+                                        null
                                     } else {
                                         DeviceIconHelper.getDeviceIconRes(dev.category)
                                     }
@@ -312,12 +314,15 @@ fun ActivityScreen(
                                         isSelected = isSelected,
                                         onClick = { viewModel.onDeviceFilterSelected(dev.id) },
                                         leadingIcon = {
-                                            Icon(
-                                                painter = painterResource(iconRes),
-                                                contentDescription = null,
-                                                tint = if (isSelected) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(16.dp)
-                                            )
+                                            iconRes?.let {
+                                                Icon(
+                                                    imageVector = ImageVector.vectorResource(it),
+                                                    contentDescription = null,
+                                                    tint = if (isSelected) MaterialTheme.colorScheme.onTertiary
+                                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
                                         },
                                         selectedContainerColor = MaterialTheme.colorScheme.tertiary,
                                         selectedContentColor = MaterialTheme.colorScheme.onTertiary
@@ -380,9 +385,10 @@ fun ActivityScreen(
                                                 .padding(vertical = 48.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            CircularProgressIndicator(
+                                            LoadingIndicator(
                                                 color = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(40.dp)
+                                                modifier = Modifier.size(40.dp),
+                                                polygons = LoadingIndicatorDefaults.IndeterminateIndicatorPolygons
                                             )
                                         }
                                     }
@@ -714,9 +720,11 @@ private fun ProtectionEventCard(
                     Text(
                         text = event.clientInfo,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.tertiary,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Text(
                         text = "•",
@@ -1062,7 +1070,7 @@ private fun ActivityScopeSegmentedBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_nav_children_filled),
+                        imageVector = ImageVector.vectorResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_nav_children_filled),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -1102,7 +1110,7 @@ private fun ActivityScopeSegmentedBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_nav_devices_filled),
+                        imageVector = ImageVector.vectorResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_nav_devices_filled),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
