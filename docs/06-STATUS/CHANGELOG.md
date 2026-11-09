@@ -1,5 +1,25 @@
 # NetNest — Changelog
 
+## 1.10.21 - Child Profile Schedule Card Layout & Confirmation Bottom Sheet
+
+### Added / Changed
+
+- **Compact Schedule Card Layout (`ChildProfileScreen.kt`, `strings.xml`)**:
+  - Removed "Overnight" pill to keep layout clean and streamlined.
+  - Placed delete button right beside the toggle switch in the header row:
+    - Width: 30dp, Height: 36dp
+    - Background: `surfaceContainerLowest` with 8dp rounded corners
+    - Red 16dp trash icon (`Icons.Default.Delete`)
+  - Formatted time window using 12-hour AM/PM format via `NetNestTimeFormat.formatWallClockRange` (e.g. `9:00 PM – 7:00 AM`).
+  - Formatted repeating cadence subtitle (`Every Day`, `Weekdays`, etc.).
+  - Preserved Layer 3 bonus time strip (amber banner with `Resume` when paused) and quick pills (`+30m Bonus`, `+1h Bonus`) when enabled.
+- **Delete Confirmation Bottom Sheet (`ChildProfileScreen.kt`, `strings.xml`)**:
+  - Added `DeleteScheduleConfirmationBottomSheet` invoked on delete tap.
+  - Features 56dp error container circle with trash icon, schedule name in title/description, full-width red "Delete Schedule" button, and "Cancel" button.
+- **Verification**:
+  - `:feature:profiles:testDebugUnitTest` passed with 0 failures.
+  - `:app:assembleDebug` completed with 0 errors.
+
 ## 1.10.20 - Commercial NetNest Kids Companion Screen, Card & Manage Bottom Sheet Redesign
 
 ### Added / Changed
