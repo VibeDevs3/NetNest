@@ -42,7 +42,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -66,11 +65,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
 import com.vibedevs3.netnest.core.ui.theme.NetNestViolet
+import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 import com.vibedevs3.netnest.feature.settings.R
 import kotlinx.coroutines.delay
@@ -79,11 +80,8 @@ import kotlinx.coroutines.launch
 private const val TOTAL_STEPS = 4
 
 /**
- * Pure commercial multi-screen step wizard for Router DNS configuration.
- * Adheres to Google Nest / Apple AirPort setup patterns:
- * - Back navigation handled by TopAppBar & System BackHandler (no footer back buttons).
- * - Single primary pill action in the fixed bottom footer.
- * - Cards use surface color and 24.dp rounded corners with zero clunky inner action buttons.
+ * Commercial multi-screen step wizard for Router DNS configuration.
+ * Pattern: Apple AirPort / Google Nest / eero — one task per screen, fixed footer action.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,16 +98,12 @@ fun RouterDnsGuideScreen(
 
     val copyToClipboard: (String) -> Unit = { text ->
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val clip = ClipData.newPlainText("NetNest DNS IP", text)
-        clipboard.setPrimaryClip(clip)
+        clipboard.setPrimaryClip(ClipData.newPlainText("NetNest DNS IP", text))
         Toast.makeText(context, context.getString(R.string.router_guide_ip_copied), Toast.LENGTH_SHORT).show()
     }
 
-    // Intercept system back gesture to navigate pages backward
     BackHandler(enabled = pagerState.currentPage > 0) {
-        coroutineScope.launch {
-            pagerState.animateScrollToPage(pagerState.currentPage - 1)
-        }
+        coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
     }
 
     Scaffold(
@@ -118,9 +112,7 @@ fun RouterDnsGuideScreen(
                 title = stringResource(R.string.router_guide_title),
                 onNavigateBack = {
                     if (pagerState.currentPage > 0) {
-                        coroutineScope.launch {
-                            pagerState.animateScrollToPage(pagerState.currentPage - 1)
-                        }
+                        coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
                     } else {
                         onNavigateBack()
                     }
@@ -133,11 +125,7 @@ fun RouterDnsGuideScreen(
                 pageCount = TOTAL_STEPS,
                 isVerifying = uiState.isVerifyingDns,
                 isDnsActive = uiState.isDnsActive,
-                onNext = {
-                    coroutineScope.launch {
-                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                    }
-                },
+                onNext = { coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
                 onVerifyClick = { viewModel.verifyDnsEnforcement() },
                 onFinish = onNavigateBack
             )
@@ -161,8 +149,8 @@ fun RouterDnsGuideScreen(
                         .widthIn(max = 540.dp)
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp, vertical = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                        .padding(horizontal = 20.dp, vertical = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
                     when (page) {
                         0 -> Step1CopyIpPage(
@@ -174,9 +162,7 @@ fun RouterDnsGuideScreen(
                             gatewayIp = uiState.gatewayIp,
                             routerBrand = uiState.routerBrand,
                             onOpenRouter = {
-                                try {
-                                    uriHandler.openUri("http://${uiState.gatewayIp}")
-                                } catch (_: Exception) {}
+                                try { uriHandler.openUri("http://${uiState.gatewayIp}") } catch (_: Exception) {}
                             }
                         )
                         2 -> Step3ConfigureDnsPage(
@@ -189,16 +175,15 @@ fun RouterDnsGuideScreen(
                             errorMessage = uiState.verificationErrorMessage
                         )
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
             }
         }
     }
 }
 
-/**
- * Fixed non-scrollable bottom footer containing animated indicator dots and a single primary pill action.
- */
+// ─── Footer ─────────────────────────────────────────────────────────────────
+
 @Composable
 private fun GuideFixedFooter(
     currentPage: Int,
@@ -219,75 +204,50 @@ private fun GuideFixedFooter(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Animated step indicator dots
+            // Pill step indicator
             Row(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 repeat(pageCount) { index ->
-                    val isSelected = currentPage == index
-                    val width by animateDpAsState(
-                        targetValue = if (isSelected) 24.dp else 8.dp,
-                        animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f),
-                        label = "dotWidth"
+                    val selected = currentPage == index
+                    val w by animateDpAsState(
+                        if (selected) 24.dp else 6.dp,
+                        spring(0.8f, 300f), "dotW"
                     )
-                    val color by animateColorAsState(
-                        targetValue = if (isSelected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.outlineVariant
-                        },
-                        label = "dotColor"
+                    val c by animateColorAsState(
+                        if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.outlineVariant,
+                        label = "dotC"
                     )
                     Box(
                         modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .height(8.dp)
-                            .width(width)
+                            .padding(horizontal = 3.dp)
+                            .height(6.dp)
+                            .width(w)
                             .clip(CircleShape)
-                            .background(color)
+                            .background(c)
                     )
                 }
             }
 
-            // Single full-width primary pill action button
+            // Single CTA
             if (currentPage < pageCount - 1) {
-                Button(
-                    onClick = onNext,
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.router_guide_btn_continue),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                    )
-                }
+                PillButton(text = stringResource(R.string.router_guide_btn_continue), onClick = onNext)
             } else {
-                // Step 4 final action
-                if (isDnsActive == true) {
-                    Button(
-                        onClick = onFinish,
-                        shape = RoundedCornerShape(50),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.router_guide_btn_finish),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                        )
-                    }
-                } else {
-                    Column(
+                when {
+                    isDnsActive == true -> PillButton(
+                        text = stringResource(R.string.router_guide_btn_finish),
+                        onClick = onFinish
+                    )
+                    else -> Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Button(
                             onClick = onVerifyClick,
@@ -297,40 +257,30 @@ private fun GuideFixedFooter(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary
                             ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp)
+                            modifier = Modifier.fillMaxWidth().height(52.dp)
                         ) {
                             if (isVerifying) {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(18.dp),
                                     color = MaterialTheme.colorScheme.onPrimary,
                                     strokeWidth = 2.dp
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.router_guide_test_verifying),
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.router_guide_test_verifying),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
                             } else {
                                 Icon(
                                     imageVector = if (isDnsActive == false) Icons.Rounded.Refresh else Icons.Rounded.CheckCircle,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp)
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.router_guide_test_dns),
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.router_guide_test_dns),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
                             }
                         }
-
                         if (isDnsActive == false) {
-                            TextButton(
-                                onClick = onFinish,
-                                modifier = Modifier.height(36.dp)
-                            ) {
+                            TextButton(onClick = onFinish) {
                                 Text(
                                     text = stringResource(R.string.router_guide_finish_anyway),
                                     style = MaterialTheme.typography.labelLarge,
@@ -345,554 +295,22 @@ private fun GuideFixedFooter(
     }
 }
 
-/**
- * Step 1: Copy NetNest DNS IP.
- * The card is tap-to-copy with a subtle indicator, surface color, and 24.dp rounded corners.
- */
 @Composable
-private fun Step1CopyIpPage(
-    ipAddress: String,
-    isBoxConfigured: Boolean,
-    onCopyIp: () -> Unit
-) {
-    var isCopied by remember { mutableStateOf(false) }
-
-    LaunchedEffect(isCopied) {
-        if (isCopied) {
-            delay(2000)
-            isCopied = false
-        }
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        StepHeroHeader(
-            stepNumber = 1,
-            iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_dns,
-            headline = stringResource(R.string.router_guide_step1_hero_title),
-            description = stringResource(R.string.router_guide_step1_hero_desc)
-        )
-
-        // DNS IP Surface Card (24.dp shape, tap to copy)
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .clickable(enabled = isBoxConfigured && ipAddress.isNotBlank()) {
-                    onCopyIp()
-                    isCopied = true
-                }
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "NETNEST DNS IP",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
-                        ),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-
-                    if (isBoxConfigured) {
-                        Text(
-                            text = "Port 53",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = if (isBoxConfigured && ipAddress.isNotBlank()) ipAddress else "--.--.--.--",
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
-                        ),
-                        color = if (isBoxConfigured && ipAddress.isNotBlank()) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                        }
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (isCopied) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                                }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isCopied) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        } else {
-                            Icon(
-                                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_copy),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
-
-                if (isBoxConfigured && ipAddress.isNotBlank()) {
-                    Text(
-                        text = if (isCopied) {
-                            stringResource(R.string.router_guide_ip_copied)
-                        } else {
-                            stringResource(R.string.router_guide_tap_to_copy)
-                        },
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontWeight = if (isCopied) FontWeight.SemiBold else FontWeight.Normal
-                        ),
-                        color = if (isCopied) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.router_guide_box_unconnected_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-        }
-
-        // Reassurance Card (24.dp shape, surface color)
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Icon(
-                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
-                    contentDescription = null,
-                    tint = NetNestViolet,
-                    modifier = Modifier.size(24.dp)
-                )
-                Text(
-                    text = stringResource(R.string.router_guide_reassurance_desc),
-                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+private fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        modifier = modifier.fillMaxWidth().height(52.dp)
+    ) {
+        Text(text, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
     }
 }
 
-/**
- * Step 2: Log in to router.
- * Tap-to-open gateway card, surface color, 24.dp rounded corners.
- */
-@Composable
-private fun Step2RouterLoginPage(
-    gatewayIp: String,
-    routerBrand: String?,
-    onOpenRouter: () -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        StepHeroHeader(
-            stepNumber = 2,
-            iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_device_router,
-            headline = stringResource(R.string.router_guide_step2_hero_title),
-            description = stringResource(R.string.router_guide_step2_hero_desc)
-        )
-
-        // Gateway Surface Card (24.dp shape, tap to open)
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .clickable { onOpenRouter() }
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "ROUTER GATEWAY",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
-                        ),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-
-                    if (!routerBrand.isNullOrBlank()) {
-                        Text(
-                            text = routerBrand,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "http://$gatewayIp",
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_globe),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                Text(
-                    text = stringResource(R.string.router_guide_tap_to_open),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        // Sticker Tip Card (24.dp shape, surface color)
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Icon(
-                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_router),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
-                )
-                Text(
-                    text = stringResource(R.string.router_guide_step2_sticker_tip),
-                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
+// ─── Step Hero ───────────────────────────────────────────────────────────────
 
 /**
- * Step 3: Update DNS Settings.
- * Surface color, 24.dp rounded corners, tap-to-copy Primary DNS row.
- */
-@Composable
-private fun Step3ConfigureDnsPage(
-    boxIp: String,
-    isBoxConfigured: Boolean,
-    onCopyIp: () -> Unit
-) {
-    var isCopied by remember { mutableStateOf(false) }
-
-    LaunchedEffect(isCopied) {
-        if (isCopied) {
-            delay(2000)
-            isCopied = false
-        }
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        StepHeroHeader(
-            stepNumber = 3,
-            iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_dns,
-            headline = stringResource(R.string.router_guide_step3_hero_title),
-            description = stringResource(R.string.router_guide_step3_hero_desc)
-        )
-
-        // DNS Configuration Table (24.dp shape, surface color)
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Primary DNS row (clickable to copy)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(enabled = isBoxConfigured && boxIp.isNotBlank()) {
-                            onCopyIp()
-                            isCopied = true
-                        },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = stringResource(R.string.router_guide_step3_primary_label).uppercase(),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp
-                            ),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = if (isBoxConfigured && boxIp.isNotBlank()) boxIp else "--.--.--.--",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Monospace
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    if (isBoxConfigured && boxIp.isNotBlank()) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (isCopied) {
-                                        MaterialTheme.colorScheme.primaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                                    }
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (isCopied) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            } else {
-                                Icon(
-                                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_copy),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-                // Secondary DNS row
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = stringResource(R.string.router_guide_step3_secondary_label).uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = stringResource(R.string.router_guide_step3_secondary_hint),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        // Protection Note Card (24.dp shape, surface color)
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Icon(
-                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp)
-                )
-                Text(
-                    text = stringResource(R.string.router_guide_step3_protection_note),
-                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-/**
- * Step 4: Reboot and verify DNS enforcement.
- * Clean checklist card, surface color, 24.dp rounded corners. Action lives exclusively in the footer.
- */
-@Composable
-private fun Step4VerifyDnsPage(
-    isDnsActive: Boolean?,
-    errorMessage: String?
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        StepHeroHeader(
-            stepNumber = 4,
-            iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check,
-            headline = stringResource(R.string.router_guide_step4_hero_title),
-            description = stringResource(R.string.router_guide_step4_hero_desc)
-        )
-
-        // Reconnect Checklist Card (24.dp shape, surface color)
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "CHECKLIST BEFORE TESTING",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp
-                    ),
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                Text(
-                    text = stringResource(R.string.router_guide_step4_reconnect_tip),
-                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
-
-        // Verification Result Banner (24.dp shape)
-        AnimatedVisibility(
-            visible = isDnsActive != null,
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
-            if (isDnsActive == true) {
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.netnestExtendedColors.statusOnlineContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CheckCircle,
-                            contentDescription = null,
-                            tint = MaterialTheme.netnestExtendedColors.onStatusOnlineContainer,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.router_guide_test_success),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                            color = MaterialTheme.netnestExtendedColors.onStatusOnlineContainer
-                        )
-                    }
-                }
-            } else if (isDnsActive == false) {
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = stringResource(R.string.router_guide_test_failure),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                            if (!errorMessage.isNullOrBlank()) {
-                                Text(
-                                    text = errorMessage,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * Standard hero component for each wizard step.
+ * Hero header: icon centered, step badge top-right, then large headline + description.
+ * Layout reads top-to-bottom not left-to-right to give breathing room.
  */
 @Composable
 private fun StepHeroHeader(
@@ -904,57 +322,574 @@ private fun StepHeroHeader(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
+        // Step badge top-right, icon left
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Box(
                 modifier = Modifier
-                    .size(56.dp)
+                    .size(60.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)),
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(iconRes),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(30.dp)
                 )
             }
 
             Surface(
                 shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Text(
-                    text = stringResource(R.string.router_guide_step_counter, stepNumber, TOTAL_STEPS).uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp
-                    ),
+                    text = "$stepNumber / $TOTAL_STEPS",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                 )
             }
         }
 
+        Spacer(Modifier.height(20.dp))
+
         Text(
             text = headline,
-            style = MaterialTheme.typography.headlineSmall.copy(
+            style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Bold,
-                lineHeight = 30.sp
+                lineHeight = 32.sp
             ),
             color = MaterialTheme.colorScheme.onSurface
         )
 
+        Spacer(Modifier.height(8.dp))
+
         Text(
             text = description,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                lineHeight = 24.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        )
+
+        Spacer(Modifier.height(28.dp))
+    }
+}
+
+// ─── Step 1: Copy DNS IP ─────────────────────────────────────────────────────
+
+@Composable
+private fun Step1CopyIpPage(
+    ipAddress: String,
+    isBoxConfigured: Boolean,
+    onCopyIp: () -> Unit
+) {
+    var isCopied by remember { mutableStateOf(false) }
+    LaunchedEffect(isCopied) {
+        if (isCopied) { delay(2000); isCopied = false }
+    }
+
+    StepHeroHeader(
+        stepNumber = 1,
+        iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_dns,
+        headline = stringResource(R.string.router_guide_step1_hero_title),
+        description = stringResource(R.string.router_guide_step1_hero_desc)
+    )
+
+    // Large DNS IP display card — tap whole card to copy
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .clickable(enabled = isBoxConfigured && ipAddress.isNotBlank()) {
+                onCopyIp(); isCopied = true
+            }
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp)) {
+            Text(
+                text = "YOUR DNS ADDRESS",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = if (isBoxConfigured && ipAddress.isNotBlank()) ipAddress else "--.--.--.--",
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        lineHeight = 42.sp
+                    ),
+                    color = if (isBoxConfigured && ipAddress.isNotBlank()) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                    }
+                )
+
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isCopied) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerHigh
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isCopied) {
+                        Icon(Icons.Rounded.Check, null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp))
+                    } else {
+                        Icon(painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_copy), null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            Text(
+                text = if (!isBoxConfigured) {
+                    stringResource(R.string.router_guide_box_unconnected_desc)
+                } else if (isCopied) {
+                    stringResource(R.string.router_guide_ip_copied)
+                } else {
+                    stringResource(R.string.router_guide_tap_to_copy)
+                },
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontWeight = if (isCopied) FontWeight.SemiBold else FontWeight.Normal
+                ),
+                color = when {
+                    !isBoxConfigured -> MaterialTheme.colorScheme.error
+                    isCopied -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+        }
+    }
+
+    Spacer(Modifier.height(10.dp))
+
+    // Safety note
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Icon(
+                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
+                contentDescription = null,
+                tint = NetNestViolet,
+                modifier = Modifier.size(20.dp).padding(top = 1.dp)
+            )
+            Text(
+                text = stringResource(R.string.router_guide_reassurance_desc),
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+// ─── Step 2: Log in to Router ────────────────────────────────────────────────
+
+@Composable
+private fun Step2RouterLoginPage(
+    gatewayIp: String,
+    routerBrand: String?,
+    onOpenRouter: () -> Unit
+) {
+    StepHeroHeader(
+        stepNumber = 2,
+        iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_device_router,
+        headline = stringResource(R.string.router_guide_step2_hero_title),
+        description = stringResource(R.string.router_guide_step2_hero_desc)
+    )
+
+    // Gateway card — full tap to open
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .clickable { onOpenRouter() }
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "ROUTER ADMIN",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                )
+                if (!routerBrand.isNullOrBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                    ) {
+                        Text(
+                            text = routerBrand,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "http://$gatewayIp",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(12.dp))
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_globe),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            Text(
+                text = stringResource(R.string.router_guide_tap_to_open),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
+    Spacer(Modifier.height(10.dp))
+
+    // Sticker tip
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Icon(
+                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_router),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp).padding(top = 1.dp)
+            )
+            Text(
+                text = stringResource(R.string.router_guide_step2_sticker_tip),
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+// ─── Step 3: Configure DNS ───────────────────────────────────────────────────
+
+@Composable
+private fun Step3ConfigureDnsPage(
+    boxIp: String,
+    isBoxConfigured: Boolean,
+    onCopyIp: () -> Unit
+) {
+    var isCopied by remember { mutableStateOf(false) }
+    LaunchedEffect(isCopied) {
+        if (isCopied) { delay(2000); isCopied = false }
+    }
+
+    StepHeroHeader(
+        stepNumber = 3,
+        iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_dns,
+        headline = stringResource(R.string.router_guide_step3_hero_title),
+        description = stringResource(R.string.router_guide_step3_hero_desc)
+    )
+
+    // Primary DNS — grouped top card, tap to copy
+    Surface(
+        shape = groupedCornerShape(index = 0, totalCount = 2),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(groupedCornerShape(index = 0, totalCount = 2))
+            .clickable(enabled = isBoxConfigured && boxIp.isNotBlank()) {
+                onCopyIp(); isCopied = true
+            }
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+            Text(
+                text = stringResource(R.string.router_guide_step3_primary_label).uppercase(),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = if (isBoxConfigured && boxIp.isNotBlank()) boxIp else "--.--.--.--",
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isCopied) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerHigh
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isCopied) {
+                        Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    } else {
+                        Icon(painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_copy), null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+        }
+    }
+
+    Spacer(Modifier.height(2.dp))
+
+    // Secondary DNS — grouped bottom card
+    Surface(
+        shape = groupedCornerShape(index = 1, totalCount = 2),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+            Text(
+                text = stringResource(R.string.router_guide_step3_secondary_label).uppercase(),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.router_guide_step3_secondary_hint),
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            )
+        }
+    }
+
+    Spacer(Modifier.height(10.dp))
+
+    // Protection note
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Icon(
+                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp).padding(top = 1.dp)
+            )
+            Text(
+                text = stringResource(R.string.router_guide_step3_protection_note),
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+// ─── Step 4: Verify ──────────────────────────────────────────────────────────
+
+@Composable
+private fun Step4VerifyDnsPage(
+    isDnsActive: Boolean?,
+    errorMessage: String?
+) {
+    StepHeroHeader(
+        stepNumber = 4,
+        iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check,
+        headline = stringResource(R.string.router_guide_step4_hero_title),
+        description = stringResource(R.string.router_guide_step4_hero_desc)
+    )
+
+    // Before-you-test list
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ChecklistItem(number = "1", text = "Save your router settings and restart the router.")
+            ChecklistItem(number = "2", text = stringResource(R.string.router_guide_step4_reconnect_tip))
+        }
+    }
+
+    // Result banner
+    AnimatedVisibility(
+        visible = isDnsActive != null,
+        enter = fadeIn(),
+        exit = fadeOut()
+    ) {
+        Spacer(Modifier.height(10.dp))
+        if (isDnsActive == true) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.netnestExtendedColors.statusOnlineContainer,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Icon(Icons.Rounded.CheckCircle, null,
+                        tint = MaterialTheme.netnestExtendedColors.onStatusOnlineContainer,
+                        modifier = Modifier.size(22.dp))
+                    Text(
+                        text = stringResource(R.string.router_guide_test_success),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.netnestExtendedColors.onStatusOnlineContainer
+                    )
+                }
+            }
+        } else if (isDnsActive == false) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.errorContainer,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Icon(Icons.Rounded.Close, null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(22.dp).padding(top = 2.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = stringResource(R.string.router_guide_test_failure),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        if (!errorMessage.isNullOrBlank()) {
+                            Text(
+                                text = errorMessage,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChecklistItem(number: String, text: String) {
+    Row(
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = number,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        Text(
+            text = text,
             style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
         )
     }
 }
