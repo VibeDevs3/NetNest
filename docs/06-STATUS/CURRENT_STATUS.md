@@ -22,6 +22,19 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Commercial Account Detail Screen & Dedicated Edit Profile Workflow (2026-11-09)
+- **Account Screen View Detail Redesign (AccountScreen.kt, AccountViewModel.kt)**:
+  - Rebuilt AccountScreen as a pure read-only commercial account overview screen.
+  - Features 96dp circular hero avatar with initials badge fallback, display name, email, and 'Edit Profile' CTA button.
+  - Grouped cards using groupedCornerShape(index, totalCount = 3) for Full Name, Family Role, and Verified Email.
+  - Sign out pill button with NetNestModalBottomSheet confirmation.
+  - Automatically re-queries profile data on ON_RESUME so edits take effect immediately upon returning.
+- **Dedicated Edit Profile Screen (EditProfileScreen.kt, EditProfileViewModel.kt)**:
+  - Dedicated screen under EditProfileRoute with secondary top app bar.
+  - Avatar picker with WebP compression, full name input with validation (2..70 chars), and family role dropdown.
+  - Uploads to Supabase Storage, updates Firebase Auth, and syncs to Supabase PostgreSQL.
+- **Verification**: 100% tests passing in :feature:settings:testDebugUnitTest and :feature:dashboard:testDebugUnitTest, clean :app:assembleDebug.
+
 ### Dedicated Account Screen & More Screen Modular Extraction (2026-11-09)
 - **Parent Account Profile Management (`AccountScreen.kt`, `AccountViewModel.kt`)**:
   - Built dedicated screen in `:feature:settings:account` allowing parents to view and update profile picture, full name, and family role (`FamilyRole`).

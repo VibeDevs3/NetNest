@@ -5,10 +5,8 @@ import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.model.FamilyRole
 import com.vibedevs3.netnest.domain.auth.model.UserProfile
-import com.vibedevs3.netnest.domain.auth.repository.AvatarStorageRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
-import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.feature.settings.R
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -25,7 +23,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -37,8 +34,6 @@ class AccountViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var cloudAuthRepository: CloudAuthRepository
     private lateinit var getUserProfileUseCase: GetUserProfileUseCase
-    private lateinit var syncUserProfileUseCase: SyncUserProfileUseCase
-    private lateinit var avatarStorageRepository: AvatarStorageRepository
     private lateinit var savedStateHandle: SavedStateHandle
 
     private val currentUserFlow = MutableStateFlow<CloudUser?>(null)
@@ -69,8 +64,6 @@ class AccountViewModelTest {
             every { currentUser } returns currentUserFlow
         }
         getUserProfileUseCase = mockk()
-        syncUserProfileUseCase = mockk()
-        avatarStorageRepository = mockk()
         savedStateHandle = SavedStateHandle()
     }
 
@@ -79,213 +72,109 @@ class AccountViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private fun createViewModel(): AccountViewModel {
+        return AccountViewModel(
+            cloudAuthRepository = cloudAuthRepository,
+            getUserProfileUseCase = getUserProfileUseCase,
+            savedStateHandle = savedStateHandle
+        )
+    }
+
     @Test
-    fun `loads and pre-populates parent profile data on init`() = runTest {
+    fun `initial state loads profile from usecase and repository`() = runTest(testDispatcher) {
         currentUserFlow.value = testUser
         coEvery { getUserProfileUseCase("user_42") } returns Result.success(testProfile)
 
-        val viewModel = AccountViewModel(
-            cloudAuthRepository,
-            getUserProfileUseCase,
-            syncUserProfileUseCase,
-            avatarStorageRepository,
-            savedStateHandle
-        )
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
-        assertFalse(state.isLoading)
         assertEquals("Jane Doe", state.fullName)
         assertEquals("parent@netnest.com", state.email)
         assertEquals(FamilyRole.MOTHER, state.selectedRole)
         assertEquals("https://storage.supabase.com/avatars/jane.webp", state.remoteAvatarUrl)
-        assertFalse(state.isDirty)
-        assertTrue(state.isValid)
-    }
-
-    @Test
-    fun `changing full name marks state as dirty and checks validity`() = runTest {
-        currentUserFlow.value = testUser
-        coEvery { getUserProfileUseCase("user_42") } returns Result.success(testProfile)
-
-        val viewModel = AccountViewModel(
-            cloudAuthRepository,
-            getUserProfileUseCase,
-            syncUserProfileUseCase,
-            avatarStorageRepository,
-            savedStateHandle
-        )
-        advanceUntilIdle()
-
-        viewModel.setFullName("J")
-        assertTrue(viewModel.uiState.value.isDirty)
-        assertFalse(viewModel.uiState.value.isValid) // Less than 2 chars
-
-        viewModel.setFullName("Jane Smith")
-        assertTrue(viewModel.uiState.value.isDirty)
-        assertTrue(viewModel.uiState.value.isValid)
-    }
-
-    @Test
-    fun `changing role marks state as dirty`() = runTest {
-        currentUserFlow.value = testUser
-        coEvery { getUserProfileUseCase("user_42") } returns Result.success(testProfile)
-
-        val viewModel = AccountViewModel(
-            cloudAuthRepository,
-            getUserProfileUseCase,
-            syncUserProfileUseCase,
-            avatarStorageRepository,
-            savedStateHandle
-        )
-        advanceUntilIdle()
-
-        viewModel.setRole(FamilyRole.GUARDIAN)
-        assertTrue(viewModel.uiState.value.isDirty)
-        assertEquals(FamilyRole.GUARDIAN, viewModel.uiState.value.selectedRole)
-    }
-
-    @Test
-    fun `updateProfile rejects invalid name without calling repositories`() = runTest {
-        currentUserFlow.value = testUser
-        coEvery { getUserProfileUseCase("user_42") } returns Result.success(testProfile)
-
-        val viewModel = AccountViewModel(
-            cloudAuthRepository,
-            getUserProfileUseCase,
-            syncUserProfileUseCase,
-            avatarStorageRepository,
-            savedStateHandle
-        )
-        advanceUntilIdle()
-
-        viewModel.setFullName("   ")
-        viewModel.updateProfile()
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertNotNull(state.error)
-        assertEquals(UiText.StringResource(R.string.account_error_name_empty), state.error)
-        coVerify(exactly = 0) { cloudAuthRepository.updateProfile(any(), any()) }
-    }
-
-    @Test
-    fun `updateProfile successfully updates profile and syncs Supabase`() = runTest {
-        currentUserFlow.value = testUser
-        coEvery { getUserProfileUseCase("user_42") } returns Result.success(testProfile)
-
-        val updatedUser = testUser.copy(displayName = "Jane Jackson")
-        coEvery { cloudAuthRepository.updateProfile("Jane Jackson", testUser.avatarUrl) } returns Result.success(updatedUser)
-        coEvery {
-            syncUserProfileUseCase(
-                user = updatedUser,
-                provider = "password",
-                avatarUrl = testUser.avatarUrl,
-                role = "mother",
-                clearAvatar = false
-            )
-        } returns Result.success(testProfile.copy(displayName = "Jane Jackson"))
-
-        val viewModel = AccountViewModel(
-            cloudAuthRepository,
-            getUserProfileUseCase,
-            syncUserProfileUseCase,
-            avatarStorageRepository,
-            savedStateHandle
-        )
-        advanceUntilIdle()
-
-        viewModel.setFullName("Jane Jackson")
-        viewModel.updateProfile()
-        advanceUntilIdle()
-
-        val state = viewModel.uiState.value
-        assertFalse(state.isSaving)
-        assertFalse(state.isDirty)
-        assertEquals("Jane Jackson", state.fullName)
-        assertEquals(UiText.StringResource(R.string.account_update_success), state.userMessage)
+        assertEquals("JD", state.initials)
+        assertFalse(state.isLoading)
         assertNull(state.error)
-
-        coVerify(exactly = 1) { cloudAuthRepository.updateProfile("Jane Jackson", testUser.avatarUrl) }
-        coVerify(exactly = 1) {
-            syncUserProfileUseCase(
-                user = updatedUser,
-                provider = "password",
-                avatarUrl = testUser.avatarUrl,
-                role = "mother",
-                clearAvatar = false
-            )
-        }
     }
 
     @Test
-    fun `updateProfile uploads custom avatar bytes to Supabase Storage`() = runTest {
+    fun `initial state falls back to CloudUser if profile usecase returns null or error`() = runTest(testDispatcher) {
         currentUserFlow.value = testUser
-        coEvery { getUserProfileUseCase("user_42") } returns Result.success(testProfile)
+        coEvery { getUserProfileUseCase("user_42") } returns Result.failure(RuntimeException("Supabase offline"))
 
-        val avatarBytes = byteArrayOf(10, 20, 30, 40)
-        val newAvatarUrl = "https://storage.supabase.com/avatars/new_photo.webp"
-
-        coEvery { avatarStorageRepository.uploadAvatar("user_42", avatarBytes) } returns Result.success(newAvatarUrl)
-        val updatedUser = testUser.copy(displayName = "Jane Doe", avatarUrl = newAvatarUrl)
-        coEvery { cloudAuthRepository.updateProfile("Jane Doe", newAvatarUrl) } returns Result.success(updatedUser)
-        coEvery {
-            syncUserProfileUseCase(
-                user = updatedUser,
-                provider = "password",
-                avatarUrl = newAvatarUrl,
-                role = "mother",
-                clearAvatar = false
-            )
-        } returns Result.success(testProfile.copy(avatarUrl = newAvatarUrl))
-
-        val viewModel = AccountViewModel(
-            cloudAuthRepository,
-            getUserProfileUseCase,
-            syncUserProfileUseCase,
-            avatarStorageRepository,
-            savedStateHandle
-        )
-        advanceUntilIdle()
-
-        viewModel.setAvatarBytes(avatarBytes)
-        assertTrue(viewModel.uiState.value.isDirty)
-
-        viewModel.updateProfile()
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
-        assertFalse(state.isSaving)
-        assertFalse(state.isDirty)
-        assertEquals(newAvatarUrl, state.remoteAvatarUrl)
-        assertNull(state.selectedAvatarBytes)
-        coVerify(exactly = 1) { avatarStorageRepository.uploadAvatar("user_42", avatarBytes) }
+        assertEquals("Jane Doe", state.fullName)
+        assertEquals("parent@netnest.com", state.email)
+        assertNull(state.selectedRole)
+        assertEquals("https://storage.supabase.com/avatars/jane.webp", state.remoteAvatarUrl)
+        assertFalse(state.isLoading)
     }
 
     @Test
-    fun `signOut executes and triggers isSignedOut`() = runTest {
+    fun `showSignOutSheet updates sheet visibility flag`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showSignOutSheet)
+
+        viewModel.showSignOutSheet(true)
+        assertTrue(viewModel.uiState.value.showSignOutSheet)
+
+        viewModel.showSignOutSheet(false)
+        assertFalse(viewModel.uiState.value.showSignOutSheet)
+    }
+
+    @Test
+    fun `signOut delegates to cloudAuthRepository and updates isSignedOut`() = runTest(testDispatcher) {
         currentUserFlow.value = testUser
         coEvery { getUserProfileUseCase("user_42") } returns Result.success(testProfile)
         coEvery { cloudAuthRepository.signOut() } returns Result.success(Unit)
 
-        val viewModel = AccountViewModel(
-            cloudAuthRepository,
-            getUserProfileUseCase,
-            syncUserProfileUseCase,
-            avatarStorageRepository,
-            savedStateHandle
-        )
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.showSignOutSheet(true)
-        assertTrue(viewModel.uiState.value.showSignOutSheet)
+        viewModel.signOut()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { cloudAuthRepository.signOut() }
+        val state = viewModel.uiState.value
+        assertTrue(state.isSignedOut)
+        assertFalse(state.isSigningOut)
+        assertFalse(state.showSignOutSheet)
+    }
+
+    @Test
+    fun `signOut failure updates error and resets isSigningOut`() = runTest(testDispatcher) {
+        currentUserFlow.value = testUser
+        coEvery { getUserProfileUseCase("user_42") } returns Result.success(testProfile)
+        coEvery { cloudAuthRepository.signOut() } throws RuntimeException("Network error")
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
 
         viewModel.signOut()
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
-        assertTrue(state.isSignedOut)
-        assertFalse(state.showSignOutSheet)
-        coVerify(exactly = 1) { cloudAuthRepository.signOut() }
+        assertFalse(state.isSignedOut)
+        assertFalse(state.isSigningOut)
+        assertEquals(UiText.StringResource(R.string.account_error_generic), state.error)
+    }
+
+    @Test
+    fun `dismissUserMessage and dismissError clear corresponding state properties`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.dismissError()
+        viewModel.dismissUserMessage()
+
+        assertNull(viewModel.uiState.value.error)
+        assertNull(viewModel.uiState.value.userMessage)
     }
 }

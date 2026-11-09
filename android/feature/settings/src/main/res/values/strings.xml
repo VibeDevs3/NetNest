@@ -179,4 +179,13 @@
     <string name="more_sign_out_message">Are you sure you want to sign out of NetNest? You\'ll need to sign back in to manage your network and profiles.</string>
     <string name="more_sign_out_confirm">Sign Out</string>
     <string name="more_sign_out_cancel">Cancel</string>
+
+    <!-- Edit Profile & Account View -->
+    <string name="account_edit_profile_btn">Edit Profile</string>
+    <string name="account_personal_info_section">Personal Information</string>
+    <string name="account_security_section">Security &amp; Session</string>
+    <string name="account_status_verified">Verified</string>
+    <string name="account_role_not_set">Not specified</string>
+    <string name="edit_profile_title">Edit Profile</string>
+    <string name="edit_profile_desc">Update your personal details, profile photo, and family role.</string>
 </resources>

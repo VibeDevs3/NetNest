@@ -13,3 +13,6 @@ data object BoxProfileRoute
 
 @Serializable
 data object AccountRoute
+
+@Serializable
+data object EditProfileRoute

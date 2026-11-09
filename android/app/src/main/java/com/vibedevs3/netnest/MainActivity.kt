@@ -47,6 +47,8 @@ import com.vibedevs3.netnest.feature.profiles.ui.ChildProfileScreen
 import com.vibedevs3.netnest.feature.profiles.ui.ChildrenScreen
 import com.vibedevs3.netnest.feature.profiles.navigation.ChildProfileDetailRoute
 import com.vibedevs3.netnest.feature.settings.AccountRoute
+import com.vibedevs3.netnest.feature.settings.EditProfileRoute
+import com.vibedevs3.netnest.feature.settings.account.EditProfileScreen
 import com.vibedevs3.netnest.feature.settings.BoxProfileRoute
 import com.vibedevs3.netnest.feature.settings.DiagnosticsRoute
 import com.vibedevs3.netnest.feature.settings.RouterDnsGuideRoute
@@ -340,11 +342,17 @@ class MainActivity : ComponentActivity() {
                                 composable<AccountRoute> {
                                     AccountScreen(
                                         onNavigateBack = { navController.popBackStack() },
+                                        onNavigateToEditProfile = { navController.navigate(EditProfileRoute) },
                                         onSignOut = {
                                             navController.navigate(AuthRoute) {
                                                 popUpTo<DashboardRoute> { inclusive = true }
                                             }
                                         }
+                                    )
+                                }
+                                composable<EditProfileRoute> {
+                                    EditProfileScreen(
+                                        onNavigateBack = { navController.popBackStack() }
                                     )
                                 }
                                 composable<ConnectBoxRoute> {

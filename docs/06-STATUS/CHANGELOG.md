@@ -1,5 +1,42 @@
 # NetNest — Changelog
 
+## 1.10.8 - Commercial Account Detail Screen & Dedicated Edit Profile Workflow
+
+### Added / Changed
+
+- **Commercial Account Detail Screen (AccountScreen.kt, AccountViewModel.kt, AccountUiState.kt)**:
+  - Redesigned the parent account screen into a read-only detail view following commercial companion app design patterns.
+  - **Hero Header Profile Card**:
+    - Generous 96dp circular avatar (displaying kid avatar, Coil remote image, or signature brand gradient initials badge InitialsAvatarBadge).
+    - Prominent bold display name and secondary email address.
+    - Prominent 'Edit Profile' pill button (Icons.Rounded.Edit) navigating to the dedicated EditProfileScreen.
+  - **Grouped Personal Information Section**:
+    - Utilizes groupedCornerShape(index, totalCount = 3) on clean surface containers.
+    - Full Name row with primary tinted icon.
+    - Relationship / Family Role row with secondary tinted icon (profile_role_*).
+    - Account Email row with tertiary tinted icon and green 'Verified' badge (statusOnlineContainer / onStatusOnlineContainer).
+  - **Security & Session Section**:
+    - Clean error-accented 'Sign Out' pill button opening AccountSignOutBottomSheet (NetNestModalBottomSheet).
+  - **Lifecycle-Aware Auto Refresh**:
+    - Added LifecycleEventObserver listening to ON_RESUME to instantly revalidate and display profile updates when returning from EditProfileScreen.
+
+- **Dedicated Edit Profile Screen (EditProfileScreen.kt, EditProfileViewModel.kt, EditProfileUiState.kt)**:
+  - Created standalone edit screen registered under EditProfileRoute.
+  - Secondary top app bar with 'Edit Profile' title and back navigation.
+  - Avatar picker with photo picker integration, high-performance WebP compression (ImageCompressor), and photo removal option.
+  - Form validation for full name (2 to 70 characters) and family role dropdown (ExposedDropdownMenuBox).
+  - 'Save Changes' pill button (56dp height) uploading avatar to Supabase Storage, updating Firebase Auth profile, and syncing to Supabase PostgreSQL via SyncUserProfileUseCase.
+
+- **Architecture & Shared Logic (AccountCommon.kt)**:
+  - Extracted shared FamilyRole.getLabelResId() string mapping and InitialsAvatarBadge composable into :feature:settings:account:AccountCommon.kt.
+  - Registered route and navigation transition in MainActivity.kt.
+
+- **Automated Tests & Quality Gates**:
+  - Unit tests in AccountViewModelTest.kt (profile loading, fallback to CloudUser, sign-out sheet, sign-out flow).
+  - Unit tests in EditProfileViewModelTest.kt (form population, input validation, avatar upload, cloud synchronization, error handling).
+  - 100% test pass in :feature:settings:testDebugUnitTest and :feature:dashboard:testDebugUnitTest.
+  - Zero compilation errors/warnings in :app:assembleDebug.
+
 ## 1.10.7 — Dedicated Account / Parent Profile Screen & More Screen Modular Extraction
 
 ### Added / Changed

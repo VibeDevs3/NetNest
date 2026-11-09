@@ -6,10 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.model.FamilyRole
-import com.vibedevs3.netnest.domain.auth.repository.AvatarStorageRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
-import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.feature.settings.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,8 +22,6 @@ import javax.inject.Inject
 class AccountViewModel @Inject constructor(
     private val cloudAuthRepository: CloudAuthRepository,
     private val getUserProfileUseCase: GetUserProfileUseCase,
-    private val syncUserProfileUseCase: SyncUserProfileUseCase,
-    private val avatarStorageRepository: AvatarStorageRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -68,7 +64,7 @@ class AccountViewModel @Inject constructor(
                     }
                 }
             } catch (_: Exception) {
-                // Non-fatal, use Firebase auth fallback
+                // Non-fatal, fallback to Firebase Auth details
             }
 
             _uiState.update { current ->
@@ -77,48 +73,10 @@ class AccountViewModel @Inject constructor(
                     email = user.email.orEmpty(),
                     selectedRole = resolvedRole,
                     remoteAvatarUrl = avatarUrl,
-                    initialFullName = displayName,
-                    initialRole = resolvedRole,
-                    initialAvatarUrl = avatarUrl,
-                    isLoading = false,
-                    isAvatarRemoved = false,
-                    selectedAvatarBytes = null
+                    isLoading = false
                 )
             }
         }
-    }
-
-    fun setFullName(name: String) {
-        _uiState.update { it.copy(fullName = name, error = null) }
-    }
-
-    fun setRole(role: FamilyRole) {
-        _uiState.update { it.copy(selectedRole = role, error = null) }
-    }
-
-    fun setAvatarBytes(bytes: ByteArray?) {
-        _uiState.update {
-            it.copy(
-                selectedAvatarBytes = bytes,
-                isAvatarRemoved = false,
-                error = null
-            )
-        }
-    }
-
-    fun removeAvatar() {
-        _uiState.update {
-            it.copy(
-                selectedAvatarBytes = null,
-                remoteAvatarUrl = null,
-                isAvatarRemoved = true,
-                error = null
-            )
-        }
-    }
-
-    fun setCompressing(isCompressing: Boolean) {
-        _uiState.update { it.copy(isCompressingImage = isCompressing) }
     }
 
     fun showSignOutSheet(show: Boolean) {
@@ -133,124 +91,22 @@ class AccountViewModel @Inject constructor(
         _uiState.update { it.copy(error = null) }
     }
 
-    fun updateProfile() {
-        val currentState = _uiState.value
-        if (currentState.isSaving) return
-
-        val trimmedName = currentState.fullName.trim()
-        if (trimmedName.isBlank()) {
-            _uiState.update {
-                it.copy(error = UiText.StringResource(R.string.account_error_name_empty))
-            }
-            return
-        }
-
-        if (trimmedName.length < 2 || trimmedName.length > 70) {
-            _uiState.update {
-                it.copy(error = UiText.StringResource(R.string.account_error_name_invalid))
-            }
-            return
-        }
-
-        val role = currentState.selectedRole
-        if (role == null) {
-            _uiState.update {
-                it.copy(error = UiText.StringResource(R.string.account_error_role_required))
-            }
-            return
-        }
-
-        val user = currentUser
-        if (user == null) {
-            _uiState.update {
-                it.copy(error = UiText.StringResource(R.string.account_error_generic))
-            }
-            return
-        }
-
-        _uiState.update { it.copy(isSaving = true, error = null) }
-
-        viewModelScope.launch {
-            var updatedAvatarUrl: String? = null
-
-            // 1. Upload new avatar bytes to Supabase Storage if picked
-            if (currentState.selectedAvatarBytes != null) {
-                val uploadResult = avatarStorageRepository.uploadAvatar(user.uid, currentState.selectedAvatarBytes)
-                if (uploadResult.isSuccess) {
-                    updatedAvatarUrl = uploadResult.getOrThrow()
-                } else {
-                    _uiState.update {
-                        it.copy(
-                            isSaving = false,
-                            error = UiText.StringResource(R.string.account_error_avatar_failed)
-                        )
-                    }
-                    return@launch
-                }
-            } else if (!currentState.isAvatarRemoved) {
-                updatedAvatarUrl = currentState.remoteAvatarUrl
-            }
-
-            // 2. Update Firebase Auth Profile
-            val authResult = cloudAuthRepository.updateProfile(trimmedName, updatedAvatarUrl)
-            if (authResult.isFailure) {
-                val message = authResult.exceptionOrNull()?.message
-                _uiState.update {
-                    it.copy(
-                        isSaving = false,
-                        error = if (message != null) UiText.DynamicString(message) else UiText.StringResource(R.string.account_error_generic)
-                    )
-                }
-                return@launch
-            }
-
-            val updatedUser = authResult.getOrThrow()
-            currentUser = updatedUser
-
-            // 3. Sync to Supabase PostgreSQL Profile
-            val syncResult = syncUserProfileUseCase(
-                user = updatedUser,
-                provider = user.provider,
-                avatarUrl = updatedAvatarUrl,
-                role = role.storageKey,
-                clearAvatar = currentState.isAvatarRemoved
-            )
-
-            if (syncResult.isSuccess) {
-                _uiState.update { current ->
-                    current.copy(
-                        fullName = trimmedName,
-                        selectedRole = role,
-                        remoteAvatarUrl = updatedAvatarUrl,
-                        selectedAvatarBytes = null,
-                        initialFullName = trimmedName,
-                        initialRole = role,
-                        initialAvatarUrl = updatedAvatarUrl,
-                        isAvatarRemoved = false,
-                        isSaving = false,
-                        userMessage = UiText.StringResource(R.string.account_update_success),
-                        error = null
-                    )
-                }
-            } else {
-                val message = syncResult.exceptionOrNull()?.message
-                _uiState.update {
-                    it.copy(
-                        isSaving = false,
-                        error = if (message != null) UiText.DynamicString(message) else UiText.StringResource(R.string.account_error_generic)
-                    )
-                }
-            }
-        }
-    }
-
     fun signOut() {
-        if (_uiState.value.isSaving) return
+        if (_uiState.value.isSigningOut) return
 
-        _uiState.update { it.copy(isSaving = true, error = null) }
+        _uiState.update { it.copy(isSigningOut = true, error = null) }
         viewModelScope.launch {
-            cloudAuthRepository.signOut()
-            _uiState.update { it.copy(isSaving = false, isSignedOut = true, showSignOutSheet = false) }
+            try {
+                cloudAuthRepository.signOut()
+                _uiState.update { it.copy(isSigningOut = false, isSignedOut = true, showSignOutSheet = false) }
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isSigningOut = false,
+                        error = UiText.StringResource(R.string.account_error_generic)
+                    )
+                }
+            }
         }
     }
 }
