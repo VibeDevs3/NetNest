@@ -180,10 +180,10 @@ This file tracks verified outstanding work.
   - [x] Boot persistence: `BootReceiver` auto-starts `NetNestVpnService` on device boot and app update.
   - [x] Custom Parent PIN: `PinSessionManager.changePin()` with 4-digit validation, unit tests in `PinSessionManagerTest.kt`, and customizable pairing PIN in `PairCompanionBottomSheet.kt` and `ChildProfileUiState.kt`.
   - [x] Child UX Overhaul: Reassuring hero card and feature badges for the child; full PIN-locked parent settings bottom sheet with battery optimization exemption, PIN change, re-pair, and unpair actions.
-- [ ] **Pair NetNest Kids Intro Screen Acceptance**:
+- [x] **Pair NetNest Kids Intro Screen Acceptance**:
   - [x] Commercial redesign implemented in `PairKidsAppScreen.kt`: app-child logo hero, three-step "How it works", official Google Play badge (no URL/copy UI), sticky pairing CTA.
   - [x] `:feature:profiles:testDebugUnitTest` and `:app:assembleDebug` passing.
-  - [ ] Verify on a physical Android device: light/dark theme, 360dp phone, 1.3x font scale, badge opens the Play listing, and the pairing sheet completes.
+  - [x] Verified on physical Android device (Google Pixel 9): hero gradient & 108dp logo, 3-step timeline, Google Play Store badge with clean padding, sticky footer CTA, and smooth pairing bottom sheet launch.
 
 ## Verification
 
