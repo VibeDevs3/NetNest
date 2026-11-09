@@ -508,7 +508,7 @@ class ChildrenViewModel @Inject constructor(
             }
         }
 
-        val displayIcons = blockedAppIcons.take(3)
+        val displayIcons = blockedAppIcons.take(6)
         val overflowCount = (totalBlockedCount - displayIcons.size).coerceAtLeast(0)
 
         // 2. Schedules (only if turned on!)
@@ -524,9 +524,8 @@ class ChildrenViewModel @Inject constructor(
                 )
             }
 
-        // 3. Content Filtering (full names, no chip/pill, + Custom Domain if added)
+        // 3. Content Filtering (separated items, actual names, no chip/pill, no icon)
         val filterNames = mutableListOf<String>()
-        var hasCustomDomain = false
 
         if (policy != null) {
             if (policy.safeSearchEnabled) {
@@ -535,49 +534,38 @@ class ChildrenViewModel @Inject constructor(
             if (policy.safeBrowsingEnabled) {
                 filterNames.add("Safe Browsing")
             }
-            val isAdultBlocked = policy.rules.any {
-                it.type.equals("CATEGORY", ignoreCase = true) &&
-                    it.target.equals("adult", ignoreCase = true) &&
-                    it.action.equals("BLOCK", ignoreCase = true) &&
-                    it.enabled
-            }
-            if (isAdultBlocked) {
-                filterNames.add("Adult Content")
+
+            val blockedCategories = policy.rules
+                .filter { it.type.equals("CATEGORY", ignoreCase = true) && it.action.equals("BLOCK", ignoreCase = true) && it.enabled }
+                .map { it.target.lowercase() }
+
+            blockedCategories.distinct().forEach { category ->
+                when (category) {
+                    "adult" -> filterNames.add("Adult Content")
+                    "gambling" -> filterNames.add("Gambling")
+                    "social" -> filterNames.add("Social Media")
+                    "p2p" -> filterNames.add("P2P")
+                    "streaming" -> filterNames.add("Streaming")
+                    "gaming" -> filterNames.add("Online Gaming")
+                    else -> filterNames.add(category.replaceFirstChar { it.uppercase() })
+                }
             }
 
-            val isSocialBlocked = policy.rules.any {
-                it.type.equals("CATEGORY", ignoreCase = true) &&
-                    it.target.equals("social", ignoreCase = true) &&
-                    it.action.equals("BLOCK", ignoreCase = true) &&
-                    it.enabled
-            }
-            if (isSocialBlocked) {
-                filterNames.add("Social Media")
-            }
-
-            hasCustomDomain = policy.rules.any {
+            val hasCustomDomain = policy.rules.any {
                 it.type.equals("DOMAIN", ignoreCase = true) &&
                     it.action.equals("BLOCK", ignoreCase = true) &&
                     it.enabled
             }
-        }
-
-        val contentFilterSummary = if (filterNames.isNotEmpty() || hasCustomDomain) {
-            val base = filterNames.joinToString(", ")
             if (hasCustomDomain) {
-                if (base.isNotBlank()) "$base + Custom Domain" else "+ Custom Domain"
-            } else {
-                base
+                filterNames.add("+ Custom Domain")
             }
-        } else {
-            null
         }
 
         return ChildOverviewUiModel(
             blockedAppIcons = displayIcons,
             overflowCount = overflowCount,
             activeSchedules = activeSchedules,
-            contentFilterSummary = contentFilterSummary
+            contentFilters = filterNames
         )
     }
 

@@ -680,10 +680,10 @@ class ChildrenViewModelTest {
         assertEquals(1, overview.activeSchedules.size)
         assertEquals("Bedtime", overview.activeSchedules.first().name)
 
-        // Content filtering includes full name and + Custom Domain
-        assertNotNull(overview.contentFilterSummary)
-        assertTrue(overview.contentFilterSummary!!.contains("SafeSearch"))
-        assertTrue(overview.contentFilterSummary!!.contains("+ Custom Domain"))
+        // Content filtering items are separated into distinct chips with actual names and + Custom Domain
+        assertEquals(2, overview.contentFilters.size)
+        assertTrue(overview.contentFilters.contains("SafeSearch"))
+        assertTrue(overview.contentFilters.contains("+ Custom Domain"))
     }
 
     @Test

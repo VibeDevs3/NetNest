@@ -1,9 +1,8 @@
 package com.vibedevs3.netnest.feature.profiles.ui
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,9 +27,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -77,11 +76,11 @@ import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
 import com.vibedevs3.netnest.feature.profiles.R
 import com.vibedevs3.netnest.feature.profiles.model.ChildrenEvent
 import com.vibedevs3.netnest.feature.profiles.model.ChildrenUiState
-import com.vibedevs3.netnest.feature.profiles.model.SchedulePillUiModel
 import com.vibedevs3.netnest.feature.profiles.model.ProfileUiModel
+import com.vibedevs3.netnest.feature.profiles.model.SchedulePillUiModel
 import com.vibedevs3.netnest.feature.profiles.viewmodel.ChildrenViewModel
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ChildrenScreen(
     onNavigateToConnectBox: () -> Unit,
@@ -308,7 +307,7 @@ private fun ChildProfileCard(
     modifier: Modifier = Modifier
 ) {
     NetNestCard(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
@@ -433,7 +432,11 @@ private fun ChildProfileCard(
 
             // Row 2.5: Active Controls FlowRow (1. Stacked App Icons, 2. Schedule Pills, 3. Content Filtering text)
             if (profile.overview.hasAnyActiveControls) {
-                Spacer(modifier = Modifier.height(10.dp))
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    thickness = 1.dp,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp)
+                )
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -452,30 +455,9 @@ private fun ChildProfileCard(
                         SchedulePill(schedule = schedule)
                     }
 
-                    // 3. Content filtering (no chip/pill, full name, + Custom Domain if added, smaller text)
-                    val filterSummary = profile.overview.contentFilterSummary
-                    if (!filterSummary.isNullOrBlank()) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = filterSummary,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                    // 3. Content filtering chips (separated items, actual names, distinct design & color, no icon)
+                    profile.overview.contentFilters.forEach { filterName ->
+                        ContentFilterChip(name = filterName)
                     }
                 }
             }
@@ -484,7 +466,7 @@ private fun ChildProfileCard(
 
             // Row 3: DNS Protection (Anchored at the bottom)
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.background,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -586,7 +568,7 @@ private fun BlockedAppsIconStack(
     overflowCount: Int,
     modifier: Modifier = Modifier
 ) {
-    val displayIcons = remember(icons) { icons.take(3) }
+    val displayIcons = remember(icons) { icons.take(6) }
     val remaining = overflowCount + (icons.size - displayIcons.size)
 
     Row(
@@ -660,6 +642,35 @@ private fun SchedulePill(
                 ),
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun ContentFilterChip(
+    name: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)),
+        modifier = modifier
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

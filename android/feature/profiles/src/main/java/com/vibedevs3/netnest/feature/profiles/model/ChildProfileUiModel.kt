@@ -22,10 +22,10 @@ data class ChildOverviewUiModel(
     val blockedAppIcons: List<Int> = emptyList(),
     val overflowCount: Int = 0,
     val activeSchedules: List<SchedulePillUiModel> = emptyList(),
-    val contentFilterSummary: String? = null
+    val contentFilters: List<String> = emptyList()
 ) {
     val hasAnyActiveControls: Boolean
-        get() = blockedAppIcons.isNotEmpty() || activeSchedules.isNotEmpty() || !contentFilterSummary.isNullOrBlank()
+        get() = blockedAppIcons.isNotEmpty() || activeSchedules.isNotEmpty() || contentFilters.isNotEmpty()
 }
 
 @Immutable
