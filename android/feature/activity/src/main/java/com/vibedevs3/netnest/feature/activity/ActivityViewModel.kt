@@ -15,6 +15,9 @@ import com.vibedevs3.netnest.feature.activity.model.ChildFilterOption
 import com.vibedevs3.netnest.feature.activity.model.ClearActivityScope
 import com.vibedevs3.netnest.feature.activity.model.DeviceFilterOption
 import com.vibedevs3.netnest.feature.activity.model.toAggregatedUiModels
+import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
+import com.vibedevs3.netnest.domain.activity.model.ActivityEvent
+import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.feature.activity.model.toUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +39,28 @@ class ActivityViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(ActivityUiState())
     val uiState: StateFlow<ActivityUiState> = _uiState.asStateFlow()
+
+    private var currentDevices: List<Device> = emptyList()
+    private var rawBlockedEvents: List<ActivityEvent> = emptyList()
+
+    private fun resolveDeviceName(deviceId: Long?, clientIp: String?): String? {
+        if (deviceId != null && deviceId > 0) {
+            val dev = currentDevices.firstOrNull { it.id.toLong() == deviceId }
+            if (dev != null) {
+                return dev.customName?.takeIf { it.isNotBlank() } ?: dev.name.takeIf { it.isNotBlank() }
+            }
+        }
+        if (!clientIp.isNullOrBlank()) {
+            val trimmedIp = clientIp.trim()
+            val dev = currentDevices.firstOrNull {
+                it.ipAddress?.trim() == trimmedIp || it.networkIdentifier.trim().equals(trimmedIp, ignoreCase = true)
+            }
+            if (dev != null) {
+                return dev.customName?.takeIf { it.isNotBlank() } ?: dev.name.takeIf { it.isNotBlank() }
+            }
+        }
+        return null
+    }
 
     init {
         observeBoxConnection()
@@ -60,14 +85,18 @@ class ActivityViewModel @Inject constructor(
         viewModelScope.launch {
             observeProfilesUseCase().collect { profiles ->
                 val childOptions = listOf(
-                    ChildFilterOption(id = null, name = "All Children")
-                ) + profiles.map { ChildFilterOption(id = it.id.toLong(), name = it.name) }
+                    ChildFilterOption(id = null, name = "All Children", avatarResId = null)
+                ) + profiles.map {
+                    val avatarRes = KidAvatarHelper.getAvatarForProfile(it.id, it.description).drawableResId
+                    ChildFilterOption(id = it.id.toLong(), name = it.name, avatarResId = avatarRes)
+                }
                 _uiState.update { it.copy(childrenOptions = childOptions) }
             }
         }
 
         viewModelScope.launch {
             observeDevicesUseCase().collect { devices ->
+                currentDevices = devices
                 val assignedDevices = devices.filter { (it.profileId ?: 0) > 0 }
                 val devOptions = listOf(
                     DeviceFilterOption(id = null, name = "All Devices")
@@ -75,13 +104,18 @@ class ActivityViewModel @Inject constructor(
                     val label = it.customName?.takeIf { n -> n.isNotBlank() } ?: it.name
                     DeviceFilterOption(id = it.id.toLong(), name = label, category = it.deviceCategory)
                 }
+                val reAggregatedEvents = if (rawBlockedEvents.isNotEmpty()) {
+                    rawBlockedEvents.toAggregatedUiModels(::resolveDeviceName)
+                } else null
+
                 _uiState.update { current ->
                     val newSelectedDeviceId = current.selectedDeviceId?.takeIf { selId ->
                         assignedDevices.any { it.id.toLong() == selId }
                     }
                     current.copy(
                         deviceOptions = devOptions,
-                        selectedDeviceId = newSelectedDeviceId
+                        selectedDeviceId = newSelectedDeviceId,
+                        events = reAggregatedEvents ?: current.events
                     )
                 }
             }
@@ -113,7 +147,8 @@ class ActivityViewModel @Inject constructor(
             if (eventsResult.isSuccess) {
                 val rawEvents = eventsResult.getOrNull().orEmpty()
                     .filter { it.action == QueryAction.BLOCK }
-                val uiEvents = rawEvents.toAggregatedUiModels()
+                rawBlockedEvents = rawEvents
+                val uiEvents = rawEvents.toAggregatedUiModels(::resolveDeviceName)
                 val summaryUi = summaryResult.getOrNull()?.toUiModel()
 
                 val distinctCategories = rawEvents.mapNotNull { it.category }
@@ -193,6 +228,7 @@ class ActivityViewModel @Inject constructor(
 
             val result = clearActivityUseCase(deviceId = deviceId, profileId = profileId)
             if (result.isSuccess) {
+                rawBlockedEvents = emptyList()
                 val count = result.getOrDefault(0)
                 _uiState.update {
                     it.copy(
