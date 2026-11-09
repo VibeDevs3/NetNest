@@ -149,7 +149,7 @@ fun HomeTopAppBar(
 }
 
 @Composable
-private fun InitialsBadge(
+internal fun InitialsBadge(
     initials: String,
     modifier: Modifier = Modifier
 ) {

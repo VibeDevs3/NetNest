@@ -22,6 +22,15 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### More Screen Commercial Redesign (2026-11-09)
+- **Streamlined Commercial More Screen (`DashboardScreen.kt`)**:
+  - Renamed topbar to "More".
+  - Built Parent Profile Card with avatar/initials badge, display name, email, and right chevron hint.
+  - Purged hardware, diagnostics, and raw activity logs from the secondary menu.
+  - Adopted `groupedCornerShape()` on multi-row sections and surface container background.
+  - Replaced sign out dialog with `NetNestModalBottomSheet`.
+- **Verification**: 100% tests passing in `:feature:dashboard:testDebugUnitTest`, clean `:app:assembleDebug`.
+
 ### Activity Screen Redesign, Device Name Resolution & Child Avatar Chips (2026-11-09)
 - **Resolved Device Names in Threat Cards (`ActivityViewModel.kt`, `ActivityUiModel.kt`)**:
   - Mapped AdGuard client IPs (e.g. `192.168.0.147`) and device IDs to consumer device labels (`Ovi-PC (Desktop PC)`, `Maya's iPad`, etc.) via Room `observeDevicesUseCase`.

@@ -72,6 +72,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -83,19 +84,22 @@ import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
-import com.vibedevs3.netnest.core.ui.components.NetNestGridCard
+import coil.compose.SubcomposeAsyncImage
 import com.vibedevs3.netnest.core.ui.components.NetNestHeroCard
+import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
+import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 import com.vibedevs3.netnest.domain.activity.model.TrafficRange
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.model.AppTab
+import com.vibedevs3.netnest.feature.dashboard.model.UserUiModel
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeTopAppBar
+import com.vibedevs3.netnest.feature.dashboard.ui.components.InitialsBadge
 import com.vibedevs3.netnest.feature.dashboard.ui.components.NetNestBottomNavigationBar
-import com.vibedevs3.netnest.feature.dashboard.ui.components.ParentUserGuideSheet
 import com.vibedevs3.netnest.domain.health.model.DnsShieldStatus
 import com.vibedevs3.netnest.domain.health.model.DnsLeakType
 import android.content.Intent
@@ -290,11 +294,9 @@ fun DashboardScreen(
                     activityTabContent?.invoke()
                 }
                 AppTab.MORE -> MoreTabContent(
+                    user = uiState.user,
                     isLoading = uiState.isLoading,
                     onSignOut = { viewModel.signOut() },
-                    onManageBoxProfile = onManageBoxProfile,
-                    onNavigateToActivity = { viewModel.selectTab(AppTab.ACTIVITY) },
-                    onNavigateToDiagnostics = onNavigateToDiagnostics,
                     onNavigateToRouterGuide = onNavigateToRouterGuide,
                     modifier = Modifier.padding(innerPadding)
                 )
@@ -1586,28 +1588,23 @@ private fun trafficBarLabel(startLocal: String, range: TrafficRange): String = t
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MoreTabContent(
+    user: UserUiModel?,
     isLoading: Boolean,
     onSignOut: () -> Unit,
-    onManageBoxProfile: () -> Unit,
-    onNavigateToActivity: () -> Unit,
-    onNavigateToDiagnostics: () -> Unit,
     onNavigateToRouterGuide: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uriHandler = LocalUriHandler.current
-    var showUserGuideSheet by remember { mutableStateOf(false) }
-    var showSignOutConfirmDialog by remember { mutableStateOf(false) }
+    var showSignOutBottomSheet by remember { mutableStateOf(false) }
 
-    if (showUserGuideSheet) {
-        ParentUserGuideSheet(
-            onDismiss = { showUserGuideSheet = false }
-        )
-    }
-
-    if (showSignOutConfirmDialog) {
-        SignOutConfirmDialog(
-            onConfirm = onSignOut,
-            onDismiss = { showSignOutConfirmDialog = false }
+    if (showSignOutBottomSheet) {
+        SignOutBottomSheet(
+            isLoading = isLoading,
+            onConfirm = {
+                showSignOutBottomSheet = false
+                onSignOut()
+            },
+            onDismiss = { showSignOutBottomSheet = false }
         )
     }
 
@@ -1618,202 +1615,168 @@ private fun MoreTabContent(
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // Section 1: Secondary Feature Hub Grid (2 columns + full-width Parent Guide)
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // 1. Parent Profile / Account Card
+        ParentProfileCard(user = user)
+
+        // 2. Router DNS Setup Guide
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = stringResource(R.string.dashboard_more_features_section),
+                text = stringResource(R.string.dashboard_more_hardware_section),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 4.dp)
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(modifier = Modifier.weight(1f)) {
-                    NetNestGridCard(
-                        title = stringResource(R.string.dashboard_more_activity_title),
-                        description = stringResource(R.string.dashboard_more_activity_desc),
-                        icon = painterResource(R.drawable.ic_nav_insights_filled),
-                        onClick = onNavigateToActivity
-                    )
-                }
-                Box(modifier = Modifier.weight(1f)) {
-                    NetNestGridCard(
-                        title = stringResource(R.string.dashboard_more_box_profile_title),
-                        description = stringResource(R.string.dashboard_more_box_profile_desc),
-                        icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_router),
-                        onClick = onManageBoxProfile
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(modifier = Modifier.weight(1f)) {
-                    NetNestGridCard(
-                        title = stringResource(R.string.dashboard_more_system_status_title),
-                        description = stringResource(R.string.dashboard_more_system_status_desc),
-                        icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_health),
-                        onClick = onNavigateToDiagnostics
-                    )
-                }
-                Box(modifier = Modifier.weight(1f)) {
-                    NetNestGridCard(
-                        title = stringResource(R.string.dashboard_more_router_setup_title),
-                        description = stringResource(R.string.dashboard_more_router_setup_desc),
-                        icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_dns),
-                        onClick = onNavigateToRouterGuide
-                    )
-                }
-            }
-
-            NetNestGridCard(
-                title = stringResource(R.string.dashboard_more_user_guide_title),
-                description = stringResource(R.string.dashboard_more_user_guide_desc),
-                icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_menu_book),
-                onClick = { showUserGuideSheet = true },
-                modifier = Modifier.fillMaxWidth()
+            RouterDnsGuideCard(
+                onClick = onNavigateToRouterGuide
             )
         }
 
-        // Section 2: Legal & Privacy
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // 3. Legal & Privacy (Grouped Corner Shapes)
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 text = stringResource(R.string.dashboard_more_legal_section),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 4.dp)
+                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
             )
 
-            NetNestCard(
-                modifier = Modifier.fillMaxWidth()
+            // Terms of Service (Item 0 of 2)
+            Surface(
+                shape = groupedCornerShape(index = 0, totalCount = 2),
+                color = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(groupedCornerShape(index = 0, totalCount = 2))
+                    .clickable { uriHandler.openUri(TERMS_OF_SERVICE_URL) }
             ) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { uriHandler.openUri(TERMS_OF_SERVICE_URL) }
-                            .padding(vertical = 12.dp, horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_more_terms),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                        thickness = 0.5.dp,
-                        modifier = Modifier.padding(vertical = 4.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.dashboard_more_terms),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
                     )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { uriHandler.openUri(PRIVACY_POLICY_URL) }
-                            .padding(vertical = 12.dp, horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_more_privacy),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+            // Privacy Policy (Item 1 of 2)
+            Surface(
+                shape = groupedCornerShape(index = 1, totalCount = 2),
+                color = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(groupedCornerShape(index = 1, totalCount = 2))
+                    .clickable { uriHandler.openUri(PRIVACY_POLICY_URL) }
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.dashboard_more_privacy),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
         }
 
-        // Section 3: About NetNest
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // 4. About NetNest (Grouped Corner Shapes)
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 text = stringResource(R.string.dashboard_more_about_section),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 4.dp)
+                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
             )
 
-            NetNestCard(
+            // Version (Item 0 of 2)
+            Surface(
+                shape = groupedCornerShape(index = 0, totalCount = 2),
+                color = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_more_version_label),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = stringResource(R.string.dashboard_more_version_value),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dashboard_more_architecture_label),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = stringResource(R.string.dashboard_more_architecture_value),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.dashboard_more_version_label),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = stringResource(R.string.dashboard_more_version_value),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+
+            // Architecture (Item 1 of 2)
+            Surface(
+                shape = groupedCornerShape(index = 1, totalCount = 2),
+                color = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.dashboard_more_architecture_label),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = stringResource(R.string.dashboard_more_architecture_value),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                 }
             }
         }
 
-        // Section 4: Account & Session
+        // 5. Sign Out Button
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                text = stringResource(R.string.dashboard_more_account_section),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 4.dp)
-            )
-
             OutlinedButton(
-                onClick = { showSignOutConfirmDialog = true },
+                onClick = { showSignOutBottomSheet = true },
                 enabled = !isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = MaterialTheme.colorScheme.error
                 )
@@ -1843,65 +1806,289 @@ private fun MoreTabContent(
     }
 }
 
+/**
+ * Parent Account Card displayed at the top of the More screen.
+ * Displays profile picture (avatar or remote image or initials gradient badge),
+ * parent display name, email address, and a non-clickable right chevron icon.
+ */
 @Composable
-private fun SignOutConfirmDialog(
+private fun ParentProfileCard(
+    user: UserUiModel?,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = null,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Profile Picture / Avatar (52dp circular)
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                val avatarUrl = user?.avatarUrl
+                val kidAvatar = remember(avatarUrl) {
+                    if (avatarUrl != null && (avatarUrl.startsWith("avatar:") || avatarUrl.toIntOrNull() != null)) {
+                        KidAvatarHelper.getAvatarByKey(avatarUrl)
+                    } else null
+                }
+
+                when {
+                    kidAvatar != null -> {
+                        Image(
+                            painter = painterResource(kidAvatar.drawableResId),
+                            contentDescription = stringResource(R.string.dashboard_profile_picture_desc),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                        )
+                    }
+                    !avatarUrl.isNullOrBlank() && (avatarUrl.startsWith("http://") || avatarUrl.startsWith("https://")) -> {
+                        SubcomposeAsyncImage(
+                            model = avatarUrl,
+                            contentDescription = stringResource(R.string.dashboard_profile_picture_desc),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape),
+                            loading = {
+                                InitialsBadge(initials = user?.initials ?: "P")
+                            },
+                            error = {
+                                InitialsBadge(initials = user?.initials ?: "P")
+                            }
+                        )
+                    }
+                    else -> {
+                        InitialsBadge(initials = user?.initials ?: "P")
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            // User Name & Email
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = user?.displayName?.takeIf { it.isNotBlank() }
+                        ?: stringResource(R.string.dashboard_user_fallback),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = user?.email?.takeIf { it.isNotBlank() }
+                        ?: stringResource(R.string.dashboard_more_default_email),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            // Non-clickable right chevron icon
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Router DNS Setup Guide Card.
+ * Clean, flat surface card navigating to the step-by-step router configuration guide.
+ */
+@Composable
+private fun RouterDnsGuideCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = null,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_dns),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.dashboard_more_router_setup_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.dashboard_more_router_setup_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+/**
+ * NetNest Bottom Sheet for confirming parent sign out.
+ * Replaces standard AlertDialog with the unified NetNestModalBottomSheet pattern.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SignOutBottomSheet(
+    isLoading: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
+    NetNestModalBottomSheet(
+        onDismissRequest = { if (!isLoading) onDismiss() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.errorContainer,
+                modifier = Modifier.size(56.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+
             Text(
                 text = stringResource(R.string.dashboard_sign_out_confirm_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
             )
-        },
-        text = {
+
             Text(
                 text = stringResource(R.string.dashboard_sign_out_confirm_message),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
-        },
-        confirmButton = {
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             Button(
-                onClick = {
-                    onDismiss()
-                    onConfirm()
-                },
+                onClick = onConfirm,
+                enabled = !isLoading,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError
                 ),
                 shape = RoundedCornerShape(50),
-                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(50))
             ) {
-                Text(
-                    text = stringResource(R.string.dashboard_sign_out_confirm_action),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                )
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = MaterialTheme.colorScheme.onError,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.dashboard_sign_out_confirm_action),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
             }
-        },
-        dismissButton = {
+
             OutlinedButton(
                 onClick = onDismiss,
+                enabled = !isLoading,
                 shape = RoundedCornerShape(50),
-                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(50))
             ) {
                 Text(
                     text = stringResource(R.string.dashboard_sign_out_cancel_action),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
-        },
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 0.dp
-    )
+        }
+    }
 }
-
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

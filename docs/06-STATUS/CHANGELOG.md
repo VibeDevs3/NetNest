@@ -1,5 +1,27 @@
 # NetNest — Changelog
 
+## 1.10.6 — More Screen Commercial Redesign
+
+### Added / Changed
+
+- **Commercial More Screen Experience (`DashboardScreen.kt`, `strings.xml`)**:
+  - Renamed top bar title to `"More"` (was `"Settings & More"`).
+  - Added **Parent Profile Card** (`ParentProfileCard`) featuring illustrated child/parent avatar or remote image with gradient initials fallback (`InitialsBadge`), display name, email, and non-clickable right chevron navigation hint.
+  - Replaced technical diagnostics, box hardware settings, activity logs, and lengthy user guides with clean consumer-focused sections:
+    1. Parent Account Card (`ParentProfileCard`)
+    2. Router DNS Setup Guide Card (`RouterDnsGuideCard`)
+    3. Legal & Privacy Group (Terms of Service, Privacy Policy)
+    4. About NetNest Group (Version, Protection Engine Architecture)
+    5. Fully Rounded Sign Out Button
+- **Apple & Material 3 Grouped Corner Styling (`groupedCornerShape()`)**:
+  - Eliminated 2-column grid layout and nested cards in favor of a single-column layout with surface container colors (`MaterialTheme.colorScheme.surface`).
+  - Implemented `groupedCornerShape(index, totalCount)` on multi-item lists (Legal & Privacy, About NetNest) with 24dp exterior corners and 6dp inner connecting corners.
+- **Unified Sign Out Bottom Sheet (`SignOutBottomSheet`)**:
+  - Replaced legacy `AlertDialog` with the unified `NetNestModalBottomSheet` pattern, including exit emblem, confirmation message, and 50% rounded action buttons.
+- **Verification**:
+  - `:feature:dashboard:testDebugUnitTest` passing 100%.
+  - Full app compilation verified with `:app:assembleDebug`.
+
 ## 1.10.5 — Activity Screen Redesign, Device Name Resolution & Child Avatar Chips
 
 ### Added / Changed

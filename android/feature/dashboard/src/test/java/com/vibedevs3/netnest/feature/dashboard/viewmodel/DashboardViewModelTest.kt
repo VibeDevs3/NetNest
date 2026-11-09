@@ -1140,6 +1140,8 @@ class DashboardViewModelTest {
                 filtering = FilteringState(filteringEnabled, pausedUntil)
             )
         )
+
+        override suspend fun factoryReset(): Result<Unit> = Result.success(Unit)
     }
 
     private class FakeCloudAuthRepository : CloudAuthRepository {
