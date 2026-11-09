@@ -6,6 +6,7 @@ import com.vibedevs3.netnest.kids.security.PinSessionManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import androidx.core.content.edit
 
 data class PairingInfo(
     val isPaired: Boolean,
@@ -45,9 +46,9 @@ class KidsPairingManager @Inject constructor(
     }
 
     fun setSetupComplete(complete: Boolean = true) {
-        prefs.edit()
-            .putBoolean(KEY_IS_SETUP_COMPLETE, complete)
-            .apply()
+        prefs.edit {
+            putBoolean(KEY_IS_SETUP_COMPLETE, complete)
+        }
     }
 
     fun savePairing(
@@ -63,13 +64,13 @@ class KidsPairingManager @Inject constructor(
             .trimEnd('/')
             .trimEnd('\\')
 
-        prefs.edit()
-            .putBoolean(KEY_IS_PAIRED, true)
-            .putBoolean(KEY_IS_SETUP_COMPLETE, false)
-            .putString(KEY_BOX_IP, cleanIp)
-            .putInt(KEY_PROFILE_ID, profileId)
-            .putString(KEY_CHILD_NAME, childName.trim())
-            .apply()
+        prefs.edit {
+            putBoolean(KEY_IS_PAIRED, true)
+                .putBoolean(KEY_IS_SETUP_COMPLETE, false)
+                .putString(KEY_BOX_IP, cleanIp)
+                .putInt(KEY_PROFILE_ID, profileId)
+                .putString(KEY_CHILD_NAME, childName.trim())
+        }
 
         if (parentPin.isNotBlank()) {
             pinSessionManager.setPin(parentPin.trim())
@@ -77,12 +78,12 @@ class KidsPairingManager @Inject constructor(
     }
 
     fun clearPairing() {
-        prefs.edit()
-            .putBoolean(KEY_IS_PAIRED, false)
-            .putBoolean(KEY_IS_SETUP_COMPLETE, false)
-            .remove(KEY_PROFILE_ID)
-            .remove(KEY_CHILD_NAME)
-            .apply()
+        prefs.edit {
+            putBoolean(KEY_IS_PAIRED, false)
+                .putBoolean(KEY_IS_SETUP_COMPLETE, false)
+                .remove(KEY_PROFILE_ID)
+                .remove(KEY_CHILD_NAME)
+        }
     }
 
     /**

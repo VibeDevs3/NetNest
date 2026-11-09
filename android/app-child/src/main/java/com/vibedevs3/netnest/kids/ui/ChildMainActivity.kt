@@ -8,7 +8,6 @@ import android.content.Intent
 import android.net.Uri
 import android.net.VpnService
 import android.os.Bundle
-import android.os.PowerManager
 import android.provider.Settings
 import android.text.TextUtils
 import android.util.Log
@@ -16,11 +15,8 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,7 +45,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -75,7 +70,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -83,9 +77,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
-import com.vibedevs3.netnest.kids.ui.components.CommercialPinEntryView
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import com.vibedevs3.netnest.kids.R
 import com.vibedevs3.netnest.kids.pairing.KidsPairingManager
@@ -95,6 +87,7 @@ import com.vibedevs3.netnest.kids.pairing.PairingVerificationService
 import com.vibedevs3.netnest.kids.security.NetNestAccessibilityService
 import com.vibedevs3.netnest.kids.security.NetNestAdminReceiver
 import com.vibedevs3.netnest.kids.security.PinSessionManager
+import com.vibedevs3.netnest.kids.ui.components.CommercialPinEntryView
 import com.vibedevs3.netnest.kids.ui.components.PinPadBottomSheet
 import com.vibedevs3.netnest.kids.ui.components.ShieldStatusCard
 import com.vibedevs3.netnest.kids.vpn.NetNestVpnService
@@ -119,7 +112,7 @@ fun Modifier.drawVerticalScrollbar(
     drawContent()
     if (scrollState.maxValue > 0) {
         val viewHeight = this.size.height
-        val totalHeight = (scrollState.maxValue + viewHeight).toFloat()
+        val totalHeight = (scrollState.maxValue + viewHeight)
         val scrollbarHeight = (viewHeight * (viewHeight / totalHeight)).coerceAtLeast(28.dp.toPx())
         val scrollProgress = scrollState.value.toFloat() / scrollState.maxValue.toFloat()
         val scrollbarOffsetY = scrollProgress * (viewHeight - scrollbarHeight)
@@ -162,7 +155,7 @@ class ChildMainActivity : ComponentActivity() {
     private val vpnLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
+        if (result.resultCode == RESULT_OK) {
             NetNestVpnService.start(this)
             isVpnActive = true
         }
@@ -527,7 +520,7 @@ class ChildMainActivity : ComponentActivity() {
     private fun refreshStatuses() {
         pairingInfo = kidsPairingManager.getPairingInfo()
 
-        val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        val dpm = getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager
         val adminComponent = ComponentName(this, NetNestAdminReceiver::class.java)
         isAdminActive = dpm.isAdminActive(adminComponent)
 

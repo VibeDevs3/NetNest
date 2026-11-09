@@ -136,11 +136,6 @@ class PairingVerificationService @Inject constructor(
         }
     }
 
-    fun resetRateLimit() {
-        failedAttempts = 0
-        lastFailedTimestamp = 0L
-    }
-
     private fun recordFailure() {
         failedAttempts++
         lastFailedTimestamp = System.currentTimeMillis()
@@ -151,8 +146,7 @@ class PairingVerificationService @Inject constructor(
             return true
         }
         val parts = host.split(".")
-        if (parts.size != 4) return false
-        return parts.all { part ->
+        return parts.size == 4 && parts.all { part ->
             part.toIntOrNull()?.let { it in 0..255 } == true
         }
     }

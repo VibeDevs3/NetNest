@@ -57,12 +57,12 @@ import com.vibedevs3.netnest.kids.pairing.KidsPairingManager
  */
 @Composable
 fun CommercialPinEntryView(
+    modifier: Modifier = Modifier,
     isVerifying: Boolean,
     errorMessage: String?,
     onClearError: () -> Unit,
     onVerifyPin: (pin: String, boxIp: String) -> Unit,
-    defaultBoxIp: String = KidsPairingManager.DEFAULT_BOX_IP,
-    modifier: Modifier = Modifier
+    defaultBoxIp: String = KidsPairingManager.DEFAULT_BOX_IP
 ) {
     var enteredPin by remember { mutableStateOf("") }
     val cardShape = RoundedCornerShape(28.dp)
