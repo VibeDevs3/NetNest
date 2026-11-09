@@ -22,6 +22,13 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Paired Companion Card Modernization (2026-11-09)
+- **Full Card Button UX (`ChildProfileScreen.kt`)**:
+  - Replaced multi-button paired companion card with a unified card button (`groupedCornerShape(0, 1)`, `surface` container, right chevron).
+  - Tapping anywhere opens `CompanionDeviceDetailsBottomSheet`.
+  - Removed bulky nested buttons and deleted unused `CompanionStatusMiniChip`.
+- **Verification**: 100% tests passing in `:feature:profiles:testDebugUnitTest`.
+
 ### Companion Device Details Bottom Sheet Redesign (2026-11-09)
 - **Material 3 Expressive Refinement (`CompanionDeviceDetailsBottomSheet.kt`)**:
   - Replaced individual rounded cards with `groupedCornerShape(index, totalCount = 4)` group for the 4 shield rows.

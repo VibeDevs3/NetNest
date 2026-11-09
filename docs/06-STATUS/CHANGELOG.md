@@ -1,5 +1,16 @@
 # NetNest — Changelog
 
+## 1.10.13 - Paired Companion Card Modernization on Child Profile Screen
+
+### Added / Changed
+
+- **Unified Card Button (`ChildProfileScreen.kt`)**:
+  - Replaced the multi-button green companion card with a unified card button styled with `groupedCornerShape(0, 1)`, `surface` container color, and right chevron arrow.
+  - Tapping anywhere opens the `CompanionDeviceDetailsBottomSheet`.
+  - Removed bulky nested buttons and deleted unused helper composable.
+- **Verification**:
+  - 100% tests passing in `:feature:profiles:testDebugUnitTest`.
+
 ## 1.10.12 - Companion Device Details Bottom Sheet Redesign
 
 ### Added / Changed
