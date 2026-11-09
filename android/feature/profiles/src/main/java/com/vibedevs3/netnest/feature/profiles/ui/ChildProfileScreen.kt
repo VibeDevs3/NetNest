@@ -1578,8 +1578,9 @@ private fun PairCompanionCard(
 }
 
 /**
- * Commercial Paired Companion Device Card.
+ * Commercial Paired Companion Device Card Button.
  * Shown when child phone is successfully paired with NetNest Kids.
+ * Tapping anywhere opens companion management details.
  */
 @Composable
 private fun PairedCompanionCard(
@@ -1588,48 +1589,46 @@ private fun PairedCompanionCard(
     onManageClick: () -> Unit,
     onPairAnotherClick: () -> Unit
 ) {
-    val cardShape = RoundedCornerShape(20.dp)
-    Card(
+    val cardShape = groupedCornerShape(index = 0, totalCount = 1)
+    Surface(
         shape = cardShape,
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color(0xFFE8F5E9).copy(alpha = 0.6f)
-        ),
+        color = MaterialTheme.colorScheme.surface,
         modifier = Modifier
             .fillMaxWidth()
             .clip(cardShape)
+            .clickable(onClick = onManageClick)
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            val iconShape = CircleShape
+            Surface(
+                shape = iconShape,
+                color = Color(0xFF10B981).copy(alpha = 0.16f),
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(iconShape)
             ) {
-                val iconShape = CircleShape
-                Surface(
-                    shape = iconShape,
-                    color = Color(0xFF10B981).copy(alpha = 0.18f),
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(iconShape)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone),
-                            contentDescription = null,
-                            tint = Color(0xFF047857),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_phone),
+                        contentDescription = null,
+                        tint = Color(0xFF047857),
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
+            }
 
-                Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(14.dp))
 
-                Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
                         text = if (childName.isNotBlank()) {
                             stringResource(R.string.child_profile_paired_companion_title, childName)
@@ -1640,121 +1639,50 @@ private fun PairedCompanionCard(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(R.string.child_profile_paired_companion_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
 
-                Spacer(modifier = Modifier.width(8.dp))
-
-                val badgeShape = RoundedCornerShape(percent = 50)
-                Surface(
-                    shape = badgeShape,
-                    color = Color(0xFF10B981).copy(alpha = 0.2f),
-                    modifier = Modifier.clip(badgeShape)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    val badgeShape = RoundedCornerShape(percent = 50)
+                    Surface(
+                        shape = badgeShape,
+                        color = Color(0xFF10B981).copy(alpha = 0.15f),
+                        modifier = Modifier.clip(badgeShape)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF10B981))
-                        )
-                        Text(
-                            text = stringResource(R.string.child_profile_paired_companion_badge),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF047857)
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF10B981))
+                            )
+                            Text(
+                                text = stringResource(R.string.child_profile_paired_companion_badge),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF047857)
+                            )
+                        }
                     }
                 }
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.child_profile_paired_companion_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
-            // Shield status pills summary
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                CompanionStatusMiniChip(label = "Safe DNS Active")
-                CompanionStatusMiniChip(label = "Tamper Lock Active")
-            }
+            Spacer(modifier = Modifier.width(12.dp))
 
-            // Action Buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val manageBtnShape = RoundedCornerShape(percent = 50)
-                Button(
-                    onClick = onManageClick,
-                    shape = manageBtnShape,
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF10B981)
-                    ),
-                    modifier = Modifier
-                        .height(38.dp)
-                        .clip(manageBtnShape)
-                ) {
-                    Text(
-                        text = stringResource(R.string.child_profile_manage_companion_button),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-
-                val linkAnotherShape = RoundedCornerShape(percent = 50)
-                TextButton(
-                    onClick = onPairAnotherClick,
-                    shape = linkAnotherShape,
-                    modifier = Modifier.clip(linkAnotherShape)
-                ) {
-                    Text(
-                        text = stringResource(R.string.child_profile_pair_another_device),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CompanionStatusMiniChip(label: String) {
-    val chipShape = RoundedCornerShape(percent = 50)
-    Surface(
-        shape = chipShape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-        modifier = Modifier.clip(chipShape)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
             Icon(
-                imageVector = Icons.Default.Check,
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
-                tint = Color(0xFF047857),
-                modifier = Modifier.size(12.dp)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                color = Color(0xFF065F46),
-                fontWeight = FontWeight.Medium
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp)
             )
         }
     }
 }
+
