@@ -416,7 +416,7 @@ private fun Step1CopyIpPage(
     ) {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp)) {
             Text(
-                text = "YOUR DNS ADDRESS",
+                text = stringResource(R.string.router_guide_dns_address_label),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.2.sp,
@@ -548,7 +548,7 @@ private fun Step2RouterLoginPage(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "ROUTER ADMIN",
+                    text = stringResource(R.string.router_guide_router_admin_label),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.2.sp,
@@ -798,7 +798,7 @@ private fun Step4VerifyDnsPage(
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ChecklistItem(number = "1", text = "Save your router settings and restart the router.")
+            ChecklistItem(number = "1", text = stringResource(R.string.router_guide_step4_save_tip))
             ChecklistItem(number = "2", text = stringResource(R.string.router_guide_step4_reconnect_tip))
         }
     }

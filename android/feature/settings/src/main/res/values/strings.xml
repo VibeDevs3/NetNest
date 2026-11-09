@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- System Diagnostics -->
     <string name="diagnostics_title">System Diagnostics</string>
@@ -161,6 +161,9 @@
     <string name="router_guide_step3_protection_note">Crucial: Leaving Secondary DNS empty prevents connected devices from bypassing NetNest parental filtering.</string>
     <string name="router_guide_step4_hero_title">Reboot &amp; verify</string>
     <string name="router_guide_step4_hero_desc">Save your router settings and restart the router. Then verify that NetNest is actively filtering queries across your home.</string>
+    <string name="router_guide_dns_address_label">YOUR DNS ADDRESS</string>
+    <string name="router_guide_router_admin_label">ROUTER ADMIN</string>
+    <string name="router_guide_step4_save_tip">Save your router settings and restart the router.</string>
     <string name="router_guide_step4_reconnect_tip">After restarting your router, disconnect and reconnect your phone to Wi-Fi to load the new DNS settings.</string>
     <string name="router_guide_tap_to_copy">Tap card to copy IP address</string>
     <string name="router_guide_tap_to_open">Tap card to open router admin in browser</string>
