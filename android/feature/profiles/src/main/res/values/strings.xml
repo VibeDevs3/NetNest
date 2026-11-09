@@ -355,6 +355,7 @@
     <string name="child_profile_manage_unpair_confirm_title">Unpair %1$s\'s Phone?</string>
     <string name="child_profile_manage_unpair_confirm_desc">Unpairing will remove NetNest Safe Shield and tamper protection from this phone. You can re-pair at any time.</string>
     <string name="child_profile_manage_unpair_button">Unpair Phone</string>
+    <string name="child_profile_manage_repair_phone_action">Re-pair Phone</string>
     <string name="child_profile_manage_status_online">Online on Home Wi-Fi</string>
     <string name="child_profile_manage_shields_section">Active Protection Shields</string>
     <string name="child_profile_manage_repair_button">Re-pair with 4-Digit Code</string>
