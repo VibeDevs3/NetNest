@@ -849,7 +849,7 @@ class ChildProfileViewModelTest {
 
             val event = awaitItem()
             assertTrue(event is ChildProfileEvent.ShowMessage)
-            assertEquals("Granted 30 min bonus time", ((event as ChildProfileEvent.ShowMessage).message as? UiText.DynamicString)?.value)
+            assertEquals("Allowed 30 min extra internet", ((event as ChildProfileEvent.ShowMessage).message as? UiText.DynamicString)?.value)
         }
 
         assertEquals(20, scheduleRepo.lastPausedId)

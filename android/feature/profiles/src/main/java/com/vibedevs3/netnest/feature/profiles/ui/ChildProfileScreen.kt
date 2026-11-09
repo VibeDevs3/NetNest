@@ -1388,7 +1388,7 @@ private fun SchedulesGroup(
                                 onClick = { scheduleToDelete = schedule },
                                 modifier = Modifier
                                     .height(36.dp)
-                                    .width(32.dp),
+                                    .width(30.dp),
                                 colors = IconButtonDefaults.iconButtonColors(
                                     containerColor = MaterialTheme.colorScheme.background,
                                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1407,7 +1407,7 @@ private fun SchedulesGroup(
                     if (isPaused) {
                         Spacer(modifier = Modifier.height(10.dp))
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -1426,7 +1426,7 @@ private fun SchedulesGroup(
                                         imageVector = Icons.Rounded.Warning,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.tertiary,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Column {

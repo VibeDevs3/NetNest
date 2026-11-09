@@ -142,10 +142,10 @@
     <string name="child_profile_category_streaming">Video Streaming</string>
 
     <!-- Layer 3: Bonus Time & Schedules -->
-    <string name="child_profile_bonus_time_active">Bonus Time Active (Paused)</string>
-    <string name="child_profile_schedule_paused_until">Paused until %1$s</string>
-    <string name="child_profile_bonus_time_30m">+30m Bonus</string>
-    <string name="child_profile_bonus_time_1h">+1h Bonus</string>
+    <string name="child_profile_bonus_time_active">Internet Unlocked</string>
+    <string name="child_profile_schedule_paused_until">Allowed until %1$s</string>
+    <string name="child_profile_bonus_time_30m">+30min Internet</string>
+    <string name="child_profile_bonus_time_1h">+1hr Internet</string>
     <string name="child_profile_resume_protection">Resume</string>
     <string name="child_profile_schedule_preset_bedtime">Bedtime</string>
     <string name="child_profile_schedule_preset_study">Study Hours</string>

@@ -891,9 +891,9 @@ class ChildProfileViewModel @Inject constructor(
             val result = pauseScheduleUseCase(scheduleId, durationMinutes)
             _uiState.update { it.copy(isPausingScheduleId = null) }
             if (result.isSuccess) {
-                _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString("Granted $durationMinutes min bonus time")))
+                _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString("Allowed $durationMinutes min extra internet")))
             } else {
-                _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString(result.exceptionOrNull()?.message ?: "Failed to grant bonus time")))
+                _events.send(ChildProfileEvent.ShowMessage(UiText.DynamicString(result.exceptionOrNull()?.message ?: "Failed to allow extra internet")))
             }
         }
     }
