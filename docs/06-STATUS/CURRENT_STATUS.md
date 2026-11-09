@@ -22,6 +22,16 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Dedicated Pair NetNest Kids Screen Redesign (2026-11-09)
+- **Commercial Kids Companion Intro Screen (`PairKidsAppScreen.kt`)**:
+  - Converted `PairCompanionCard` on Child Profile screen into a full-card clickable button (`groupedCornerShape(0, 1)`, surface container, right chevron).
+  - Tapping opens the dedicated `PairKidsAppScreen` (`PairKidsAppRoute`).
+  - **NetNest Kids App Logo Header**: Displays the official 84dp NetNest Kids logo squircle image (`img_netnest_kids_logo.png` from `docs/04-DESIGN/logo/NetNest Kids App.png`) with elevation, clip, and outline border.
+  - **Simplified Value Explanation**: 3 concise benefit rows in a 24dp rounded `surface` card (Everywhere Protection, Tamper-Proof Lock, Bedtime & Limits).
+  - **Where to Download Card**: 24dp rounded `surface` card detailing Google Play Store installation on the child's phone with fake URL pill and 1-tap copy/open actions.
+  - **Fixed Bottom Footer**: Fixed 52dp pill button (`RoundedCornerShape(50)`) outside the scrollable area launching the pairing session bottom sheet.
+- **Verification**: 100% tests passing in `:feature:profiles:testDebugUnitTest`, clean `:app:assembleDebug`.
+
 ### Commercial Multi-Screen Step Wizard for Router DNS Setup (2026-11-09)
 - **4-Step Wizard with Fixed Sticky Footer (`RouterDnsGuideScreen.kt`)**:
   - Rebuilt `RouterDnsGuideScreen` into a commercial-grade 4-step wizard using `HorizontalPager` and `rememberPagerState`.

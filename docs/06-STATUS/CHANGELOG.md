@@ -1,5 +1,21 @@
 # NetNest — Changelog
 
+## 1.10.11 - Dedicated Pair NetNest Kids Companion Intro Screen Redesign
+
+### Added / Changed
+
+- **Commercial Kids Companion Intro Screen (`PairKidsAppScreen.kt`)**:
+  - Converted `PairCompanionCard` on Child Profile screen into a full-card clickable button (`groupedCornerShape(0, 1)`, surface container, right chevron).
+  - Tapping opens the dedicated `PairKidsAppScreen` (`PairKidsAppRoute`).
+  - **NetNest Kids App Logo Header**: Displays the official 84dp NetNest Kids logo squircle image (`img_netnest_kids_logo.png` from `docs/04-DESIGN/logo/NetNest Kids App.png`) with subtle elevation, clip, and outline border.
+  - **Simplified Value Explanation**: Replaced walls of text with 3 high-contrast, punchy benefit rows in a 24dp rounded `surface` card (Everywhere Protection, Tamper-Proof Lock, Bedtime & Limits).
+  - **Where to Download Card**: 24dp rounded `surface` card detailing Google Play Store installation on the child's phone, complete with fake URL pill and 1-tap copy/open actions.
+  - **Fixed Bottom Footer**: Fixed 52dp pill button (`RoundedCornerShape(50)`) outside the scrollable area launching the pairing session bottom sheet.
+- **Verification**:
+  - 100% tests passing in `:feature:profiles:testDebugUnitTest`.
+  - 100% clean compilation in `:app:assembleDebug`.
+
+
 ## 1.10.10 - Commercial Multi-Screen Step Wizard for Router DNS Setup
 
 ### Added / Changed
