@@ -40,8 +40,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -223,7 +225,7 @@ fun AssignDevicesContent(
         if (isOffline && availableDevices.isNotEmpty()) {
             Surface(
                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(50),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 4.dp)
@@ -233,7 +235,7 @@ fun AssignDevicesContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_router),
+                        imageVector = ImageVector.vectorResource(id = R.drawable.home_max),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(16.dp)
@@ -277,7 +279,7 @@ fun AssignDevicesContent(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
-                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_router),
+                            imageVector = ImageVector.vectorResource(id = R.drawable.home_max),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(48.dp)
@@ -344,7 +346,7 @@ fun AssignDevicesContent(
                     } else if (isOffline) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
-                                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_device_router),
+                                imageVector = ImageVector.vectorResource(id = R.drawable.home_max),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(48.dp)
