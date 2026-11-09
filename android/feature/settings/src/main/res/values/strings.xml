@@ -162,6 +162,9 @@
     <string name="router_guide_step4_hero_title">Reboot &amp; verify</string>
     <string name="router_guide_step4_hero_desc">Save your router settings and restart the router. Then verify that NetNest is actively filtering queries across your home.</string>
     <string name="router_guide_step4_reconnect_tip">After restarting your router, disconnect and reconnect your phone to Wi-Fi to load the new DNS settings.</string>
+    <string name="router_guide_tap_to_copy">Tap card to copy IP address</string>
+    <string name="router_guide_tap_to_open">Tap card to open router admin in browser</string>
+    <string name="router_guide_finish_anyway">Finish Setup Anyway</string>
 
     <!-- Parent Account Profile -->
     <string name="account_title">Account</string>
