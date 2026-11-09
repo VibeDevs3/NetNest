@@ -620,7 +620,7 @@ private fun ChildProfileContent(
             )
         }
 
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(48.dp))
 
         // 6. Delete child (last)
         OutlinedButton(
@@ -1573,7 +1573,7 @@ private fun DeleteScheduleConfirmationBottomSheet(
 
             Button(
                 onClick = onConfirm,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
                 shape = RoundedCornerShape(50),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1657,7 +1657,7 @@ private fun DeleteProfileConfirmationBottomSheet(
             Button(
                 onClick = onConfirm,
                 enabled = !isDeleting,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
                 shape = RoundedCornerShape(50),
                 modifier = Modifier
                     .fillMaxWidth()
