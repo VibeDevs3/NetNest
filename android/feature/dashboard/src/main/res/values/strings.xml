@@ -371,5 +371,13 @@
     <string name="dashboard_dns_health_unreachable_cta">Check Box</string>
     <string name="dashboard_dns_health_shielded_title">100% DNS Shielded</string>
     <string name="dashboard_dns_health_shielded_desc">All active DNS traffic is filtered through your NetNest Box. Zero leaks detected.</string>
+    <!-- Home TalkBack Accessibility Strings -->
+    <string name="dashboard_chart_summary_today">DNS traffic today: %1$s total queries, %2$s blocked. Double tap to view activity log.</string>
+    <string name="dashboard_chart_summary_7d">DNS traffic last 7 days: %1$s total queries, %2$s blocked. Double tap to view activity log.</string>
+    <string name="dashboard_filtering_switch_on">Global DNS filtering, on. Double tap to turn off.</string>
+    <string name="dashboard_filtering_switch_off">Global DNS filtering, off. Double tap to turn on.</string>
+    <string name="dashboard_schedule_switch_desc">%1$s schedule toggle</string>
+    <string name="dashboard_family_card_desc">%1$s, %2$d assigned devices. Double tap to view rules and schedules.</string>
+    <string name="dashboard_recent_request_desc">%1$s, %2$s, for %3$s at %4$s</string>
 </resources>
 

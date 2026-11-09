@@ -1,5 +1,19 @@
 # NetNest — Changelog
 
+## 1.10.19 - Home Dashboard TalkBack Accessibility Pass
+
+### Added / Changed
+
+- **Merged TalkBack Semantics across Home Sections (`DashboardScreen.kt`, `strings.xml`)**:
+  - **DNS Traffic Hero Card**: Added `semantics(mergeDescendants = true)` with a clean, unified summary announcement (`dashboard_chart_summary_today` / `dashboard_chart_summary_7d`: "%1$s total queries, %2$s blocked. Double tap to view activity log."). Applied `clearAndSetSemantics { }` to the visual bar chart container so screen readers avoid navigating fragmented 8-bar ticks.
+  - **Global Filtering Switch**: Added semantic `contentDescription` on the toggle (`dashboard_filtering_switch_on` / `dashboard_filtering_switch_off`: "Global DNS filtering, on/off. Double tap to toggle.").
+  - **Family Glance Cards**: Merged profile cards with `dashboard_family_card_desc` ("%1$s, %2$d assigned devices. Double tap to view rules and schedules.").
+  - **Active Schedules**: Added per-schedule semantic description on each schedule toggle (`dashboard_schedule_switch_desc`: "%1$s schedule toggle").
+  - **Recent DNS Requests**: Added merged semantics to each recent feed row (`dashboard_recent_request_desc`: "%1$s, %2$s, for %3$s at %4$s") and added `clickable(onClick = onNavigateToActivity)` so tapping any recent request opens the full activity log.
+- **Verification**:
+  - Unit tests passing in `:core:ui:testDebugUnitTest` and `:feature:dashboard:testDebugUnitTest`.
+  - Clean `:app:assembleDebug` compilation.
+
 ## 1.10.18 - Home Attention Banner & Unassigned Devices Edge Case Handling
 
 ### Added / Changed

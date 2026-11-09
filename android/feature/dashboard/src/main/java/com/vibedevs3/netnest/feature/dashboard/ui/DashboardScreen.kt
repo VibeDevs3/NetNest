@@ -72,6 +72,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -675,9 +678,16 @@ private fun HomeBoxProtectionStrip(
                     color = MaterialTheme.colorScheme.primary
                 )
             } else {
+                val switchDesc = stringResource(
+                    if (uiState.isFilteringEnabled) R.string.dashboard_filtering_switch_on
+                    else R.string.dashboard_filtering_switch_off
+                )
                 Switch(
                     checked = uiState.isFilteringEnabled,
-                    onCheckedChange = onToggleFiltering
+                    onCheckedChange = onToggleFiltering,
+                    modifier = Modifier.semantics {
+                        contentDescription = switchDesc
+                    }
                 )
             }
         }
@@ -878,12 +888,20 @@ private fun HomeFamilyProfilesSection(
                 uiState.familyGlance.forEachIndexed { index, member ->
                     val isBedtime = member.isBedtimeActive
 
+                    val memberDesc = stringResource(
+                        R.string.dashboard_family_card_desc,
+                        member.name,
+                        member.assignedDeviceCount
+                    )
                     Surface(
                         shape = RoundedCornerShape(26.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier
                             .width(172.dp)
                             .clickable { onNavigateToChildDetail(member.id) }
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = memberDesc
+                            }
                     ) {
                         Column(
                             modifier = Modifier
@@ -1091,12 +1109,21 @@ private fun HomeDnsTrafficHeroCard(
         uiState.blockedQueriesToday
     }
 
+    val summaryDesc = stringResource(
+        if (is7d) R.string.dashboard_chart_summary_7d else R.string.dashboard_chart_summary_today,
+        numberFormatter.format(totalQueries),
+        numberFormatter.format(blockedQueries)
+    )
+
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onNavigateToActivity)
+            .semantics(mergeDescendants = true) {
+                contentDescription = summaryDesc
+            }
     ) {
         Column(
             modifier = Modifier
@@ -1288,7 +1315,9 @@ private fun HomeDnsTrafficHeroCard(
             Surface(
                 shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clearAndSetSemantics { }
             ) {
                 val chartBuckets = uiState.trafficSeries?.chartBuckets(groupSize = 3).orEmpty()
                 if (chartBuckets.isNotEmpty()) {
@@ -1470,9 +1499,16 @@ private fun HomeActiveSchedulesSection(
 
                         Spacer(modifier = Modifier.width(8.dp))
 
+                        val scheduleSwitchDesc = stringResource(
+                            R.string.dashboard_schedule_switch_desc,
+                            schedule.name
+                        )
                         Switch(
                             checked = schedule.isEnabled,
-                            onCheckedChange = { onToggleSchedule(schedule.id, it) }
+                            onCheckedChange = { onToggleSchedule(schedule.id, it) },
+                            modifier = Modifier.semantics {
+                                contentDescription = scheduleSwitchDesc
+                            }
                         )
                     }
                 }
@@ -1542,10 +1578,28 @@ private fun HomeRecentDnsRequestsSection(
 
         if (uiState.recentDnsRequests.isNotEmpty()) {
             uiState.recentDnsRequests.take(4).forEach { request ->
+                val reqStatus = if (request.isBlocked) {
+                    stringResource(R.string.dashboard_home_status_blocked)
+                } else {
+                    stringResource(R.string.dashboard_home_status_allowed)
+                }
+                val clientName = request.clientOrProfile
+                val reqDesc = stringResource(
+                    R.string.dashboard_recent_request_desc,
+                    request.domain,
+                    reqStatus,
+                    clientName,
+                    request.formattedTime
+                )
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onNavigateToActivity)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = reqDesc
+                        }
                 ) {
                     Row(
                         modifier = Modifier
