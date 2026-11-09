@@ -41,7 +41,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -83,7 +82,6 @@ private const val TOTAL_STEPS = 4
  * Commercial multi-screen step wizard for Router DNS configuration.
  * Pattern: Apple AirPort / Google Nest / eero — one task per screen, fixed footer action.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RouterDnsGuideScreen(
     modifier: Modifier = Modifier,

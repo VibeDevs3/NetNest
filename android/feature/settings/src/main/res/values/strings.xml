@@ -143,7 +143,7 @@
     <string name="router_guide_reassurance_title">Peace of Mind</string>
     <string name="router_guide_reassurance_desc">Changing your router\'s DNS is completely safe. Your Wi-Fi network name, password, and connected devices remain untouched. You can restore Automatic DNS anytime in your router settings.</string>
     <string name="router_guide_ip_copied_btn">Copied!</string>
-    <string name="router_guide_btn_continue">Continue</string>
+    <string name="router_guide_btn_continue">Next</string>
     <string name="router_guide_btn_back">Back</string>
     <string name="router_guide_btn_finish">Finish Setup</string>
     <string name="router_guide_step_counter">Step %1$d of %2$d</string>
