@@ -41,6 +41,7 @@ bin/
 gen/
 out/
 .gradle/
+.kotlin/
 build/
 local.properties
 captures/

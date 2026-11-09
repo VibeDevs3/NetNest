@@ -294,7 +294,7 @@
 
     <!-- Pair NetNest Kids Companion App -->
     <string name="child_profile_pair_companion_title">Pair NetNest Kids App</string>
-    <string name="child_profile_pair_companion_desc">Enforce anti-tampering, settings lock, and 4G SIM protection by pairing your child\'s phone.</string>
+    <string name="child_profile_pair_companion_desc">Keep your child protected, even away from home.</string>
     <string name="child_profile_pair_companion_button">Pair Child Phone</string>
     <string name="child_profile_pair_sheet_title">Pair %1$s\'s Phone</string>
     <string name="child_profile_pair_sheet_title_generic">Pair Child Phone</string>
@@ -372,9 +372,18 @@
     <string name="pair_kids_step_kids_title">With NetNest Kids</string>
     <string name="pair_kids_step_kids_desc">Protection stays on, and it can\'t be turned off without your PIN.</string>
     <string name="pair_kids_reassurance">Filters, app limits and bedtime rules keep working.</string>
+    <string name="pair_kids_get_app_section_title">Get the app</string>
     <string name="pair_kids_get_app_content_desc">Get NetNest Kids on Google Play</string>
-    <string name="pair_kids_get_app_helper">Install NetNest Kids on %1$s\'s phone, then pair it below.</string>
-    <string name="pair_kids_get_app_helper_generic">Install NetNest Kids on your child\'s phone, then pair it below.</string>
+    <string name="pair_kids_install_play_title">Open Google Play</string>
+    <string name="pair_kids_install_play_desc">Tap the button below on %1$s\'s phone to open the NetNest Kids listing.</string>
+    <string name="pair_kids_install_play_desc_generic">Tap the button below on your child\'s phone to open the NetNest Kids listing.</string>
+    <string name="pair_kids_install_kids_title">Install and open</string>
+    <string name="pair_kids_install_kids_desc">Install NetNest Kids, open it once, and allow the permissions it asks for.</string>
+    <string name="pair_kids_install_pair_title">Come back here to pair</string>
+    <string name="pair_kids_install_pair_desc">Return to this app and pair %1$s\'s phone with the button at the bottom.</string>
+    <string name="pair_kids_install_pair_desc_generic">Return to this app and pair your child\'s phone with the button at the bottom.</string>
     <string name="pair_kids_playstore_unavailable">Couldn\'t open Google Play</string>
+    <string name="pair_kids_scroll_more">Show more</string>
+    <string name="pair_kids_scroll_top">Back to top</string>
     <string name="pair_kids_btn_pair">Pair Child Phone</string>
 </resources>

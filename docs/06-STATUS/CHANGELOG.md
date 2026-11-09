@@ -1,5 +1,20 @@
 # NetNest — Changelog
 
+## 1.10.15 - Animated Scroll FAB & 3-Step Play Store Guide for Kids App Pairing
+
+### Added / Changed
+
+- **Animated Scroll-to-Bottom / Top FAB (`PairKidsAppScreen.kt`)**:
+  - Centered circular FloatingActionButton (`primaryContainer` / 44dp) with dynamic `ic_keyboard_arrow_down` icon that rotates 180° when scrolled to bottom.
+  - Tapping animates scroll smoothly to end or back to top.
+  - Added 72dp bottom spacing to ensure the "Get the app" container is never obscured by the FAB.
+- **3-Step Installation Guide in PlayStoreBlock (`PairKidsAppScreen.kt`)**:
+  - Added clear parent-friendly 1-2-3 steps: **1. Open Google Play** (open listing button), **2. Install and open** (grant permissions), and **3. Come back here to pair** (tap bottom button).
+  - Positioned official Google Play badge directly below steps.
+- **Verification**:
+  - 100% tests passing in `:feature:profiles:testDebugUnitTest`.
+  - Verified on physical Google Pixel 9 hardware via `adb`.
+
 ## 1.10.14 - Commercial Pair NetNest Kids Intro Screen Redesign
 
 ### Added / Changed

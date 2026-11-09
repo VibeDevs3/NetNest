@@ -68,6 +68,7 @@ import com.vibedevs3.netnest.feature.profiles.R
 import com.vibedevs3.netnest.feature.profiles.model.CompanionPairingStep
 import com.vibedevs3.netnest.feature.profiles.ui.components.PairCompanionBottomSheet
 import com.vibedevs3.netnest.feature.profiles.viewmodel.ChildProfileViewModel
+import kotlinx.coroutines.launch
 
 private const val KIDS_APP_PACKAGE = "com.vibedevs3.netnest.kids"
 private const val MARKET_URI = "market://details?id=$KIDS_APP_PACKAGE"
@@ -101,8 +102,46 @@ fun PairKidsAppScreen(
     val uriHandler = LocalUriHandler.current
     val effectiveName = childName.ifBlank { uiState.childName }
     val hasName = effectiveName.isNotBlank()
+    val scrollState = rememberScrollState()
+    val coroutineScope = rememberCoroutineScope()
+    val canScroll = scrollState.maxValue > 0
+    val atBottom by remember(scrollState) {
+        derivedStateOf {
+            scrollState.maxValue > 0 && scrollState.value >= scrollState.maxValue - 24
+        }
+    }
+    val arrowRotation by animateFloatAsState(
+        targetValue = if (atBottom) 180f else 0f,
+        label = "scrollArrowRotation"
+    )
 
     Scaffold(
+        floatingActionButton = {
+            if (canScroll) {
+                FloatingActionButton(
+                    onClick = {
+                        coroutineScope.launch {
+                            scrollState.animateScrollTo(if (atBottom) 0 else scrollState.maxValue)
+                        }
+                    },
+                    shape = CircleShape,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_keyboard_arrow_down),
+                        contentDescription = stringResource(
+                            if (atBottom) R.string.pair_kids_scroll_top else R.string.pair_kids_scroll_more
+                        ),
+                        modifier = Modifier
+                            .size(24.dp)
+                            .rotate(arrowRotation)
+                    )
+                }
+            }
+        },
+        floatingActionButtonPosition = FabPosition.Center,
         topBar = {
             NetNestSecondaryTopAppBar(
                 title = stringResource(R.string.pair_kids_screen_title),
@@ -111,7 +150,7 @@ fun PairKidsAppScreen(
         },
         bottomBar = {
             Surface(
-                color = MaterialTheme.colorScheme.surface,
+                color = MaterialTheme.colorScheme.background,
                 tonalElevation = 3.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -161,7 +200,7 @@ fun PairKidsAppScreen(
                 modifier = Modifier
                     .widthIn(max = 500.dp)
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
                     .padding(horizontal = 20.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -193,7 +232,8 @@ fun PairKidsAppScreen(
                     }
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                // Keeps the last card clear of the centered floating scroll button.
+                Spacer(modifier = Modifier.height(72.dp))
             }
         }
     }
@@ -278,11 +318,6 @@ private fun KidsAppHero(
                         ambientColor = Color(0x1A000000)
                     )
                     .clip(AppIconShape)
-                    .border(
-                        width = 1.dp,
-                        color = Color.White.copy(alpha = 0.7f),
-                        shape = AppIconShape
-                    )
             )
 
             Spacer(modifier = Modifier.height(20.dp))
