@@ -20,6 +20,7 @@ import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.feature.activity.model.ActivityFilterType
 import com.vibedevs3.netnest.feature.activity.model.ClearActivityScope
+import com.vibedevs3.netnest.feature.activity.viewmodel.ActivityViewModel
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -315,6 +316,7 @@ class ActivityViewModelTest {
             Device(
                 id = 101,
                 name = "Kid iPad",
+                deviceCategory = "phone",
                 ipAddress = "192.168.1.50",
                 networkIdentifier = "AA:BB:CC:DD:EE:01",
                 profileId = 1, // Assigned
@@ -349,6 +351,7 @@ class ActivityViewModelTest {
             assertNull(state.deviceOptions[0].id)
             assertEquals("Kid iPad", state.deviceOptions[1].name)
             assertEquals(101L, state.deviceOptions[1].id)
+            assertEquals("phone", state.deviceOptions[1].category)
         }
     }
 
@@ -612,6 +615,68 @@ class ActivityViewModelTest {
             val event = state.events.first()
             assertEquals("burst.adserver.com", event.domain)
             assertEquals(15, event.repeatCount)
+        }
+    }
+
+    @Test
+    fun `child options include avatar resource IDs for each profile`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertEquals(3, state.childrenOptions.size)
+            assertEquals("All Children", state.childrenOptions[0].name)
+            assertNull(state.childrenOptions[0].avatarResId)
+
+            assertEquals("Ayaan", state.childrenOptions[1].name)
+            assertNotNull(state.childrenOptions[1].avatarResId)
+
+            assertEquals("Sara", state.childrenOptions[2].name)
+            assertNotNull(state.childrenOptions[2].avatarResId)
+        }
+    }
+
+    @Test
+    fun `activity events resolve clientInfo to device name instead of raw IP`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            val event1 = state.events.firstOrNull { it.domain == "tracker.ads.com" }
+            assertNotNull(event1)
+            // Instead of raw IP "192.168.1.50", clientInfo resolves to "iPad"
+            assertEquals("iPad", event1?.clientInfo)
+        }
+    }
+
+    @Test
+    fun `activity events resolve clientInfo to customName when set`() = runTest {
+        deviceRepository.devicesFlow.value = listOf(
+            Device(
+                id = 101,
+                name = "iPad",
+                customName = "Ayaan's Tablet",
+                ipAddress = "192.168.1.50",
+                networkIdentifier = "AA:BB:CC:DD:EE:01",
+                profileId = 1,
+                overridePolicyId = null,
+                enabled = true,
+                lastSeen = "2026-10-17T00:00:00Z",
+                createdAt = "2026-10-15T00:00:00Z",
+                updatedAt = "2026-10-15T00:00:00Z"
+            )
+        )
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            val event1 = state.events.firstOrNull { it.domain == "tracker.ads.com" }
+            assertNotNull(event1)
+            assertEquals("Ayaan's Tablet", event1?.clientInfo)
         }
     }
 }

@@ -39,13 +39,15 @@ enum class ActivityFilterType {
 @Immutable
 data class ChildFilterOption(
     val id: Long?,
-    val name: String
+    val name: String,
+    val avatarResId: Int? = null
 )
 
 @Immutable
 data class DeviceFilterOption(
     val id: Long?,
-    val name: String
+    val name: String,
+    val category: String? = null
 )
 
 sealed interface ClearActivityScope {
@@ -55,12 +57,14 @@ sealed interface ClearActivityScope {
 }
 
 
-fun ActivityEvent.toUiModel(): ActivityEventUiModel {
+fun ActivityEvent.toUiModel(deviceNameResolver: ((deviceId: Long?, clientIp: String?) -> String?)? = null): ActivityEventUiModel {
     val isBlocked = action == QueryAction.BLOCK
     val formattedTime = formatTimestamp(timestamp)
-    val clientInfo = clientIp?.takeIf { it.isNotBlank() }
+    val resolvedName = deviceNameResolver?.invoke(deviceId, clientIp)
+    val clientInfo = resolvedName?.takeIf { it.isNotBlank() }
         ?: deviceId?.let { "Device #$it" }
-        ?: "Unknown Client"
+        ?: clientIp?.takeIf { it.isNotBlank() }?.let { "Device ($it)" }
+        ?: "Unknown Device"
     val ruleInfo = when {
         !matchedRule.isNullOrBlank() -> matchedRule
         !ruleSource.isNullOrBlank() -> ruleSource
@@ -97,13 +101,15 @@ private data class MutableEventAggregate(
  * Aggregates rapid-fire repeated blocked DNS queries from apps (e.g. ad networks retrying
  * 20-50 times in the same second) into a single consolidated threat event card with a repeatCount.
  */
-fun List<ActivityEvent>.toAggregatedUiModels(): List<ActivityEventUiModel> {
+fun List<ActivityEvent>.toAggregatedUiModels(
+    deviceNameResolver: ((deviceId: Long?, clientIp: String?) -> String?)? = null
+): List<ActivityEventUiModel> {
     if (isEmpty()) return emptyList()
 
     val aggregates = mutableListOf<MutableEventAggregate>()
 
     for (event in this) {
-        val uiModel = event.toUiModel()
+        val uiModel = event.toUiModel(deviceNameResolver)
         val eventEpoch = parseIsoToEpochSeconds(event.timestamp)
 
         // Find if this event belongs to an existing recent burst (within 60s) for the same domain and client

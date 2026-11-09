@@ -1,5 +1,24 @@
 # NetNest — Changelog
 
+## 1.10.5 — Activity Screen Redesign, Device Name Resolution & Child Avatar Chips
+
+### Added / Changed
+
+- **Device Name Resolution in Protection Cards (`ActivityViewModel.kt`, `ActivityUiModel.kt`)**:
+  - Injected `resolveDeviceName(deviceId, clientIp)` into `ActivityViewModel` and `ActivityUiModel.kt`.
+  - Maps logged threat queries by device ID or client IP (`192.168.0.147`, etc.) to the user's custom device name or discovered device model (e.g. `Ovi-PC (Desktop PC)`), eliminating raw technical IP addresses from protection cards.
+  - Dynamically updates protection cards in real-time as Room `observeDevicesUseCase` emits.
+- **Child Profile Picture in Filter Chips (`ActivityScreen.kt`, `ActivityViewModel.kt`)**:
+  - Mapped child avatar resources via `KidAvatarHelper.getAvatarForProfile(id, description).drawableResId` into `ChildFilterOption`.
+  - Updated `ActivityScreen.kt` child filter pills to display the child's illustrated profile picture with a 20dp circular crop (`ContentScale.Crop`).
+- **Commercial Activity UI Redesign (`ActivityScreen.kt`)**:
+  - Pinned segmented scope tab (`Children` vs `Devices`) and scope-specific filter chips above the scrollable area, keeping controls accessible at all times.
+  - Eliminated nested cards and double window inset padding above the bottom navigation bar (`PaddingValues(top = 4.dp, bottom = 96.dp)`).
+  - Adopted flat surface container styling (`MaterialTheme.colorScheme.surface`), 40dp circular block emblems, and replaced the clear history dialog with `NetNestModalBottomSheet`.
+- **Verification**:
+  - Unit tests in `:feature:activity:testDebugUnitTest` passing 100% (including tests for avatar resource mapping and device name/customName resolution).
+  - Clean APK compilation via `:app:assembleDebug`.
+
 ## 1.10.4 — Kids App Overnight Battery Optimization & Ponytail Audit
 
 ### Added / Changed
