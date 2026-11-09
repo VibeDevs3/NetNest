@@ -36,13 +36,13 @@
     <string name="router_guide_ip_copied">IP address copied to clipboard</string>
     <string name="router_guide_copy_ip">Copy IP</string>
     <string name="router_guide_step1_title">1. Access Router Admin Panel</string>
-    <string name="router_guide_step1_desc">Open your web browser and navigate to your router\'s gateway (usually 192.168.0.1 or 192.168.1.1). Enter your router administrator credentials.</string>
+    <string name="router_guide_step1_desc">Open your web browser and navigate to your router\'s gateway (%1$s). Enter your router administrator credentials.</string>
     <string name="router_guide_step1_tip">Tip: Router credentials are typically printed on a sticker underneath your physical router.</string>
     <string name="router_guide_step2_title">2. Locate DHCP or DNS Settings</string>
     <string name="router_guide_step2_desc">Find the Network, LAN, or DHCP server configuration section in your router\'s administration interface.</string>
     <string name="router_guide_step2_tip">Look for fields labeled \'Primary DNS\', \'DNS Server 1\', or \'Nameserver\'.</string>
     <string name="router_guide_step3_title">3. Set Primary DNS to NetNest Box</string>
-    <string name="router_guide_step3_desc">Enter the NetNest Box IP address as the Primary DNS. Clear or leave Secondary DNS empty to ensure all requests route through NetNest.</string>
+    <string name="router_guide_step3_desc">Enter the NetNest Box IP (%1$s) as the Primary DNS. Clear or leave Secondary DNS empty to ensure all requests route through NetNest.</string>
     <string name="router_guide_step3_tip">Setting Secondary DNS to 8.8.8.8 allows devices to bypass parental controls if NetNest is unreachable.</string>
     <string name="router_guide_step4_title">4. Save &amp; Reconnect Devices</string>
     <string name="router_guide_step4_desc">Save settings and reboot your router. Reconnect your smartphones, computers, and tablets to Wi-Fi to obtain the new DNS settings.</string>
@@ -52,6 +52,17 @@
     <string name="router_guide_test_verifying">Testing DNS Connectivity…</string>
     <string name="router_guide_test_success">DNS Enforcement Active! Your NetNest Box is actively filtering network traffic.</string>
     <string name="router_guide_test_failure">DNS Enforcement Not Detected. Ensure your router\'s Primary DNS is saved and devices are reconnected.</string>
+    <string name="router_guide_box_unconnected">NetNest Box Not Connected</string>
+    <string name="router_guide_box_unconnected_desc">Connect or pair your NetNest Box over local Wi-Fi to retrieve your local DNS server IP.</string>
+    <string name="router_guide_open_router">Open Router Admin (%1$s)</string>
+    <string name="router_guide_dns_port_label">Port 53 (UDP / TCP)</string>
+    <string name="router_guide_steps_header">Configuration Steps</string>
+    <string name="router_guide_steps_subheader">Follow these 4 steps in your router\'s administration dashboard</string>
+    <string name="router_guide_reassurance_badge">Safe &amp; Reversible</string>
+    <string name="router_guide_reassurance_text">DNS filtering only routes domain names. Your Wi-Fi name, network password, and connected devices remain completely untouched.</string>
+    <string name="router_guide_verify_header">Verify DNS Setup</string>
+    <string name="router_guide_verify_subheader">Confirm your home router is actively protecting your family network.</string>
+    <string name="router_guide_detected_router">Detected Router: %1$s</string>
 
     <!-- NetNest Box Profile -->
     <string name="box_profile_title">NetNest Box Profile</string>

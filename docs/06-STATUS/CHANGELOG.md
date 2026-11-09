@@ -1,5 +1,28 @@
 # NetNest — Changelog
 
+## 1.10.9 - Commercial Router DNS Setup Guide & Dynamic Gateway Detection
+
+### Added / Changed
+
+- **Commercial Timeline Stepper Guide (RouterDnsGuideScreen.kt)**:
+  - Completely replaced the card-heavy nested layout with a modern, connected vertical timeline stepper (matching Google Nest / eero companion apps).
+  - Built TimelineStepItem with IntrinsicSize.Min so continuous vertical track lines seamlessly connect step node circles (steps 1–4).
+  - Interactive completed checkmarks and status feedback per step.
+  - Buttons upgraded with RoundedCornerShape(50) pill styling.
+  - Card/surface backgrounds standardized strictly to MaterialTheme.colorScheme.surface.
+
+- **Removed Hardcoded Data & Added Dynamic Gateway Detection (RouterDnsGuideViewModel.kt)**:
+  - Removed hardcoded default IP (192.168.0.171); oxIpAddress is dynamically observed from ppSettingsRepository.boxBaseUrl.
+  - Displays friendly unconfigured state if no Box is paired over Wi-Fi, prompting users clearly instead of presenting fake IPs.
+  - Injected DiagnoseDnsHealthUseCase to detect the actual router default gateway IP (e.g. 192.168.1.1) and brand (TP-Link, Tenda, Asus, etc.).
+  - Added 1-tap 'Open Router Admin' shortcut directly opening the detected gateway in the browser.
+  - 1-tap 'Copy IP' with temporary 'Copied!' visual indicator.
+
+- **Automated Tests & Quality Gates**:
+  - Updated RouterDnsGuideViewModelTest.kt covering dynamic unconfigured state, gateway detection, step toggling, and verification states.
+  - 100% test pass in :feature:settings:testDebugUnitTest.
+  - Zero compilation errors/warnings in :app:assembleDebug.
+
 ## 1.10.8 - Commercial Account Detail Screen & Dedicated Edit Profile Workflow
 
 ### Added / Changed

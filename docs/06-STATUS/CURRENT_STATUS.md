@@ -22,6 +22,14 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Commercial Router DNS Setup Guide & Dynamic Gateway Detection (2026-11-09)
+- **Timeline Stepper Setup Guide (RouterDnsGuideScreen.kt)**:
+  - Replaced multiple nested cards with a commercial connected vertical stepper guide.
+  - Features real Box DNS IP banner, dynamic gateway detection, 1-tap copy, 1-tap 'Open Router Admin', reassurance banner, and pill buttons (RoundedCornerShape(50)).
+- **Dynamic Gateway & No Hardcoded Data (RouterDnsGuideViewModel.kt)**:
+  - Purged hardcoded 192.168.0.171; observes real IP from ppSettingsRepository and dynamically detects router gateway IP / brand via DiagnoseDnsHealthUseCase.
+- **Verification**: 100% tests passing in :feature:settings:testDebugUnitTest, clean :app:assembleDebug.
+
 ### Commercial Account Detail Screen & Dedicated Edit Profile Workflow (2026-11-09)
 - **Account Screen View Detail Redesign (AccountScreen.kt, AccountViewModel.kt)**:
   - Rebuilt AccountScreen as a pure read-only commercial account overview screen.
