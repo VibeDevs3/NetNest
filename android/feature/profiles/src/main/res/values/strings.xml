@@ -349,4 +349,28 @@
     <string name="child_profile_manage_unpair_confirm_title">Unpair %1$s\'s Phone?</string>
     <string name="child_profile_manage_unpair_confirm_desc">Unpairing will remove NetNest Safe Shield and tamper protection from this phone. You can re-pair at any time.</string>
     <string name="child_profile_manage_unpair_button">Unpair Phone</string>
+
+    <!-- Pair NetNest Kids Separate Intro Screen -->
+    <string name="pair_kids_screen_title">NetNest Kids App</string>
+    <string name="pair_kids_hero_title">Protect %1$s Everywhere</string>
+    <string name="pair_kids_hero_title_generic">Protect Your Child Everywhere</string>
+    <string name="pair_kids_hero_desc">The NetNest home box protects Wi-Fi at home. Pairing the NetNest Kids companion app extends protection to cellular data, school Wi-Fi, and prevents bypassing rules.</string>
+    <string name="pair_kids_step_download_section">STEP 1: GET THE APP</string>
+    <string name="pair_kids_step_download_title">Install on Child\'s Phone</string>
+    <string name="pair_kids_step_download_desc">Download the NetNest Kids companion app from Google Play Store on your child\'s Android device.</string>
+    <string name="pair_kids_playstore_link_label">Google Play Store</string>
+    <string name="pair_kids_playstore_tap_hint">Tap to open in Google Play Store or copy link</string>
+    <string name="pair_kids_playstore_copied_toast">Play Store download link copied to clipboard</string>
+    <string name="pair_kids_why_section_title">WHY PAIR NETNEST KIDS?</string>
+    <string name="pair_kids_benefit_everywhere_title">24/7 Everywhere Protection</string>
+    <string name="pair_kids_benefit_everywhere_desc">Content filters and safe search stay active on cellular mobile data (4G/5G) and public Wi-Fi networks.</string>
+    <string name="pair_kids_benefit_tamper_title">Anti-Tamper &amp; Bypass Lock</string>
+    <string name="pair_kids_benefit_tamper_desc">Prevents child from uninstalling the app, changing DNS settings, or connecting to VPNs without your parent PIN.</string>
+    <string name="pair_kids_benefit_schedules_title">Bedtime &amp; Routine Enforcement</string>
+    <string name="pair_kids_benefit_schedules_desc">Automatically locks internet access during bedtime and study hours, even outside your home network.</string>
+    <string name="pair_kids_how_it_works_section">HOW PAIRING WORKS</string>
+    <string name="pair_kids_how_it_works_step1">1. Install NetNest Kids on your child\'s phone</string>
+    <string name="pair_kids_how_it_works_step2">2. Tap \"Pair Child Phone\" below to generate a 4-digit PIN</string>
+    <string name="pair_kids_how_it_works_step3">3. Enter the PIN in NetNest Kids on child\'s phone to connect</string>
+    <string name="pair_kids_btn_pair">Pair Child Phone</string>
 </resources>

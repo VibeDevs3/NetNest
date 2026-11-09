@@ -9,6 +9,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -123,6 +125,7 @@ fun ChildProfileScreen(
     profileId: Int,
     onNavigateBack: () -> Unit,
     onNavigateToConnectBox: () -> Unit = {},
+    onNavigateToPairKidsApp: (profileId: Int, childName: String) -> Unit = { _, _ -> },
     viewModel: ChildProfileViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -224,7 +227,7 @@ fun ChildProfileScreen(
                 onResumeSchedule = viewModel::resumeScheduleProtection,
                 onOpenDeleteDialog = viewModel::openDeleteDialog,
                 onOpenAssignDevices = viewModel::openAssignDevicesDialog,
-                onOpenPairCompanion = viewModel::openPairCompanionSheet,
+                onOpenPairCompanion = { onNavigateToPairKidsApp(profileId, uiState.childName) },
                 onOpenManageCompanion = viewModel::openManageCompanionSheet,
                 onEdit = viewModel::openEditDialog
             )
@@ -1512,24 +1515,25 @@ private fun DeleteProfileConfirmationBottomSheet(
 private fun PairCompanionCard(
     onPairClick: () -> Unit
 ) {
-    val cardShape = RoundedCornerShape(20.dp)
-    NetNestCard(
+    val cardShape = groupedCornerShape(index = 0, totalCount = 1)
+    Surface(
         shape = cardShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        color = MaterialTheme.colorScheme.surface,
         modifier = Modifier
             .fillMaxWidth()
             .clip(cardShape)
+            .clickable(onClick = onPairClick)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             val iconShape = CircleShape
             Surface(
                 shape = iconShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
                 modifier = Modifier
                     .size(44.dp)
                     .clip(iconShape)
@@ -1561,21 +1565,14 @@ private fun PairCompanionCard(
                 )
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
-            val btnShape = RoundedCornerShape(percent = 50)
-            FilledTonalButton(
-                onClick = onPairClick,
-                shape = btnShape,
-                elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
-                modifier = Modifier.clip(btnShape)
-            ) {
-                Text(
-                    text = stringResource(R.string.child_profile_pair_companion_button),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp)
+            )
         }
     }
 }

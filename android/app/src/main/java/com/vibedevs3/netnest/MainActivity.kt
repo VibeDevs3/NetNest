@@ -46,6 +46,8 @@ import com.vibedevs3.netnest.feature.devices.ui.DevicesScreen
 import com.vibedevs3.netnest.feature.profiles.ui.ChildProfileScreen
 import com.vibedevs3.netnest.feature.profiles.ui.ChildrenScreen
 import com.vibedevs3.netnest.feature.profiles.navigation.ChildProfileDetailRoute
+import com.vibedevs3.netnest.feature.profiles.navigation.PairKidsAppRoute
+import com.vibedevs3.netnest.feature.profiles.ui.PairKidsAppScreen
 import com.vibedevs3.netnest.feature.settings.AccountRoute
 import com.vibedevs3.netnest.feature.settings.EditProfileRoute
 import com.vibedevs3.netnest.feature.settings.account.EditProfileScreen
@@ -312,7 +314,18 @@ class MainActivity : ComponentActivity() {
                                     ChildProfileScreen(
                                         profileId = route.profileId,
                                         onNavigateBack = { navController.popBackStack() },
-                                        onNavigateToConnectBox = { navController.navigate(ConnectBoxRoute) }
+                                        onNavigateToConnectBox = { navController.navigate(ConnectBoxRoute) },
+                                        onNavigateToPairKidsApp = { profileId, childName ->
+                                            navController.navigate(PairKidsAppRoute(profileId = profileId, childName = childName))
+                                        }
+                                    )
+                                }
+                                composable<PairKidsAppRoute> { backStackEntry ->
+                                    val route = backStackEntry.toRoute<PairKidsAppRoute>()
+                                    PairKidsAppScreen(
+                                        profileId = route.profileId,
+                                        childName = route.childName,
+                                        onNavigateBack = { navController.popBackStack() }
                                     )
                                 }
                                 composable<BoxProfileRoute> {
