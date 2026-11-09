@@ -360,20 +360,21 @@
 
     <!-- Pair NetNest Kids Separate Intro Screen -->
     <string name="pair_kids_screen_title">NetNest Kids</string>
-    <string name="pair_kids_hero_title">Protect %1$s Anywhere</string>
-    <string name="pair_kids_hero_title_generic">Protect Your Child Anywhere</string>
-    <string name="pair_kids_hero_desc">Extends your safety rules to mobile data and networks outside home.</string>
-    <string name="pair_kids_why_section_title">WHY IT\'S NEEDED</string>
-    <string name="pair_kids_benefit_everywhere_title">Everywhere Protection</string>
-    <string name="pair_kids_benefit_everywhere_desc">Keeps web filters active on 4G, 5G, and public Wi-Fi.</string>
-    <string name="pair_kids_benefit_tamper_title">Tamper-Proof Lock</string>
-    <string name="pair_kids_benefit_tamper_desc">Cannot be disabled or uninstalled without your PIN.</string>
-    <string name="pair_kids_benefit_schedule_title">Bedtime &amp; Limits</string>
-    <string name="pair_kids_benefit_schedule_desc">Enforces curfew and screen time schedules 24/7.</string>
-    <string name="pair_kids_download_section_title">WHERE TO GET THE APP</string>
-    <string name="pair_kids_step_download_title">Google Play Store</string>
-    <string name="pair_kids_step_download_desc">Install on your child\'s phone before pairing.</string>
-    <string name="pair_kids_playstore_link_label">Play Store Link</string>
-    <string name="pair_kids_playstore_copied_toast">Link copied to clipboard</string>
+    <string name="pair_kids_hero_title">Keep %1$s protected, even away from home</string>
+    <string name="pair_kids_hero_title_generic">Keep your child protected, even away from home</string>
+    <string name="pair_kids_hero_desc">Your home Wi-Fi is protected by NetNest. When %1$s leaves, NetNest Kids keeps the same protection on mobile data and other Wi-Fi.</string>
+    <string name="pair_kids_hero_desc_generic">Your home Wi-Fi is protected by NetNest. When your child leaves, NetNest Kids keeps the same protection on mobile data and other Wi-Fi.</string>
+    <string name="pair_kids_how_title">How it works</string>
+    <string name="pair_kids_step_home_title">At home</string>
+    <string name="pair_kids_step_home_desc">NetNest blocks unsafe sites and enforces limits through your Wi-Fi.</string>
+    <string name="pair_kids_step_away_title">Away from home</string>
+    <string name="pair_kids_step_away_desc">Mobile data and other Wi-Fi skip your router, so those rules stop.</string>
+    <string name="pair_kids_step_kids_title">With NetNest Kids</string>
+    <string name="pair_kids_step_kids_desc">Protection stays on, and it can\'t be turned off without your PIN.</string>
+    <string name="pair_kids_reassurance">Filters, app limits and bedtime rules keep working.</string>
+    <string name="pair_kids_get_app_content_desc">Get NetNest Kids on Google Play</string>
+    <string name="pair_kids_get_app_helper">Install NetNest Kids on %1$s\'s phone, then pair it below.</string>
+    <string name="pair_kids_get_app_helper_generic">Install NetNest Kids on your child\'s phone, then pair it below.</string>
+    <string name="pair_kids_playstore_unavailable">Couldn\'t open Google Play</string>
     <string name="pair_kids_btn_pair">Pair Child Phone</string>
 </resources>

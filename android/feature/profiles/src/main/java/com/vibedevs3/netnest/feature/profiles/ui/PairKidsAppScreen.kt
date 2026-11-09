@@ -5,13 +5,15 @@ import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,8 +29,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -39,38 +41,44 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
+import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 import com.vibedevs3.netnest.feature.profiles.R
 import com.vibedevs3.netnest.feature.profiles.model.CompanionPairingStep
 import com.vibedevs3.netnest.feature.profiles.ui.components.PairCompanionBottomSheet
 import com.vibedevs3.netnest.feature.profiles.viewmodel.ChildProfileViewModel
 
-private const val PLAYSTORE_URL = "https://play.google.com/store/apps/details?id=com.vibedevs3.netnest.kids"
-private const val PLAYSTORE_URL_DISPLAY = "play.google.com/store/apps/details?id=com.vibedevs3.netnest.kids"
+private const val KIDS_APP_PACKAGE = "com.vibedevs3.netnest.kids"
+private const val MARKET_URI = "market://details?id=$KIDS_APP_PACKAGE"
+private const val PLAYSTORE_URL = "https://play.google.com/store/apps/details?id=$KIDS_APP_PACKAGE"
+
+private val HeroShape = RoundedCornerShape(28.dp)
+private val AppIconShape = RoundedCornerShape(26.dp)
+private val CardShape = RoundedCornerShape(24.dp)
+private val PlayBadgeShape = RoundedCornerShape(16.dp)
 
 /**
- * Commercial companion intro screen:
- * 1. Prominent Kids App Logo hero image.
- * 2. Clear, simple explanation (3 focused benefits) in a 24.dp rounded surface card.
- * 3. Where to download card (Google Play Store with copyable link).
- * 4. Fixed footer CTA to pair child phone.
+ * Commercial companion intro screen explaining why a child phone needs NetNest Kids.
+ *
+ * Layout:
+ * 1. Hero: NetNest Kids app icon, plain-language promise, and the "outside home" reason.
+ * 2. How it works: three connected steps (At home -> Away from home -> With NetNest Kids).
+ * 3. Official Google Play badge (no URL text, no copy actions).
+ * 4. Fixed footer CTA that opens the existing pairing sheet.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,8 +92,8 @@ fun PairKidsAppScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    val clipboardManager = LocalClipboardManager.current
     val effectiveName = childName.ifBlank { uiState.childName }
+    val hasName = effectiveName.isNotBlank()
 
     Scaffold(
         topBar = {
@@ -147,272 +155,43 @@ fun PairKidsAppScreen(
                     .widthIn(max = 500.dp)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Kids App Logo Hero Image
-                Image(
-                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_kids_logo),
-                    contentDescription = stringResource(R.string.pair_kids_screen_title),
-                    modifier = Modifier
-                        .size(84.dp)
-                        .shadow(elevation = 8.dp, shape = RoundedCornerShape(22.dp), spotColor = Color(0x33000000))
-                        .clip(RoundedCornerShape(22.dp))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(22.dp)),
-                    contentScale = ContentScale.Crop
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                val heroTitle = if (effectiveName.isNotBlank()) {
-                    stringResource(R.string.pair_kids_hero_title, effectiveName)
-                } else {
-                    stringResource(R.string.pair_kids_hero_title_generic)
-                }
-                Text(
-                    text = heroTitle,
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.5).sp
-                    ),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = stringResource(R.string.pair_kids_hero_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    lineHeight = 20.sp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
+                KidsAppHero(
+                    childName = effectiveName,
+                    hasName = hasName
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // Section 1: Why it's needed (Concise 3 benefits)
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.pair_kids_why_section_title),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.2.sp
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 4.dp)
-                    )
+                HowItWorksCard()
 
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            BenefitRow(
-                                icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_globe),
-                                iconTint = MaterialTheme.colorScheme.primary,
-                                iconBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                                title = stringResource(R.string.pair_kids_benefit_everywhere_title),
-                                description = stringResource(R.string.pair_kids_benefit_everywhere_desc)
-                            )
-                            BenefitRow(
-                                icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
-                                iconTint = Color(0xFF10B981),
-                                iconBg = Color(0xFF10B981).copy(alpha = 0.12f),
-                                title = stringResource(R.string.pair_kids_benefit_tamper_title),
-                                description = stringResource(R.string.pair_kids_benefit_tamper_desc)
-                            )
-                            BenefitRow(
-                                icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule),
-                                iconTint = Color(0xFF8B5CF6),
-                                iconBg = Color(0xFF8B5CF6).copy(alpha = 0.12f),
-                                title = stringResource(R.string.pair_kids_benefit_schedule_title),
-                                description = stringResource(R.string.pair_kids_benefit_schedule_desc)
-                            )
-                        }
-                    }
-                }
+                Spacer(modifier = Modifier.height(24.dp))
 
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Section 2: Where to Download (Google Play Store)
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.pair_kids_download_section_title),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.2.sp
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 4.dp)
-                    )
-
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(all = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_google_logo),
-                                        contentDescription = null,
-                                        tint = Color.Unspecified,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.pair_kids_step_download_title),
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = stringResource(R.string.pair_kids_step_download_desc),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                PlayStoreBlock(
+                    childName = effectiveName,
+                    hasName = hasName,
+                    onOpenStore = {
+                        openPlayStoreListing(
+                            uriHandler = uriHandler,
+                            onUnavailable = {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.pair_kids_playstore_unavailable),
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
-
-                            // Copyable / Clickable Link Pill
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable {
-                                        try {
-                                            uriHandler.openUri(PLAYSTORE_URL)
-                                        } catch (_: Exception) {
-                                            clipboardManager.setText(AnnotatedString(PLAYSTORE_URL))
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(R.string.pair_kids_playstore_copied_toast),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    }
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = stringResource(R.string.pair_kids_playstore_link_label),
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 11.sp
-                                            ),
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = PLAYSTORE_URL_DISPLAY,
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Medium
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        IconButton(
-                                            onClick = {
-                                                clipboardManager.setText(AnnotatedString(PLAYSTORE_URL))
-                                                Toast.makeText(
-                                                    context,
-                                                    context.getString(R.string.pair_kids_playstore_copied_toast),
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
-                                            },
-                                            modifier = Modifier.size(32.dp)
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_copy),
-                                                contentDescription = "Copy Link",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
-
-                                        IconButton(
-                                            onClick = {
-                                                try {
-                                                    uriHandler.openUri(PLAYSTORE_URL)
-                                                } catch (_: Exception) {
-                                                    clipboardManager.setText(AnnotatedString(PLAYSTORE_URL))
-                                                    Toast.makeText(
-                                                        context,
-                                                        context.getString(R.string.pair_kids_playstore_copied_toast),
-                                                        Toast.LENGTH_SHORT
-                                                    ).show()
-                                                }
-                                            },
-                                            modifier = Modifier.size(32.dp)
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_globe),
-                                                contentDescription = "Open Link",
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        )
                     }
-                }
+                )
 
-                // Extra breathing room before bottom bar
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
 
-    // Pairing Bottom Sheet
+    // Pairing Bottom Sheet (unchanged flow)
     if (uiState.showPairCompanionSheet) {
         PairCompanionBottomSheet(
             childName = effectiveName,
@@ -426,7 +205,7 @@ fun PairKidsAppScreen(
                     val pinIntent = Intent("com.vibedevs3.netnest.ACTION_COMPANION_PIN_CHANGED").apply {
                         putExtra("profileId", profileId)
                         putExtra("newPin", pin)
-                        setPackage("com.vibedevs3.netnest.kids")
+                        setPackage(KIDS_APP_PACKAGE)
                     }
                     context.sendBroadcast(pinIntent)
                 } catch (_: Exception) {}
@@ -452,50 +231,307 @@ fun PairKidsAppScreen(
 }
 
 /**
- * Clean benefit row with icon badge, title, and concise 1-line description.
+ * Branded hero: the actual NetNest Kids app icon on a soft violet-to-surface panel,
+ * followed by the plain-language promise and the outside-home explanation.
  */
 @Composable
-private fun BenefitRow(
+private fun KidsAppHero(
+    childName: String,
+    hasName: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(HeroShape)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                        MaterialTheme.colorScheme.surface
+                    )
+                )
+            )
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                shape = HeroShape
+            )
+            .padding(horizontal = 24.dp, vertical = 28.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Image(
+                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_kids_logo),
+                contentDescription = stringResource(R.string.pair_kids_screen_title),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(108.dp)
+                    .shadow(
+                        elevation = 14.dp,
+                        shape = AppIconShape,
+                        spotColor = Color(0x33000000),
+                        ambientColor = Color(0x1A000000)
+                    )
+                    .clip(AppIconShape)
+                    .border(
+                        width = 1.dp,
+                        color = Color.White.copy(alpha = 0.7f),
+                        shape = AppIconShape
+                    )
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Text(
+                text = if (hasName) {
+                    stringResource(R.string.pair_kids_hero_title, childName)
+                } else {
+                    stringResource(R.string.pair_kids_hero_title_generic)
+                },
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.4).sp,
+                    lineHeight = 31.sp
+                ),
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = if (hasName) {
+                    stringResource(R.string.pair_kids_hero_desc, childName)
+                } else {
+                    stringResource(R.string.pair_kids_hero_desc_generic)
+                },
+                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+/**
+ * Commercial three-step timeline that explains the problem in plain language:
+ * home Wi-Fi is protected, mobile data skips it, and NetNest Kids closes that gap.
+ */
+@Composable
+private fun HowItWorksCard(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.pair_kids_how_title),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = 4.dp)
+        )
+
+        Surface(
+            shape = CardShape,
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp)
+            ) {
+                HowItWorksStep(
+                    icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi),
+                    iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    iconBackground = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                    title = stringResource(R.string.pair_kids_step_home_title),
+                    description = stringResource(R.string.pair_kids_step_home_desc),
+                    showConnector = true
+                )
+
+                HowItWorksStep(
+                    icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_globe),
+                    iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    iconBackground = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                    title = stringResource(R.string.pair_kids_step_away_title),
+                    description = stringResource(R.string.pair_kids_step_away_desc),
+                    showConnector = true
+                )
+
+                HowItWorksStep(
+                    icon = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
+                    iconTint = MaterialTheme.netnestExtendedColors.statusOnline,
+                    iconBackground = MaterialTheme.netnestExtendedColors.statusOnlineContainer,
+                    title = stringResource(R.string.pair_kids_step_kids_title),
+                    description = stringResource(R.string.pair_kids_step_kids_desc),
+                    showConnector = false
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
+                        contentDescription = null,
+                        tint = MaterialTheme.netnestExtendedColors.statusOnline,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.pair_kids_reassurance),
+                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HowItWorksStep(
     icon: Painter,
     iconTint: Color,
-    iconBg: Color,
+    iconBackground: Color,
     title: String,
     description: String,
+    showConnector: Boolean,
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(iconBg),
-            contentAlignment = Alignment.Center
+                .width(40.dp)
+                .fillMaxHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                painter = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(20.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(iconBackground),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            if (showConnector) {
+                Box(
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .width(2.dp)
+                        .weight(1f)
+                        .background(MaterialTheme.colorScheme.outlineVariant)
+                )
+            }
         }
 
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(bottom = if (showConnector) 22.dp else 0.dp)
+        ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                lineHeight = 16.sp
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
+}
+
+/**
+ * Official Google Play badge on a matching white tile (the artwork ships with a white
+ * background, so the tile keeps it clean in both light and dark themes).
+ */
+@Composable
+private fun PlayStoreBlock(
+    childName: String,
+    hasName: Boolean,
+    onOpenStore: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Surface(
+            onClick = onOpenStore,
+            shape = PlayBadgeShape,
+            color = Color.White,
+            modifier = Modifier
+                .clip(PlayBadgeShape)
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    shape = PlayBadgeShape
+                )
+        ) {
+            Image(
+                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.img_google_play_badge_en),
+                contentDescription = stringResource(R.string.pair_kids_get_app_content_desc),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .width(178.dp)
+                    .aspectRatio(646f / 250f)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = if (hasName) {
+                stringResource(R.string.pair_kids_get_app_helper, childName)
+            } else {
+                stringResource(R.string.pair_kids_get_app_helper_generic)
+            },
+            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+    }
+}
+
+/**
+ * Opens the store listing in the Play Store app, falling back to the web listing.
+ * Only shows an error toast when neither route can be resolved.
+ */
+private fun openPlayStoreListing(
+    uriHandler: androidx.compose.ui.platform.UriHandler,
+    onUnavailable: () -> Unit
+) {
+    runCatching { uriHandler.openUri(MARKET_URI) }
+        .recoverCatching { uriHandler.openUri(PLAYSTORE_URL) }
+        .onFailure { onUnavailable() }
 }
