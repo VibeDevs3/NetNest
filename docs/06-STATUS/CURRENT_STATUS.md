@@ -22,6 +22,15 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Activity Screen Redesign, Device Name Resolution & Child Avatar Chips (2026-11-09)
+- **Resolved Device Names in Threat Cards (`ActivityViewModel.kt`, `ActivityUiModel.kt`)**:
+  - Mapped AdGuard client IPs (e.g. `192.168.0.147`) and device IDs to consumer device labels (`Ovi-PC (Desktop PC)`, `Maya's iPad`, etc.) via Room `observeDevicesUseCase`.
+- **Child Profile Pictures in Filter Chips (`ActivityScreen.kt`, `ActivityViewModel.kt`)**:
+  - Mapped `KidAvatarHelper` avatar drawables to `ChildFilterOption.avatarResId` and rendered circular avatars in filter pills.
+- **Pinned Controls & Window Insets Geometry (`ActivityScreen.kt`)**:
+  - Extracted segmented tab and filter pills outside scrollable LazyColumn; corrected bottom window insets to avoid excessive spacing above the navigation bar.
+- **Verification**: 100% tests passing in `:feature:activity:testDebugUnitTest`, clean `:app:assembleDebug`.
+
 ### Kids App Overnight Battery Optimization & Ponytail Audit (2026-11-09)
 - **Eliminated DNS Timeout Storm (`NetNestVpnService.kt`)**:
   - Replaced hardcoded local RFC1918 `boxIp` (`192.168.0.171`) as primary VPN resolver with high-availability 24/7 cloud Family Protection DNS (`94.140.14.14`, `1.1.1.3`, `94.140.14.15`).
