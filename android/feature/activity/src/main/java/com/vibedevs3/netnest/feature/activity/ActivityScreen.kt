@@ -196,263 +196,265 @@ fun ActivityScreen(
                 }
 
                 else -> {
-                    LazyColumn(
-                        contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    Column(
                         modifier = Modifier.fillMaxSize()
                     ) {
                         // 1. Inline Error Banner (when previous data exists and refresh fails)
                         if (uiState.errorMessage != null && uiState.events.isNotEmpty()) {
-                            item(key = "inline_error_banner") {
-                                ActivitySyncErrorBanner(
-                                    message = uiState.errorMessage!!.asString(),
-                                    onRetry = { viewModel.retry() },
-                                    onDismiss = { viewModel.dismissErrorMessage() },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 4.dp)
-                                )
-                            }
+                            ActivitySyncErrorBanner(
+                                message = uiState.errorMessage!!.asString(),
+                                onRetry = { viewModel.retry() },
+                                onDismiss = { viewModel.dismissErrorMessage() },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                            )
                         }
 
-                        // 2. Segmented Scope Selector (Children vs Devices)
+                        // 2. Fixed Segmented Scope Selector (Children vs Devices) - Pinned, NOT in scrollable area
                         if (showScopeToggle) {
-                            item(key = "scope_segmented_toggle") {
-                                ActivityScopeSegmentedBar(
-                                    selectedScope = activeFilterScope,
-                                    onScopeSelected = { newScope ->
-                                        if (activeFilterScope != newScope) {
-                                            activeFilterScope = newScope
-                                            // Clear filter from previous scope to avoid hidden conflicting filters
-                                            if (newScope == ActivityFilterScope.CHILDREN && uiState.selectedDeviceId != null) {
-                                                viewModel.onDeviceFilterSelected(null)
-                                            } else if (newScope == ActivityFilterScope.DEVICES && uiState.selectedChildId != null) {
-                                                viewModel.onChildFilterSelected(null)
-                                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            ActivityScopeSegmentedBar(
+                                selectedScope = activeFilterScope,
+                                onScopeSelected = { newScope ->
+                                    if (activeFilterScope != newScope) {
+                                        activeFilterScope = newScope
+                                        // Clear filter from previous scope to avoid hidden conflicting filters
+                                        if (newScope == ActivityFilterScope.CHILDREN && uiState.selectedDeviceId != null) {
+                                            viewModel.onDeviceFilterSelected(null)
+                                        } else if (newScope == ActivityFilterScope.DEVICES && uiState.selectedChildId != null) {
+                                            viewModel.onChildFilterSelected(null)
                                         }
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
 
-                        // 3. Scope-Specific Filter Pills (Children OR Devices)
+                        // 3. Scope-Specific Filter Pills (Children OR Devices) - Pinned, always accessible
                         if (activeFilterScope == ActivityFilterScope.CHILDREN && uiState.childrenOptions.isNotEmpty()) {
-                            item(key = "children_filter_pills") {
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState())
-                                        .padding(horizontal = 16.dp)
-                                ) {
-                                    uiState.childrenOptions.forEach { child ->
-                                        val isSelected = uiState.selectedChildId == child.id
-                                        val label = if (child.id == null) {
-                                            stringResource(R.string.activity_filter_all_children)
-                                        } else {
-                                            child.name
-                                        }
-                                        ActivityFilterPill(
-                                            label = label,
-                                            isSelected = isSelected,
-                                            onClick = { viewModel.onChildFilterSelected(child.id) },
-                                            leadingIcon = {
-                                                if (child.id == null) {
-                                                    Icon(
-                                                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_nav_children_filled),
-                                                        contentDescription = null,
-                                                        tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        modifier = Modifier.size(16.dp)
-                                                    )
-                                                } else {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Person,
-                                                        contentDescription = null,
-                                                        tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        modifier = Modifier.size(16.dp)
-                                                    )
-                                                }
-                                            },
-                                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                            selectedContentColor = MaterialTheme.colorScheme.onPrimary
-                                        )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = 16.dp)
+                            ) {
+                                uiState.childrenOptions.forEach { child ->
+                                    val isSelected = uiState.selectedChildId == child.id
+                                    val label = if (child.id == null) {
+                                        stringResource(R.string.activity_filter_all_children)
+                                    } else {
+                                        child.name
                                     }
+                                    ActivityFilterPill(
+                                        label = label,
+                                        isSelected = isSelected,
+                                        onClick = { viewModel.onChildFilterSelected(child.id) },
+                                        leadingIcon = {
+                                            if (child.id == null) {
+                                                Icon(
+                                                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_nav_children_filled),
+                                                    contentDescription = null,
+                                                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            } else {
+                                                Icon(
+                                                    imageVector = Icons.Default.Person,
+                                                    contentDescription = null,
+                                                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                        },
+                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                        selectedContentColor = MaterialTheme.colorScheme.onPrimary
+                                    )
                                 }
                             }
                         } else if (activeFilterScope == ActivityFilterScope.DEVICES && uiState.deviceOptions.isNotEmpty()) {
-                            item(key = "devices_filter_pills") {
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState())
-                                        .padding(horizontal = 16.dp)
-                                ) {
-                                    uiState.deviceOptions.forEach { dev ->
-                                        val isSelected = uiState.selectedDeviceId == dev.id
-                                        val label = if (dev.id == null) {
-                                            stringResource(R.string.activity_filter_all_devices)
-                                        } else {
-                                            dev.name
-                                        }
-                                        val iconRes = if (dev.id == null) {
-                                            com.vibedevs3.netnest.core.ui.R.drawable.ic_nav_devices_filled
-                                        } else {
-                                            DeviceIconHelper.getDeviceIconRes(dev.category)
-                                        }
-                                        ActivityFilterPill(
-                                            label = label,
-                                            isSelected = isSelected,
-                                            onClick = { viewModel.onDeviceFilterSelected(dev.id) },
-                                            leadingIcon = {
-                                                Icon(
-                                                    painter = painterResource(iconRes),
-                                                    contentDescription = null,
-                                                    tint = if (isSelected) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            },
-                                            selectedContainerColor = MaterialTheme.colorScheme.tertiary,
-                                            selectedContentColor = MaterialTheme.colorScheme.onTertiary
-                                        )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = 16.dp)
+                            ) {
+                                uiState.deviceOptions.forEach { dev ->
+                                    val isSelected = uiState.selectedDeviceId == dev.id
+                                    val label = if (dev.id == null) {
+                                        stringResource(R.string.activity_filter_all_devices)
+                                    } else {
+                                        dev.name
                                     }
-                                }
-                            }
-                        }
-
-                        // 4. Category Filter Chips (when available)
-                        if (uiState.availableCategories.isNotEmpty()) {
-                            item(key = "category_filter_chips") {
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(rememberScrollState())
-                                        .padding(horizontal = 16.dp)
-                                ) {
+                                    val iconRes = if (dev.id == null) {
+                                        com.vibedevs3.netnest.core.ui.R.drawable.ic_nav_devices_filled
+                                    } else {
+                                        DeviceIconHelper.getDeviceIconRes(dev.category)
+                                    }
                                     ActivityFilterPill(
-                                        label = stringResource(R.string.activity_filter_all_categories),
-                                        isSelected = uiState.selectedCategory == null,
-                                        count = uiState.events.size,
-                                        onClick = { viewModel.onCategorySelected(null) },
-                                        selectedContainerColor = MaterialTheme.colorScheme.secondary,
-                                        selectedContentColor = MaterialTheme.colorScheme.onSecondary
+                                        label = label,
+                                        isSelected = isSelected,
+                                        onClick = { viewModel.onDeviceFilterSelected(dev.id) },
+                                        leadingIcon = {
+                                            Icon(
+                                                painter = painterResource(iconRes),
+                                                contentDescription = null,
+                                                tint = if (isSelected) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        },
+                                        selectedContainerColor = MaterialTheme.colorScheme.tertiary,
+                                        selectedContentColor = MaterialTheme.colorScheme.onTertiary
                                     )
-
-                                    uiState.availableCategories.forEach { category ->
-                                        val isSelected = uiState.selectedCategory.equals(category, ignoreCase = true)
-                                        val count = uiState.events.count { it.category.equals(category, ignoreCase = true) }
-                                        ActivityFilterPill(
-                                            label = category,
-                                            isSelected = isSelected,
-                                            count = count,
-                                            onClick = { viewModel.onCategorySelected(category) },
-                                            selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
-                                            selectedContentColor = MaterialTheme.colorScheme.onErrorContainer
-                                        )
-                                    }
                                 }
                             }
                         }
 
-                        // 5. Content Area Branching (Filters remain accessible above!)
-                        when {
-                            // Initial full-screen loading when first opening with zero events
-                            uiState.isLoading && uiState.events.isEmpty() -> {
-                                item(key = "loading_state") {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 48.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        CircularProgressIndicator(
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(40.dp)
+                        // 4. Category Filter Chips (when available) - Pinned, always accessible
+                        if (uiState.availableCategories.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = 16.dp)
+                            ) {
+                                ActivityFilterPill(
+                                    label = stringResource(R.string.activity_filter_all_categories),
+                                    isSelected = uiState.selectedCategory == null,
+                                    count = uiState.events.size,
+                                    onClick = { viewModel.onCategorySelected(null) },
+                                    selectedContainerColor = MaterialTheme.colorScheme.secondary,
+                                    selectedContentColor = MaterialTheme.colorScheme.onSecondary
+                                )
+
+                                uiState.availableCategories.forEach { category ->
+                                    val isSelected = uiState.selectedCategory.equals(category, ignoreCase = true)
+                                    val count = uiState.events.count { it.category.equals(category, ignoreCase = true) }
+                                    ActivityFilterPill(
+                                        label = category,
+                                        isSelected = isSelected,
+                                        count = count,
+                                        onClick = { viewModel.onCategorySelected(category) },
+                                        selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
+                                        selectedContentColor = MaterialTheme.colorScheme.onErrorContainer
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // 5. Scrollable Content Area (Only the log cards / empty states scroll)
+                        LazyColumn(
+                            contentPadding = PaddingValues(top = 2.dp, bottom = 32.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                        ) {
+                            when {
+                                // Initial full-screen loading when first opening with zero events
+                                uiState.isLoading && uiState.events.isEmpty() -> {
+                                    item(key = "loading_state") {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 48.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            CircularProgressIndicator(
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(40.dp)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // Initial load failure with zero events
+                                uiState.errorMessage != null && uiState.events.isEmpty() -> {
+                                    item(key = "initial_error_state") {
+                                        ActivityFullScreenError(
+                                            errorMessage = uiState.errorMessage!!,
+                                            onRetry = { viewModel.retry() },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 24.dp, vertical = 24.dp)
                                         )
                                     }
                                 }
-                            }
 
-                            // Initial load failure with zero events
-                            uiState.errorMessage != null && uiState.events.isEmpty() -> {
-                                item(key = "initial_error_state") {
-                                    ActivityFullScreenError(
-                                        errorMessage = uiState.errorMessage!!,
-                                        onRetry = { viewModel.retry() },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 24.dp, vertical = 24.dp)
-                                    )
-                                }
-                            }
-
-                            // Entire household has 0 blocked events (unfiltered clean slate)
-                            uiState.isUnfilteredEmpty -> {
-                                item(key = "unfiltered_empty_state") {
-                                    ActivityUnfilteredEmptyCard(
-                                        onRefresh = { viewModel.loadActivityData(isPullToRefresh = true) },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 16.dp)
-                                    )
-                                }
-                            }
-
-                            // A specific filter is selected (Device, Child, or Category) but has 0 events
-                            uiState.filteredEvents.isEmpty() -> {
-                                item(key = "filtered_empty_state") {
-                                    val (emptyTitle, emptyDesc) = when {
-                                        uiState.selectedDeviceId != null -> {
-                                            val devName = uiState.deviceOptions.firstOrNull { it.id == uiState.selectedDeviceId }?.name ?: "Selected Device"
-                                            stringResource(R.string.activity_empty_filtered_title) to
-                                                stringResource(R.string.activity_empty_filtered_device_desc, devName)
-                                        }
-                                        uiState.selectedChildId != null -> {
-                                            val childName = uiState.childrenOptions.firstOrNull { it.id == uiState.selectedChildId }?.name ?: "Selected Child"
-                                            stringResource(R.string.activity_empty_filtered_title) to
-                                                stringResource(R.string.activity_empty_filtered_child_desc, childName)
-                                        }
-                                        uiState.selectedCategory != null -> {
-                                            stringResource(R.string.activity_empty_filtered_title) to
-                                                stringResource(R.string.activity_empty_filtered_category_desc, uiState.selectedCategory!!)
-                                        }
-                                        else -> stringResource(R.string.activity_empty_title) to stringResource(R.string.activity_empty_desc)
+                                // Entire household has 0 blocked events (unfiltered clean slate)
+                                uiState.isUnfilteredEmpty -> {
+                                    item(key = "unfiltered_empty_state") {
+                                        ActivityUnfilteredEmptyCard(
+                                            onRefresh = { viewModel.loadActivityData(isPullToRefresh = true) },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 16.dp)
+                                        )
                                     }
-
-                                    ActivityFilteredEmptyCard(
-                                        title = emptyTitle,
-                                        description = emptyDesc,
-                                        buttonText = stringResource(R.string.activity_empty_show_all),
-                                        onClearFilter = {
-                                            if (uiState.selectedDeviceId != null) {
-                                                viewModel.onDeviceFilterSelected(null)
-                                            } else if (uiState.selectedChildId != null) {
-                                                viewModel.onChildFilterSelected(null)
-                                            } else if (uiState.selectedCategory != null) {
-                                                viewModel.onCategorySelected(null)
-                                            }
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                                    )
                                 }
-                            }
 
-                            // Commercial Activity Log Event Cards
-                            else -> {
-                                items(
-                                    items = uiState.filteredEvents,
-                                    key = { it.id }
-                                ) { event ->
-                                    ProtectionEventCard(
-                                        event = event,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp)
-                                    )
+                                // A specific filter is selected (Device, Child, or Category) but has 0 events
+                                uiState.filteredEvents.isEmpty() -> {
+                                    item(key = "filtered_empty_state") {
+                                        val (emptyTitle, emptyDesc) = when {
+                                            uiState.selectedDeviceId != null -> {
+                                                val devName = uiState.deviceOptions.firstOrNull { it.id == uiState.selectedDeviceId }?.name ?: "Selected Device"
+                                                stringResource(R.string.activity_empty_filtered_title) to
+                                                    stringResource(R.string.activity_empty_filtered_device_desc, devName)
+                                            }
+                                            uiState.selectedChildId != null -> {
+                                                val childName = uiState.childrenOptions.firstOrNull { it.id == uiState.selectedChildId }?.name ?: "Selected Child"
+                                                stringResource(R.string.activity_empty_filtered_title) to
+                                                    stringResource(R.string.activity_empty_filtered_child_desc, childName)
+                                            }
+                                            uiState.selectedCategory != null -> {
+                                                stringResource(R.string.activity_empty_filtered_title) to
+                                                    stringResource(R.string.activity_empty_filtered_category_desc, uiState.selectedCategory!!)
+                                            }
+                                            else -> stringResource(R.string.activity_empty_title) to stringResource(R.string.activity_empty_desc)
+                                        }
+
+                                        ActivityFilteredEmptyCard(
+                                            title = emptyTitle,
+                                            description = emptyDesc,
+                                            buttonText = stringResource(R.string.activity_empty_show_all),
+                                            onClearFilter = {
+                                                if (uiState.selectedDeviceId != null) {
+                                                    viewModel.onDeviceFilterSelected(null)
+                                                } else if (uiState.selectedChildId != null) {
+                                                    viewModel.onChildFilterSelected(null)
+                                                } else if (uiState.selectedCategory != null) {
+                                                    viewModel.onCategorySelected(null)
+                                                }
+                                            },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                                        )
+                                    }
+                                }
+
+                                // Commercial Activity Log Event Cards
+                                else -> {
+                                    items(
+                                        items = uiState.filteredEvents,
+                                        key = { it.id }
+                                    ) { event ->
+                                        ProtectionEventCard(
+                                            event = event,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
