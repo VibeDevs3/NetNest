@@ -2191,4 +2191,19 @@ class DashboardViewModelTest {
         val clearedState = viewModel.uiState.value.assignableDevices
         assertFalse(clearedState.any { it.isSelected })
     }
+
+    @Test
+    fun `unassignedDevicesCount reflects count of devices without assigned profile`() = runTest(testDispatcher) {
+        configureBoxReady()
+        val devices = listOf(
+            Device(id = 1, name = "Unassigned 1", ipAddress = "192.168.1.51", networkIdentifier = "00:11:22:33:44:51", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = ""),
+            Device(id = 2, name = "Assigned 2", ipAddress = "192.168.1.52", networkIdentifier = "00:11:22:33:44:52", profileId = 10, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = ""),
+            Device(id = 3, name = "Unassigned 3", ipAddress = "192.168.1.53", networkIdentifier = "00:11:22:33:44:53", profileId = null, overridePolicyId = null, enabled = true, lastSeen = null, createdAt = "", updatedAt = "")
+        )
+        fakeDeviceRepo.emitDevices(devices)
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(2, viewModel.uiState.value.unassignedDevicesCount)
+    }
 }

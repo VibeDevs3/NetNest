@@ -145,6 +145,7 @@
     <string name="dashboard_home_status_unprotected_pill">Protection Paused</string>
     <string name="dashboard_home_unassigned_devices_alert">Unassigned Devices Need Setup</string>
     <string name="dashboard_home_unassigned_devices_desc">%1$d devices are not yet assigned to a child profile</string>
+    <string name="dashboard_home_unassigned_devices_desc_single">%1$d device is not yet assigned to a child profile</string>
     <string name="dashboard_home_assign_devices_cta">Assign</string>
 
     <!-- Phase 2 Home Redesign Additions -->
@@ -202,7 +203,7 @@
     <string name="dashboard_pause_desc">Pause protection for all child profiles</string>
     <string name="dashboard_pause_active">Protection paused until %1$s · All devices browsing unrestricted</string>
 
-    <string name="dashboard_attention_filtering_off_title">Family protection is paused</string>
+    <string name="dashboard_attention_filtering_off_title">DNS filtering is off</string>
     <string name="dashboard_attention_filtering_off_desc">All devices are currently browsing without parental restrictions.</string>
     <string name="dashboard_attention_turn_on">Turn on</string>
 

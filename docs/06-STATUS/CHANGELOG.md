@@ -1,5 +1,22 @@
 # NetNest — Changelog
 
+## 1.10.18 - Home Attention Banner & Unassigned Devices Edge Case Handling
+
+### Added / Changed
+
+- **Needs-Attention Banner Component (`NetNestAttentionBanner.kt`)**:
+  - Re-introduced Material 3 Expressive `NetNestAttentionBanner` in `:core:ui` conforming to 0dp flat elevation, merged TalkBack accessibility semantics, 44dp+ touch targets, and semantic container coloring (`errorContainer` for OFFLINE, `secondaryContainer` for WARNING).
+  - Added token definitions `AttentionBannerMinActionHeight` (44dp) and `AttentionBannerIconSize` (22dp) with automated token unit tests.
+- **Home Dashboard Priority Banner (`DashboardScreen.kt`, `strings.xml`)**:
+  - Added `HomeAttentionBanner` right beneath `HomeBoxProtectionStrip` on the Home screen.
+  - Enforced strict single-banner priority:
+    1. **DNS Filtering OFF** (`!uiState.isFilteringEnabled && uiState.filteringPausedUntil == null`): Urgent network-wide alert ("DNS filtering is off") with a direct "Turn on" button.
+    2. **Unassigned Devices** (`uiState.unassignedDevicesCount > 0`): Alert ("Unassigned Devices Need Setup") with a 1-tap "Assign" button switching to the Devices tab (`AppTab.DEVICES`).
+    3. Handled singular/plural English grammar with `dashboard_home_unassigned_devices_desc_single`.
+- **Verification**:
+  - Unit tests passing in `:core:ui:testDebugUnitTest` (`NetNestAttentionBannerTokensTest`) and `:feature:dashboard:testDebugUnitTest` (`unassignedDevicesCount reflects count of devices without assigned profile`).
+  - Clean `:app:assembleDebug` compilation.
+
 ## 1.10.17 - 7-Day Chart Toggle on Home Network Card & Profile Card Subtitles
 
 ### Added / Changed

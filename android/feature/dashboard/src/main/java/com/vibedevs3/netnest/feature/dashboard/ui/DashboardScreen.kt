@@ -83,6 +83,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
+import com.vibedevs3.netnest.core.ui.components.NetNestAttentionBanner
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import coil.compose.SubcomposeAsyncImage
@@ -126,6 +127,7 @@ fun DashboardScreen(
     childrenTabContent: (@Composable () -> Unit)? = null,
     activityTabContent: (@Composable () -> Unit)? = null,
     onNavigateToChildDetail: (Int) -> Unit = {},
+    onNavigateToDevices: () -> Unit = {},
     onNavigateToActivity: () -> Unit = {},
     onNavigateToDiagnostics: () -> Unit = {},
     onNavigateToRouterGuide: () -> Unit = {},
@@ -232,6 +234,7 @@ fun DashboardScreen(
                     onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
                     onNavigateToChildren = { viewModel.selectTab(AppTab.CHILDREN) },
                     onNavigateToChildDetail = onNavigateToChildDetail,
+                    onNavigateToDevices = { viewModel.selectTab(AppTab.DEVICES) },
                     onNavigateToActivity = { viewModel.selectTab(AppTab.ACTIVITY) },
                     onPauseProtection = { minutes -> viewModel.pauseProtection(minutes) },
                     onResumeProtection = { viewModel.resumeProtection() },
@@ -337,6 +340,7 @@ private fun HomeTabContent(
     onRefresh: () -> Unit,
     onNavigateToChildren: () -> Unit,
     onNavigateToChildDetail: (Int) -> Unit = {},
+    onNavigateToDevices: () -> Unit = {},
     onNavigateToActivity: () -> Unit,
     onPauseProtection: (Int) -> Unit,
     onResumeProtection: () -> Unit,
@@ -434,6 +438,13 @@ private fun HomeTabContent(
                         onToggleFiltering = onToggleFiltering,
                         onPauseProtection = onPauseProtection,
                         onResumeProtection = onResumeProtection
+                    )
+
+                    // Needs-Attention Banner (Strict priority: Filtering Off > Unassigned Devices)
+                    HomeAttentionBanner(
+                        uiState = uiState,
+                        onToggleFiltering = onToggleFiltering,
+                        onNavigateToDevices = onNavigateToDevices
                     )
 
                     // Section 1: Family Profiles
@@ -750,6 +761,58 @@ private fun HomeBoxProtectionStrip(
                 }
             }
         }
+    }
+}
+
+/**
+ * Renders at most one inline attention banner based on strict urgency priority.
+ *
+ * Multiple stacked banners are prohibited to prevent layout shifting and cognitive
+ * fatigue. Timed pause is handled directly in [HomeBoxProtectionStrip] above with the
+ * live countdown and Resume CTA.
+ *
+ * Priority order:
+ * 1. Global DNS Filtering OFF:
+ *    Urgent network-wide risk where all household devices browse without protection.
+ * 2. Unassigned Devices:
+ *    Devices discovered on the LAN that bypass Layer 2 rules until assigned to a child profile.
+ */
+@Composable
+private fun HomeAttentionBanner(
+    uiState: DashboardUiState,
+    onToggleFiltering: (Boolean) -> Unit,
+    onNavigateToDevices: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (!uiState.isFilteringEnabled && uiState.filteringPausedUntil == null) {
+        NetNestAttentionBanner(
+            title = stringResource(R.string.dashboard_attention_filtering_off_title),
+            detail = stringResource(R.string.dashboard_attention_filtering_off_desc),
+            actionLabel = stringResource(R.string.dashboard_attention_turn_on),
+            onAction = { onToggleFiltering(true) },
+            level = NetNestStatusLevel.OFFLINE,
+            modifier = modifier
+        )
+        return
+    }
+
+    if (uiState.unassignedDevicesCount > 0) {
+        val detailText = if (uiState.unassignedDevicesCount == 1) {
+            stringResource(R.string.dashboard_home_unassigned_devices_desc_single, 1)
+        } else {
+            stringResource(
+                R.string.dashboard_home_unassigned_devices_desc,
+                uiState.unassignedDevicesCount
+            )
+        }
+        NetNestAttentionBanner(
+            title = stringResource(R.string.dashboard_home_unassigned_devices_alert),
+            detail = detailText,
+            actionLabel = stringResource(R.string.dashboard_home_assign_devices_cta),
+            onAction = onNavigateToDevices,
+            level = NetNestStatusLevel.WARNING,
+            modifier = modifier
+        )
     }
 }
 

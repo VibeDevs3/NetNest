@@ -22,6 +22,17 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Attention Banner Edge Cases: Filtering Off & Unassigned Devices Priority (2026-11-09)
+- **Inline Needs-Attention Banner (`NetNestAttentionBanner.kt`, `DashboardScreen.kt`)**:
+  - Re-introduced Material 3 Expressive `NetNestAttentionBanner` in `:core:ui` with 0dp flat elevation, merged TalkBack semantics, accessible 44dp+ button targets, and semantic container coloring (`errorContainer` for OFFLINE, `secondaryContainer` for WARNING).
+  - Wired `HomeAttentionBanner` right below `HomeBoxProtectionStrip` on Home dashboard with strict urgency priority:
+    1. **DNS Filtering OFF** (`!uiState.isFilteringEnabled && uiState.filteringPausedUntil == null`): Urgent network-wide vulnerability where all devices browse unrestricted. Renders OFFLINE alert with "Turn on" button.
+    2. **Unassigned Devices** (`uiState.unassignedDevicesCount > 0`): Renders WARNING alert directing parents to the Devices tab (`onNavigateToDevices`) to assign newly discovered LAN devices to profiles before they browse unrestricted. Singular/plural grammatical strings (`dashboard_home_unassigned_devices_desc_single`).
+  - Strict priority ensures exactly one banner is ever shown at a time, eliminating cognitive overload and layout shifts.
+- **Verification**:
+  - 100% unit tests passing in `:core:ui:testDebugUnitTest` (`NetNestAttentionBannerTokensTest`) and `:feature:dashboard:testDebugUnitTest` (`unassignedDevicesCount reflects count of devices without assigned profile`).
+  - Clean compilation in `:app:assembleDebug`.
+
 ### 7-Day Chart Toggle on Network Today (2026-11-09)
 - **7-Day & Today Traffic Range Switcher (`DashboardScreen.kt`, `DashboardViewModel.kt`)**:
   - Integrated dual-pill toggle (`Today` vs `7 Days`) into `HomeDnsTrafficHeroCard` using Material 3 Expressive 50% pill styling (`TrafficRangePill`).
