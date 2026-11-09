@@ -22,27 +22,34 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
-### Commercial Router DNS Setup Guide & Dynamic Gateway Detection (2026-11-09)
-- **Timeline Stepper Setup Guide (RouterDnsGuideScreen.kt)**:
-  - Replaced multiple nested cards with a commercial connected vertical stepper guide.
-  - Features real Box DNS IP banner, dynamic gateway detection, 1-tap copy, 1-tap 'Open Router Admin', reassurance banner, and pill buttons (RoundedCornerShape(50)).
-- **Dynamic Gateway & No Hardcoded Data (RouterDnsGuideViewModel.kt)**:
-  - Purged hardcoded 192.168.0.171; observes real IP from ppSettingsRepository and dynamically detects router gateway IP / brand via DiagnoseDnsHealthUseCase.
-- **Verification**: 100% tests passing in :feature:settings:testDebugUnitTest, clean :app:assembleDebug.
+### Commercial Multi-Screen Step Wizard for Router DNS Setup (2026-11-09)
+- **4-Step Wizard with Fixed Sticky Footer (`RouterDnsGuideScreen.kt`)**:
+  - Rebuilt `RouterDnsGuideScreen` into a commercial-grade 4-step wizard using `HorizontalPager` and `rememberPagerState`.
+  - **Fixed Footer (Non-scrollable bottom bar)**: Anchored in `Scaffold(bottomBar = { ... })` outside the scrollable content area, complete with animated page indicator dots (`PageIndicatorDots`) and context-aware action buttons:
+    - Step 1: Full-width `"Continue"` pill button.
+    - Steps 2 & 3: `"Back"` (Outlined) + `"Continue"` (Primary) pill buttons.
+    - Step 4: `"Back"` (Outlined) + `"Finish Setup"` (Primary) pill buttons.
+  - **Single Focused Task Per Step**:
+    - Step 1: Copy NetNest DNS IP (hero emblem, monospace display, 1-tap copy with check feedback, safety reassurance).
+    - Step 2: Log in to router (detected gateway URL, router brand, 1-tap "Open Router Page", password sticker tip).
+    - Step 3: Update DNS settings (Primary DNS NetNest IP copy shortcut, Secondary DNS blank/0.0.0.0, protection note).
+    - Step 4: Reboot & verify (reconnect checklist, "Verify DNS Enforcement" test action with live progress and success/error states).
+- **Dynamic Gateway & No Hardcoded Data (`RouterDnsGuideViewModel.kt`)**:
+  - Purged hardcoded 192.168.0.171; observes real IP from `appSettingsRepository` and dynamically detects router gateway IP / brand via `DiagnoseDnsHealthUseCase`.
+- **Verification**: 100% tests passing in `:feature:settings:testDebugUnitTest`, clean `:app:assembleDebug`.
 
 ### Commercial Account Detail Screen & Dedicated Edit Profile Workflow (2026-11-09)
-- **Account Screen View Detail Redesign (AccountScreen.kt, AccountViewModel.kt)**:
+- **Account Screen View Detail Redesign (`AccountScreen.kt`, `AccountViewModel.kt`)**:
   - Rebuilt AccountScreen as a pure read-only commercial account overview screen.
   - Features 96dp circular hero avatar with initials badge fallback, display name, email, and 'Edit Profile' CTA button.
-  - Grouped cards using groupedCornerShape(index, totalCount = 3) for Full Name, Family Role, and Verified Email.
-  - Sign out pill button with NetNestModalBottomSheet confirmation.
-  - Automatically re-queries profile data on ON_RESUME so edits take effect immediately upon returning.
-- **Dedicated Edit Profile Screen (EditProfileScreen.kt, EditProfileViewModel.kt)**:
-  - Dedicated screen under EditProfileRoute with secondary top app bar.
+  - Grouped cards using `groupedCornerShape(index, totalCount = 3)` for Full Name, Family Role, and Verified Email.
+  - Sign out pill button with `NetNestModalBottomSheet` confirmation.
+  - Automatically re-queries profile data on `ON_RESUME` so edits take effect immediately upon returning.
+- **Dedicated Edit Profile Screen (`EditProfileScreen.kt`, `EditProfileViewModel.kt`)**:
+  - Dedicated screen under `EditProfileRoute` with secondary top app bar.
   - Avatar picker with WebP compression, full name input with validation (2..70 chars), and family role dropdown.
   - Uploads to Supabase Storage, updates Firebase Auth, and syncs to Supabase PostgreSQL.
-- **Verification**: 100% tests passing in :feature:settings:testDebugUnitTest and :feature:dashboard:testDebugUnitTest, clean :app:assembleDebug.
-
+- **Verification**: 100% tests passing in `:feature:settings:testDebugUnitTest` and `:feature:dashboard:testDebugUnitTest`, clean `:app:assembleDebug`.
 ### Dedicated Account Screen & More Screen Modular Extraction (2026-11-09)
 - **Parent Account Profile Management (`AccountScreen.kt`, `AccountViewModel.kt`)**:
   - Built dedicated screen in `:feature:settings:account` allowing parents to view and update profile picture, full name, and family role (`FamilyRole`).

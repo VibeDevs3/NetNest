@@ -1,5 +1,27 @@
 # NetNest — Changelog
 
+## 1.10.10 - Commercial Multi-Screen Step Wizard for Router DNS Setup
+
+### Added / Changed
+
+- **4-Step Wizard with Fixed Sticky Footer (RouterDnsGuideScreen.kt)**:
+  - Replaced the single scrolling guide with an Apple / Google / Meta-style 4-step wizard using `HorizontalPager` and `rememberPagerState`.
+  - **Fixed Footer (Non-scrollable bottom bar)**: Anchored in `Scaffold(bottomBar = { ... })` outside the scrollable content area, complete with animated page indicator dots (`PageIndicatorDots`) and context-aware action buttons:
+    - Step 1: Full-width `"Continue"` pill button.
+    - Steps 2 & 3: `"Back"` (Outlined) + `"Continue"` (Primary) pill buttons.
+    - Step 4: `"Back"` (Outlined) + `"Finish Setup"` (Primary) pill buttons.
+    - Uses `navigationBarsPadding()` so navigation and gesture insets are cleanly respected.
+  - **Bite-Sized Micro-Tasks Per Step**:
+    - **Step 1: Copy Your NetNest DNS IP**: Hero emblem, bold monospace IP display, 1-tap "Copy" button with "Copied!" feedback, and reassurance badge confirming Wi-Fi passwords and settings are safe.
+    - **Step 2: Log in to Router**: Detected gateway URL (`http://<gatewayIp>`), router brand badge, 1-tap "Open Router Page" button, and password sticker tip.
+    - **Step 3: Update DNS Settings**: Visual Primary DNS NetNest IP copy shortcut, Secondary DNS set to blank/0.0.0.0, and crucial note against entering 8.8.8.8.
+    - **Step 4: Reboot & Verify**: Checklist before testing, "Verify DNS Enforcement" test action with live progress and success/error states.
+  - Buttons use 50% pill styling (`RoundedCornerShape(50)`), and surfaces strictly use `MaterialTheme.colorScheme.surface`.
+
+- **Quality & Build Verification**:
+  - 100% tests passing in `:feature:settings:testDebugUnitTest`.
+  - 100% clean compilation in `:app:assembleDebug`.
+
 ## 1.10.9 - Commercial Router DNS Setup Guide & Dynamic Gateway Detection
 
 ### Added / Changed

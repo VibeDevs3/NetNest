@@ -143,6 +143,25 @@
     <string name="router_guide_reassurance_title">Peace of Mind</string>
     <string name="router_guide_reassurance_desc">Changing your router\'s DNS is completely safe. Your Wi-Fi network name, password, and connected devices remain untouched. You can restore Automatic DNS anytime in your router settings.</string>
     <string name="router_guide_ip_copied_btn">Copied!</string>
+    <string name="router_guide_btn_continue">Continue</string>
+    <string name="router_guide_btn_back">Back</string>
+    <string name="router_guide_btn_finish">Finish Setup</string>
+    <string name="router_guide_step_counter">Step %1$d of %2$d</string>
+    <string name="router_guide_step1_hero_title">Copy your NetNest DNS IP</string>
+    <string name="router_guide_step1_hero_desc">Set this IP as your router\'s Primary DNS to protect every phone, tablet, and smart device on your home network without installing any software.</string>
+    <string name="router_guide_step2_hero_title">Log in to your router</string>
+    <string name="router_guide_step2_hero_desc">Open your router\'s administration portal in any web browser to access your local network configuration.</string>
+    <string name="router_guide_step2_open_btn">Open Router Page</string>
+    <string name="router_guide_step2_sticker_tip">Tip: Router login credentials (username and password) are typically printed on a sticker underneath your router.</string>
+    <string name="router_guide_step3_hero_title">Update DNS settings</string>
+    <string name="router_guide_step3_hero_desc">Find the Network, WAN, or DHCP section in your router settings and assign NetNest as your Primary DNS.</string>
+    <string name="router_guide_step3_primary_label">Primary DNS</string>
+    <string name="router_guide_step3_secondary_label">Secondary DNS</string>
+    <string name="router_guide_step3_secondary_hint">Leave blank (or 0.0.0.0)</string>
+    <string name="router_guide_step3_protection_note">Crucial: Leaving Secondary DNS empty prevents connected devices from bypassing NetNest parental filtering.</string>
+    <string name="router_guide_step4_hero_title">Reboot &amp; verify</string>
+    <string name="router_guide_step4_hero_desc">Save your router settings and restart the router. Then verify that NetNest is actively filtering queries across your home.</string>
+    <string name="router_guide_step4_reconnect_tip">After restarting your router, disconnect and reconnect your phone to Wi-Fi to load the new DNS settings.</string>
 
     <!-- Parent Account Profile -->
     <string name="account_title">Account</string>
