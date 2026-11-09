@@ -1,5 +1,25 @@
 # NetNest — Changelog
 
+## 1.10.22 - Quick Look Shortcuts on ChildProfileCard & Clarified Extra Internet Copy
+
+### Added / Changed
+
+- **Quick Look Shortcuts on ChildProfileCard (`ChildrenScreen.kt`, `ChildrenViewModel.kt`, `ChildProfileUiModel.kt`)**:
+  - Implemented commercial companion app quick glance shortcuts directly on `ChildProfileCard` in `ChildrenScreen`:
+    - **Internet Schedules**: Shows active/configured schedules (e.g. `Bedtime (9:00 PM – 7:00 AM)`) with live active dot indicator (green when active, amber when extra time is running).
+    - **Apps & Games**: Shows blocked apps and categories (e.g. `YouTube, TikTok`, `All Games`, or `3 Apps Blocked`) with block icon and error-container styling.
+    - **Web Filtering & Shields**: Highlights active protections (e.g. `SafeSearch`, `Web Shield`, `Adult Blocked`) with shield checkmark icon and secondary-container styling.
+    - **Quick Setup Nudge**: When no schedules or limits are configured yet, shows an inviting `+ Set Schedules or Limits` chip.
+  - Tapping any shortcut chip or card navigates directly into the child profile.
+- **ChildrenViewModel Multi-Flow Combine (`ChildrenViewModel.kt`, `ChildrenViewModelTest.kt`)**:
+  - Injected `ObserveSchedulesUseCase` and reactively combined profiles, devices, policies, and schedules.
+  - Added deterministic unit tests asserting schedule and app shortcut mapping and quick setup fallback.
+- **Clarified Extra Internet Copy (`strings.xml`, `ChildProfileViewModel.kt`)**:
+  - Replaced ambiguous "+30m Bonus" / "+1h Bonus" labels with explicit "+30 min Internet" and "+1 hr Internet".
+  - Replaced "Bonus Time Active (Paused)" banner with "Internet Unlocked" and "Allowed until [time]".
+
+---
+
 ## 1.10.21 - Child Profile Schedule Card Layout & Confirmation Bottom Sheet
 
 ### Added / Changed
