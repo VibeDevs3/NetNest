@@ -1,5 +1,38 @@
 # NetNest — Changelog
 
+## 1.10.7 — Dedicated Account / Parent Profile Screen & More Screen Modular Extraction
+
+### Added / Changed
+
+- **Dedicated Parent Account Profile Screen (`AccountScreen.kt`, `AccountViewModel.kt`, `AccountUiState.kt`)**:
+  - Implemented the complete Account / Parent Profile management screen in `:feature:settings:account`, registered with `@Serializable data object AccountRoute` in `SettingsNavigation.kt`.
+  - Accessible directly by tapping the Parent Profile Card on the **More** screen with smooth touch feedback and navigation.
+  - **Profile Picture Management**:
+    - Displays 104dp circular avatar with Coil remote image loading, local bitmap preview when picking a new photo, and NetNest signature brand gradient (`NetNestViolet` & `NetNestCoral`) initials badge fallback.
+    - Integrated system photo picker (`ActivityResultContracts.PickVisualMedia`) with high-efficiency WebP image compression (`ImageCompressor`).
+    - Dedicated "Change Photo" button and contextual "Remove Photo" option.
+  - **Account Details Form**:
+    - Editable **Full Name** with live validation (2 to 70 characters, non-blank).
+    - Read-only **Email Address** with leading email icon and lock trailing badge (`account_email_helper`), preserving cloud identity integrity.
+    - **Relationship to Family Dropdown**: M3 Expressive `ExposedDropdownMenuBox` allowing selection among `FamilyRole` enum entries (Father, Mother, Guardian, Brother, Sister, Other) with checkmark indicators.
+  - **Profile Update & Cloud Sync**:
+    - "Save Changes" 56dp pill button (`RoundedCornerShape(50)`) enabled strictly when the form is valid and dirty (`isDirty`).
+    - Uploads compressed avatar bytes to Supabase Storage via `AvatarStorageRepository.uploadAvatar(uid, bytes)`.
+    - Updates Firebase Auth display name and photo URL via `CloudAuthRepository.updateProfile(name, url)`.
+    - Synchronizes updated role, name, and avatar to Supabase PostgreSQL database via `SyncUserProfileUseCase`.
+    - Real-time success feedback via Material 3 `SnackbarHost`.
+  - **Sign Out & Bottom Sheet Confirmation**:
+    - Error-accented "Sign Out" outlined pill button opening a `NetNestModalBottomSheet` confirmation.
+    - Features circular warning emblem, clear reassurance message, destructive "Sign Out" confirm button, and dismissible "Cancel" button.
+- **Architectural Extraction of More Screen (`MoreScreen.kt`, `MoreViewModel.kt`)**:
+  - Extracted 511 lines of More screen UI from `DashboardScreen.kt` into a standalone, modular screen `:feature:settings:more:MoreScreen`.
+  - Converted `moreTabContent: (@Composable () -> Unit)?` into a decoupled composable slot in `DashboardScreen`, adhering strictly to Clean Architecture and feature isolation.
+  - Wired in `MainActivity.kt` composition root.
+- **Testing & Verification**:
+  - 100% test pass in `:feature:settings:testDebugUnitTest` (covering `AccountViewModelTest` and `MoreViewModelTest`).
+  - 100% test pass in `:feature:dashboard:testDebugUnitTest`.
+  - Clean compilation with `:app:compileDebugKotlin` and full debug APK packaging via `:app:assembleDebug`.
+
 ## 1.10.6 — More Screen Commercial Redesign
 
 ### Added / Changed

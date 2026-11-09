@@ -22,6 +22,15 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Dedicated Account Screen & More Screen Modular Extraction (2026-11-09)
+- **Parent Account Profile Management (`AccountScreen.kt`, `AccountViewModel.kt`)**:
+  - Built dedicated screen in `:feature:settings:account` allowing parents to view and update profile picture, full name, and family role (`FamilyRole`).
+  - Uploads compressed avatar images to Supabase Storage and syncs profiles to Supabase PostgreSQL via `SyncUserProfileUseCase`.
+  - Read-only email field with lock indicator and sign-out confirmation via `NetNestModalBottomSheet`.
+- **Modular More Screen (`MoreScreen.kt`, `MoreViewModel.kt`)**:
+  - Extracted More screen out of `DashboardScreen.kt` into `:feature:settings:more`, making all bottom navigation tabs slot-based in `:feature:dashboard`.
+- **Verification**: 100% tests passing in `:feature:settings:testDebugUnitTest` and `:feature:dashboard:testDebugUnitTest`, clean `:app:assembleDebug`.
+
 ### More Screen Commercial Redesign (2026-11-09)
 - **Streamlined Commercial More Screen (`DashboardScreen.kt`)**:
   - Renamed topbar to "More".

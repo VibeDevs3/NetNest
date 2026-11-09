@@ -132,4 +132,51 @@
     <string name="router_guide_reassurance_title">Peace of Mind</string>
     <string name="router_guide_reassurance_desc">Changing your router\'s DNS is completely safe. Your Wi-Fi network name, password, and connected devices remain untouched. You can restore Automatic DNS anytime in your router settings.</string>
     <string name="router_guide_ip_copied_btn">Copied!</string>
+
+    <!-- Parent Account Profile -->
+    <string name="account_title">Account</string>
+    <string name="account_section_avatar">Profile Picture</string>
+    <string name="account_change_photo">Change Photo</string>
+    <string name="account_remove_photo">Remove Photo</string>
+    <string name="account_section_info">Account Information</string>
+    <string name="account_full_name_label">Full Name</string>
+    <string name="account_full_name_hint">Enter your full name</string>
+    <string name="account_email_label">Email Address</string>
+    <string name="account_email_helper">Primary account email (read-only)</string>
+    <string name="account_role_label">Relationship</string>
+    <string name="account_role_placeholder">Select your relationship</string>
+    <string name="account_save_button">Save Changes</string>
+    <string name="account_sign_out_button">Sign Out</string>
+    <string name="account_update_success">Profile updated successfully</string>
+    <string name="account_sign_out_title">Sign Out</string>
+    <string name="account_sign_out_desc">Are you sure you want to sign out of NetNest? You\'ll need to sign back in to manage your network and profiles.</string>
+    <string name="account_sign_out_confirm">Sign Out</string>
+    <string name="account_sign_out_cancel">Cancel</string>
+    <string name="account_error_name_empty">Full name cannot be empty</string>
+    <string name="account_error_name_invalid">Full name must be between 2 and 70 characters</string>
+    <string name="account_error_role_required">Please select your relationship</string>
+    <string name="account_error_avatar_failed">Failed to upload profile picture</string>
+    <string name="account_error_generic">Failed to update profile. Please try again.</string>
+
+    <!-- More / Settings Screen -->
+    <string name="more_title">More</string>
+    <string name="more_default_email">parent@netnest.local</string>
+    <string name="more_user_fallback">Parent</string>
+    <string name="more_profile_picture_desc">Parent profile picture</string>
+    <string name="more_hardware_section">NetNest Hardware &amp; Network</string>
+    <string name="more_router_setup_title">Router DNS Setup Guide</string>
+    <string name="more_router_setup_desc">Step-by-step guide to route home network DNS through NetNest</string>
+    <string name="more_legal_section">Legal &amp; Privacy</string>
+    <string name="more_terms">Terms of Service</string>
+    <string name="more_privacy">Privacy Policy</string>
+    <string name="more_about_section">About NetNest</string>
+    <string name="more_version_label">Version</string>
+    <string name="more_version_value">1.0.0 (Local MVP)</string>
+    <string name="more_architecture_label">Architecture</string>
+    <string name="more_architecture_value">Hybrid Local-First DNS Protection</string>
+    <string name="more_sign_out_button">Sign Out</string>
+    <string name="more_sign_out_title">Sign Out</string>
+    <string name="more_sign_out_message">Are you sure you want to sign out of NetNest? You\'ll need to sign back in to manage your network and profiles.</string>
+    <string name="more_sign_out_confirm">Sign Out</string>
+    <string name="more_sign_out_cancel">Cancel</string>
 </resources>
