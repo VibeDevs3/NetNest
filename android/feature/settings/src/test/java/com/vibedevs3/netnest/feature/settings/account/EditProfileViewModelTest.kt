@@ -84,8 +84,7 @@ class EditProfileViewModelTest {
             cloudAuthRepository = cloudAuthRepository,
             getUserProfileUseCase = getUserProfileUseCase,
             syncUserProfileUseCase = syncUserProfileUseCase,
-            avatarStorageRepository = avatarStorageRepository,
-            savedStateHandle = savedStateHandle
+            avatarStorageRepository = avatarStorageRepository
         )
     }
 

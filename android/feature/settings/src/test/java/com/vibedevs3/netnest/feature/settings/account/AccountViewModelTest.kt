@@ -75,8 +75,7 @@ class AccountViewModelTest {
     private fun createViewModel(): AccountViewModel {
         return AccountViewModel(
             cloudAuthRepository = cloudAuthRepository,
-            getUserProfileUseCase = getUserProfileUseCase,
-            savedStateHandle = savedStateHandle
+            getUserProfileUseCase = getUserProfileUseCase
         )
     }
 

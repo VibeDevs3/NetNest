@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -48,7 +47,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -57,12 +55,12 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -74,7 +72,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -90,13 +87,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.SubcomposeAsyncImage
 import com.vibedevs3.netnest.core.common.media.ImageCompressor
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
-import com.vibedevs3.netnest.core.ui.theme.NetNestCoral
-import com.vibedevs3.netnest.core.ui.theme.NetNestViolet
 import com.vibedevs3.netnest.domain.auth.model.FamilyRole
 import com.vibedevs3.netnest.feature.settings.R
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditProfileScreen(
     onNavigateBack: () -> Unit,
@@ -192,7 +186,7 @@ fun EditProfileScreen(
 
                     // 2. Form Fields Card
                     Card(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(24.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surface,
                             contentColor = MaterialTheme.colorScheme.onSurface
@@ -204,7 +198,7 @@ fun EditProfileScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                            verticalArrangement = Arrangement.spacedBy(24.dp)
                         ) {
                             Text(
                                 text = stringResource(R.string.account_personal_info_section),
@@ -235,9 +229,9 @@ fun EditProfileScreen(
                                     onDone = { focusManager.clearFocus() }
                                 ),
                                 isError = uiState.fullName.isNotBlank() &&
-                                        (uiState.fullName.trim().length < 2 || uiState.fullName.trim().length > 70),
+                                        (uiState.fullName.trim().length !in 2..70),
                                 supportingText = if (uiState.fullName.isNotBlank() &&
-                                    (uiState.fullName.trim().length < 2 || uiState.fullName.trim().length > 70)
+                                    (uiState.fullName.trim().length !in 2..70)
                                 ) {
                                     { Text(stringResource(R.string.account_error_name_invalid)) }
                                 } else null,
@@ -329,7 +323,7 @@ fun EditProfileScreen(
                                 ExposedDropdownMenu(
                                     expanded = roleDropdownExpanded,
                                     onDismissRequest = { roleDropdownExpanded = false },
-                                    shape = RoundedCornerShape(20.dp),
+                                    shape = RoundedCornerShape(24.dp),
                                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                                 ) {
@@ -572,10 +566,16 @@ private fun EditAvatarHeader(
             }
 
             if (hasCustomAvatar) {
-                TextButton(
+                OutlinedButton(
                     onClick = onRemovePhoto,
                     enabled = !isBusy,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    ),
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
+                    ),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Icon(
@@ -586,7 +586,9 @@ private fun EditAvatarHeader(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.account_remove_photo),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.SemiBold
+                        )
                     )
                 }
             }

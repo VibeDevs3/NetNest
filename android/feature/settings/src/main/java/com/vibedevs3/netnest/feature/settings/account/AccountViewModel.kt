@@ -1,6 +1,5 @@
 package com.vibedevs3.netnest.feature.settings.account
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.core.ui.text.UiText
@@ -21,8 +20,7 @@ import javax.inject.Inject
 @HiltViewModel
 class AccountViewModel @Inject constructor(
     private val cloudAuthRepository: CloudAuthRepository,
-    private val getUserProfileUseCase: GetUserProfileUseCase,
-    private val savedStateHandle: SavedStateHandle
+    private val getUserProfileUseCase: GetUserProfileUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AccountUiState(isLoading = true))

@@ -63,18 +63,18 @@ data class EditProfileUiState(
     override fun hashCode(): Int {
         var result = fullName.hashCode()
         result = 31 * result + email.hashCode()
-        result = 31 * result + (selectedRole?.hashCode() ?: 0)
+        result = 31 * result + selectedRole.hashCode()
         result = 31 * result + (selectedAvatarBytes?.contentHashCode() ?: 0)
-        result = 31 * result + (remoteAvatarUrl?.hashCode() ?: 0)
+        result = 31 * result + remoteAvatarUrl.hashCode()
         result = 31 * result + isAvatarRemoved.hashCode()
         result = 31 * result + initialFullName.hashCode()
-        result = 31 * result + (initialRole?.hashCode() ?: 0)
-        result = 31 * result + (initialAvatarUrl?.hashCode() ?: 0)
+        result = 31 * result + initialRole.hashCode()
+        result = 31 * result + initialAvatarUrl.hashCode()
         result = 31 * result + isCompressingImage.hashCode()
         result = 31 * result + isLoading.hashCode()
         result = 31 * result + isSaving.hashCode()
         result = 31 * result + isSuccess.hashCode()
-        result = 31 * result + (error?.hashCode() ?: 0)
+        result = 31 * result + error.hashCode()
         return result
     }
 }

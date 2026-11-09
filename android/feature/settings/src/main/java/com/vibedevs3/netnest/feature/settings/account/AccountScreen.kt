@@ -33,11 +33,11 @@ import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,7 +83,6 @@ import com.vibedevs3.netnest.feature.settings.R
  * Displays profile hero banner, grouped personal details, and session management.
  * Editing occurs on a separate [EditProfileScreen].
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountScreen(
     onNavigateBack: () -> Unit,
@@ -666,7 +665,7 @@ private fun AccountSignOutBottomSheet(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Button(
+            FilledTonalButton(
                 onClick = onConfirm,
                 enabled = !isLoading,
                 shape = RoundedCornerShape(50),
@@ -692,10 +691,16 @@ private fun AccountSignOutBottomSheet(
                 }
             }
 
-            FilledTonalButton(
+            OutlinedButton(
                 onClick = onDismiss,
                 enabled = !isLoading,
-                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)

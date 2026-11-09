@@ -1,6 +1,5 @@
 package com.vibedevs3.netnest.feature.settings.account
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.core.ui.text.UiText
@@ -25,8 +24,7 @@ class EditProfileViewModel @Inject constructor(
     private val cloudAuthRepository: CloudAuthRepository,
     private val getUserProfileUseCase: GetUserProfileUseCase,
     private val syncUserProfileUseCase: SyncUserProfileUseCase,
-    private val avatarStorageRepository: AvatarStorageRepository,
-    private val savedStateHandle: SavedStateHandle
+    private val avatarStorageRepository: AvatarStorageRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(EditProfileUiState(isLoading = true))
@@ -136,7 +134,7 @@ class EditProfileViewModel @Inject constructor(
             return
         }
 
-        if (trimmedName.length < 2 || trimmedName.length > 70) {
+        if (trimmedName.length !in 2..70) {
             _uiState.update {
                 it.copy(error = UiText.StringResource(R.string.account_error_name_invalid))
             }
