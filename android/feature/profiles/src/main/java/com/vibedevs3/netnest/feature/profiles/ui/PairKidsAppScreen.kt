@@ -2,6 +2,7 @@ package com.vibedevs3.netnest.feature.profiles.ui
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,6 +30,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FabPosition
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,10 +39,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -66,7 +73,7 @@ private const val KIDS_APP_PACKAGE = "com.vibedevs3.netnest.kids"
 private const val MARKET_URI = "market://details?id=$KIDS_APP_PACKAGE"
 private const val PLAYSTORE_URL = "https://play.google.com/store/apps/details?id=$KIDS_APP_PACKAGE"
 
-private val HeroShape = RoundedCornerShape(28.dp)
+private val HeroShape = RoundedCornerShape(24.dp)
 private val AppIconShape = RoundedCornerShape(26.dp)
 private val CardShape = RoundedCornerShape(24.dp)
 private val PlayBadgeShape = RoundedCornerShape(16.dp)
@@ -251,11 +258,6 @@ private fun KidsAppHero(
                         MaterialTheme.colorScheme.surface
                     )
                 )
-            )
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                shape = HeroShape
             )
             .padding(horizontal = 24.dp, vertical = 28.dp)
     ) {
@@ -470,8 +472,9 @@ private fun HowItWorksStep(
 }
 
 /**
- * Official Google Play badge on a matching white tile (the artwork ships with a white
- * background, so the tile keeps it clean in both light and dark themes).
+ * "Get the app" section: a short numbered install sequence plus the official Google
+ * Play badge. The badge artwork ships with a white background, so the matching white
+ * tile keeps it clean in both light and dark themes.
  */
 @Composable
 private fun PlayStoreBlock(
@@ -482,44 +485,123 @@ private fun PlayStoreBlock(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        Text(
+            text = stringResource(R.string.pair_kids_get_app_section_title),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = 4.dp)
+        )
+
         Surface(
-            onClick = onOpenStore,
-            shape = PlayBadgeShape,
-            color = Color.White,
-            modifier = Modifier
-                .clip(PlayBadgeShape)
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                    shape = PlayBadgeShape
-                )
+            shape = CardShape,
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Image(
-                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.img_google_play_badge_en),
-                contentDescription = stringResource(R.string.pair_kids_get_app_content_desc),
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
-                    .width(178.dp)
-                    .aspectRatio(646f / 250f)
+            Column(
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp)
+            ) {
+                InstallStep(
+                    step = "1",
+                    title = stringResource(R.string.pair_kids_install_play_title),
+                    description = if (hasName) {
+                        stringResource(R.string.pair_kids_install_play_desc, childName)
+                    } else {
+                        stringResource(R.string.pair_kids_install_play_desc_generic)
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                InstallStep(
+                    step = "2",
+                    title = stringResource(R.string.pair_kids_install_kids_title),
+                    description = stringResource(R.string.pair_kids_install_kids_desc)
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                InstallStep(
+                    step = "3",
+                    title = stringResource(R.string.pair_kids_install_pair_title),
+                    description = if (hasName) {
+                        stringResource(R.string.pair_kids_install_pair_desc, childName)
+                    } else {
+                        stringResource(R.string.pair_kids_install_pair_desc_generic)
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Surface(
+                    onClick = onOpenStore,
+                    shape = PlayBadgeShape,
+                    color = Color.White,
+                    modifier = Modifier
+                        .clip(PlayBadgeShape)
+                        .align(Alignment.CenterHorizontally)
+                ) {
+                    Image(
+                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.img_google_play_badge_en),
+                        contentDescription = stringResource(R.string.pair_kids_get_app_content_desc),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                            .width(178.dp)
+                            .aspectRatio(646f / 250f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InstallStep(
+    step: String,
+    title: String,
+    description: String,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = step,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            text = if (hasName) {
-                stringResource(R.string.pair_kids_get_app_helper, childName)
-            } else {
-                stringResource(R.string.pair_kids_get_app_helper_generic)
-            },
-            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 12.dp)
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
