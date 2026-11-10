@@ -22,6 +22,15 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Seamless System & Screen Back Navigation Animations (2026-11-10)
+- **Unified Back Animation Parity**:
+  - Bound explicit `BackHandler { navController.popBackStack() }` across all full-screen secondary destinations (`ChildProfileDetailRoute`, `PairKidsAppRoute`, `BoxProfileRoute`, `DiagnosticsRoute`, `RouterDnsGuideRoute`, `AccountRoute`, `EditProfileRoute`, `ConnectBoxRoute`).
+  - Pressing the Android hardware/gesture back button now triggers the exact same commercial-grade slide exit animation as the top app bar back arrow.
+  - Scoped `MainScreen`'s tab back interceptor to `Lifecycle.State.RESUMED` so it only handles secondary tab returns when the dashboard is the active top-level screen.
+- **Symmetric Full-Screen Motion Tokens (`NavigationAnimations.kt`)**:
+  - Restored clean, symmetrical 350ms slide and fade specs without conflicting directional offsets.
+  - Successfully verified on physical Android 17 device and automated unit test suites.
+
 ### Commercial-Grade Navigation Transitions & Dashboard Starting Destination (2026-11-10)
 - **Immediate Dashboard Entry**:
   - Configured `NavHost` with `startDestination = DashboardRoute`.

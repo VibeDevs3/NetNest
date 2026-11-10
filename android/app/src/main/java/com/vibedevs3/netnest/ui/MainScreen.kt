@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vibedevs3.netnest.core.ui.components.NetNestBottomNavigationBar
 import com.vibedevs3.netnest.core.ui.navigation.AppTab
 import com.vibedevs3.netnest.core.ui.navigation.NavigationAnimations
@@ -43,9 +46,12 @@ fun MainScreen(
     initialTab: AppTab = AppTab.HOME
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(initialTab) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val lifecycleState by lifecycleOwner.lifecycle.currentStateFlow.collectAsState()
+    val isDashboardVisible = lifecycleState == Lifecycle.State.RESUMED
 
-    // When on secondary tabs, pressing system back navigates back to Home destination
-    BackHandler(enabled = selectedTab != AppTab.HOME) {
+    // When on secondary tabs and Dashboard is the active top-level screen, system back navigates to Home
+    BackHandler(enabled = isDashboardVisible && selectedTab != AppTab.HOME) {
         selectedTab = AppTab.HOME
     }
 

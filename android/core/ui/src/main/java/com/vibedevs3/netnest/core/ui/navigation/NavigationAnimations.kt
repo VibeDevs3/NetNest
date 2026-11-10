@@ -34,27 +34,25 @@ object NavigationAnimations {
             towards = AnimatedContentTransitionScope.SlideDirection.Start,
             animationSpec = tween(SLIDE_DURATION_MS, easing = FastOutSlowInEasing)
         ) + fadeIn(
-            animationSpec = tween(FADE_IN_DURATION_MS, easing = LinearOutSlowInEasing)
+            animationSpec = tween(SLIDE_DURATION_MS, easing = LinearOutSlowInEasing)
         )
     }
 
     fun AnimatedContentTransitionScope<NavBackStackEntry>.exitFullScreenTransition(): ExitTransition {
         return slideOutOfContainer(
             towards = AnimatedContentTransitionScope.SlideDirection.Start,
-            targetOffset = { fullWidth -> fullWidth / 4 },
             animationSpec = tween(SLIDE_DURATION_MS, easing = FastOutSlowInEasing)
         ) + fadeOut(
-            animationSpec = tween(FADE_OUT_DURATION_MS, easing = FastOutLinearInEasing)
+            animationSpec = tween(SLIDE_DURATION_MS, easing = FastOutLinearInEasing)
         )
     }
 
     fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnterFullScreenTransition(): EnterTransition {
         return slideIntoContainer(
             towards = AnimatedContentTransitionScope.SlideDirection.End,
-            initialOffset = { fullWidth -> -fullWidth / 4 },
             animationSpec = tween(SLIDE_DURATION_MS, easing = FastOutSlowInEasing)
         ) + fadeIn(
-            animationSpec = tween(FADE_IN_DURATION_MS, easing = LinearOutSlowInEasing)
+            animationSpec = tween(SLIDE_DURATION_MS, easing = LinearOutSlowInEasing)
         )
     }
 
@@ -63,7 +61,7 @@ object NavigationAnimations {
             towards = AnimatedContentTransitionScope.SlideDirection.End,
             animationSpec = tween(SLIDE_DURATION_MS, easing = FastOutSlowInEasing)
         ) + fadeOut(
-            animationSpec = tween(FADE_IN_DURATION_MS, easing = FastOutLinearInEasing)
+            animationSpec = tween(SLIDE_DURATION_MS, easing = FastOutLinearInEasing)
         )
     }
 

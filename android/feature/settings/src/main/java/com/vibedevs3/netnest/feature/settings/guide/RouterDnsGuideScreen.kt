@@ -100,8 +100,12 @@ fun RouterDnsGuideScreen(
         Toast.makeText(context, context.getString(R.string.router_guide_ip_copied), Toast.LENGTH_SHORT).show()
     }
 
-    BackHandler(enabled = pagerState.currentPage > 0) {
-        coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+    BackHandler {
+        if (pagerState.currentPage > 0) {
+            coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+        } else {
+            onNavigateBack()
+        }
     }
 
     Scaffold(

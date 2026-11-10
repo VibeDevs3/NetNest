@@ -2,6 +2,7 @@ package com.vibedevs3.netnest
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
@@ -212,6 +213,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 composable<ChildProfileDetailRoute> { backStackEntry ->
                                     val route = backStackEntry.toRoute<ChildProfileDetailRoute>()
+                                    BackHandler { navController.popBackStack() }
                                     ChildProfileScreen(
                                         profileId = route.profileId,
                                         onNavigateBack = { navController.popBackStack() },
@@ -223,6 +225,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 composable<PairKidsAppRoute> { backStackEntry ->
                                     val route = backStackEntry.toRoute<PairKidsAppRoute>()
+                                    BackHandler { navController.popBackStack() }
                                     PairKidsAppScreen(
                                         profileId = route.profileId,
                                         childName = route.childName,
@@ -230,6 +233,7 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                                 composable<BoxProfileRoute> {
+                                    BackHandler { navController.popBackStack() }
                                     BoxProfileScreen(
                                         onNavigateBack = { navController.popBackStack() },
                                         onNavigateToDiagnostics = { navController.navigate(DiagnosticsRoute) },
@@ -242,6 +246,7 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                                 composable<DiagnosticsRoute> {
+                                    BackHandler { navController.popBackStack() }
                                     DiagnosticsScreen(
                                         onNavigateBack = { navController.popBackStack() },
                                         onNavigateToRouterGuide = { navController.navigate(RouterDnsGuideRoute) },
@@ -254,6 +259,7 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                                 composable<AccountRoute> {
+                                    BackHandler { navController.popBackStack() }
                                     AccountScreen(
                                         onNavigateBack = { navController.popBackStack() },
                                         onNavigateToEditProfile = { navController.navigate(EditProfileRoute) },
@@ -265,11 +271,13 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                                 composable<EditProfileRoute> {
+                                    BackHandler { navController.popBackStack() }
                                     EditProfileScreen(
                                         onNavigateBack = { navController.popBackStack() }
                                     )
                                 }
                                 composable<ConnectBoxRoute> {
+                                    BackHandler { navController.popBackStack() }
                                     ConnectBoxScreen(
                                         onNavigateBack = { navController.popBackStack() }
                                     )

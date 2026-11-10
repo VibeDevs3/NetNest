@@ -1,5 +1,22 @@
 # NetNest — Changelog
 
+## 1.10.26 - Seamless System & Screen Back Navigation Animations
+
+### Added / Changed
+
+- **Unified System Back & Screen Back Animation Parity (`MainActivity.kt`, `MainScreen.kt`)**:
+  - Wired explicit `BackHandler { navController.popBackStack() }` across all full-screen secondary destinations (`ChildProfileDetailRoute`, `PairKidsAppRoute`, `BoxProfileRoute`, `DiagnosticsRoute`, `RouterDnsGuideRoute`, `AccountRoute`, `EditProfileRoute`, `ConnectBoxRoute`).
+  - Pressing the Android hardware/software system back button now directly invokes `navController.popBackStack()`, guaranteeing identical commercial-grade slide animations as the on-screen top bar back button.
+  - Scoped the bottom navigation `BackHandler` in `MainScreen.kt` with `isDashboardVisible = lifecycleState == Lifecycle.State.RESUMED`, ensuring it never intercepts system back presses when a secondary full-screen destination is active.
+- **Clean Symmetrical Material 3 Slide Transitions (`NavigationAnimations.kt`)**:
+  - Fixed inverted offset calculations in `popEnterFullScreenTransition` and `exitFullScreenTransition`, ensuring natural 350ms slide-in/slide-out with fading without graphical glitching or card-scaling deformations.
+  - Disabled OS-level predictive back window shrinking in manifest to preserve smooth, uninterrupted in-app Compose screen transitions.
+- **Verification**:
+  - 100% unit tests passing across `:core:ui`, `:app`, and `:feature:settings`.
+  - Verified on physical Android 17 hardware (`4C050DLAQ001CY`).
+
+---
+
 ## 1.10.25 - Commercial-Grade Navigation Transitions & Dashboard Starting Destination
 
 ### Added / Changed
