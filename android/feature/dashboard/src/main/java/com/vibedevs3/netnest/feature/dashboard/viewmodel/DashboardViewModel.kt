@@ -32,7 +32,10 @@ import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.profile.model.Profile
 import com.vibedevs3.netnest.domain.profile.usecase.CreateProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
+import com.vibedevs3.netnest.domain.schedule.model.Schedule
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.PauseScheduleUseCase
+import com.vibedevs3.netnest.domain.schedule.usecase.ResumeScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase
 import com.vibedevs3.netnest.core.ui.navigation.AppTab
 import com.vibedevs3.netnest.feature.dashboard.model.ActiveScheduleUiModel
@@ -80,6 +83,8 @@ class DashboardViewModel @Inject constructor(
     private val resumeFilteringUseCase: ResumeFilteringUseCase? = null,
     private val observePoliciesUseCase: ObservePoliciesUseCase? = null,
     private val toggleScheduleUseCase: ToggleScheduleUseCase? = null,
+    private val pauseScheduleUseCase: PauseScheduleUseCase? = null,
+    private val resumeScheduleUseCase: ResumeScheduleUseCase? = null,
 
     private val diagnoseDnsHealthUseCase: com.vibedevs3.netnest.domain.health.usecase.DiagnoseDnsHealthUseCase? = null
 
@@ -96,6 +101,7 @@ class DashboardViewModel @Inject constructor(
     private var trafficJob: Job? = null
     private var cachedDevices: List<Device> = emptyList()
     private var cachedProfiles: List<Profile> = emptyList()
+    private var cachedSchedules: List<Schedule> = emptyList()
 
     init {
         observeCurrentUser()
@@ -561,50 +567,77 @@ class DashboardViewModel @Inject constructor(
     private fun observeSchedules() {
         viewModelScope.launch {
             observeSchedulesUseCase().collect { schedules ->
-                val activeSchedule = schedules.firstOrNull { it.isCurrentlyActive() }
-                val pausedSchedule = schedules.firstOrNull { it.isPaused }
-                val firstSchedule = schedules.firstOrNull()
-                val bedtimeSchedule = schedules.firstOrNull { it.isCurrentlyActive() && (it.name.contains("bed", ignoreCase = true) || it.isCrossMidnight) }
-                    ?: schedules.firstOrNull { it.isCurrentlyActive() }
-                val nowActive = schedules
-                    .filter { it.isCurrentlyActive() }
-                    .map { schedule ->
-                        val isBedtime = schedule.name.contains("bed", ignoreCase = true) ||
-                            schedule.name.contains("sleep", ignoreCase = true) ||
-                            schedule.name.contains("night", ignoreCase = true) ||
-                            schedule.isCrossMidnight
-                        // Link each schedule to the child profile that owns its policy.
-                        val matchedProfile = cachedProfiles.firstOrNull { it.policyId == schedule.policyId }
-                        val targetSummary = matchedProfile?.name ?: "All devices"
-                        ActiveScheduleUiModel(
-                            id = schedule.id,
-                            name = schedule.name,
-                            windowLabel = NetNestTimeFormat.formatWallClockRange(schedule.startTime, schedule.endTime),
-                            timezone = schedule.timezone,
-                            isCrossMidnight = schedule.isCrossMidnight,
-                            targetSummary = targetSummary,
-                            isBedtime = isBedtime,
-                            isEnabled = schedule.enabled,
-                            childName = matchedProfile?.name,
-                            childId = matchedProfile?.id,
-                            childAvatarUrl = matchedProfile?.description
-                        )
-                    }
-
-                _uiState.update { current ->
-                    current.copy(
-                        isScheduleActive = activeSchedule != null,
-                        activeScheduleName = activeSchedule?.name,
-                        activeScheduleEndTime = activeSchedule?.let { NetNestTimeFormat.formatWallClock(it.endTime) },
-                        isSchedulePaused = pausedSchedule != null,
-                        schedulePausedUntil = pausedSchedule?.pausedUntil?.let { NetNestTimeFormat.formatClock(it) },
-                        activeScheduleId = activeSchedule?.id ?: pausedSchedule?.id ?: firstSchedule?.id,
-                        activeSchedules = nowActive,
-                        peakProtectionTime = bedtimeSchedule?.let { NetNestTimeFormat.formatWallClock(it.startTime) },
-                        peakProtectionSubtitle = bedtimeSchedule?.name
-                    )
-                }
+                cachedSchedules = schedules
+                updateActiveSchedules()
             }
+        }
+    }
+
+    private fun updateActiveSchedules() {
+        val schedules = cachedSchedules
+        val profiles = cachedProfiles
+        val activeSchedule = schedules.firstOrNull { it.isCurrentlyActive() }
+        val pausedSchedule = schedules.firstOrNull { it.isPaused }
+        val firstSchedule = schedules.firstOrNull()
+        val bedtimeSchedule = schedules.firstOrNull { it.isCurrentlyActive() && (it.name.contains("bed", ignoreCase = true) || it.isCrossMidnight) }
+            ?: schedules.firstOrNull { it.isCurrentlyActive() }
+
+        // Surface all schedules that are turned on (enabled == true), linked to their child profile.
+        val enabledSchedules = schedules
+            .filter { it.enabled }
+            .map { schedule ->
+                val isBedtime = schedule.name.contains("bed", ignoreCase = true) ||
+                    schedule.name.contains("sleep", ignoreCase = true) ||
+                    schedule.name.contains("night", ignoreCase = true) ||
+                    schedule.isCrossMidnight
+                // Link each schedule to the child profile that owns its policy.
+                val matchedProfile = profiles.firstOrNull { it.policyId == schedule.policyId }
+                val targetSummary = matchedProfile?.name ?: "All devices"
+                val activeDays = schedule.activeDaysSet
+                val daysSummary = when {
+                    activeDays.size == 7 -> "Every day"
+                    activeDays == setOf(0, 1, 2, 3, 4) -> "Weekdays"
+                    activeDays == setOf(5, 6) -> "Weekends"
+                    activeDays.isEmpty() -> ""
+                    else -> {
+                        val dayNames = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+                        activeDays.sorted().mapNotNull { dayNames.getOrNull(it) }.joinToString(", ")
+                    }
+                }
+
+                ActiveScheduleUiModel(
+                    id = schedule.id,
+                    name = schedule.name,
+                    windowLabel = NetNestTimeFormat.formatWallClockRange(schedule.startTime, schedule.endTime),
+                    timezone = schedule.timezone,
+                    isCrossMidnight = schedule.isCrossMidnight,
+                    targetSummary = targetSummary,
+                    isBedtime = isBedtime,
+                    isEnabled = schedule.enabled,
+                    childName = matchedProfile?.name,
+                    childId = matchedProfile?.id,
+                    childAvatarUrl = matchedProfile?.description,
+                    activeDaysSet = activeDays,
+                    daysSummary = daysSummary,
+                    startTime = schedule.startTime,
+                    endTime = schedule.endTime,
+                    isPaused = schedule.isPaused,
+                    pausedUntil = schedule.pausedUntil
+                )
+            }
+
+        _uiState.update { current ->
+            current.copy(
+                isScheduleActive = activeSchedule != null,
+                activeScheduleName = activeSchedule?.name,
+                activeScheduleEndTime = activeSchedule?.let { NetNestTimeFormat.formatWallClock(it.endTime) },
+                isSchedulePaused = pausedSchedule != null,
+                schedulePausedUntil = pausedSchedule?.pausedUntil?.let { NetNestTimeFormat.formatClock(it) },
+                activeScheduleId = activeSchedule?.id ?: pausedSchedule?.id ?: firstSchedule?.id,
+                activeSchedules = enabledSchedules,
+                peakProtectionTime = bedtimeSchedule?.let { NetNestTimeFormat.formatWallClock(it.startTime) },
+                peakProtectionSubtitle = bedtimeSchedule?.name
+            )
         }
     }
 
@@ -679,7 +712,36 @@ class DashboardViewModel @Inject constructor(
     fun toggleSchedule(scheduleId: Int, enabled: Boolean) {
         val useCase = toggleScheduleUseCase ?: return
         viewModelScope.launch {
-            useCase(scheduleId, enabled)
+            _uiState.update { it.copy(isTogglingScheduleId = scheduleId) }
+            try {
+                useCase(scheduleId, enabled)
+            } finally {
+                _uiState.update { it.copy(isTogglingScheduleId = null) }
+            }
+        }
+    }
+
+    fun grantBonusTime(scheduleId: Int, durationMinutes: Int = 30) {
+        val useCase = pauseScheduleUseCase ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPausingScheduleId = scheduleId) }
+            try {
+                useCase(scheduleId, durationMinutes)
+            } finally {
+                _uiState.update { it.copy(isPausingScheduleId = null) }
+            }
+        }
+    }
+
+    fun resumeScheduleProtection(scheduleId: Int) {
+        val useCase = resumeScheduleUseCase ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isPausingScheduleId = scheduleId) }
+            try {
+                useCase(scheduleId)
+            } finally {
+                _uiState.update { it.copy(isPausingScheduleId = null) }
+            }
         }
     }
 
@@ -872,6 +934,7 @@ class DashboardViewModel @Inject constructor(
             useCase().collect { profiles ->
                 cachedProfiles = profiles
                 updateFamilyAndDeviceState()
+                updateActiveSchedules()
             }
         }
     }

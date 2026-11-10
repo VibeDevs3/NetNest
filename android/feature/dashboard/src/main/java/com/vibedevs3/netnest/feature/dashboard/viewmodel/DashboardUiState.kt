@@ -42,8 +42,10 @@ data class DashboardUiState(
     val isSchedulePaused: Boolean = false,
     val schedulePausedUntil: String? = null,
     val activeScheduleId: Int? = null,
-    /** Schedules in effect right now, for the Home "Active schedules" section. */
+    /** Schedules in effect or enabled, for the Home "Active schedules" section. */
     val activeSchedules: List<ActiveScheduleUiModel> = emptyList(),
+    val isTogglingScheduleId: Int? = null,
+    val isPausingScheduleId: Int? = null,
     // Network Activity & Device Metrics (Layer 1-2-3 telemetry)
     val totalQueriesToday: Long = 0,
     val blockedQueriesToday: Long = 0,

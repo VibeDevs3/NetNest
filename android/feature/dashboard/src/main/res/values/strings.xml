@@ -246,6 +246,11 @@
     <string name="dashboard_active_schedules_title">Active schedules</string>
     <string name="dashboard_active_schedules_manage">Manage</string>
     <string name="dashboard_active_schedules_empty">No schedule is running right now</string>
+    <string name="dashboard_schedule_bonus_time_active">Internet Unlocked</string>
+    <string name="dashboard_schedule_paused_until">Allowed until %1$s</string>
+    <string name="dashboard_schedule_bonus_time_30m">+30min Internet</string>
+    <string name="dashboard_schedule_bonus_time_1h">+1hr Internet</string>
+    <string name="dashboard_schedule_resume">Resume</string>
     <string name="dashboard_recent_requests_title">Recently blocked</string>
     <string name="dashboard_recent_requests_empty">Nothing has been blocked recently</string>
     <string name="dashboard_dns_note_title">What this protects</string>

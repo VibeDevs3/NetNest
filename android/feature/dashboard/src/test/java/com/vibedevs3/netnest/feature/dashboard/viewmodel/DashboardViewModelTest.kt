@@ -136,6 +136,8 @@ class DashboardViewModelTest {
         observeProfilesUseCase: ObserveProfilesUseCase? = null,
         getActivityEventsUseCase: GetActivityEventsUseCase? = null,
         toggleScheduleUseCase: com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase? = null,
+        pauseScheduleUseCase: com.vibedevs3.netnest.domain.schedule.usecase.PauseScheduleUseCase? = null,
+        resumeScheduleUseCase: com.vibedevs3.netnest.domain.schedule.usecase.ResumeScheduleUseCase? = null,
         createProfileUseCase: CreateProfileUseCase? = null,
         updateDeviceUseCase: UpdateDeviceUseCase? = null
     ): DashboardViewModel {
@@ -155,7 +157,9 @@ class DashboardViewModelTest {
             updateDeviceUseCase = updateDeviceUseCase ?: UpdateDeviceUseCase(fakeDeviceRepo),
             observeProfilesUseCase = observeProfilesUseCase,
             getActivityEventsUseCase = getActivityEventsUseCase,
-            toggleScheduleUseCase = toggleScheduleUseCase
+            toggleScheduleUseCase = toggleScheduleUseCase,
+            pauseScheduleUseCase = pauseScheduleUseCase,
+            resumeScheduleUseCase = resumeScheduleUseCase
         )
     }
 
@@ -1279,6 +1283,9 @@ class DashboardViewModelTest {
 
         var lastToggledId: Int? = null
         var lastToggledEnabled: Boolean? = null
+        var lastPausedId: Int? = null
+        var lastPauseDuration: Int? = null
+        var lastResumedId: Int? = null
 
         override suspend fun toggleSchedule(id: Int, enabled: Boolean): Result<Schedule> {
             lastToggledId = id
@@ -1292,8 +1299,30 @@ class DashboardViewModelTest {
                 Result.failure(NoSuchElementException("Schedule $id not found"))
             }
         }
-        override suspend fun pauseSchedule(id: Int, durationMinutes: Int): Result<Schedule> = Result.failure(NotImplementedError())
-        override suspend fun resumeSchedule(id: Int): Result<Schedule> = Result.failure(NotImplementedError())
+        override suspend fun pauseSchedule(id: Int, durationMinutes: Int): Result<Schedule> {
+            lastPausedId = id
+            lastPauseDuration = durationMinutes
+            val existing = _schedulesFlow.value.find { it.id == id }
+            return if (existing != null) {
+                val updated = existing.copy(pausedUntil = System.currentTimeMillis() + durationMinutes * 60_000L)
+                _schedulesFlow.value = _schedulesFlow.value.map { if (it.id == id) updated else it }
+                Result.success(updated)
+            } else {
+                Result.failure(NoSuchElementException("Schedule $id not found"))
+            }
+        }
+
+        override suspend fun resumeSchedule(id: Int): Result<Schedule> {
+            lastResumedId = id
+            val existing = _schedulesFlow.value.find { it.id == id }
+            return if (existing != null) {
+                val updated = existing.copy(pausedUntil = null)
+                _schedulesFlow.value = _schedulesFlow.value.map { if (it.id == id) updated else it }
+                Result.success(updated)
+            } else {
+                Result.failure(NoSuchElementException("Schedule $id not found"))
+            }
+        }
         override suspend fun deleteSchedule(id: Int): Result<Unit> = Result.success(Unit)
     }
 
@@ -2205,5 +2234,92 @@ class DashboardViewModelTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals(2, viewModel.uiState.value.unassignedDevicesCount)
+    }
+
+    @Test
+    fun `active schedules surface only enabled schedules and link child profile details`() = runTest(testDispatcher) {
+        val fakeChildRepo = FakeChildProfileRepository()
+        val observeProfiles = ObserveProfilesUseCase(fakeChildRepo)
+        val childProfile = Profile(
+            id = 5,
+            name = "Maya",
+            description = "avatar:12|Kid (6-12)",
+            enabled = true,
+            policyId = 42,
+            createdAt = "",
+            updatedAt = ""
+        )
+        fakeChildRepo.emitProfiles(listOf(childProfile))
+
+        val enabledSchedule = Schedule(
+            id = 101,
+            name = "Bedtime Downtime",
+            policyId = 42,
+            days = "0,1,2,3,4",
+            startTime = "21:00",
+            endTime = "07:00",
+            timezone = "UTC",
+            enabled = true
+        )
+        val disabledSchedule = Schedule(
+            id = 102,
+            name = "Study Hours",
+            policyId = 42,
+            days = "5,6",
+            startTime = "10:00",
+            endTime = "12:00",
+            timezone = "UTC",
+            enabled = false
+        )
+        fakeScheduleRepo.emitSchedules(listOf(enabledSchedule, disabledSchedule))
+
+        viewModel = createViewModel(observeProfilesUseCase = observeProfiles)
+        testScheduler.advanceUntilIdle()
+
+        val active = viewModel.uiState.value.activeSchedules
+        assertEquals(1, active.size)
+        val item = active.first()
+        assertEquals(101, item.id)
+        assertEquals("Bedtime Downtime", item.name)
+        assertTrue(item.isEnabled)
+        assertEquals("Maya", item.childName)
+        assertEquals(5, item.childId)
+        assertEquals("avatar:12|Kid (6-12)", item.childAvatarUrl)
+        assertEquals("Weekdays", item.daysSummary)
+        assertEquals(setOf(0, 1, 2, 3, 4), item.activeDaysSet)
+    }
+
+    @Test
+    fun `grantBonusTime and resumeScheduleProtection invoke respective use cases`() = runTest(testDispatcher) {
+        val schedule = Schedule(
+            id = 200,
+            name = "Homework Block",
+            policyId = 1,
+            days = "0,1,2,3,4,5,6",
+            startTime = "18:00",
+            endTime = "20:00",
+            timezone = "UTC",
+            enabled = true
+        )
+        fakeScheduleRepo.emitSchedules(listOf(schedule))
+        val pauseUseCase = com.vibedevs3.netnest.domain.schedule.usecase.PauseScheduleUseCase(fakeScheduleRepo)
+        val resumeUseCase = com.vibedevs3.netnest.domain.schedule.usecase.ResumeScheduleUseCase(fakeScheduleRepo)
+
+        viewModel = createViewModel(
+            pauseScheduleUseCase = pauseUseCase,
+            resumeScheduleUseCase = resumeUseCase
+        )
+        testScheduler.advanceUntilIdle()
+
+        viewModel.grantBonusTime(scheduleId = 200, durationMinutes = 30)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(200, fakeScheduleRepo.lastPausedId)
+        assertEquals(30, fakeScheduleRepo.lastPauseDuration)
+
+        viewModel.resumeScheduleProtection(scheduleId = 200)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(200, fakeScheduleRepo.lastResumedId)
     }
 }

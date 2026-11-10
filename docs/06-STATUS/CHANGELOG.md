@@ -1,5 +1,28 @@
 # NetNest — Changelog
 
+## 1.10.27 - Dashboard Active Schedules with Child Profile Attribution & Design Parity
+
+### Added / Changed
+
+- **Active Schedules Child Profile Attribution (`DashboardScreen.kt`, `DashboardViewModel.kt`)**:
+  - Filtered schedules on the Home dashboard to show all enabled schedules (`schedule.enabled == true`).
+  - Linked each schedule to its child profile through `profile.policyId == schedule.policyId`.
+  - Added child profile attribution chip displaying the child's illustrated avatar from `KidAvatarHelper.getAvatarForProfile(...)` and the child's name.
+- **Card Design Parity (`DashboardScreen.kt`)**:
+  - Replicated the visual fidelity of `ChildProfileScreen`: 24.dp rounded surface card, 36.dp circular schedule icon (`R.drawable.ic_schedule`), formatted time range (`bodyMedium`, `SemiBold`, `primary`), days summary ("Every day", "Weekdays", etc.), and Material 3 `Switch`.
+  - Excluded the delete button on dashboard cards.
+  - Implemented Layer 3 Bonus Time controls: Warning banner with remaining time and "Resume" button when paused, and `+30min Internet` / `+1hr Internet` quick grant pills when active.
+- **ViewModel & State Enhancements (`DashboardViewModel.kt`, `DashboardUiState.kt`, `ActiveScheduleUiModel.kt`)**:
+  - Extended `ActiveScheduleUiModel` with `activeDaysSet`, `daysSummary`, `startTime`, `endTime`, `isPaused`, and `pausedUntil`.
+  - Added `grantBonusTime(scheduleId, durationMinutes)` and `resumeScheduleProtection(scheduleId)` connecting to `PauseScheduleUseCase` and `ResumeScheduleUseCase`.
+  - Reactively updated active schedules whenever schedules or child profiles change.
+- **Automated Tests & Device Verification**:
+  - Added unit test suite in `DashboardViewModelTest.kt` verifying enabled schedule filtering, child attribution linking, days summary computation, and bonus time grant/resume actions.
+  - All tests passing in `:feature:dashboard:testDebugUnitTest`.
+  - Built and verified with `:app:assembleDebug` and verified on physical Android 17 device (`4C050DLAQ001CY`).
+
+---
+
 ## 1.10.26 - Seamless System & Screen Back Navigation Animations
 
 ### Added / Changed

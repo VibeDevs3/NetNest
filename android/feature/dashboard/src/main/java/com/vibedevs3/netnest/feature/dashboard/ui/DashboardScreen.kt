@@ -189,6 +189,8 @@ fun DashboardScreen(
                 onPauseProtection = { minutes -> viewModel.pauseProtection(minutes) },
                 onResumeProtection = { viewModel.resumeProtection() },
                 onToggleSchedule = { id, enabled -> viewModel.toggleSchedule(id, enabled) },
+                onGrantBonusTime = { id, minutes -> viewModel.grantBonusTime(id, minutes) },
+                onResumeSchedule = { id -> viewModel.resumeScheduleProtection(id) },
                 onAddChildProfile = onNavigateToChildren,
                 onFixDnsLeak = { viewModel.openRouterAssistant() },
                 onRecheckDns = { viewModel.checkDnsDiagnostics(userTriggered = true) },
@@ -222,6 +224,8 @@ private fun HomeTabContent(
     onPauseProtection: (Int) -> Unit,
     onResumeProtection: () -> Unit,
     onToggleSchedule: (Int, Boolean) -> Unit = { _, _ -> },
+    onGrantBonusTime: (Int, Int) -> Unit = { _, _ -> },
+    onResumeSchedule: (Int) -> Unit = {},
     onAddChildProfile: () -> Unit,
     onFixDnsLeak: () -> Unit = {},
     onRecheckDns: () -> Unit = {},
@@ -329,7 +333,9 @@ private fun HomeTabContent(
                     HomeActiveSchedulesSection(
                         uiState = uiState,
                         onNavigateToSchedules = onNavigateToChildren,
-                        onToggleSchedule = onToggleSchedule
+                        onToggleSchedule = onToggleSchedule,
+                        onGrantBonusTime = onGrantBonusTime,
+                        onResumeSchedule = onResumeSchedule
                     )
 
                     // Section 3: DNS Traffic Today
@@ -1220,7 +1226,9 @@ private fun HomeDnsTrafficHeroCard(
 private fun HomeActiveSchedulesSection(
     uiState: DashboardUiState,
     onNavigateToSchedules: () -> Unit,
-    onToggleSchedule: (Int, Boolean) -> Unit
+    onToggleSchedule: (Int, Boolean) -> Unit,
+    onGrantBonusTime: (Int, Int) -> Unit = { _, _ -> },
+    onResumeSchedule: (Int) -> Unit = {}
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1241,6 +1249,14 @@ private fun HomeActiveSchedulesSection(
 
         if (uiState.activeSchedules.isNotEmpty()) {
             uiState.activeSchedules.forEach { schedule ->
+                val isOperating = uiState.isPausingScheduleId == schedule.id
+                val isToggling = uiState.isTogglingScheduleId == schedule.id
+                val pausedTime = remember(schedule.pausedUntil) {
+                    schedule.pausedUntil?.let {
+                        NetNestTimeFormat.formatClock(it)
+                    }
+                }
+
                 Surface(
                     shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surface,
@@ -1248,72 +1264,230 @@ private fun HomeActiveSchedulesSection(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(24.dp))
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(14.dp)
                     ) {
-                        // Schedule icon
-                        Surface(
-                            shape = CircleShape,
-                            color = if (schedule.isBedtime) MaterialTheme.colorScheme.primaryContainer
-                                    else MaterialTheme.colorScheme.tertiaryContainer,
-                            modifier = Modifier.size(44.dp)
+                        // Header Row: Schedule Icon + Info Column (left) & Switch (right)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    painter = painterResource(
-                                        if (schedule.isBedtime) com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule
-                                        else com.vibedevs3.netnest.core.ui.R.drawable.ic_menu_book
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (schedule.isEnabled) MaterialTheme.colorScheme.primaryContainer
+                                        else MaterialTheme.colorScheme.surfaceContainerHigh
                                     ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule),
                                     contentDescription = null,
-                                    tint = if (schedule.isBedtime) MaterialTheme.colorScheme.onPrimaryContainer
-                                           else MaterialTheme.colorScheme.onTertiaryContainer,
-                                    modifier = Modifier.size(20.dp)
+                                    tint = if (schedule.isEnabled) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
-                        }
 
-                        Spacer(modifier = Modifier.width(12.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
 
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = schedule.name,
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            // Show child name if available, then time window
-                            val subtitle = buildString {
-                                if (!schedule.childName.isNullOrBlank()) {
-                                    append(schedule.childName)
-                                    append(" · ")
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = schedule.name,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = if (schedule.isEnabled) MaterialTheme.colorScheme.onSurface
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+
+                                Spacer(modifier = Modifier.height(2.dp))
+
+                                Text(
+                                    text = schedule.windowLabel,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = if (schedule.isEnabled) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                )
+
+                                if (schedule.daysSummary.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = schedule.daysSummary,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
-                                append(schedule.windowLabel)
                             }
-                            Text(
-                                text = subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+
+                            Spacer(modifier = Modifier.width(8.dp))
+
+                            val scheduleSwitchDesc = stringResource(
+                                R.string.dashboard_schedule_switch_desc,
+                                schedule.name
+                            )
+                            Switch(
+                                checked = schedule.isEnabled,
+                                onCheckedChange = { onToggleSchedule(schedule.id, it) },
+                                enabled = !isToggling && !isOperating,
+                                modifier = Modifier.semantics {
+                                    contentDescription = scheduleSwitchDesc
+                                }
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        val scheduleSwitchDesc = stringResource(
-                            R.string.dashboard_schedule_switch_desc,
-                            schedule.name
-                        )
-                        Switch(
-                            checked = schedule.isEnabled,
-                            onCheckedChange = { onToggleSchedule(schedule.id, it) },
-                            modifier = Modifier.semantics {
-                                contentDescription = scheduleSwitchDesc
+                        // Child Profile Attribution Chip (chip with child profile picture and name)
+                        if (!schedule.childName.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier.clip(RoundedCornerShape(50))
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
+                                    val avatar = KidAvatarHelper.getAvatarForProfile(
+                                        schedule.childId ?: schedule.id,
+                                        schedule.childAvatarUrl
+                                    )
+                                    Image(
+                                        painter = painterResource(avatar.drawableResId),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(20.dp)
+                                            .clip(CircleShape)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = schedule.childName,
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
                             }
-                        )
+                        }
+
+                        // Bonus Time Active Alert Banner (Layer 3)
+                        if (schedule.isPaused) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_warning),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.tertiary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Column {
+                                            Text(
+                                                text = stringResource(R.string.dashboard_schedule_bonus_time_active),
+                                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                                            )
+                                            if (pausedTime != null) {
+                                                Text(
+                                                    text = stringResource(R.string.dashboard_schedule_paused_until, pausedTime),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Surface(
+                                        onClick = { onResumeSchedule(schedule.id) },
+                                        shape = RoundedCornerShape(50),
+                                        color = MaterialTheme.colorScheme.tertiary,
+                                        enabled = !isOperating,
+                                        modifier = Modifier.clip(RoundedCornerShape(50))
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                        ) {
+                                            if (isOperating) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(12.dp),
+                                                    color = MaterialTheme.colorScheme.onTertiary,
+                                                    strokeWidth = 1.5.dp
+                                                )
+                                            } else {
+                                                Text(
+                                                    text = stringResource(R.string.dashboard_schedule_resume),
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = MaterialTheme.colorScheme.onTertiary
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else if (schedule.isEnabled) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    onClick = { onGrantBonusTime(schedule.id, 30) },
+                                    shape = RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    enabled = !isOperating,
+                                    modifier = Modifier.clip(RoundedCornerShape(50))
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.dashboard_schedule_bonus_time_30m),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                    )
+                                }
+                                Surface(
+                                    onClick = { onGrantBonusTime(schedule.id, 60) },
+                                    shape = RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    enabled = !isOperating,
+                                    modifier = Modifier.clip(RoundedCornerShape(50))
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.dashboard_schedule_bonus_time_1h),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                    )
+                                }
+                                if (isOperating) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(14.dp),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        strokeWidth = 2.dp
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

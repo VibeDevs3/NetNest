@@ -22,6 +22,19 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Dashboard Active Schedules with Child Profile Attribution & Design Parity (2026-11-11)
+- **Active Schedules Child Integration**:
+  - Filtered schedules on the Home dashboard to display all enabled schedules (`schedule.enabled == true`).
+  - Linked each schedule to its child profile via `profile.policyId == schedule.policyId`.
+  - Added child profile attribution chip displaying the child's illustrated avatar (`KidAvatarHelper.getAvatarForProfile(...)`) and name.
+- **Card Design Parity with Child Profile Screen**:
+  - Replicated the exact card structure from `ChildProfileScreen`: 24.dp rounded surface card, 36.dp circular schedule icon (`R.drawable.ic_schedule`), formatted time range (`bodyMedium`, `SemiBold`, `primary`), days summary ("Every day", "Weekdays", etc.), and Material 3 Switch on the right.
+  - Excluded the delete button on the dashboard card.
+  - Added Layer 3 Bonus Time controls: Warning banner with remaining time and "Resume" button when paused, and `+30min Internet` / `+1hr Internet` quick grant pills when active.
+- **Testing & Verification**:
+  - Added unit test suite in `DashboardViewModelTest.kt` verifying filtering of enabled schedules, child profile matching, days summary, and bonus time / resume use cases.
+  - Successfully verified on physical hardware (`4C050DLAQ001CY`) and passed all `:feature:dashboard:testDebugUnitTest` and `:app:assembleDebug` checks.
+
 ### Seamless System & Screen Back Navigation Animations (2026-11-10)
 - **Unified Back Animation Parity**:
   - Bound explicit `BackHandler { navController.popBackStack() }` across all full-screen secondary destinations (`ChildProfileDetailRoute`, `PairKidsAppRoute`, `BoxProfileRoute`, `DiagnosticsRoute`, `RouterDnsGuideRoute`, `AccountRoute`, `EditProfileRoute`, `ConnectBoxRoute`).
