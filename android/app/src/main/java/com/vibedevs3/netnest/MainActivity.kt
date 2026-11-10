@@ -40,7 +40,7 @@ import com.vibedevs3.netnest.feature.auth.ui.AuthScreen
 import com.vibedevs3.netnest.feature.auth.ui.OnboardingScreen
 import com.vibedevs3.netnest.feature.auth.ui.ProfileSetupScreen
 import com.vibedevs3.netnest.feature.dashboard.navigation.DashboardRoute
-import com.vibedevs3.netnest.feature.dashboard.ui.DashboardScreen
+import com.vibedevs3.netnest.ui.MainScreen
 import androidx.navigation.toRoute
 import com.vibedevs3.netnest.feature.devices.ui.DevicesScreen
 import com.vibedevs3.netnest.feature.profiles.ui.ChildProfileScreen
@@ -244,7 +244,7 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                                 composable<DashboardRoute> {
-                                    DashboardScreen(
+                                    MainScreen(
                                         onSignOut = {
                                             navController.navigate(AuthRoute) {
                                                 popUpTo<DashboardRoute> { inclusive = true }
@@ -252,30 +252,6 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onConnectBox = {
                                             navController.navigate(ConnectBoxRoute)
-                                        },
-                                        devicesTabContent = {
-                                            DevicesScreen(
-                                                onNavigateToConnectBox = {
-                                                    navController.navigate(ConnectBoxRoute)
-                                                }
-                                            )
-                                        },
-                                        childrenTabContent = {
-                                            ChildrenScreen(
-                                                onNavigateToConnectBox = {
-                                                    navController.navigate(ConnectBoxRoute)
-                                                },
-                                                onNavigateToChildDetail = { profileId ->
-                                                    navController.navigate(ChildProfileDetailRoute(profileId))
-                                                }
-                                            )
-                                        },
-                                        activityTabContent = {
-                                            ActivityScreen(
-                                                onNavigateToConnectBox = {
-                                                    navController.navigate(ConnectBoxRoute)
-                                                }
-                                            )
                                         },
                                         onNavigateToChildDetail = { profileId ->
                                             navController.navigate(ChildProfileDetailRoute(profileId))
@@ -291,21 +267,6 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onNavigateToAccount = {
                                             navController.navigate(AccountRoute)
-                                        },
-                                        moreTabContent = {
-                                            MoreScreen(
-                                                onNavigateToRouterGuide = {
-                                                    navController.navigate(RouterDnsGuideRoute)
-                                                },
-                                                onNavigateToAccount = {
-                                                    navController.navigate(AccountRoute)
-                                                },
-                                                onSignOut = {
-                                                    navController.navigate(AuthRoute) {
-                                                        popUpTo<DashboardRoute> { inclusive = true }
-                                                    }
-                                                }
-                                            )
                                         }
                                     )
                                 }

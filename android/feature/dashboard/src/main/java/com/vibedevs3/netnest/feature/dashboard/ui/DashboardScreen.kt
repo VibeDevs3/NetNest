@@ -87,10 +87,9 @@ import com.vibedevs3.netnest.domain.activity.model.TrafficRange
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.domain.health.model.DnsLeakType
 import com.vibedevs3.netnest.domain.health.model.DnsShieldStatus
+import com.vibedevs3.netnest.core.ui.navigation.AppTab
 import com.vibedevs3.netnest.feature.dashboard.R
-import com.vibedevs3.netnest.feature.dashboard.model.AppTab
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeTopAppBar
-import com.vibedevs3.netnest.feature.dashboard.ui.components.NetNestBottomNavigationBar
 import com.vibedevs3.netnest.feature.dashboard.ui.components.RouterAssistantBottomSheet
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardNavigationEvent
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardUiState
@@ -109,6 +108,7 @@ fun DashboardScreen(
     activityTabContent: (@Composable () -> Unit)? = null,
     onNavigateToChildDetail: (Int) -> Unit = {},
     onNavigateToDevices: () -> Unit = {},
+    onNavigateToChildren: () -> Unit = {},
     onNavigateToActivity: () -> Unit = {},
     onNavigateToDiagnostics: () -> Unit = {},
     onNavigateToRouterGuide: () -> Unit = {},
@@ -156,37 +156,9 @@ fun DashboardScreen(
 
     Scaffold(
         topBar = {
-            when (uiState.selectedTab) {
-                AppTab.HOME -> HomeTopAppBar(
-                    user = uiState.user,
-                    onAddBox = onConnectBox
-                )
-                AppTab.CHILDREN -> if (childrenTabContent == null) {
-                    NetNestTopAppBar(
-                        title = stringResource(AppTab.CHILDREN.topBarTitleResId)
-                    )
-                }
-                AppTab.DEVICES -> if (devicesTabContent == null) {
-                    NetNestTopAppBar(
-                        title = stringResource(AppTab.DEVICES.topBarTitleResId)
-                    )
-                }
-                AppTab.ACTIVITY -> if (activityTabContent == null) {
-                    NetNestTopAppBar(
-                        title = stringResource(AppTab.ACTIVITY.topBarTitleResId)
-                    )
-                }
-                AppTab.MORE -> if (moreTabContent == null) {
-                    NetNestTopAppBar(
-                        title = stringResource(AppTab.MORE.topBarTitleResId)
-                    )
-                }
-            }
-        },
-        bottomBar = {
-            NetNestBottomNavigationBar(
-                selectedTab = uiState.selectedTab,
-                onTabSelected = { tab -> viewModel.selectTab(tab) }
+            HomeTopAppBar(
+                user = uiState.user,
+                onAddBox = onConnectBox
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -203,98 +175,26 @@ fun DashboardScreen(
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         } else {
-            when (uiState.selectedTab) {
-                AppTab.HOME -> HomeTabContent(
-                    uiState = uiState,
-                    onRetrySync = { viewModel.retryProfileSync() },
-                    onConnectBox = onConnectBox,
-                    onManageBoxProfile = onManageBoxProfile,
-                    onToggleFiltering = { enabled -> viewModel.toggleGlobalFiltering(enabled) },
-                    onRetryBoxConnection = { viewModel.retryBoxConnection() },
-                    onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
-                    onNavigateToChildren = { viewModel.selectTab(AppTab.CHILDREN) },
-                    onNavigateToChildDetail = onNavigateToChildDetail,
-                    onNavigateToActivity = { viewModel.selectTab(AppTab.ACTIVITY) },
-                    onPauseProtection = { minutes -> viewModel.pauseProtection(minutes) },
-                    onResumeProtection = { viewModel.resumeProtection() },
-                    onToggleSchedule = { id, enabled -> viewModel.toggleSchedule(id, enabled) },
-                    onAddChildProfile = { viewModel.selectTab(AppTab.CHILDREN) },
-                    onFixDnsLeak = { viewModel.openRouterAssistant() },
-                    onRecheckDns = { viewModel.checkDnsDiagnostics(userTriggered = true) },
-                    onSelectTrafficRange = { range -> viewModel.selectTrafficRange(range) },
-                    modifier = Modifier.padding(innerPadding)
-                )
-                AppTab.CHILDREN -> Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(
-                            if (childrenTabContent != null) {
-                                Modifier.padding(bottom = innerPadding.calculateBottomPadding())
-                            } else {
-                                Modifier.padding(innerPadding)
-                            }
-                        )
-                ) {
-                    if (childrenTabContent != null) {
-                        childrenTabContent()
-                    } else {
-                        ChildrenTabContent(
-                            uiState = uiState,
-                            onConnectBox = onConnectBox,
-                            onRetryBoxConnection = { viewModel.retryBoxConnection() },
-                            onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
-                AppTab.DEVICES -> Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(
-                            if (devicesTabContent != null) {
-                                Modifier.padding(bottom = innerPadding.calculateBottomPadding())
-                            } else {
-                                Modifier.padding(innerPadding)
-                            }
-                        )
-                ) {
-                    if (devicesTabContent != null) {
-                        devicesTabContent()
-                    } else {
-                        NetNestEmptyState(
-                            illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_devices,
-                            title = stringResource(R.string.dashboard_devices_title),
-                            subtitle = stringResource(R.string.dashboard_devices_unconnected_desc),
-                            action = {
-                                Button(onClick = onConnectBox) {
-                                    Text(stringResource(R.string.dashboard_connect_box_button))
-                                }
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
-                AppTab.ACTIVITY -> Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = innerPadding.calculateBottomPadding())
-                ) {
-                    activityTabContent?.invoke()
-                }
-                AppTab.MORE -> Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(
-                            if (moreTabContent != null) {
-                                Modifier.padding(bottom = innerPadding.calculateBottomPadding())
-                            } else {
-                                Modifier.padding(innerPadding)
-                            }
-                        )
-                ) {
-                    moreTabContent?.invoke()
-                }
-            }
+            HomeTabContent(
+                uiState = uiState,
+                onRetrySync = { viewModel.retryProfileSync() },
+                onConnectBox = onConnectBox,
+                onManageBoxProfile = onManageBoxProfile,
+                onToggleFiltering = { enabled -> viewModel.toggleGlobalFiltering(enabled) },
+                onRetryBoxConnection = { viewModel.retryBoxConnection() },
+                onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
+                onNavigateToChildren = onNavigateToChildren,
+                onNavigateToChildDetail = onNavigateToChildDetail,
+                onNavigateToActivity = onNavigateToActivity,
+                onPauseProtection = { minutes -> viewModel.pauseProtection(minutes) },
+                onResumeProtection = { viewModel.resumeProtection() },
+                onToggleSchedule = { id, enabled -> viewModel.toggleSchedule(id, enabled) },
+                onAddChildProfile = onNavigateToChildren,
+                onFixDnsLeak = { viewModel.openRouterAssistant() },
+                onRecheckDns = { viewModel.checkDnsDiagnostics(userTriggered = true) },
+                onSelectTrafficRange = { range -> viewModel.selectTrafficRange(range) },
+                modifier = Modifier.padding(innerPadding)
+            )
         }
     }
 
@@ -952,7 +852,7 @@ private fun HomeFamilyProfilesSection(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_nav_children_outlined),
+                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_nav_children_outlined),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
@@ -1701,122 +1601,7 @@ private fun TrafficRangePill(
 }
 
 
-@Composable
-private fun ChildrenTabContent(
-    uiState: DashboardUiState,
-    onConnectBox: () -> Unit,
-    onRetryBoxConnection: () -> Unit,
-    onRefresh: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    PullToRefreshBox(
-        isRefreshing = uiState.isRefreshing,
-        onRefresh = onRefresh,
-        modifier = modifier.fillMaxSize()
-    ) {
-        val displayHost = remember(uiState.configuredBoxUrl) {
-            uiState.configuredBoxUrl
-                ?.removePrefix("http://")
-                ?.removePrefix("https://")
-                ?.trimEnd('/') ?: ""
-        }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            contentAlignment = Alignment.Center
-        ) {
-            when {
-                !uiState.isBoxConfigured -> {
-                    NetNestEmptyState(
-                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_children,
-                        title = stringResource(R.string.dashboard_children_title),
-                        subtitle = stringResource(R.string.dashboard_children_unconnected_desc),
-                        action = {
-                            Button(
-                                onClick = onConnectBox,
-                                modifier = Modifier
-                                    .height(48.dp)
-                                    .padding(horizontal = 16.dp),
-                                shape = CircleShape,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary
-                                )
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.dashboard_connect_box_button),
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
-                                )
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                !uiState.isBoxReachable -> {
-                    NetNestEmptyState(
-                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_children,
-                        title = stringResource(R.string.dashboard_children_unreachable_title),
-                        subtitle = stringResource(R.string.dashboard_children_unreachable_desc, displayHost),
-                        action = {
-                            Button(
-                                onClick = onRetryBoxConnection,
-                                enabled = !uiState.isCheckingReachability,
-                                modifier = Modifier
-                                    .height(48.dp)
-                                    .padding(horizontal = 16.dp),
-                                shape = RoundedCornerShape(16.dp)
-                            ) {
-                                if (uiState.isCheckingReachability) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
-                                        strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.onPrimary
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                }
-                                Text(
-                                    text = stringResource(R.string.dashboard_home_retry_connection),
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
-                                )
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                else -> {
-                    // Box Connected & Reachable: Ready to configure profiles
-                    NetNestEmptyState(
-                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_children,
-                        title = stringResource(R.string.dashboard_children_connected_empty_title),
-                        subtitle = stringResource(R.string.dashboard_children_connected_empty_desc),
-                        action = {
-                            Button(
-                                onClick = { /* Workstream 5: opens child profile creation sheet */ },
-                                modifier = Modifier
-                                    .height(48.dp)
-                                    .padding(horizontal = 16.dp),
-                                shape = RoundedCornerShape(16.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Add,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.dashboard_children_create_profile_button),
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
-                                )
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            }
-        }
-    }
-}
 
 /**
  * Dedicated Material 3 Expressive Card for NetNest Box when configured but unreachable.

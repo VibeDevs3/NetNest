@@ -34,7 +34,7 @@ import com.vibedevs3.netnest.domain.profile.usecase.CreateProfileUseCase
 import com.vibedevs3.netnest.domain.profile.usecase.ObserveProfilesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase
-import com.vibedevs3.netnest.feature.dashboard.model.AppTab
+import com.vibedevs3.netnest.core.ui.navigation.AppTab
 import com.vibedevs3.netnest.feature.dashboard.model.ActiveScheduleUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.AssignableDeviceUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus

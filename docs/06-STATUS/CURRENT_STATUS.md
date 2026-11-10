@@ -22,6 +22,20 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Top-Level Navigation Architecture Decoupling (2026-11-10)
+- **Extracted Application Navigation Shell to `:app:ui:MainScreen`**:
+  - Created `MainScreen.kt` in `:app` as the root navigation scaffold hosting the 5 primary destinations (`Home`, `Children`, `Devices`, `Activity`, `More`).
+  - Manages `AppTab` state with `rememberSaveable` and system `BackHandler` returning to Home on secondary destinations.
+- **Relocated `NetNestBottomNavigationBar` and `AppTab` to `:core:ui`**:
+  - `NetNestBottomNavigationBar.kt` moved to `com.vibedevs3.netnest.core.ui.components`.
+  - `AppTab.kt` moved to `com.vibedevs3.netnest.core.ui.navigation`.
+  - Added unit test suite `AppTabTest.kt` in `:core:ui`.
+  - Consolidated `ic_nav_*` drawables into `:core:ui`.
+- **Cleaned Up `:feature:dashboard`**:
+  - `DashboardScreen` now purely handles the Home/Dashboard destination without slot parameters or internal fallback tab implementations.
+  - Removed deprecated `NetNestBottomNavigationBar.kt` and `AppTab.kt` wrappers from `:feature:dashboard`.
+  - Verified with clean test runs across `:core:ui`, `:feature:dashboard`, and `:app`, and `:app:assembleDebug`.
+
 ### Home Dashboard TalkBack Accessibility Pass (2026-11-09)
 - **Merged Accessibility Semantics across Home Sections (`DashboardScreen.kt`, `strings.xml`)**:
   - **DNS Traffic Hero Card**: Added `semantics(mergeDescendants = true)` with a clean, unified summary announcement (`dashboard_chart_summary_today` / `dashboard_chart_summary_7d`: "%1$s total queries, %2$s blocked. Double tap to view activity log."). Applied `clearAndSetSemantics { }` to the visual bar chart container so screen readers avoid navigating fragmented 8-bar ticks.

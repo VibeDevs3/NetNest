@@ -52,7 +52,7 @@ import com.vibedevs3.netnest.domain.schedule.model.Schedule
 import com.vibedevs3.netnest.domain.schedule.repository.ScheduleRepository
 import com.vibedevs3.netnest.domain.schedule.usecase.ObserveSchedulesUseCase
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
-import com.vibedevs3.netnest.feature.dashboard.model.AppTab
+import com.vibedevs3.netnest.core.ui.navigation.AppTab
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

@@ -5,7 +5,7 @@ import com.vibedevs3.netnest.domain.activity.model.TrafficSeries
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
 import com.vibedevs3.netnest.feature.dashboard.model.ActiveScheduleUiModel
-import com.vibedevs3.netnest.feature.dashboard.model.AppTab
+import com.vibedevs3.netnest.core.ui.navigation.AppTab
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.FamilyGlanceUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.RecentBlockedThreatUiModel

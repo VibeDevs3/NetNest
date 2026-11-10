@@ -1,4 +1,4 @@
-package com.vibedevs3.netnest.feature.dashboard.ui.components
+package com.vibedevs3.netnest.core.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +19,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.vibedevs3.netnest.feature.dashboard.model.AppTab
+import com.vibedevs3.netnest.core.ui.navigation.AppTab
 
 /**
  * NetNest Material 3 Bottom Navigation Bar following DIUBottomNavigationBar reference design.

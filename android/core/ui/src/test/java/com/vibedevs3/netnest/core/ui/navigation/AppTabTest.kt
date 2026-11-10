@@ -1,6 +1,6 @@
-package com.vibedevs3.netnest.feature.dashboard.model
+package com.vibedevs3.netnest.core.ui.navigation
 
-import com.vibedevs3.netnest.feature.dashboard.R
+import com.vibedevs3.netnest.core.ui.R
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -26,8 +26,8 @@ class AppTabTest {
     @Test
     fun `home destination provides profile header title and distinct icon pair`() {
         val home = AppTab.HOME
-        assertEquals(R.string.dashboard_title, home.topBarTitleResId)
-        assertEquals(R.string.dashboard_tab_home, home.labelResId)
+        assertEquals(R.string.nav_title_home, home.topBarTitleResId)
+        assertEquals(R.string.nav_tab_home, home.labelResId)
         assertEquals(R.drawable.ic_nav_home_filled, home.selectedIcon)
         assertEquals(R.drawable.ic_nav_home_outlined, home.unselectedIcon)
     }
@@ -35,8 +35,8 @@ class AppTabTest {
     @Test
     fun `children destination provides children title and distinct icon pair`() {
         val children = AppTab.CHILDREN
-        assertEquals(R.string.dashboard_topbar_child_title, children.topBarTitleResId)
-        assertEquals(R.string.dashboard_tab_children, children.labelResId)
+        assertEquals(R.string.nav_title_children, children.topBarTitleResId)
+        assertEquals(R.string.nav_tab_children, children.labelResId)
         assertEquals(R.drawable.ic_nav_children_filled, children.selectedIcon)
         assertEquals(R.drawable.ic_nav_children_outlined, children.unselectedIcon)
     }
@@ -44,8 +44,8 @@ class AppTabTest {
     @Test
     fun `devices destination provides devices title and distinct icon pair`() {
         val devices = AppTab.DEVICES
-        assertEquals(R.string.dashboard_topbar_devices_title, devices.topBarTitleResId)
-        assertEquals(R.string.dashboard_tab_devices, devices.labelResId)
+        assertEquals(R.string.nav_title_devices, devices.topBarTitleResId)
+        assertEquals(R.string.nav_tab_devices, devices.labelResId)
         assertEquals(R.drawable.ic_nav_devices_filled, devices.selectedIcon)
         assertEquals(R.drawable.ic_nav_devices_outlined, devices.unselectedIcon)
     }
@@ -53,8 +53,8 @@ class AppTabTest {
     @Test
     fun `activity destination provides activity title and distinct icon pair`() {
         val activity = AppTab.ACTIVITY
-        assertEquals(R.string.dashboard_topbar_activity_title, activity.topBarTitleResId)
-        assertEquals(R.string.dashboard_tab_activity, activity.labelResId)
+        assertEquals(R.string.nav_title_activity, activity.topBarTitleResId)
+        assertEquals(R.string.nav_tab_activity, activity.labelResId)
         assertEquals(R.drawable.ic_nav_activity_filled, activity.selectedIcon)
         assertEquals(R.drawable.ic_nav_activity_outlined, activity.unselectedIcon)
     }
@@ -62,8 +62,8 @@ class AppTabTest {
     @Test
     fun `more destination defines distinct screen-specific title and icon pair`() {
         val more = AppTab.MORE
-        assertEquals(R.string.dashboard_topbar_more_title, more.topBarTitleResId)
-        assertEquals(R.string.dashboard_tab_more, more.labelResId)
+        assertEquals(R.string.nav_title_more, more.topBarTitleResId)
+        assertEquals(R.string.nav_tab_more, more.labelResId)
         assertEquals(R.drawable.ic_nav_more_filled, more.selectedIcon)
         assertEquals(R.drawable.ic_nav_more_outlined, more.unselectedIcon)
     }

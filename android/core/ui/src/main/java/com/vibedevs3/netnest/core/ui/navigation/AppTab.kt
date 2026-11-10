@@ -1,11 +1,11 @@
-package com.vibedevs3.netnest.feature.dashboard.model
+package com.vibedevs3.netnest.core.ui.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import com.vibedevs3.netnest.feature.dashboard.R
+import com.vibedevs3.netnest.core.ui.R
 
 /**
- * The five primary top-level navigation destinations of the application:
+ * The primary top-level navigation destinations of the NetNest application:
  * Home | Children | Devices | Activity | More.
  *
  * Supports distinct outlined and filled icon drawables for active
@@ -18,34 +18,34 @@ enum class AppTab(
     @param:StringRes val topBarTitleResId: Int
 ) {
     HOME(
-        labelResId = R.string.dashboard_tab_home,
+        labelResId = R.string.nav_tab_home,
         selectedIcon = R.drawable.ic_nav_home_filled,
         unselectedIcon = R.drawable.ic_nav_home_outlined,
-        topBarTitleResId = R.string.dashboard_title
+        topBarTitleResId = R.string.nav_title_home
     ),
     CHILDREN(
-        labelResId = R.string.dashboard_tab_children,
+        labelResId = R.string.nav_tab_children,
         selectedIcon = R.drawable.ic_nav_children_filled,
         unselectedIcon = R.drawable.ic_nav_children_outlined,
-        topBarTitleResId = R.string.dashboard_topbar_child_title
+        topBarTitleResId = R.string.nav_title_children
     ),
     DEVICES(
-        labelResId = R.string.dashboard_tab_devices,
+        labelResId = R.string.nav_tab_devices,
         selectedIcon = R.drawable.ic_nav_devices_filled,
         unselectedIcon = R.drawable.ic_nav_devices_outlined,
-        topBarTitleResId = R.string.dashboard_topbar_devices_title
+        topBarTitleResId = R.string.nav_title_devices
     ),
     ACTIVITY(
-        labelResId = R.string.dashboard_tab_activity,
+        labelResId = R.string.nav_tab_activity,
         selectedIcon = R.drawable.ic_nav_activity_filled,
         unselectedIcon = R.drawable.ic_nav_activity_outlined,
-        topBarTitleResId = R.string.dashboard_topbar_activity_title
+        topBarTitleResId = R.string.nav_title_activity
     ),
     MORE(
-        labelResId = R.string.dashboard_tab_more,
+        labelResId = R.string.nav_tab_more,
         selectedIcon = R.drawable.ic_nav_more_filled,
         unselectedIcon = R.drawable.ic_nav_more_outlined,
-        topBarTitleResId = R.string.dashboard_topbar_more_title
+        topBarTitleResId = R.string.nav_title_more
     );
 
     companion object {
@@ -53,9 +53,3 @@ enum class AppTab(
         val CHILD: AppTab get() = CHILDREN
     }
 }
-
-/**
- * Deprecated alias for backwards compatibility during migration.
- */
-@Deprecated("Use AppTab instead", ReplaceWith("AppTab"))
-typealias DashboardTab = AppTab

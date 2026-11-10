@@ -1,5 +1,28 @@
 # NetNest — Changelog
 
+## 1.10.24 - Top-Level Navigation Architecture Decoupling (`core:ui`, `app`, `feature:dashboard`)
+
+### Added / Changed
+
+- **Extracted Application Navigation Shell to `:app:ui:MainScreen`**:
+  - Created `MainScreen.kt` in `:app` as the top-level composition root navigation container.
+  - Hosts the 5 primary application destinations (`Home`, `Children`, `Devices`, `Activity`, `More`) with `rememberSaveable { mutableStateOf(AppTab.HOME) }` and system `BackHandler` returning to Home on secondary tabs.
+  - Decoupled `MainActivity.kt` from managing multi-slot composables and individual feature imports.
+- **Relocated `NetNestBottomNavigationBar` and `AppTab` to `:core:ui`**:
+  - `NetNestBottomNavigationBar` is now located at `com.vibedevs3.netnest.core.ui.components.NetNestBottomNavigationBar`.
+  - `AppTab` is now located at `com.vibedevs3.netnest.core.ui.navigation.AppTab`.
+  - Added unit test suite `AppTabTest.kt` in `:core:ui`.
+  - Migrated navigation drawables `ic_nav_*` to `:core:ui:src:main:res:drawable` as the single source of truth.
+- **De-monolithized `:feature:dashboard`**:
+  - `DashboardScreen` is now strictly focused on the Home/Dashboard destination, eliminating the tab slots (`childrenTabContent`, `devicesTabContent`, `activityTabContent`, `moreTabContent`) and internal fallback composables (`ChildrenTabContent`).
+  - Removed deprecated `NetNestBottomNavigationBar.kt` and `AppTab.kt` wrappers and duplicate drawables from `:feature:dashboard`.
+  - Updated `DashboardUiState.kt` and `DashboardViewModel.kt` to reference `core.ui.navigation.AppTab`.
+- **Verification**:
+  - Unit tests passed for `:core:ui:testDebugUnitTest`, `:feature:dashboard:testDebugUnitTest`, and `:app:testDebugUnitTest`.
+  - Clean APK packaging via `:app:assembleDebug`.
+
+---
+
 ## 1.10.23 - Commercial Active Controls Overview on ChildProfileCard
 
 ### Added / Changed

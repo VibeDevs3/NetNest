@@ -19,4 +19,16 @@
     <!-- Kids Avatar Picker -->
     <string name="avatar_picker_title">Choose Avatar</string>
     <string name="avatar_picker_subtitle">%1$d colorful kid characters</string>
+
+    <!-- Navigation Tabs & TopBar Titles -->
+    <string name="nav_tab_home">Home</string>
+    <string name="nav_tab_children">Children</string>
+    <string name="nav_tab_devices">Devices</string>
+    <string name="nav_tab_activity">Activity</string>
+    <string name="nav_tab_more">More</string>
+    <string name="nav_title_home">NetNest</string>
+    <string name="nav_title_children">Children</string>
+    <string name="nav_title_devices">Devices</string>
+    <string name="nav_title_activity">Activity</string>
+    <string name="nav_title_more">More</string>
 </resources>
