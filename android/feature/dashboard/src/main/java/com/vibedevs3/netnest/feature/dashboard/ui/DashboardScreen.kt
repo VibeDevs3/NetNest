@@ -32,6 +32,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -82,12 +83,11 @@ import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestHeroCard
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
-import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
+import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.domain.activity.model.TrafficRange
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.domain.health.model.DnsLeakType
 import com.vibedevs3.netnest.domain.health.model.DnsShieldStatus
-import com.vibedevs3.netnest.core.ui.navigation.AppTab
 import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeTopAppBar
 import com.vibedevs3.netnest.feature.dashboard.ui.components.RouterAssistantBottomSheet
@@ -103,17 +103,9 @@ fun DashboardScreen(
     onSignOut: () -> Unit,
     onConnectBox: () -> Unit = {},
     onManageBoxProfile: () -> Unit = onConnectBox,
-    devicesTabContent: (@Composable () -> Unit)? = null,
-    childrenTabContent: (@Composable () -> Unit)? = null,
-    activityTabContent: (@Composable () -> Unit)? = null,
     onNavigateToChildDetail: (Int) -> Unit = {},
-    onNavigateToDevices: () -> Unit = {},
     onNavigateToChildren: () -> Unit = {},
     onNavigateToActivity: () -> Unit = {},
-    onNavigateToDiagnostics: () -> Unit = {},
-    onNavigateToRouterGuide: () -> Unit = {},
-    onNavigateToAccount: () -> Unit = {},
-    moreTabContent: (@Composable () -> Unit)? = null,
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -188,7 +180,6 @@ fun DashboardScreen(
                 onNavigateToActivity = onNavigateToActivity,
                 onPauseProtection = { minutes -> viewModel.pauseProtection(minutes) },
                 onResumeProtection = { viewModel.resumeProtection() },
-                onToggleSchedule = { id, enabled -> viewModel.toggleSchedule(id, enabled) },
                 onGrantBonusTime = { id, minutes -> viewModel.grantBonusTime(id, minutes) },
                 onResumeSchedule = { id -> viewModel.resumeScheduleProtection(id) },
                 onAddChildProfile = onNavigateToChildren,
@@ -223,7 +214,6 @@ private fun HomeTabContent(
     onNavigateToActivity: () -> Unit,
     onPauseProtection: (Int) -> Unit,
     onResumeProtection: () -> Unit,
-    onToggleSchedule: (Int, Boolean) -> Unit = { _, _ -> },
     onGrantBonusTime: (Int, Int) -> Unit = { _, _ -> },
     onResumeSchedule: (Int) -> Unit = {},
     onAddChildProfile: () -> Unit,
@@ -333,7 +323,6 @@ private fun HomeTabContent(
                     HomeActiveSchedulesSection(
                         uiState = uiState,
                         onNavigateToSchedules = onNavigateToChildren,
-                        onToggleSchedule = onToggleSchedule,
                         onGrantBonusTime = onGrantBonusTime,
                         onResumeSchedule = onResumeSchedule
                     )
@@ -1226,7 +1215,6 @@ private fun HomeDnsTrafficHeroCard(
 private fun HomeActiveSchedulesSection(
     uiState: DashboardUiState,
     onNavigateToSchedules: () -> Unit,
-    onToggleSchedule: (Int, Boolean) -> Unit,
     onGrantBonusTime: (Int, Int) -> Unit = { _, _ -> },
     onResumeSchedule: (Int) -> Unit = {}
 ) {
@@ -1248,9 +1236,8 @@ private fun HomeActiveSchedulesSection(
         }
 
         if (uiState.activeSchedules.isNotEmpty()) {
-            uiState.activeSchedules.forEach { schedule ->
+            uiState.activeSchedules.forEachIndexed { index, schedule ->
                 val isOperating = uiState.isPausingScheduleId == schedule.id
-                val isToggling = uiState.isTogglingScheduleId == schedule.id
                 val pausedTime = remember(schedule.pausedUntil) {
                     schedule.pausedUntil?.let {
                         NetNestTimeFormat.formatClock(it)
@@ -1258,11 +1245,9 @@ private fun HomeActiveSchedulesSection(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = groupedCornerShape(index, uiState.activeSchedules.size),
                     color = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier
@@ -1299,8 +1284,7 @@ private fun HomeActiveSchedulesSection(
                                 Text(
                                     text = schedule.name,
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = if (schedule.isEnabled) MaterialTheme.colorScheme.onSurface
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (schedule.isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -1328,53 +1312,41 @@ private fun HomeActiveSchedulesSection(
 
                             Spacer(modifier = Modifier.width(8.dp))
 
-                            val scheduleSwitchDesc = stringResource(
-                                R.string.dashboard_schedule_switch_desc,
-                                schedule.name
-                            )
-                            Switch(
-                                checked = schedule.isEnabled,
-                                onCheckedChange = { onToggleSchedule(schedule.id, it) },
-                                enabled = !isToggling && !isOperating,
-                                modifier = Modifier.semantics {
-                                    contentDescription = scheduleSwitchDesc
-                                }
-                            )
-                        }
-
-                        // Child Profile Attribution Chip (chip with child profile picture and name)
-                        if (!schedule.childName.isNullOrBlank()) {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                modifier = Modifier.clip(RoundedCornerShape(50))
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            // Child Profile Attribution Chip (chip with child profile picture and name)
+                            if (!schedule.childName.isNullOrBlank()) {
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                                 ) {
-                                    val avatar = KidAvatarHelper.getAvatarForProfile(
-                                        schedule.childId ?: schedule.id,
-                                        schedule.childAvatarUrl
-                                    )
-                                    Image(
-                                        painter = painterResource(avatar.drawableResId),
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(20.dp)
-                                            .clip(CircleShape)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = schedule.childName,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
+                                    ) {
+                                        val avatar = KidAvatarHelper.getAvatarForProfile(
+                                            schedule.childId ?: schedule.id,
+                                            schedule.childAvatarUrl
+                                        )
+                                        Image(
+                                            painter = painterResource(avatar.drawableResId),
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .clip(CircleShape)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = schedule.childName.trim().substringBefore(' '),
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
                                 }
                             }
                         }
+
+
 
                         // Bonus Time Active Alert Banner (Layer 3)
                         if (schedule.isPaused) {
@@ -1396,7 +1368,7 @@ private fun HomeActiveSchedulesSection(
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Icon(
-                                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_warning),
+                                            imageVector = Icons.Rounded.Warning,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.tertiary,
                                             modifier = Modifier.size(18.dp)

@@ -83,11 +83,7 @@ fun MainScreen(
                         onConnectBox = onConnectBox,
                         onManageBoxProfile = onManageBoxProfile,
                         onNavigateToChildDetail = onNavigateToChildDetail,
-                        onNavigateToDiagnostics = onNavigateToDiagnostics,
-                        onNavigateToRouterGuide = onNavigateToRouterGuide,
-                        onNavigateToAccount = onNavigateToAccount,
                         onNavigateToChildren = { selectedTab = AppTab.CHILDREN },
-                        onNavigateToDevices = { selectedTab = AppTab.DEVICES },
                         onNavigateToActivity = { selectedTab = AppTab.ACTIVITY }
                     )
                     AppTab.CHILDREN -> ChildrenScreen(

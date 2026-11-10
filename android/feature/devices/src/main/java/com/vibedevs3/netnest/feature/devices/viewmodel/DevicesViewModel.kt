@@ -56,9 +56,9 @@ class DevicesViewModel @Inject constructor(
                 _uiState.update { current ->
                     current.copy(
                         isBoxConfigured = isConfigured,
-                        isBoxConnected = if (isConfigured) current.isBoxConnected else false,
-                        isBoxReachable = if (isConfigured) current.isBoxReachable else false,
-                        isLoading = if (isConfigured && current.devices.isEmpty()) true else current.isLoading
+                        isBoxConnected = isConfigured && current.isBoxConnected,
+                        isBoxReachable = isConfigured && current.isBoxReachable,
+                        isLoading = isConfigured && current.devices.isEmpty() || current.isLoading
                     )
                 }
 
