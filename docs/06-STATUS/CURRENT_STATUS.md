@@ -22,6 +22,18 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Commercial-Grade Navigation Transitions & Dashboard Starting Destination (2026-11-10)
+- **Immediate Dashboard Entry**:
+  - Configured `NavHost` with `startDestination = DashboardRoute`.
+  - App launches directly into `MainScreen` (Home Dashboard) with instant display, zero splash stalling, and offline Room database observation.
+- **Commercial-Grade Navigation Animations (`NavigationAnimations.kt`)**:
+  - Implemented 350ms physics-based slide + 250ms fade forward/pop transitions with 25% background parallax on `NavHost`.
+  - Elevated all secondary full-screen destinations (`ChildProfileDetailRoute`, `AccountRoute`, `ConnectBoxRoute`, etc.).
+  - Added Material 3 Fade-Through animation for bottom navigation tab switching in `MainScreen.kt`.
+- **Automated Verification**:
+  - Unit tests passed across `:core:ui`, `:app`, and `:feature:dashboard`.
+  - Full APK compilation verified with `:app:assembleDebug`.
+
 ### Top-Level Navigation Architecture Decoupling (2026-11-10)
 - **Extracted Application Navigation Shell to `:app:ui:MainScreen`**:
   - Created `MainScreen.kt` in `:app` as the root navigation scaffold hosting the 5 primary destinations (`Home`, `Children`, `Devices`, `Activity`, `More`).

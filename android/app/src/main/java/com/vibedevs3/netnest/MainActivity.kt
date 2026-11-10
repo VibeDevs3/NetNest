@@ -39,6 +39,7 @@ import com.vibedevs3.netnest.feature.auth.navigation.ProfileSetupRoute
 import com.vibedevs3.netnest.feature.auth.ui.AuthScreen
 import com.vibedevs3.netnest.feature.auth.ui.OnboardingScreen
 import com.vibedevs3.netnest.feature.auth.ui.ProfileSetupScreen
+import com.vibedevs3.netnest.core.ui.navigation.NavigationAnimations
 import com.vibedevs3.netnest.feature.dashboard.navigation.DashboardRoute
 import com.vibedevs3.netnest.ui.MainScreen
 import androidx.navigation.toRoute
@@ -121,91 +122,30 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             NetNestTheme {
-                val onboardingResult by appSettingsRepository.isOnboardingCompleted.collectAsState(initial = null)
-                val authState by remember(cloudAuthRepository, userProfileRepository) {
-                    cloudAuthRepository.currentUser.flatMapLatest { user ->
-                        flow {
-                            if (user == null) {
-                                emit(StartupAuthState.Unauthenticated)
-                            } else if (!user.isEmailVerified && user.provider == "password") {
-                                emit(StartupAuthState.Authenticated(user, profile = null))
-                            } else {
-                                emit(StartupAuthState.Loading)
-                                val profileResult = userProfileRepository.getProfile(user.uid)
-                                if (profileResult.isSuccess) {
-                                    emit(StartupAuthState.Authenticated(user, profile = profileResult.getOrNull()))
-                                } else {
-                                    emit(StartupAuthState.Error(profileResult.exceptionOrNull()?.message))
-                                }
-                            }
-                        }
-                    }
-                }.collectAsState(initial = StartupAuthState.Loading)
-
-                when {
-                    onboardingResult == null || authState is StartupAuthState.Loading -> {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator()
-                        }
-                    }
-                    onboardingResult?.isFailure == true || authState is StartupAuthState.Error -> {
-                        val isProfileError = authState is StartupAuthState.Error
-                        val errorTitle = if (isProfileError) {
-                            stringResource(R.string.error_loading_profile_title)
-                        } else {
-                            stringResource(R.string.error_loading_settings_title)
-                        }
-                        val errorDesc = if (isProfileError) {
-                            stringResource(R.string.error_loading_profile_desc)
-                        } else {
-                            stringResource(R.string.error_loading_settings_desc)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = errorTitle,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = errorDesc,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Button(onClick = { recreate() }) {
-                                    Text(text = stringResource(R.string.retry_button))
-                                }
-                            }
-                        }
-                    }
-                    else -> {
-                        val startDestination: Any = StartupRouting.determineStartDestination(
-                            onboardingResult = onboardingResult,
-                            authState = authState
-                        ) ?: AuthRoute
-
-                        val navController = rememberNavController()
-                        Scaffold(
-                            modifier = Modifier.fillMaxSize(),
-                            contentWindowInsets = WindowInsets(0, 0, 0, 0)
-                        ) { innerPadding ->
-                            NavHost(
-                                navController = navController,
-                                startDestination = startDestination,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(innerPadding)
-                            ) {
+                val navController = rememberNavController()
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0)
+                ) { innerPadding ->
+                    NavHost(
+                        navController = navController,
+                        startDestination = DashboardRoute,
+                        enterTransition = {
+                            with(NavigationAnimations) { enterFullScreenTransition() }
+                        },
+                        exitTransition = {
+                            with(NavigationAnimations) { exitFullScreenTransition() }
+                        },
+                        popEnterTransition = {
+                            with(NavigationAnimations) { popEnterFullScreenTransition() }
+                        },
+                        popExitTransition = {
+                            with(NavigationAnimations) { popExitFullScreenTransition() }
+                        },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    ) {
                                 composable<OnboardingRoute> {
                                     OnboardingScreen(
                                         onContinueToAuth = {
@@ -340,5 +280,3 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-    }
-}

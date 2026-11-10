@@ -1,5 +1,28 @@
 # NetNest — Changelog
 
+## 1.10.25 - Commercial-Grade Navigation Transitions & Dashboard Starting Destination
+
+### Added / Changed
+
+- **Direct Dashboard Starting Destination**:
+  - Configured `NavHost` in `MainActivity.kt` with `startDestination = DashboardRoute`.
+  - The companion app opens immediately into `MainScreen` (Home Dashboard) with zero startup delay or blocking loading spinners, adhering to local-first offline architecture.
+- **Commercial-Grade Full-Screen Navigation Animations (`NavigationAnimations.kt`)**:
+  - Implemented standard Android Material 3 motion specifications:
+    - **Forward Screen Navigation (Enter):** 350ms physics-based slide from right (`SlideDirection.Start`) + 250ms fade-in.
+    - **Forward Background Exit:** 350ms slide to left with 25% parallax (`targetOffset = { it / 4 }`) + 200ms fade-out.
+    - **Pop Screen Navigation (Pop Exit):** 350ms slide to right (`SlideDirection.End`) + 250ms fade-out.
+    - **Pop Background Enter:** 350ms slide back from left with 25% parallax (`initialOffset = { -it / 4 }`) + 250ms fade-in.
+  - Attached transitions globally to `NavHost` in `MainActivity.kt`, automatically elevating all full-screen secondary destinations (`ChildProfileDetailRoute`, `PairKidsAppRoute`, `BoxProfileRoute`, `DiagnosticsRoute`, `RouterDnsGuideRoute`, `AccountRoute`, `EditProfileRoute`, `ConnectBoxRoute`, `AuthRoute`, `OnboardingRoute`).
+- **Material 3 Fade-Through Tab Transitions (`MainScreen.kt`)**:
+  - Replaced immediate snapshot switching with `AnimatedContent` executing official Material 3 Fade-Through animation (220ms enter with 60ms delay, 90ms exit).
+- **Unit Testing & Verification**:
+  - Added unit test suite `NavigationAnimationsTest.kt` in `:core:ui`.
+  - 100% unit tests passing in `:core:ui`, `:app`, and `:feature:dashboard`.
+  - Clean APK build via `:app:assembleDebug`.
+
+---
+
 ## 1.10.24 - Top-Level Navigation Architecture Decoupling (`core:ui`, `app`, `feature:dashboard`)
 
 ### Added / Changed
