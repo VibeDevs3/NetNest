@@ -18,5 +18,8 @@ data class ActiveScheduleUiModel(
     val isCrossMidnight: Boolean = false,
     val targetSummary: String = "",
     val isBedtime: Boolean = true,
-    val isEnabled: Boolean = true
+    val isEnabled: Boolean = true,
+    val childName: String? = null,
+    val childId: Int? = null,
+    val childAvatarUrl: String? = null
 )

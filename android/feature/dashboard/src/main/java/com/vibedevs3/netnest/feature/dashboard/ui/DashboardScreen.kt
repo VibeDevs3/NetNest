@@ -1,5 +1,6 @@
 package com.vibedevs3.netnest.feature.dashboard.ui
 
+import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,23 +28,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -60,23 +56,18 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,41 +77,28 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
-import com.vibedevs3.netnest.core.ui.components.NetNestAttentionBanner
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
-import coil.compose.SubcomposeAsyncImage
 import com.vibedevs3.netnest.core.ui.components.NetNestHeroCard
-import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
-import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
-import com.vibedevs3.netnest.core.ui.theme.netnestExtendedColors
 import com.vibedevs3.netnest.domain.activity.model.TrafficRange
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
+import com.vibedevs3.netnest.domain.health.model.DnsLeakType
+import com.vibedevs3.netnest.domain.health.model.DnsShieldStatus
 import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.model.AppTab
-import com.vibedevs3.netnest.feature.dashboard.model.UserUiModel
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeTopAppBar
-import com.vibedevs3.netnest.feature.dashboard.ui.components.InitialsBadge
 import com.vibedevs3.netnest.feature.dashboard.ui.components.NetNestBottomNavigationBar
-import com.vibedevs3.netnest.domain.health.model.DnsShieldStatus
-import com.vibedevs3.netnest.domain.health.model.DnsLeakType
-import android.content.Intent
 import com.vibedevs3.netnest.feature.dashboard.ui.components.RouterAssistantBottomSheet
-
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardNavigationEvent
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardUiState
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardViewModel
-import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.time.OffsetDateTime
 
-private const val TERMS_OF_SERVICE_URL = "https://vibedevs3.github.io/NetNest-Legal/terms.html"
-private const val PRIVACY_POLICY_URL = "https://vibedevs3.github.io/NetNest-Legal/privacy.html"
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     onSignOut: () -> Unit,
@@ -140,7 +118,6 @@ fun DashboardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val coroutineScope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner) {
@@ -237,7 +214,6 @@ fun DashboardScreen(
                     onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
                     onNavigateToChildren = { viewModel.selectTab(AppTab.CHILDREN) },
                     onNavigateToChildDetail = onNavigateToChildDetail,
-                    onNavigateToDevices = { viewModel.selectTab(AppTab.DEVICES) },
                     onNavigateToActivity = { viewModel.selectTab(AppTab.ACTIVITY) },
                     onPauseProtection = { minutes -> viewModel.pauseProtection(minutes) },
                     onResumeProtection = { viewModel.resumeProtection() },
@@ -330,7 +306,6 @@ fun DashboardScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeTabContent(
     modifier: Modifier = Modifier,
@@ -343,12 +318,11 @@ private fun HomeTabContent(
     onRefresh: () -> Unit,
     onNavigateToChildren: () -> Unit,
     onNavigateToChildDetail: (Int) -> Unit = {},
-    onNavigateToDevices: () -> Unit = {},
     onNavigateToActivity: () -> Unit,
     onPauseProtection: (Int) -> Unit,
     onResumeProtection: () -> Unit,
     onToggleSchedule: (Int, Boolean) -> Unit = { _, _ -> },
-    onAddChildProfile: () -> Unit = onNavigateToChildren,
+    onAddChildProfile: () -> Unit,
     onFixDnsLeak: () -> Unit = {},
     onRecheckDns: () -> Unit = {},
     onSelectTrafficRange: (TrafficRange) -> Unit = {}
@@ -443,13 +417,6 @@ private fun HomeTabContent(
                         onResumeProtection = onResumeProtection
                     )
 
-                    // Needs-Attention Banner (Strict priority: Filtering Off > Unassigned Devices)
-                    HomeAttentionBanner(
-                        uiState = uiState,
-                        onToggleFiltering = onToggleFiltering,
-                        onNavigateToDevices = onNavigateToDevices
-                    )
-
                     // Section 1: Family Profiles
                     HomeFamilyProfilesSection(
                         uiState = uiState,
@@ -458,18 +425,18 @@ private fun HomeTabContent(
                         onAddChildProfile = onAddChildProfile
                     )
 
-                    // Section 2: DNS Traffic Today
-                    HomeDnsTrafficHeroCard(
-                        uiState = uiState,
-                        onNavigateToActivity = onNavigateToActivity,
-                        onSelectTrafficRange = onSelectTrafficRange
-                    )
-
-                    // Section 3: Active Schedules
+                    // Section 2: Active Schedules (child-specific, placed right after profiles)
                     HomeActiveSchedulesSection(
                         uiState = uiState,
                         onNavigateToSchedules = onNavigateToChildren,
                         onToggleSchedule = onToggleSchedule
+                    )
+
+                    // Section 3: DNS Traffic Today
+                    HomeDnsTrafficHeroCard(
+                        uiState = uiState,
+                        onNavigateToActivity = onNavigateToActivity,
+                        onSelectTrafficRange = onSelectTrafficRange
                     )
 
                     // Section 4: Recent DNS Requests
@@ -477,9 +444,6 @@ private fun HomeTabContent(
                         uiState = uiState,
                         onNavigateToActivity = onNavigateToActivity
                     )
-
-                    // Section 5: DNS Boundary Disclaimer Card
-                    HomeDnsBoundaryCard()
                 }
             }
 
@@ -549,11 +513,15 @@ private fun HomeBoxProtectionStrip(
     val isPaused = pausedUntil != null && !uiState.isFilteringEnabled
     val pausedUntilLabel = pausedUntil?.let { NetNestTimeFormat.formatIsoClock(it) }
 
-    NetNestHeroCard(modifier = Modifier.fillMaxWidth()) {
+    NetNestHeroCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(38.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 18.dp, top = 16.dp, end = 6.dp, bottom = 16.dp),
+                .padding(horizontal = 18.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Image(
@@ -571,44 +539,21 @@ private fun HomeBoxProtectionStrip(
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = boxMetaLine(uiState),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                Spacer(modifier = Modifier.height(4.dp))
+                NetNestStatusPill(
+                    level = NetNestStatusLevel.ONLINE,
+                    label = stringResource(R.string.dashboard_home_status_connected )
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    NetNestStatusPill(
-                        level = NetNestStatusLevel.ONLINE,
-                        label = stringResource(R.string.dashboard_home_status_connected)
-                    )
-                    NetNestStatusPill(
-                        level = if (uiState.isFilteringEnabled) {
-                            NetNestStatusLevel.PRIMARY
-                        } else {
-                            NetNestStatusLevel.OFFLINE
-                        },
-                        label = stringResource(
-                            if (uiState.isFilteringEnabled) {
-                                R.string.dashboard_home_status_protected_pill
-                            } else {
-                                R.string.dashboard_home_status_unprotected_pill
-                            }
-                        )
-                    )
-                }
             }
 
             IconButton(
                 onClick = onManageBoxProfile,
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier
+                    .height(36.dp)
+                    .width(30.dp),
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+                )
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
@@ -624,71 +569,79 @@ private fun HomeBoxProtectionStrip(
             modifier = Modifier.padding(horizontal = 18.dp)
         )
 
-        // Global filtering switch
-        Row(
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.background,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 16.dp),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.dashboard_global_filtering_label),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                val activeSubtitle = if (uiState.protectedDevicesCount > 0) {
-                    val protectedChildren = uiState.familyGlance.filter { it.isProtected && it.assignedDeviceCount > 0 }
-                    if (protectedChildren.isNotEmpty()) {
-                        val names = protectedChildren.joinToString(", ") { it.name }
-                        stringResource(
-                            R.string.dashboard_global_filtering_desc_on_children,
-                            names,
-                            uiState.protectedDevicesCount
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            id = if (uiState.isFilteringEnabled) {
+                                com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check
+                            } else {
+                                com.vibedevs3.netnest.core.ui.R.drawable.ic_shield
+                            }
+                        ),
+                        contentDescription = null,
+                        tint = if (uiState.isFilteringEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(end = 12.dp),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.dashboard_global_filtering_label),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
-                    } else {
-                        stringResource(
-                            R.string.dashboard_global_filtering_desc_on_devices,
-                            uiState.protectedDevicesCount
-                        )
+                        if( !uiState.isFilteringEnabled ){
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(R.string.dashboard_global_filtering_desc_off),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+
                     }
-                } else {
-                    stringResource(R.string.dashboard_global_filtering_desc_on_ready)
+
                 }
 
-                Text(
-                    text = if (uiState.isFilteringEnabled) activeSubtitle else stringResource(R.string.dashboard_global_filtering_desc_off),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (uiState.isFilteringEnabled) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.error
-                    }
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            if (uiState.isTogglingFiltering) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            } else {
-                val switchDesc = stringResource(
-                    if (uiState.isFilteringEnabled) R.string.dashboard_filtering_switch_on
-                    else R.string.dashboard_filtering_switch_off
-                )
-                Switch(
-                    checked = uiState.isFilteringEnabled,
-                    onCheckedChange = onToggleFiltering,
-                    modifier = Modifier.semantics {
-                        contentDescription = switchDesc
-                    }
-                )
+                if (uiState.isTogglingFiltering) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                } else {
+                    val switchDesc = stringResource(
+                        if (uiState.isFilteringEnabled) R.string.dashboard_filtering_switch_on
+                        else R.string.dashboard_filtering_switch_off
+                    )
+                    Switch(
+                        checked = uiState.isFilteringEnabled,
+                        onCheckedChange = onToggleFiltering,
+                        modifier = Modifier.semantics {
+                            contentDescription = switchDesc
+                        }
+                    )
+                }
             }
         }
 
@@ -699,7 +652,7 @@ private fun HomeBoxProtectionStrip(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 16.dp)
+                    .padding(start = 18.dp, end = 18.dp, bottom = 16.dp)
             ) {
                 if (isPaused) {
                     Text(
@@ -714,7 +667,7 @@ private fun HomeBoxProtectionStrip(
                     Button(
                         onClick = onResumeProtection,
                         enabled = !uiState.isPausingFiltering,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary
                         ),
@@ -755,10 +708,15 @@ private fun HomeBoxProtectionStrip(
                             OutlinedButton(
                                 onClick = { onPauseProtection(minutes) },
                                 enabled = !uiState.isPausingFiltering,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(50),
+                                border = null,
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                                ),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .height(44.dp)
+                                    .clip(RoundedCornerShape(50))
                             ) {
                                 Text(
                                     text = stringResource(labelRes),
@@ -774,64 +732,13 @@ private fun HomeBoxProtectionStrip(
     }
 }
 
-/**
- * Renders at most one inline attention banner based on strict urgency priority.
- *
- * Multiple stacked banners are prohibited to prevent layout shifting and cognitive
- * fatigue. Timed pause is handled directly in [HomeBoxProtectionStrip] above with the
- * live countdown and Resume CTA.
- *
- * Priority order:
- * 1. Global DNS Filtering OFF:
- *    Urgent network-wide risk where all household devices browse without protection.
- * 2. Unassigned Devices:
- *    Devices discovered on the LAN that bypass Layer 2 rules until assigned to a child profile.
- */
-@Composable
-private fun HomeAttentionBanner(
-    uiState: DashboardUiState,
-    onToggleFiltering: (Boolean) -> Unit,
-    onNavigateToDevices: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    if (!uiState.isFilteringEnabled && uiState.filteringPausedUntil == null) {
-        NetNestAttentionBanner(
-            title = stringResource(R.string.dashboard_attention_filtering_off_title),
-            detail = stringResource(R.string.dashboard_attention_filtering_off_desc),
-            actionLabel = stringResource(R.string.dashboard_attention_turn_on),
-            onAction = { onToggleFiltering(true) },
-            level = NetNestStatusLevel.OFFLINE,
-            modifier = modifier
-        )
-        return
-    }
-
-    if (uiState.unassignedDevicesCount > 0) {
-        val detailText = if (uiState.unassignedDevicesCount == 1) {
-            stringResource(R.string.dashboard_home_unassigned_devices_desc_single, 1)
-        } else {
-            stringResource(
-                R.string.dashboard_home_unassigned_devices_desc,
-                uiState.unassignedDevicesCount
-            )
-        }
-        NetNestAttentionBanner(
-            title = stringResource(R.string.dashboard_home_unassigned_devices_alert),
-            detail = detailText,
-            actionLabel = stringResource(R.string.dashboard_home_assign_devices_cta),
-            onAction = onNavigateToDevices,
-            level = NetNestStatusLevel.WARNING,
-            modifier = modifier
-        )
-    }
-}
-
 @Composable
 private fun HomeFamilyProfilesSection(
     uiState: DashboardUiState,
     onNavigateToChildren: () -> Unit,
     onNavigateToChildDetail: (Int) -> Unit = {},
-    onAddChildProfile: () -> Unit = onNavigateToChildren
+    onAddChildProfile: () -> Unit
+
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -843,28 +750,18 @@ private fun HomeFamilyProfilesSection(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_nav_family_filled),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp)
-                )
-                Text(
-                    text = stringResource(R.string.dashboard_home_family_profiles_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
+            Text(
+                text = stringResource(R.string.dashboard_home_family_profiles_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
 
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .size(36.dp)
+                    .clip(CircleShape)
                     .clickable(onClick = onNavigateToChildren)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -885,8 +782,7 @@ private fun HomeFamilyProfilesSection(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                uiState.familyGlance.forEachIndexed { index, member ->
-                    val isBedtime = member.isBedtimeActive
+                uiState.familyGlance.forEachIndexed { _, member ->
 
                     val memberDesc = stringResource(
                         R.string.dashboard_family_card_desc,
@@ -894,10 +790,11 @@ private fun HomeFamilyProfilesSection(
                         member.assignedDeviceCount
                     )
                     Surface(
-                        shape = RoundedCornerShape(26.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surface,
                         modifier = Modifier
                             .width(172.dp)
+                            .clip(RoundedCornerShape(24.dp))
                             .clickable { onNavigateToChildDetail(member.id) }
                             .semantics(mergeDescendants = true) {
                                 contentDescription = memberDesc
@@ -908,7 +805,7 @@ private fun HomeFamilyProfilesSection(
                                 .fillMaxWidth()
                                 .padding(14.dp)
                         ) {
-                            // Member Header: Avatar on left, Name & Devices on right
+                            // Avatar + Name row
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -932,76 +829,76 @@ private fun HomeFamilyProfilesSection(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = "● ",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.netnestExtendedColors.statusOnline
-                                        )
-                                        Text(
-                                            text = when (member.assignedDeviceCount) {
-                                                0 -> stringResource(R.string.dashboard_home_child_no_devices)
-                                                1 -> stringResource(R.string.dashboard_home_child_devices_count_singular)
-                                                else -> stringResource(R.string.dashboard_home_child_devices_count, member.assignedDeviceCount)
-                                            },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            // Status Pill
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(
-                                            if (isBedtime) com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule
-                                             else com.vibedevs3.netnest.core.ui.R.drawable.ic_shield
-                                        ),
-                                        contentDescription = null,
-                                        tint = if (isBedtime) MaterialTheme.colorScheme.primary else MaterialTheme.netnestExtendedColors.statusOnline,
-                                        modifier = Modifier.size(14.dp)
-                                    )
                                     Text(
-                                        text = member.statusText ?: if (isBedtime) stringResource(R.string.dashboard_home_schedule_active_tag) else stringResource(R.string.dashboard_home_status_protected),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        text = when (member.assignedDeviceCount) {
+                                            0 -> stringResource(R.string.dashboard_home_child_no_devices)
+                                            1 -> stringResource(R.string.dashboard_home_child_devices_count_singular)
+                                            else -> stringResource(R.string.dashboard_home_child_devices_count, member.assignedDeviceCount)
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
 
-                            // Edit Rules Tonal Button
+                            // Protection ON / OFF status pill (Item 3)
+                            val isOn = member.isProtected
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = if (isOn) MaterialTheme.colorScheme.tertiaryContainer
+                                        else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(
+                                            if (isOn) com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check
+                                            else com.vibedevs3.netnest.core.ui.R.drawable.ic_shield
+                                        ),
+                                        contentDescription = null,
+                                        tint = if (isOn) MaterialTheme.colorScheme.onTertiaryContainer
+                                               else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = member.statusText ?: if (isOn) "Protection ON" else "Protection OFF",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = if (isOn) MaterialTheme.colorScheme.onTertiaryContainer
+                                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            // Manage button
                             Button(
                                 onClick = { onNavigateToChildDetail(member.id) },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(50),
                                 colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = if (index % 2 == 0) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer,
-                                    contentColor = if (index % 2 == 0) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onTertiaryContainer
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(38.dp)
+                                    .height(36.dp)
+                                    .clip(RoundedCornerShape(50))
                             ) {
                                 Text(
-                                    text = stringResource(R.string.dashboard_home_edit_rules_cta),
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                                    text = "Manage",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
                                 )
                             }
                         }
@@ -1012,9 +909,10 @@ private fun HomeFamilyProfilesSection(
             // Add Child Profile Button
             Surface(
                 shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
                     .clickable(onClick = onAddChildProfile)
             ) {
                 Row(
@@ -1042,7 +940,7 @@ private fun HomeFamilyProfilesSection(
             // Empty Profiles state
             Surface(
                 shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onNavigateToChildren)
@@ -1076,7 +974,7 @@ private fun HomeFamilyProfilesSection(
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
                         onClick = onAddChildProfile,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(50),
                         modifier = Modifier.height(44.dp)
                     ) {
                         Text(
@@ -1115,12 +1013,48 @@ private fun HomeDnsTrafficHeroCard(
         numberFormatter.format(blockedQueries)
     )
 
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        // Section Header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Today's DNS Traffic",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onNavigateToActivity)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = stringResource(R.string.dashboard_home_view_all_action),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+    }
+
     Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onNavigateToActivity)
+            .clip(RoundedCornerShape(24.dp))
             .semantics(mergeDescendants = true) {
                 contentDescription = summaryDesc
             }
@@ -1219,7 +1153,7 @@ private fun HomeDnsTrafficHeroCard(
                 // Left Stat Box: Filtering Efficacy
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
@@ -1246,7 +1180,7 @@ private fun HomeDnsTrafficHeroCard(
                 // Right Stat Box: Peak Protection / Active Schedule
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
@@ -1314,7 +1248,7 @@ private fun HomeDnsTrafficHeroCard(
             // Real Time Distribution Chart from Room TrafficSeries
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surface,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clearAndSetSemantics { }
@@ -1395,7 +1329,7 @@ private fun HomeActiveSchedulesSection(
         // Section Header
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -1403,25 +1337,16 @@ private fun HomeActiveSchedulesSection(
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface
             )
-
-            Text(
-                text = if (uiState.activeSchedules.isNotEmpty()) {
-                    stringResource(R.string.dashboard_home_schedules_running, uiState.activeSchedules.size)
-                } else {
-                    stringResource(R.string.dashboard_active_schedules_manage)
-                },
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable(onClick = onNavigateToSchedules)
-            )
         }
 
         if (uiState.activeSchedules.isNotEmpty()) {
             uiState.activeSchedules.forEach { schedule ->
                 Surface(
                     shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth()
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
                 ) {
                     Row(
                         modifier = Modifier
@@ -1429,11 +1354,12 @@ private fun HomeActiveSchedulesSection(
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Leading Icon Avatar
+                        // Schedule icon
                         Surface(
                             shape = CircleShape,
-                            color = if (schedule.isBedtime) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.tertiaryContainer,
-                            modifier = Modifier.size(46.dp)
+                            color = if (schedule.isBedtime) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.tertiaryContainer,
+                            modifier = Modifier.size(44.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
@@ -1442,8 +1368,9 @@ private fun HomeActiveSchedulesSection(
                                         else com.vibedevs3.netnest.core.ui.R.drawable.ic_menu_book
                                     ),
                                     contentDescription = null,
-                                    tint = if (schedule.isBedtime) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onTertiaryContainer,
-                                    modifier = Modifier.size(22.dp)
+                                    tint = if (schedule.isBedtime) MaterialTheme.colorScheme.onPrimaryContainer
+                                           else MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                         }
@@ -1457,44 +1384,21 @@ private fun HomeActiveSchedulesSection(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(2.dp))
+                            // Show child name if available, then time window
+                            val subtitle = buildString {
+                                if (!schedule.childName.isNullOrBlank()) {
+                                    append(schedule.childName)
+                                    append(" · ")
+                                }
+                                append(schedule.windowLabel)
+                            }
                             Text(
-                                text = "${schedule.targetSummary} • ${schedule.windowLabel}",
+                                text = subtitle,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                if (schedule.isCrossMidnight) {
-                                    Icon(
-                                        imageVector = Icons.Default.Refresh,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.dashboard_home_crosses_midnight),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.tertiary,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.dashboard_home_study_lists_enabled),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.tertiary
-                                    )
-                                }
-                            }
                         }
 
                         Spacer(modifier = Modifier.width(8.dp))
@@ -1517,7 +1421,7 @@ private fun HomeActiveSchedulesSection(
             // Real Empty State when no schedules are active
             Surface(
                 shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onNavigateToSchedules)
@@ -1568,12 +1472,23 @@ private fun HomeRecentDnsRequestsSection(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            Text(
-                text = stringResource(R.string.dashboard_home_view_live_log),
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable(onClick = onNavigateToActivity)
-            )
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onNavigateToActivity)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = stringResource(R.string.dashboard_home_view_all_action),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
         }
 
         if (uiState.recentDnsRequests.isNotEmpty()) {
@@ -1591,93 +1506,122 @@ private fun HomeRecentDnsRequestsSection(
                     clientName,
                     request.formattedTime
                 )
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                    border = null,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(onClick = onNavigateToActivity)
                         .semantics(mergeDescendants = true) {
                             contentDescription = reqDesc
                         }
                 ) {
                     Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
                     ) {
-                        // Leading Icon (Blocked = Error, Allowed = Tertiary)
-                        Surface(
-                            shape = CircleShape,
-                            color = if (request.isBlocked) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer,
-                            modifier = Modifier.size(46.dp)
+                        // Block Status Emblem (40dp circular container with subtle error/tertiary tint)
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (request.isBlocked) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
+                                    else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f)
+                                ),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (request.isBlocked) Icons.Default.Close else Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = if (request.isBlocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onTertiaryContainer,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        // Middle: Domain & Badge row, then Client / Category / Time Subtitle
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = request.domain,
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = if (request.isBlocked) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer
-                                ) {
-                                    Text(
-                                        text = if (request.isBlocked) stringResource(R.string.dashboard_home_status_blocked) else stringResource(R.string.dashboard_home_status_allowed),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = if (request.isBlocked) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onTertiaryContainer,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(2.dp))
-
-                            Text(
-                                text = "${request.clientOrProfile} • ${request.categoryOrRule} • ${request.formattedTime}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                            Icon(
+                                painter = painterResource(
+                                    if (request.isBlocked) com.vibedevs3.netnest.core.ui.R.drawable.ic_block
+                                    else com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check
+                                ),
+                                contentDescription = null,
+                                tint = if (request.isBlocked) MaterialTheme.colorScheme.error
+                                       else MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(14.dp))
 
-                        // Trailing Action Pill Button ("Rule" or "Info")
+                        // Main Info Column
+                        Column(modifier = Modifier.weight(1f)) {
+                            // Domain Name
+                            Text(
+                                text = request.domain,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+
+                            Spacer(modifier = Modifier.height(2.dp))
+
+                            // Client Info • Relative Timestamp
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = request.clientOrProfile,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.tertiary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                Text(
+                                    text = "•",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                )
+                                Text(
+                                    text = request.formattedTime,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            // Category Tag (if present and non-blank)
+                            val detailText = request.categoryOrRule?.takeIf { it.isNotBlank() }
+                            if (detailText != null) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = detailText,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (request.isBlocked) MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
+                                           else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(10.dp))
+
+                        // Trailing Status Pill Badge
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            modifier = Modifier.clickable(onClick = onNavigateToActivity)
+                            shape = RoundedCornerShape(50),
+                            color = if (request.isBlocked) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
+                                    else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
+                            contentColor = if (request.isBlocked) MaterialTheme.colorScheme.error
+                                           else MaterialTheme.colorScheme.tertiary
                         ) {
                             Text(
-                                text = if (request.isBlocked) stringResource(R.string.dashboard_home_action_rule) else stringResource(R.string.dashboard_home_action_info),
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                                text = if (request.isBlocked) stringResource(R.string.dashboard_home_status_blocked_caps)
+                                       else stringResource(R.string.dashboard_home_status_allowed_caps),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                             )
                         }
                     }
@@ -1687,7 +1631,7 @@ private fun HomeRecentDnsRequestsSection(
             // Real Empty State when no recent requests exist
             Surface(
                 shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onNavigateToActivity)
@@ -1717,52 +1661,6 @@ private fun HomeRecentDnsRequestsSection(
     }
 }
 
-@Composable
-private fun HomeDnsBoundaryCard() {
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            Icon(
-                imageVector = Icons.Default.Info,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = stringResource(R.string.dashboard_dns_boundary_card_text),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-/** "LAN 192.168.0.10 · DNS 53 · 6 ms", omitting anything the box did not report. */
-@Composable
-private fun boxMetaLine(uiState: DashboardUiState): String {
-    val info = uiState.systemInfo
-    val lanIp = info?.lanIp
-    val dnsPort = info?.dnsPort ?: 53
-    val base = if (lanIp.isNullOrBlank()) {
-        stringResource(R.string.dashboard_home_box_meta_no_ip, dnsPort)
-    } else {
-        stringResource(R.string.dashboard_home_box_meta, lanIp, dnsPort)
-    }
-    // Latency is only appended when the box actually measured it.
-    return info?.dnsLatencyMs?.let { latency ->
-        "$base · ${stringResource(R.string.dashboard_home_latency, latency)}"
-    } ?: base
-}
-
 /**
  * Chart axis label for the selected window: a 12-hour clock tick ("3 PM") for the
  * 24h view, day-of-month for the 7d view. Both come from the shared formatter, so
@@ -1788,14 +1686,14 @@ private fun TrafficRangePill(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(50),
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
         contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         border = if (isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                fontWeight = FontWeight.Medium
             ),
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
         )
@@ -1803,7 +1701,6 @@ private fun TrafficRangePill(
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChildrenTabContent(
     uiState: DashboardUiState,
@@ -2195,10 +2092,10 @@ private data class DnsLeakCardData(
 
 @Composable
 private fun DnsHealthCard(
+    modifier: Modifier = Modifier,
     report: com.vibedevs3.netnest.domain.health.model.DnsDiagnosticReport?,
     onFixLeak: () -> Unit,
-    onRecheck: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onRecheck: () -> Unit = {}
 ) {
     if (report == null || report.status == DnsShieldStatus.UNKNOWN || report.status == DnsShieldStatus.OFF_WIFI || report.status == DnsShieldStatus.SHIELDED) {
         return

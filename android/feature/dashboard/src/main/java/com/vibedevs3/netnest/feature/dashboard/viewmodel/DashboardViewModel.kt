@@ -436,8 +436,8 @@ class DashboardViewModel @Inject constructor(
                     current.copy(
                         isBoxConfigured = isConfigured,
                         configuredBoxUrl = configuredUrl,
-                        isBoxReachable = if (!isConfigured) false else current.isBoxReachable,
-                        isBoxConnected = if (!isConfigured) false else current.isBoxConnected,
+                        isBoxReachable = isConfigured && current.isBoxReachable,
+                        isBoxConnected = isConfigured && current.isBoxConnected,
                         protectionStatus = if (!isConfigured) BoxProtectionStatus.UNAVAILABLE else current.protectionStatus
                     )
                 }
@@ -488,7 +488,7 @@ class DashboardViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     isCheckingReachability = true,
-                    isRefreshing = if (isPullToRefresh) true else it.isRefreshing
+                    isRefreshing = isPullToRefresh || it.isRefreshing
                 )
             }
             val probeResult = probeBoxHealthUseCase(url)
@@ -573,13 +573,9 @@ class DashboardViewModel @Inject constructor(
                             schedule.name.contains("sleep", ignoreCase = true) ||
                             schedule.name.contains("night", ignoreCase = true) ||
                             schedule.isCrossMidnight
-                        val targetSummary = if (cachedProfiles.isNotEmpty()) {
-                            val names = cachedProfiles.take(2).joinToString(" & ") { it.name }
-                            val totalDevs = cachedDevices.size
-                            if (totalDevs > 0) "$names ($totalDevs devices)" else names
-                        } else {
-                            "All devices"
-                        }
+                        // Link each schedule to the child profile that owns its policy.
+                        val matchedProfile = cachedProfiles.firstOrNull { it.policyId == schedule.policyId }
+                        val targetSummary = matchedProfile?.name ?: "All devices"
                         ActiveScheduleUiModel(
                             id = schedule.id,
                             name = schedule.name,
@@ -588,7 +584,10 @@ class DashboardViewModel @Inject constructor(
                             isCrossMidnight = schedule.isCrossMidnight,
                             targetSummary = targetSummary,
                             isBedtime = isBedtime,
-                            isEnabled = schedule.enabled
+                            isEnabled = schedule.enabled,
+                            childName = matchedProfile?.name,
+                            childId = matchedProfile?.id,
+                            childAvatarUrl = matchedProfile?.description
                         )
                     }
 
@@ -788,16 +787,11 @@ class DashboardViewModel @Inject constructor(
         val protectedCount = cachedDevices.count { it.enabled }
         val unassigned = cachedDevices.count { it.profileId == null }
         val isBedtime = _uiState.value.isScheduleActive
-        val activeScheduleName = _uiState.value.activeScheduleName
         val glanceList = cachedProfiles.map { p ->
             val assignedCount = cachedDevices.count { it.profileId == p.id }
-            val statusText = if (!p.enabled) {
-                null
-            } else if (isBedtime) {
-                activeScheduleName ?: "Schedule active"
-            } else {
-                "Protected"
-            }
+            // Show Protection ON / OFF based on the profile's enabled state.
+            // Schedule activity is surfaced separately in HomeActiveSchedulesSection.
+            val statusText = if (p.enabled) "Protection ON" else "Protection OFF"
             FamilyGlanceUiModel(
                 id = p.id,
                 name = p.name,
@@ -922,7 +916,7 @@ class DashboardViewModel @Inject constructor(
                     val ruleOrCat = event.category
                         ?: event.matchedRule
                         ?: event.ruleSource
-                        ?: if (event.action == QueryAction.BLOCK) "Blocked" else "Allowed"
+                        ?: ""
                     RecentDnsRequestUiModel(
                         id = event.id,
                         domain = event.domain,

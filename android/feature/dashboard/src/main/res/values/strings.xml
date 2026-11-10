@@ -37,7 +37,7 @@
     <string name="dashboard_home_box_unreachable_title">NetNest Box Unreachable</string>
     <string name="dashboard_home_box_unreachable_desc">Cannot connect to your NetNest Box. Check power and home network.</string>
     <string name="dashboard_home_retry_connection">Retry Connection</string>
-    <string name="dashboard_global_filtering_label">Family Protection</string>
+    <string name="dashboard_global_filtering_label">Box DNS</string>
     <string name="dashboard_global_filtering_desc_on">Enforcing rules on assigned child devices · Other devices browse unrestricted</string>
     <string name="dashboard_global_filtering_desc_on_children">Enforcing rules for %1$s (%2$d devices) · Unassigned devices browse unrestricted</string>
     <string name="dashboard_global_filtering_desc_on_devices">Protecting %1$d assigned devices · Other home devices browse unrestricted</string>
@@ -200,7 +200,7 @@
     <string name="dashboard_home_box_meta">LAN %1$s · DNS port %2$d</string>
     <string name="dashboard_home_box_meta_no_ip">DNS port %1$d</string>
     <string name="dashboard_home_latency">%1$d ms</string>
-    <string name="dashboard_pause_desc">Pause protection for all child profiles</string>
+    <string name="dashboard_pause_desc">Temporary pause protection for all child profiles</string>
     <string name="dashboard_pause_active">Protection paused until %1$s · All devices browsing unrestricted</string>
 
     <string name="dashboard_attention_filtering_off_title">DNS filtering is off</string>
@@ -379,5 +379,13 @@
     <string name="dashboard_schedule_switch_desc">%1$s schedule toggle</string>
     <string name="dashboard_family_card_desc">%1$s, %2$d assigned devices. Double tap to view rules and schedules.</string>
     <string name="dashboard_recent_request_desc">%1$s, %2$s, for %3$s at %4$s</string>
+    <!-- Commercial Dashboard Additions -->
+    <string name="dashboard_home_status_blocked_caps">BLOCKED</string>
+    <string name="dashboard_home_status_allowed_caps">ALLOWED</string>
+    <string name="dashboard_home_protection_on">Protection ON</string>
+    <string name="dashboard_home_protection_off">Protection OFF</string>
+    <string name="dashboard_home_box_meta_active">Home Network Protection</string>
+    <string name="dashboard_home_box_meta_disabled">Protection Paused or Off</string>
+    <string name="dashboard_home_manage_rules_cta">Manage</string>
 </resources>
 

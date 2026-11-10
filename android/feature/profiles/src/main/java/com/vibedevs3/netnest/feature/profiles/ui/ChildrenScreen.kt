@@ -470,7 +470,6 @@ private fun ChildProfileCard(
                 color = MaterialTheme.colorScheme.background,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
             ) {
                 Row(
                     modifier = Modifier
