@@ -3,6 +3,7 @@ package com.vibedevs3.netnest.feature.profiles.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vibedevs3.netnest.core.common.network.meansBoxOffline
 import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.feature.profiles.model.AssignableDeviceUiModel
@@ -471,7 +472,7 @@ class ChildProfileViewModel @Inject constructor(
             } catch (e: Exception) {
                 Result.failure(e)
             }
-            val reachable = result.isSuccess
+            val reachable = !result.exceptionOrNull().meansBoxOffline()
             _uiState.update { current ->
                 current.copy(
                     isSyncingDevices = false,

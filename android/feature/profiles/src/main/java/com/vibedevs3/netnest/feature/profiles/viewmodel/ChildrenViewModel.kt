@@ -2,6 +2,7 @@ package com.vibedevs3.netnest.feature.profiles.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vibedevs3.netnest.core.common.network.meansBoxOffline
 import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.feature.profiles.model.AssignableDeviceUiModel
@@ -163,7 +164,7 @@ class ChildrenViewModel @Inject constructor(
             }
 
             val syncResult = syncProfilesUseCase()
-            val reachable = syncResult.isSuccess
+            val reachable = !syncResult.exceptionOrNull().meansBoxOffline()
             _uiState.update {
                 it.copy(
                     isLoading = false,
@@ -242,7 +243,7 @@ class ChildrenViewModel @Inject constructor(
             } catch (e: Exception) {
                 Result.failure(e)
             }
-            val reachable = result.isSuccess
+            val reachable = !result.exceptionOrNull().meansBoxOffline()
             _uiState.update { current ->
                 current.copy(
                     isSyncingDevices = false,

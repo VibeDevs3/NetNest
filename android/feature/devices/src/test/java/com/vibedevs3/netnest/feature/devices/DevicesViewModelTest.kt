@@ -248,6 +248,20 @@ class DevicesViewModelTest {
     }
 
     @Test
+    fun `refreshDevices when the box answers 401 stays reachable`() = runTest {
+        appSettingsRepository.storedUrl.value = "http://192.168.0.171:8000/api/v1/"
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        deviceRepository.syncResultToReturn = Result.failure(HttpException("HTTP 401 Unauthorized"))
+
+        viewModel.refreshDevices(isInitial = false)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isBoxReachable)
+    }
+
+    @Test
     fun `refreshDevices when sync fails sets sync error message`() = runTest {
         appSettingsRepository.storedUrl.value = "http://192.168.0.171:8000/api/v1/"
         val viewModel = createViewModel()
@@ -674,4 +688,5 @@ class DevicesViewModelTest {
         assertEquals("Generic Device", com.vibedevs3.netnest.feature.devices.model.formatDeviceCategory("generic"))
     }
 
+    private class HttpException(message: String) : Exception(message)
 }

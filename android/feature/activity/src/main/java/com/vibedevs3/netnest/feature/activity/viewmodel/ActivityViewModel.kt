@@ -2,6 +2,7 @@ package com.vibedevs3.netnest.feature.activity.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vibedevs3.netnest.core.common.network.meansBoxOffline
 import com.vibedevs3.netnest.core.ui.text.UiText
 import com.vibedevs3.netnest.domain.activity.model.QueryAction
 import com.vibedevs3.netnest.domain.activity.usecase.ClearActivityUseCase
@@ -185,7 +186,7 @@ class ActivityViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        isBoxReachable = false,
+                        isBoxReachable = !errorThrowable.meansBoxOffline(),
                         errorMessage = errorThrowable.toUserFriendlyError()
                     )
                 }
