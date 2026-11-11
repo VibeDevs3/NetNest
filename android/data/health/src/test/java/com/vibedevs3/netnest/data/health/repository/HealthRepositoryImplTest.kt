@@ -170,7 +170,7 @@ class HealthRepositoryImplTest {
 
         assertTrue(result.isSuccess)
         val info = result.getOrNull()!!
-        assertEquals("NetNest Box", info.boxName)
+        assertEquals("NetNest One", info.boxName)
         assertEquals("NetNest One", info.boxModel)
         assertEquals("1.0.0", info.firmwareVersion)
         assertEquals(6, info.dnsLatencyMs)
@@ -224,7 +224,7 @@ class HealthRepositoryImplTest {
 
         override suspend fun getSystemInfo(): com.vibedevs3.netnest.data.health.remote.SystemInfoDto =
             com.vibedevs3.netnest.data.health.remote.SystemInfoDto(
-                boxName = "NetNest Box",
+                boxName = "NetNest One",
                 lanIp = "192.168.0.10",
                 dnsPort = 53,
                 dnsEngineVersion = "0.107.52",

@@ -38,7 +38,6 @@ fun MainScreen(
     onSignOut: () -> Unit,
     onConnectBox: () -> Unit,
     onNavigateToChildDetail: (Int) -> Unit,
-    onNavigateToDiagnostics: () -> Unit,
     onNavigateToRouterGuide: () -> Unit,
     onManageBoxProfile: () -> Unit,
     onNavigateToAccount: () -> Unit,

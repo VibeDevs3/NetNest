@@ -197,9 +197,6 @@ class MainActivity : ComponentActivity() {
                                         onNavigateToChildDetail = { profileId ->
                                             navController.navigate(ChildProfileDetailRoute(profileId))
                                         },
-                                        onNavigateToDiagnostics = {
-                                            navController.navigate(DiagnosticsRoute)
-                                        },
                                         onNavigateToRouterGuide = {
                                             navController.navigate(RouterDnsGuideRoute)
                                         },
@@ -236,7 +233,6 @@ class MainActivity : ComponentActivity() {
                                     BackHandler { navController.popBackStack() }
                                     BoxProfileScreen(
                                         onNavigateBack = { navController.popBackStack() },
-                                        onNavigateToDiagnostics = { navController.navigate(DiagnosticsRoute) },
                                         onNavigateToRouterGuide = { navController.navigate(RouterDnsGuideRoute) },
                                         onNavigateToConnectBox = {
                                             navController.navigate(ConnectBoxRoute) {

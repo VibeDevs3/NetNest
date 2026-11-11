@@ -122,7 +122,7 @@ The NetNest Box's hardware/OS clock is the sole authority for time evaluation, c
 - **Parent Scenario:**
   - *Given* a parent is managing their home network and navigates to the NetNest Box Profile screen,
   - *When* viewing the screen,
-  - *Then* the parent sees the Box identity from `GET /api/v1/system/info` (name "NetNest Box", model "NetNest One", firmware version), LAN IP address, DNS port, live health indicators (Control Plane, Local Storage, DNS Filter, Sync), and the Global Filtering switch.
+  - *Then* the parent sees the Box identity from `GET /api/v1/system/info` (name and model "NetNest One", firmware version), LAN IP address, DNS port, live health indicators (Control Plane, Local Storage, DNS Filter, Sync), and the Global Filtering switch.
   - *When* the parent selects "Change Box Passcode",
   - *Then* an authenticated bottom sheet or dialog prompts for the current passcode and new passcode (minimum 8 characters), validates inputs, updates credentials via `PUT /api/v1/auth/password`, and securely updates stored Keystore tokens without leaking secrets.
   - *When* the parent selects "Disconnect",

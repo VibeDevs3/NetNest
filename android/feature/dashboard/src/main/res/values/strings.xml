@@ -22,7 +22,7 @@
     <string name="dashboard_home_unpaired_description">Connect your NetNest Box to start protecting your home network</string>
     <string name="dashboard_home_pair_box_button">Pair a Box</string>
     <string name="dashboard_home_add_box_content_desc">Pair or switch NetNest Box</string>
-    <string name="dashboard_home_box_title">NetNest Box</string>
+    <string name="dashboard_home_box_title">NetNest One</string>
     <string name="dashboard_home_box_subtitle">NetNest One</string>
     <string name="dashboard_home_status_online">Online</string>
     <string name="dashboard_home_status_connected">Connected</string>

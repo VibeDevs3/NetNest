@@ -1,12 +1,12 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- System Diagnostics -->
-    <string name="diagnostics_title">System Diagnostics</string>
-    <string name="diagnostics_desc">Real-time health breakdown of NetNest Box components</string>
+    <string name="diagnostics_title">Connection check</string>
+    <string name="diagnostics_desc">One check for your NetNest One on the home network.</string>
     <string name="diagnostics_system_status">System Status</string>
-    <string name="diagnostics_healthy">All Systems Operational</string>
-    <string name="diagnostics_degraded">Degraded Performance</string>
-    <string name="diagnostics_offline">Offline / Unreachable</string>
+    <string name="diagnostics_healthy">Online</string>
+    <string name="diagnostics_degraded">Needs attention</string>
+    <string name="diagnostics_offline">Offline</string>
     <string name="diagnostics_api_service">Control Plane</string>
     <string name="diagnostics_api_healthy">Responding</string>
     <string name="diagnostics_database">Local Storage</string>
@@ -22,7 +22,9 @@
     <string name="diagnostics_connection_local">Home Wi-Fi • Local Network</string>
     <string name="diagnostics_latency">Network Latency</string>
     <string name="diagnostics_last_checked">Last Verified</string>
-    <string name="diagnostics_run_now">Run Diagnostics Now</string>
+    <string name="diagnostics_run_now">Check again</string>
+    <string name="diagnostics_result_online_desc">Your NetNest One is responding on the home network.</string>
+    <string name="diagnostics_result_attention_desc">Your NetNest One is not responding. Check that the router sends DNS to NetNest One.</string>
     <string name="diagnostics_router_guide_button">Open Router DNS Setup Guide</string>
     <string name="diagnostics_unconnected_title">Box Not Connected</string>
     <string name="diagnostics_unconnected_desc">Connect your NetNest Box over local Wi-Fi to run hardware diagnostics.</string>
@@ -65,10 +67,14 @@
     <string name="router_guide_detected_router">Detected Router: %1$s</string>
 
     <!-- NetNest Box Profile -->
-    <string name="box_profile_title">NetNest Box Profile</string>
+    <string name="box_profile_title">NetNest One</string>
     <string name="box_profile_device_header">Hardware Details</string>
     <string name="box_profile_name_label">Name</string>
-    <string name="box_profile_name_value">NetNest Box</string>
+    <string name="box_profile_name_value">NetNest One</string>
+    <string name="box_profile_status_online">Online</string>
+    <string name="box_profile_status_needs_attention">Needs attention</string>
+    <string name="box_profile_attention_desc">This NetNest One is not responding on your home Wi-Fi.</string>
+    <string name="box_profile_attention_action">Check router DNS</string>
     <string name="box_profile_model_label">Device Model</string>
     <string name="box_profile_model_value">NetNest One</string>
     <string name="box_profile_firmware_label">Firmware Version</string>

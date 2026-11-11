@@ -85,7 +85,7 @@ class NsdBoxDiscoveryRepositoryImpl @Inject constructor(
 
                         val txtName = txtAttribute(resolvedInfo, "name")
                         val txtModel = txtAttribute(resolvedInfo, "model")
-                        val serviceName = txtName ?: resolvedInfo.serviceName ?: "NetNest Box"
+                        val serviceName = txtName ?: resolvedInfo.serviceName ?: "NetNest One"
 
                         // Validate with real health check using structured concurrency
                         this@callbackFlow.launch(Dispatchers.IO) {

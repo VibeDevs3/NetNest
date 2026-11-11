@@ -1,11 +1,11 @@
 <?xml version="1.0" standalone='no'?>
 <!DOCTYPE service-group SYSTEM "avahi-service.dtd">
 <service-group>
-  <name replace-wildcards="yes">NetNest Box on %h</name>
+  <name replace-wildcards="yes">NetNest One on %h</name>
   <service>
     <type>_netnest._tcp</type>
     <port>8000</port>
-    <txt-record>name=NetNest Box</txt-record>
+    <txt-record>name=NetNest One</txt-record>
     <txt-record>model=NetNest One</txt-record>
     <txt-record>version=1.0.0</txt-record>
     <txt-record>api=/api/v1</txt-record>

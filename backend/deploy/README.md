@@ -30,7 +30,7 @@ avahi-browse -rt _netnest._tcp
 - **Service Type**: `_netnest._tcp`
 - **Port**: `8000`
 - **TXT Records**:
-  - `name=NetNest Box`
+  - `name=NetNest One`
   - `version=1.0.0`
   - `api=/api/v1`
 

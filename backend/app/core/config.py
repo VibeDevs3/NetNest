@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     ADGUARD_TIMEOUT_SECONDS: int = 5
 
     # Appliance identity and DNS probe target (diagnostics only)
-    BOX_NAME: str = "NetNest Box"
+    BOX_NAME: str = "NetNest One"
     BOX_MODEL: str = "NetNest One"
     FIRMWARE_VERSION: str = "1.0.0"
     DNS_PROBE_HOST: str = "127.0.0.1"

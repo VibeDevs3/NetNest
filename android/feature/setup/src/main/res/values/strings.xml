@@ -62,8 +62,8 @@
     <string name="connect_box_scan_again">Search Again</string>
 
     <!-- Active Connected State -->
-    <string name="connect_box_device_name">NetNest Box</string>
-    <string name="connect_box_connected_title">NetNest Box</string>
+    <string name="connect_box_device_name">NetNest One</string>
+    <string name="connect_box_connected_title">NetNest One</string>
     <string name="connect_box_connected_desc">Connected and protecting your home network</string>
     <string name="connect_box_status_online">Online • Protection Active</string>
     <string name="connect_box_status_offline">Offline • Appliance Unreachable</string>

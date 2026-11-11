@@ -1,5 +1,19 @@
 # NetNest — Changelog
 
+## 1.10.29 - Box Profile commercial redesign
+
+### Added / Changed
+
+- **Box Profile (`BoxProfileScreen.kt`)**:
+  - Removed the Family Protection Engine card. Global filtering stays on Home.
+  - Appliance name and model are both `NetNest One`. Box Profile hero is vertical: box image, model name, plain health text.
+  - Removed the System Diagnostics tool from Box Profile. A problem shows one line and a Check router DNS action. The leftover Connection check screen is one result plus that same action.
+  - Replaced bordered cards with `surface` groups: 24.dp hero, `groupedCornerShape()` detail and tool rows, pill buttons (`RoundedCornerShape(percent = 50)`), no borders.
+  - Removed the top bar refresh action. Pull-to-refresh matches Children (primary loading indicator).
+  - Deleted the unused Smart DHCP card.
+
+---
+
 ## 1.10.28 - Launch polish: Box identity and Home IP cleanup
 
 ### Added / Changed

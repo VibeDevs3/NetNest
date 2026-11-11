@@ -1829,17 +1829,11 @@ private fun NetNestBoxUnreachableCard(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = boxName?.takeIf { it.isNotBlank() }
+                        text = boxModel?.takeIf { it.isNotBlank() }
+                            ?: boxName?.takeIf { it.isNotBlank() }
                             ?: stringResource(R.string.dashboard_home_box_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = boxModel?.takeIf { it.isNotBlank() }
-                            ?: stringResource(R.string.dashboard_home_box_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Spacer(modifier = Modifier.height(6.dp))

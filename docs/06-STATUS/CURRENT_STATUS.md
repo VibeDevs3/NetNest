@@ -22,8 +22,11 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Box Profile commercial redesign (2026-11-11)
+- Box Profile uses a surface hero, grouped detail/tool rows, and pill actions. No Family Protection Engine card, no top-bar refresh, no borders. Pull-to-refresh matches Children.
+
 ### Launch polish: Box identity and Home IP cleanup (2026-11-11)
-- **Identity SKU**: Display name `NetNest Box`, model `NetNest One`, firmware `1.0.0` from box `GET /api/v1/system/info` (`BOX_NAME` / `BOX_MODEL` / `FIRMWARE_VERSION`).
+- **Identity SKU**: Display name and model are both `NetNest One`. Firmware `1.0.0` from `GET /api/v1/system/info`.
 - **Home**: Title and model come from the box. Unreachable card no longer prints the management URL.
 - **Box Profile**: Name, model, firmware, LAN IP, and DNS port come from system info. Local IP is never `:8000/api/v1`.
 - **Router DNS**: Live LAN IP only. No lab IP fallbacks. Diagnostics copy is parent-facing (Control Plane / Local Storage / DNS Filter). App version `1.0.0`.

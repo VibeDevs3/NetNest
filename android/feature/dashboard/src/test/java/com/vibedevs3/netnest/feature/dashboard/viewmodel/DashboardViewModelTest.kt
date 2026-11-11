@@ -906,7 +906,7 @@ class DashboardViewModelTest {
         testScheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
-        assertEquals("NetNest Box", state.systemInfo?.boxName)
+        assertEquals("NetNest One", state.systemInfo?.boxName)
         assertEquals("NetNest One", state.systemInfo?.boxModel)
         assertEquals("1.0.0", state.systemInfo?.firmwareVersion)
         assertEquals("192.168.0.10", state.systemInfo?.lanIp)
@@ -1171,7 +1171,7 @@ class DashboardViewModelTest {
 
         override suspend fun getSystemInfo(): Result<BoxSystemInfo> = Result.success(
             BoxSystemInfo(
-                boxName = "NetNest Box",
+                boxName = "NetNest One",
                 lanIp = "192.168.0.10",
                 dnsPort = 53,
                 dnsEngineVersion = "0.107.52",

@@ -119,7 +119,7 @@ class DashboardConnectedStateStringsTest {
         assertFalse(englishMap["dashboard_home_status_online"]!!.contains("Protected", ignoreCase = true))
 
         // Verify device fallback title
-        assertEquals("NetNest Box", englishMap["dashboard_home_box_title"])
+        assertEquals("NetNest One", englishMap["dashboard_home_box_title"])
         assertEquals("NetNest One", englishMap["dashboard_home_box_subtitle"])
 
         // Verify gateway diagnostics format

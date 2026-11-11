@@ -57,7 +57,7 @@ class BoxProfileViewModelTest {
         getSystemInfoUseCase = mockk()
         coEvery { getSystemInfoUseCase() } returns Result.success(
             BoxSystemInfo(
-                boxName = "NetNest Box",
+                boxName = "NetNest One",
                 lanIp = "192.168.1.100",
                 dnsPort = 53,
                 boxModel = "NetNest One",
@@ -126,7 +126,7 @@ class BoxProfileViewModelTest {
             assertFalse(state.isLoading)
             assertNotNull(state.health)
             assertTrue(state.isFilteringEnabled)
-            assertEquals("NetNest Box", state.boxName)
+            assertEquals("NetNest One", state.boxName)
             assertEquals("NetNest One", state.boxModel)
             assertEquals("1.0.0", state.firmwareVersion)
             assertEquals("192.168.1.100", state.lanIp)
@@ -147,7 +147,7 @@ class BoxProfileViewModelTest {
         )
         coEvery { probeBoxHealthUseCase("http://192.168.1.100:8000/api/v1/") } returns Result.success(fakeHealth)
         coEvery { getSystemInfoUseCase() } returns Result.success(
-            BoxSystemInfo(boxName = "NetNest Box", lanIp = null, boxModel = "NetNest One")
+            BoxSystemInfo(boxName = "NetNest One", lanIp = null, boxModel = "NetNest One")
         )
         boxBaseUrlFlow.value = Result.success("http://192.168.1.100:8000/api/v1/")
 

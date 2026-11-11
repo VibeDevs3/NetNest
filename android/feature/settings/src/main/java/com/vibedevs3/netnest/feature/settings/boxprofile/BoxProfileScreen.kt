@@ -1,6 +1,7 @@
 package com.vibedevs3.netnest.feature.settings.boxprofile
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,33 +16,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.AlertDialog
-import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
-import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,11 +40,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -65,34 +54,37 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
-import com.vibedevs3.netnest.core.ui.components.NetNestTopBarActionButton
+import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.feature.settings.R
 
 
-
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BoxProfileScreen(
     modifier: Modifier = Modifier,
     viewModel: BoxProfileViewModel = hiltViewModel(),
     onNavigateBack: () -> Unit,
-    onNavigateToDiagnostics: () -> Unit,
     onNavigateToRouterGuide: () -> Unit,
     onNavigateToConnectBox: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val pullToRefreshState = rememberPullToRefreshState()
 
     // Handle session termination navigation
     LaunchedEffect(uiState.sessionTerminated) {
@@ -122,16 +114,7 @@ fun BoxProfileScreen(
         topBar = {
             NetNestSecondaryTopAppBar(
                 title = stringResource(R.string.box_profile_title),
-                onNavigateBack = onNavigateBack,
-                actions = {
-                    if (uiState.isBoxConnected) {
-                        NetNestTopBarActionButton(
-                            icon = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.box_profile_refresh_button),
-                            onClick = { viewModel.loadBoxProfile(isPullToRefresh = false) }
-                        )
-                    }
-                }
+                onNavigateBack = onNavigateBack
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -140,6 +123,16 @@ fun BoxProfileScreen(
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = { viewModel.loadBoxProfile(isPullToRefresh = true) },
+            contentAlignment = Alignment.TopCenter,
+            state = pullToRefreshState,
+            indicator = {
+                PullToRefreshDefaults.LoadingIndicator(
+                    state = pullToRefreshState,
+                    isRefreshing = uiState.isRefreshing,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
@@ -156,7 +149,7 @@ fun BoxProfileScreen(
                                 modifier = Modifier
                                     .height(48.dp)
                                     .padding(horizontal = 16.dp),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = PillShape
                             ) {
                                 Text(stringResource(R.string.diagnostics_connect_button))
                             }
@@ -183,33 +176,22 @@ fun BoxProfileScreen(
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
-                        // 1. Hardware & Network Identity Card
-                        HardwareIdentityCard(uiState = uiState)
-
-                        // 2. Authoritative Global DNS Filtering Switch Card
-                        GlobalFilteringCard(
-                            isFilteringEnabled = uiState.isFilteringEnabled,
-                            isToggling = uiState.isTogglingFiltering,
-                            onToggle = { viewModel.toggleGlobalFiltering(it) }
+                        BoxIdentityHero(
+                            uiState = uiState,
+                            onCheckRouter = onNavigateToRouterGuide
                         )
-
-                        // 3. Management & Diagnostic Tools Card
-                        ManagementToolsCard(
-                            onNavigateToDiagnostics = onNavigateToDiagnostics,
+                        BoxDetailsGroup(uiState = uiState)
+                        BoxToolsGroup(
                             onNavigateToRouterGuide = onNavigateToRouterGuide,
                             onChangePasscode = { viewModel.openChangePasscodeDialog() }
                         )
-
-                        // 4. Session Card
-                        SessionManagementCard(
+                        BoxSessionActions(
                             isDisconnecting = uiState.isDisconnecting,
                             onDisconnect = { viewModel.disconnectSession() }
                         )
-
-                        // 5. Danger Zone Card (Separated hardware action)
-                        DangerZoneCard(
+                        BoxDangerActions(
                             isUnpairing = uiState.isUnpairing,
                             isDisconnecting = uiState.isDisconnecting,
                             isFactoryResetting = uiState.isFactoryResetting,
@@ -260,342 +242,167 @@ fun BoxProfileScreen(
     }
 }
 
+private val PillShape = RoundedCornerShape(percent = 50)
+private val CardShape = RoundedCornerShape(24.dp)
+
 @Composable
-private fun HardwareIdentityCard(
+private fun SectionLabel(
+    text: String,
+    color: Color = MaterialTheme.colorScheme.primary
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+        color = color,
+        modifier = Modifier.padding(start = 4.dp)
+    )
+}
+
+@Composable
+private fun BoxIdentityHero(
     uiState: BoxProfileUiState,
-    modifier: Modifier = Modifier
+    onCheckRouter: () -> Unit
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    val model = uiState.boxModel?.takeIf { it.isNotBlank() }
+        ?: uiState.boxName?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.box_profile_model_value)
+    val healthy = uiState.health?.isHealthy != false && uiState.health != null
+    val unknown = uiState.health == null
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CardShape,
+        color = MaterialTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.box_profile_device_header),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                // Health status badge using design system token
-                val isHealthy = uiState.health?.isHealthy == true
-                NetNestStatusPill(
-                    label = if (isHealthy) stringResource(R.string.diagnostics_status_healthy) else stringResource(R.string.diagnostics_status_degraded),
-                    level = if (isHealthy) NetNestStatusLevel.ONLINE else NetNestStatusLevel.WARNING
-                )
-            }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-            DetailRow(
-                label = stringResource(R.string.box_profile_name_label),
-                value = uiState.boxName?.takeIf { it.isNotBlank() }
-                    ?: stringResource(R.string.box_profile_name_value)
+            Image(
+                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected),
+                contentDescription = model,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(width = 160.dp, height = 112.dp)
             )
-
-            DetailRow(
-                label = stringResource(R.string.box_profile_model_label),
-                value = uiState.boxModel?.takeIf { it.isNotBlank() }
-                    ?: stringResource(R.string.box_profile_model_value)
-            )
-
-            DetailRow(
-                label = stringResource(R.string.box_profile_firmware_label),
-                value = uiState.firmwareVersion?.takeIf { it.isNotBlank() }
-                    ?: stringResource(R.string.box_profile_value_unavailable)
-            )
-
-            DetailRow(
-                label = stringResource(R.string.box_profile_ip_label),
-                value = uiState.lanIp?.takeIf { it.isNotBlank() }
-                    ?: stringResource(R.string.box_profile_value_unavailable)
-            )
-
-            DetailRow(
-                label = stringResource(R.string.box_profile_dns_port_label),
-                value = stringResource(
-                    R.string.box_profile_dns_port_value,
-                    uiState.dnsPort ?: 53
-                )
-            )
-
-            uiState.health?.latencyMs?.let { latency ->
-                val latencyText = when {
-                    latency < 25 -> stringResource(R.string.box_profile_latency_fast, latency)
-                    latency <= 60 -> stringResource(R.string.box_profile_latency_normal, latency)
-                    else -> stringResource(R.string.box_profile_latency_high, latency)
-                }
-                DetailRow(
-                    label = stringResource(R.string.box_profile_latency_label),
-                    value = latencyText
-                )
-            }
-
-            uiState.health?.lastCheckedFormatted?.let { lastChecked ->
-                DetailRow(
-                    label = stringResource(R.string.box_profile_last_verified_label),
-                    value = lastChecked
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DetailRow(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
-
-@Composable
-private fun GlobalFilteringCard(
-    isFilteringEnabled: Boolean,
-    isToggling: Boolean,
-    onToggle: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(
-                        text = stringResource(R.string.box_profile_filtering_card_title),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(
-                            if (isFilteringEnabled) R.string.box_profile_filtering_card_desc_active
-                            else R.string.box_profile_filtering_card_desc_paused
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                if (isToggling) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                } else {
-                    Switch(
-                        checked = isFilteringEnabled,
-                        onCheckedChange = onToggle,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = MaterialTheme.colorScheme.primary,
-                            checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ManagementToolsCard(
-    onNavigateToDiagnostics: () -> Unit,
-    onNavigateToRouterGuide: () -> Unit,
-    onChangePasscode: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp)
-        ) {
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = stringResource(R.string.box_profile_actions_header),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                text = model,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
-
-            ActionRowItem(
-                icon = Icons.Default.Settings,
-                title = stringResource(R.string.box_profile_action_diagnostics),
-                subtitle = stringResource(R.string.box_profile_action_diagnostics_desc),
-                onClick = onNavigateToDiagnostics
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = when {
+                    unknown -> stringResource(R.string.box_profile_value_unavailable)
+                    healthy -> stringResource(R.string.box_profile_status_online)
+                    else -> stringResource(R.string.box_profile_status_needs_attention)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = when {
+                    unknown -> MaterialTheme.colorScheme.onSurfaceVariant
+                    healthy -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.error
+                },
+                textAlign = TextAlign.Center
             )
-
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-            )
-
-            ActionRowItem(
-                icon = Icons.Default.Info,
-                title = stringResource(R.string.box_profile_action_router_guide),
-                subtitle = stringResource(R.string.box_profile_action_router_guide_desc),
-                onClick = onNavigateToRouterGuide
-            )
-
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-            )
-
-            ActionRowItem(
-                icon = Icons.Default.Lock,
-                title = stringResource(R.string.box_profile_action_change_passcode),
-                subtitle = stringResource(R.string.box_profile_action_change_passcode_desc),
-                onClick = onChangePasscode
-            )
+            if (!unknown && !healthy) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.box_profile_attention_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                FilledTonalButton(
+                    onClick = onCheckRouter,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                    shape = PillShape
+                ) {
+                    Text(stringResource(R.string.box_profile_attention_action))
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun ActionRowItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp)
+private fun BoxDetailsGroup(uiState: BoxProfileUiState) {
+    val unavailable = stringResource(R.string.box_profile_value_unavailable)
+    val rows = buildList {
+        add(
+            stringResource(R.string.box_profile_firmware_label) to
+                (uiState.firmwareVersion?.takeIf { it.isNotBlank() } ?: unavailable)
         )
-        Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        add(
+            stringResource(R.string.box_profile_ip_label) to
+                (uiState.lanIp?.takeIf { it.isNotBlank() } ?: unavailable)
+        )
+        add(
+            stringResource(R.string.box_profile_dns_port_label) to
+                stringResource(R.string.box_profile_dns_port_value, uiState.dnsPort ?: 53)
+        )
+        uiState.health?.latencyMs?.let { latency ->
+            val latencyText = when {
+                latency < 25 -> stringResource(R.string.box_profile_latency_fast, latency)
+                latency <= 60 -> stringResource(R.string.box_profile_latency_normal, latency)
+                else -> stringResource(R.string.box_profile_latency_high, latency)
+            }
+            add(stringResource(R.string.box_profile_latency_label) to latencyText)
         }
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp)
-        )
+        uiState.health?.lastCheckedFormatted?.let { checked ->
+            add(stringResource(R.string.box_profile_last_verified_label) to checked)
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionLabel(text = stringResource(R.string.box_profile_device_header))
+        GroupedValueRows(rows)
     }
 }
 
 @Composable
-private fun SessionManagementCard(
-    isDisconnecting: Boolean,
-    onDisconnect: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.box_profile_session_header),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            // Disconnect Session Button
-            OutlinedButton(
-                onClick = onDisconnect,
-                enabled = !isDisconnecting,
+private fun GroupedValueRows(rows: List<Pair<String, String>>) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        rows.forEachIndexed { index, (label, value) ->
+            val shape = groupedCornerShape(index = index, totalCount = rows.size)
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(14.dp)
+                    .clip(shape),
+                shape = shape,
+                color = MaterialTheme.colorScheme.surface
             ) {
-                if (isDisconnecting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
                     )
-                } else {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = value,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.End,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1.1f)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.box_profile_action_disconnect))
                 }
             }
         }
@@ -603,110 +410,189 @@ private fun SessionManagementCard(
 }
 
 @Composable
-private fun DangerZoneCard(
+private fun BoxToolsGroup(
+    onNavigateToRouterGuide: () -> Unit,
+    onChangePasscode: () -> Unit
+) {
+    val items = listOf(
+        BoxTool(
+            icon = Icons.Default.Info,
+            title = stringResource(R.string.box_profile_action_router_guide),
+            subtitle = stringResource(R.string.box_profile_action_router_guide_desc),
+            onClick = onNavigateToRouterGuide
+        ),
+        BoxTool(
+            icon = Icons.Default.Lock,
+            title = stringResource(R.string.box_profile_action_change_passcode),
+            subtitle = stringResource(R.string.box_profile_action_change_passcode_desc),
+            onClick = onChangePasscode
+        )
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionLabel(text = stringResource(R.string.box_profile_actions_header))
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            items.forEachIndexed { index, item ->
+                val shape = groupedCornerShape(index = index, totalCount = items.size)
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .clip(shape)
+                        .clickable(onClick = item.onClick),
+                    shape = shape,
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = item.icon,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = item.title,
+                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = item.subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class BoxTool(
+    val icon: ImageVector,
+    val title: String,
+    val subtitle: String,
+    val onClick: () -> Unit
+)
+
+@Composable
+private fun BoxSessionActions(
+    isDisconnecting: Boolean,
+    onDisconnect: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionLabel(text = stringResource(R.string.box_profile_session_header))
+        Text(
+            text = stringResource(R.string.box_profile_action_disconnect_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+        FilledTonalButton(
+            onClick = onDisconnect,
+            enabled = !isDisconnecting,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
+            shape = PillShape
+        ) {
+            if (isDisconnecting) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.box_profile_action_disconnect))
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoxDangerActions(
     isUnpairing: Boolean,
     isFactoryResetting: Boolean,
     isDisconnecting: Boolean,
     onUnpair: () -> Unit,
-    onFactoryReset: () -> Unit,
-    modifier: Modifier = Modifier
+    onFactoryReset: () -> Unit
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f)
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
+    val busy = isDisconnecting || isUnpairing || isFactoryResetting
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionLabel(
+            text = stringResource(R.string.box_profile_danger_zone_header),
+            color = MaterialTheme.colorScheme.error
+        )
+        Text(
+            text = stringResource(R.string.box_profile_danger_zone_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+        FilledTonalButton(
+            onClick = onUnpair,
+            enabled = !busy,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .heightIn(min = 48.dp),
+            shape = PillShape,
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer
+            )
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Warning,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(20.dp)
-                )
-                Text(
-                    text = stringResource(R.string.box_profile_danger_zone_header),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            if (isUnpairing) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
                     color = MaterialTheme.colorScheme.error
                 )
+            } else {
+                Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.box_profile_action_unpair))
             }
-
-            Text(
-                text = stringResource(R.string.box_profile_danger_zone_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            // Unpair Box Button (Phone disconnection)
-            OutlinedButton(
-                onClick = onUnpair,
-                enabled = !isDisconnecting && !isUnpairing && !isFactoryResetting,
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error
-                ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                if (isUnpairing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.box_profile_action_unpair))
-                }
-            }
-
-            // Factory Reset Box Button (Hardware Wipe)
-            Button(
-                onClick = onFactoryReset,
-                enabled = !isDisconnecting && !isUnpairing && !isFactoryResetting,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                if (isFactoryResetting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onError
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.Warning,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.box_profile_action_factory_reset))
-                }
+        }
+        OutlinedButton(
+            onClick = onFactoryReset,
+            enabled = !busy,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
+            shape = PillShape,
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = MaterialTheme.colorScheme.error
+            ),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+        ) {
+            if (isFactoryResetting) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.error
+                )
+            } else {
+                Icon(Icons.Default.Warning, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.box_profile_action_factory_reset))
             }
         }
     }
@@ -816,7 +702,7 @@ private fun ChangePasscodeDialog(
             Button(
                 onClick = { onSubmit(currentPassword, newPassword, confirmPassword) },
                 enabled = !isChanging && currentPassword.isNotBlank() && newPassword.isNotBlank() && confirmPassword.isNotBlank(),
-                shape = RoundedCornerShape(50),
+                shape = PillShape,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 if (isChanging) {
@@ -833,7 +719,7 @@ private fun ChangePasscodeDialog(
             TextButton(
                 onClick = onDismiss,
                 enabled = !isChanging,
-                shape = RoundedCornerShape(50),
+                shape = PillShape,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text(stringResource(R.string.box_profile_passcode_cancel_button))
@@ -879,7 +765,7 @@ private fun UnpairConfirmationDialog(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError
                 ),
-                shape = RoundedCornerShape(50),
+                shape = PillShape,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 if (isUnpairing) {
@@ -897,7 +783,7 @@ private fun UnpairConfirmationDialog(
             TextButton(
                 onClick = onDismiss,
                 enabled = !isUnpairing,
-                shape = RoundedCornerShape(50),
+                shape = PillShape,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text(stringResource(R.string.box_profile_unpair_cancel_button))
@@ -906,70 +792,6 @@ private fun UnpairConfirmationDialog(
     )
 }
 
-
-@Composable
-private fun SmartDhcpCard(
-    isDhcpEnabled: Boolean,
-    isToggling: Boolean,
-    onToggle: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(
-                        text = "Smart DHCP Takeover",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = if (isDhcpEnabled)
-                            "Active · NetNest Box automatically assigns protected DNS to all devices without needing router configuration."
-                        else
-                            "ISP Lock Breaker · Enable if your router DNS settings are password-locked by your ISP.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                if (isToggling) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                } else {
-                    Switch(
-                        checked = isDhcpEnabled,
-                        onCheckedChange = onToggle,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = MaterialTheme.colorScheme.primary,
-                            checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    )
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun FactoryResetConfirmationDialog(
@@ -1008,7 +830,7 @@ private fun FactoryResetConfirmationDialog(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError
                 ),
-                shape = RoundedCornerShape(50),
+                shape = PillShape,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 if (isFactoryResetting) {
@@ -1026,7 +848,7 @@ private fun FactoryResetConfirmationDialog(
             TextButton(
                 onClick = onDismiss,
                 enabled = !isFactoryResetting,
-                shape = RoundedCornerShape(50),
+                shape = PillShape,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text(stringResource(R.string.box_profile_factory_reset_cancel_button))
