@@ -6,6 +6,11 @@ import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
 import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
+import com.vibedevs3.netnest.domain.health.model.DnsDiagnosticReport
+import com.vibedevs3.netnest.domain.health.model.DnsLeakType
+import com.vibedevs3.netnest.domain.health.model.DnsShieldStatus
+import com.vibedevs3.netnest.domain.health.model.RouterBrand
+import com.vibedevs3.netnest.domain.health.usecase.DiagnoseDnsHealthUseCase
 import com.vibedevs3.netnest.domain.health.usecase.GetSystemInfoUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -22,6 +27,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -34,6 +40,7 @@ class MoreViewModelTest {
     private lateinit var getUserProfileUseCase: GetUserProfileUseCase
     private lateinit var appSettingsRepository: AppSettingsRepository
     private lateinit var getSystemInfoUseCase: GetSystemInfoUseCase
+    private lateinit var diagnoseDnsHealthUseCase: DiagnoseDnsHealthUseCase
 
     private val currentUserFlow = MutableStateFlow<CloudUser?>(null)
     private val boxBaseUrlFlow = MutableStateFlow<Result<String?>>(Result.success(null))
@@ -69,6 +76,7 @@ class MoreViewModelTest {
             every { boxBaseUrl } returns boxBaseUrlFlow
         }
         getSystemInfoUseCase = mockk(relaxed = true)
+        diagnoseDnsHealthUseCase = mockk(relaxed = true)
     }
 
     @AfterEach
@@ -144,10 +152,38 @@ class MoreViewModelTest {
         assertEquals("NetNest One", state.boxModel)
     }
 
+    @Test
+    fun `openRouterAssistant shows sheet and loads diagnostic report`() = runTest {
+        currentUserFlow.value = testUser
+        coEvery { getUserProfileUseCase("user_99") } returns Result.success(testProfile)
+        boxBaseUrlFlow.value = Result.success("http://192.168.0.10:8000")
+        val report = DnsDiagnosticReport(
+            status = DnsShieldStatus.LEAKING,
+            leakType = DnsLeakType.NETNEST_NOT_CONFIGURED,
+            expectedBoxIp = "192.168.0.10",
+            gatewayIp = "192.168.0.1",
+            detectedRouterBrand = RouterBrand.TP_LINK
+        )
+        coEvery { diagnoseDnsHealthUseCase("http://192.168.0.10:8000") } returns report
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.openRouterAssistant()
+        assertTrue(viewModel.uiState.value.showRouterAssistantSheet)
+        advanceUntilIdle()
+
+        assertEquals(report, viewModel.uiState.value.dnsDiagnosticReport)
+        assertNotNull(viewModel.uiState.value.dnsDiagnosticReport)
+        viewModel.dismissRouterAssistant()
+        assertFalse(viewModel.uiState.value.showRouterAssistantSheet)
+    }
+
     private fun createViewModel() = MoreViewModel(
         cloudAuthRepository,
         getUserProfileUseCase,
         appSettingsRepository,
-        getSystemInfoUseCase
+        getSystemInfoUseCase,
+        diagnoseDnsHealthUseCase
     )
 }

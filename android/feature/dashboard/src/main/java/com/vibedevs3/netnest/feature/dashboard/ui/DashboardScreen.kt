@@ -1,6 +1,12 @@
 package com.vibedevs3.netnest.feature.dashboard.ui
 
 import android.content.Intent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -47,13 +53,18 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -229,6 +240,7 @@ fun DashboardScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun HomeTabContent(
     modifier: Modifier = Modifier,
@@ -249,9 +261,20 @@ private fun HomeTabContent(
     onFixDnsLeak: () -> Unit = {},
     onSelectTrafficRange: (TrafficRange) -> Unit = {}
 ) {
+    val pullToRefreshState = rememberPullToRefreshState()
     PullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
         onRefresh = onRefresh,
+        contentAlignment = Alignment.TopCenter,
+        state = pullToRefreshState,
+        indicator = {
+            PullToRefreshDefaults.LoadingIndicator(
+                state = pullToRefreshState,
+                isRefreshing = uiState.isRefreshing,
+                containerColor = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onPrimary
+            )
+        },
         modifier = modifier.fillMaxSize()
     ) {
         if (!uiState.isBoxConfigured) {
@@ -882,6 +905,18 @@ private fun HomeDnsTrafficHeroCard(
     } else {
         uiState.blockedQueriesToday
     }
+    val animatedTotal by animateFloatAsState(
+        targetValue = totalQueries.toFloat(),
+        animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing),
+        label = "dnsTrafficTotal"
+    )
+    val animatedBlocked by animateFloatAsState(
+        targetValue = blockedQueries.toFloat(),
+        animationSpec = tween(durationMillis = 520, easing = FastOutSlowInEasing),
+        label = "dnsTrafficBlocked"
+    )
+    val displayTotal = animatedTotal.toLong().coerceAtLeast(0L)
+    val displayBlocked = animatedBlocked.toLong().coerceAtLeast(0L)
 
     val summaryDesc = stringResource(
         if (is7d) R.string.dashboard_chart_summary_7d else R.string.dashboard_chart_summary_today,
@@ -987,7 +1022,7 @@ private fun HomeDnsTrafficHeroCard(
                             modifier = Modifier.size(13.dp)
                         )
                         Text(
-                            text = stringResource(R.string.dashboard_home_blocked_badge, blockedQueries),
+                            text = stringResource(R.string.dashboard_home_blocked_badge, displayBlocked),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
@@ -1003,7 +1038,7 @@ private fun HomeDnsTrafficHeroCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = numberFormatter.format(totalQueries),
+                    text = numberFormatter.format(displayTotal),
                     style = MaterialTheme.typography.headlineLarge.copy(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 32.sp
@@ -1139,34 +1174,13 @@ private fun HomeDnsTrafficHeroCard(
                         verticalAlignment = Alignment.Bottom
                     ) {
                         chartBuckets.forEach { bucket ->
-                            val fraction = (bucket.total.toFloat() / maxQueries.toFloat()).coerceIn(0f, 1f)
-                            val barHeight = (fraction * 42f).coerceAtLeast(6f).dp
-                            val barColor = if (bucket.blocked > 0) {
-                                MaterialTheme.colorScheme.error
-                            } else if (bucket.total > 0) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant
-                            }
-
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Bottom
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = barColor,
-                                    modifier = Modifier
-                                        .width(20.dp)
-                                        .height(barHeight)
-                                ) {}
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = trafficBarLabel(bucket.startLocal, uiState.trafficRange),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            DnsTrafficBar(
+                                fraction = (bucket.total.toFloat() / maxQueries.toFloat()).coerceIn(0f, 1f),
+                                blocked = bucket.blocked > 0,
+                                hasTraffic = bucket.total > 0,
+                                label = trafficBarLabel(bucket.startLocal, uiState.trafficRange),
+                                animationKey = "${uiState.trafficRange}-${bucket.startLocal}"
+                            )
                         }
                     }
                 } else {
@@ -1745,11 +1759,29 @@ private fun TrafficRangePill(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val containerColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLowest
+        },
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "trafficPillContainer"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "trafficPillContent"
+    )
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(50),
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
-        contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        color = containerColor,
+        contentColor = contentColor,
         border = if (isSelected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     ) {
         Text(
@@ -1758,6 +1790,55 @@ private fun TrafficRangePill(
                 fontWeight = FontWeight.Medium
             ),
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+        )
+    }
+}
+
+@Composable
+private fun DnsTrafficBar(
+    fraction: Float,
+    blocked: Boolean,
+    hasTraffic: Boolean,
+    label: String,
+    animationKey: String
+) {
+    val targetHeight = (fraction * 42f).coerceAtLeast(6f)
+    var revealed by remember(animationKey) { mutableStateOf(false) }
+    LaunchedEffect(animationKey) { revealed = true }
+    val animatedHeight by animateFloatAsState(
+        targetValue = if (revealed) targetHeight else 0f,
+        animationSpec = spring(
+            dampingRatio = 0.72f,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "dnsBar-$animationKey"
+    )
+    val barColor by animateColorAsState(
+        targetValue = when {
+            blocked -> MaterialTheme.colorScheme.error
+            hasTraffic -> MaterialTheme.colorScheme.primary
+            else -> MaterialTheme.colorScheme.outlineVariant
+        },
+        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+        label = "dnsBarColor-$animationKey"
+    )
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Bottom
+    ) {
+        Surface(
+            shape = RoundedCornerShape(6.dp),
+            color = barColor,
+            modifier = Modifier
+                .width(20.dp)
+                .height(animatedHeight.dp)
+        ) {}
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

@@ -64,6 +64,7 @@ import com.vibedevs3.netnest.core.ui.components.rememberOfflineAction
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.core.ui.theme.NetNestCoral
 import com.vibedevs3.netnest.core.ui.theme.NetNestViolet
+import com.vibedevs3.netnest.feature.dashboard.ui.components.RouterAssistantBottomSheet
 import com.vibedevs3.netnest.feature.settings.R
 
 private const val TERMS_OF_SERVICE_URL = "https://vibedevs3.github.io/NetNest-Legal/terms.html"
@@ -97,6 +98,13 @@ fun MoreScreen(
             isLoading = uiState.isLoading,
             onConfirm = { viewModel.signOut() },
             onDismiss = { viewModel.showSignOutSheet(false) }
+        )
+    }
+
+    if (uiState.showRouterAssistantSheet) {
+        RouterAssistantBottomSheet(
+            report = uiState.dnsDiagnosticReport,
+            onDismiss = viewModel::dismissRouterAssistant
         )
     }
 
@@ -149,7 +157,20 @@ fun MoreScreen(
                 )
             }
 
-            // 2. Router DNS Setup Guide Card
+            // 2. Fix router DNS (assistant sheet)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.more_fix_router_dns_section),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 4.dp)
+                )
+                MoreFixRouterDnsCard(
+                    onClick = viewModel::openRouterAssistant
+                )
+            }
+
+            // 3. Router DNS Setup Guide Card
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = stringResource(R.string.more_hardware_section),
@@ -529,6 +550,76 @@ private fun MoreDeviceCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MoreFixRouterDnsCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = null,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_dns),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.more_fix_router_dns_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.more_fix_router_dns_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,

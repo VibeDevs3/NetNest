@@ -31,6 +31,7 @@ dependencies {
     implementation(project(":domain:auth"))
     implementation(project(":domain:health"))
     implementation(project(":core:ui"))
+    implementation(project(":feature:dashboard"))
     
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)

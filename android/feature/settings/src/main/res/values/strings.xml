@@ -215,6 +215,9 @@
     <string name="more_hardware_section">NetNest Hardware &amp; Network</string>
     <string name="more_router_setup_title">Router DNS Setup Guide</string>
     <string name="more_router_setup_desc">Step-by-step guide to route home network DNS through NetNest</string>
+    <string name="more_fix_router_dns_section">Fix router DNS</string>
+    <string name="more_fix_router_dns_title">Set up router DNS</string>
+    <string name="more_fix_router_dns_desc">Point your home router at NetNest so blocking works for apps and games</string>
     <string name="more_legal_section">Legal &amp; Privacy</string>
     <string name="more_terms">Terms of Service</string>
     <string name="more_privacy">Privacy Policy</string>

@@ -5,12 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
+import com.vibedevs3.netnest.domain.health.usecase.DiagnoseDnsHealthUseCase
 import com.vibedevs3.netnest.domain.health.usecase.GetSystemInfoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -20,7 +22,8 @@ class MoreViewModel @Inject constructor(
     private val cloudAuthRepository: CloudAuthRepository,
     private val getUserProfileUseCase: GetUserProfileUseCase,
     private val appSettingsRepository: AppSettingsRepository,
-    private val getSystemInfoUseCase: GetSystemInfoUseCase
+    private val getSystemInfoUseCase: GetSystemInfoUseCase,
+    private val diagnoseDnsHealthUseCase: DiagnoseDnsHealthUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MoreUiState(isLoading = true))
@@ -106,6 +109,21 @@ class MoreViewModel @Inject constructor(
 
     fun showSignOutSheet(show: Boolean) {
         _uiState.update { it.copy(showSignOutSheet = show) }
+    }
+
+    fun openRouterAssistant() {
+        _uiState.update { it.copy(showRouterAssistantSheet = true) }
+        viewModelScope.launch {
+            val boxUrl = runCatching {
+                appSettingsRepository.boxBaseUrl.first().getOrNull()
+            }.getOrNull()
+            val report = runCatching { diagnoseDnsHealthUseCase(boxUrl) }.getOrNull()
+            _uiState.update { it.copy(dnsDiagnosticReport = report) }
+        }
+    }
+
+    fun dismissRouterAssistant() {
+        _uiState.update { it.copy(showRouterAssistantSheet = false) }
     }
 
     fun signOut() {

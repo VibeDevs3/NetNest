@@ -1,6 +1,7 @@
 package com.vibedevs3.netnest.feature.settings.more
 
 import androidx.compose.runtime.Immutable
+import com.vibedevs3.netnest.domain.health.model.DnsDiagnosticReport
 
 @Immutable
 data class MoreUiState(
@@ -14,5 +15,7 @@ data class MoreUiState(
     val boxModel: String? = null,
     val isLoading: Boolean = false,
     val isSignedOut: Boolean = false,
-    val showSignOutSheet: Boolean = false
+    val showSignOutSheet: Boolean = false,
+    val showRouterAssistantSheet: Boolean = false,
+    val dnsDiagnosticReport: DnsDiagnosticReport? = null
 )
