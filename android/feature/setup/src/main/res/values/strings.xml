@@ -104,9 +104,9 @@
     <string name="connect_box_manual_hero_subtitle">Enter your NetNest Box\'s local IP address and port to connect directly.</string>
     <string name="connect_box_manual_intro">Enter your NetNest Box\'s local IP address and port to connect manually.</string>
     <string name="connect_box_manual_header">Enter Box Address Manually</string>
-    <string name="connect_box_manual_desc">If automatic search didn\'t find your Box, enter its local IP address (e.g. 192.168.0.171).</string>
+    <string name="connect_box_manual_desc">If automatic search didn\'t find your Box, enter its local IP address (for example 192.168.1.100).</string>
     <string name="connect_box_ip_label">Box IP Address</string>
-    <string name="connect_box_ip_placeholder">192.168.0.171</string>
+    <string name="connect_box_ip_placeholder">192.168.1.100</string>
     <string name="connect_box_port_label">Port</string>
     <string name="connect_box_port_placeholder">8000</string>
     <string name="connect_box_manual_ip_hint">e.g. 192.168.1.100 or netnest.local</string>
@@ -123,7 +123,7 @@
     <string name="connect_box_status_healthy">Connected! NetNest Box is healthy and ready.</string>
     <string name="connect_box_status_degraded">Connected, but some services reported degraded status.</string>
     <string name="connect_box_error_unreachable">Unable to reach NetNest Box. Ensure it is powered on and on the same Wi-Fi/LAN.</string>
-    <string name="connect_box_error_invalid_url">Please enter a valid local LAN IP address (e.g. 192.168.0.171) or local hostname.</string>
+    <string name="connect_box_error_invalid_url">Please enter a valid local LAN IP address (e.g. 192.168.1.100) or local hostname.</string>
     <string name="connect_box_chip_api">API: %1$s</string>
     <string name="connect_box_chip_dns">DNS: %1$s</string>
     <string name="connect_box_chip_status">Status: %1$s</string>

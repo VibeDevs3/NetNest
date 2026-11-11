@@ -118,6 +118,9 @@ class ConnectBoxViewModelTest {
 
         override suspend fun getSystemInfo(): Result<com.vibedevs3.netnest.domain.health.model.BoxSystemInfo> =
             Result.failure(UnsupportedOperationException("Not used in this test"))
+
+        override suspend fun factoryReset(): Result<Unit> =
+            Result.failure(UnsupportedOperationException("Not used in this test"))
     }
 
     private class FakeBoxDiscoveryRepository : BoxDiscoveryRepository {

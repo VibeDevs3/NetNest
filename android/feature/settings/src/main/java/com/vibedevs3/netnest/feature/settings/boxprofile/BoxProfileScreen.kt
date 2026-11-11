@@ -301,18 +301,35 @@ private fun HardwareIdentityCard(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
             DetailRow(
+                label = stringResource(R.string.box_profile_name_label),
+                value = uiState.boxName?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.box_profile_name_value)
+            )
+
+            DetailRow(
                 label = stringResource(R.string.box_profile_model_label),
-                value = stringResource(R.string.box_profile_model_value)
+                value = uiState.boxModel?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.box_profile_model_value)
+            )
+
+            DetailRow(
+                label = stringResource(R.string.box_profile_firmware_label),
+                value = uiState.firmwareVersion?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.box_profile_value_unavailable)
             )
 
             DetailRow(
                 label = stringResource(R.string.box_profile_ip_label),
-                value = uiState.health?.hostAddress ?: uiState.boxBaseUrl ?: "—"
+                value = uiState.lanIp?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.box_profile_value_unavailable)
             )
 
             DetailRow(
                 label = stringResource(R.string.box_profile_dns_port_label),
-                value = "Port 53 (UDP/TCP)"
+                value = stringResource(
+                    R.string.box_profile_dns_port_value,
+                    uiState.dnsPort ?: 53
+                )
             )
 
             uiState.health?.latencyMs?.let { latency ->

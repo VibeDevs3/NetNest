@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.usecase.ChangeLocalAdminPasswordUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
+import com.vibedevs3.netnest.core.network.BoxUrlValidator
 import com.vibedevs3.netnest.domain.health.usecase.FactoryResetBoxUseCase
 import com.vibedevs3.netnest.domain.health.usecase.GetFilteringStatusUseCase
+import com.vibedevs3.netnest.domain.health.usecase.GetSystemInfoUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import com.vibedevs3.netnest.domain.health.usecase.SetFilteringStatusUseCase
 import com.vibedevs3.netnest.feature.settings.model.toUiModel
@@ -22,6 +24,7 @@ import javax.inject.Inject
 class BoxProfileViewModel @Inject constructor(
     private val appSettingsRepository: AppSettingsRepository,
     private val probeBoxHealthUseCase: ProbeBoxHealthUseCase,
+    private val getSystemInfoUseCase: GetSystemInfoUseCase,
     private val getFilteringStatusUseCase: GetFilteringStatusUseCase,
     private val setFilteringStatusUseCase: SetFilteringStatusUseCase,
     private val changeLocalAdminPasswordUseCase: ChangeLocalAdminPasswordUseCase,
@@ -47,6 +50,11 @@ class BoxProfileViewModel @Inject constructor(
                             isLoading = false,
                             isRefreshing = false,
                             boxBaseUrl = null,
+                            boxName = null,
+                            boxModel = null,
+                            firmwareVersion = null,
+                            lanIp = null,
+                            dnsPort = null,
                             health = null
                         )
                     }
@@ -79,6 +87,7 @@ class BoxProfileViewModel @Inject constructor(
 
             healthResult.fold(
                 onSuccess = { boxHealth ->
+                    val systemInfo = getSystemInfoUseCase().getOrNull()
                     val uiModel = boxHealth.toUiModel(
                         boxBaseUrl = baseUrl,
                         latencyMs = latency,
@@ -91,6 +100,12 @@ class BoxProfileViewModel @Inject constructor(
                             isBoxConnected = true,
                             health = uiModel,
                             isFilteringEnabled = boxHealth.filteringEnabled,
+                            boxName = systemInfo?.boxName,
+                            boxModel = systemInfo?.boxModel,
+                            firmwareVersion = systemInfo?.firmwareVersion,
+                            lanIp = systemInfo?.lanIp?.takeIf { ip -> ip.isNotBlank() }
+                                ?: BoxUrlValidator.hostOnly(baseUrl),
+                            dnsPort = systemInfo?.dnsPort,
                             errorMessage = null
                         )
                     }

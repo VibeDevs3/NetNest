@@ -18,6 +18,8 @@ class Settings(BaseSettings):
 
     # Appliance identity and DNS probe target (diagnostics only)
     BOX_NAME: str = "NetNest Box"
+    BOX_MODEL: str = "NetNest One"
+    FIRMWARE_VERSION: str = "1.0.0"
     DNS_PROBE_HOST: str = "127.0.0.1"
     DNS_PROBE_PORT: int = 53
     DEFAULT_TIMEZONE: str = "Asia/Dhaka"

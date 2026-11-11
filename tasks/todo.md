@@ -1,19 +1,21 @@
-# Task List: Dashboard Active Schedules with Child Attribution
+# Task List: Launch polish — Box identity and Home IP cleanup
 
-- [x] Task 1: Model & ViewModel Foundation
-  - [x] 1.1: Extend `ActiveScheduleUiModel` with `activeDaysSet`, `daysSummary`, `startTime`, `endTime`, `isPaused`, `pausedUntil`
-  - [x] 1.2: Update `DashboardViewModel.observeSchedules()` to combine schedules and profiles reactively, filtering by `schedule.enabled`
-  - [x] 1.3: Add `onGrantBonusTime` and `onResumeSchedule` in `DashboardViewModel`
-- [x] Task 2: Dashboard UI Card Redesign
-  - [x] 2.1: Replicate `ChildProfileScreen` schedule card structure in `DashboardScreen.kt` (24.dp rounded surface card, icon circle, time range, days summary, switch)
-  - [x] 2.2: Add child attribution chip with circular avatar (`KidAvatarHelper.getAvatarForProfile`) and name
-  - [x] 2.3: Add bonus time active banner (if paused) and quick +30m / +1h bonus time grant buttons (delete button omitted)
-  - [x] 2.4: Ensure graceful empty state
-- [x] Task 3: Automated Tests & Build Verification
-  - [x] 3.1: Add unit tests in `DashboardViewModelTest.kt` verifying enabled schedule filtering and child attribution
-  - [x] 3.2: Run `:feature:dashboard:testDebugUnitTest` (100% passing)
-  - [x] 3.3: Verify build with `:app:assembleDebug` (BUILD SUCCESSFUL)
-- [x] Task 4: Physical Device Verification & Documentation
-  - [x] 4.1: Deploy to device (`4C050DLAQ001CY`) and capture screenshot
-  - [x] 4.2: Update `CURRENT_STATUS.md` and `CHANGELOG.md`
-  - [x] 4.3: Review git diff and commit
+- [x] Task 1: Backend identity
+  - [x] 1.1: `BOX_MODEL` and `FIRMWARE_VERSION` in config
+  - [x] 1.2: `system/info` schema + Avahi TXT + OpenAPI + pytest
+- [x] Task 2: Android contract
+  - [x] 2.1: `BoxSystemInfo` / `SystemInfoDto` model + firmware
+  - [x] 2.2: mDNS TXT `model`
+  - [x] 2.3: `BoxUrlValidator.hostOnly`
+- [x] Task 3: Home dashboard
+  - [x] 3.1: Bind name/model
+  - [x] 3.2: Remove unreachable `displayHost`
+- [x] Task 4: Box Profile
+  - [x] 4.1: `GetSystemInfoUseCase` for name, model, firmware, lanIp, dnsPort
+  - [x] 4.2: Stop showing API URL as Local IP
+- [x] Task 5: Commercial copy + lab IP kill
+  - [x] 5.1: Router assistant live IPs only
+  - [x] 5.2: Diagnostics / version / Kids / ConnectBox copy
+- [x] Task 6: Verify + docs
+  - [x] 6.1: Unit tests and assembleDebug
+  - [x] 6.2: CURRENT_STATUS, CHANGELOG, SRS FR-BOX-07

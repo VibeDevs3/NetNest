@@ -2,9 +2,11 @@ package com.vibedevs3.netnest.feature.settings.guide
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vibedevs3.netnest.core.network.BoxUrlValidator
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.health.model.RouterBrand
 import com.vibedevs3.netnest.domain.health.usecase.DiagnoseDnsHealthUseCase
+import com.vibedevs3.netnest.domain.health.usecase.GetSystemInfoUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,7 +18,7 @@ import javax.inject.Inject
 
 data class RouterDnsGuideUiState(
     val boxIpAddress: String = "",
-    val gatewayIp: String = "192.168.0.1",
+    val gatewayIp: String = "",
     val routerBrand: String? = null,
     val dnsPort: Int = 53,
     val isBoxConfigured: Boolean = false,
@@ -30,7 +32,8 @@ data class RouterDnsGuideUiState(
 class RouterDnsGuideViewModel @Inject constructor(
     private val appSettingsRepository: AppSettingsRepository,
     private val probeBoxHealthUseCase: ProbeBoxHealthUseCase,
-    private val diagnoseDnsHealthUseCase: DiagnoseDnsHealthUseCase
+    private val diagnoseDnsHealthUseCase: DiagnoseDnsHealthUseCase,
+    private val getSystemInfoUseCase: GetSystemInfoUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RouterDnsGuideUiState())
@@ -45,14 +48,13 @@ class RouterDnsGuideViewModel @Inject constructor(
             appSettingsRepository.boxBaseUrl.collect { result ->
                 val url = result.getOrNull()
                 if (!url.isNullOrBlank()) {
-                    val extractedIp = url
-                        .removePrefix("http://")
-                        .removePrefix("https://")
-                        .substringBefore(":")
-                        .trimEnd('/')
+                    val info = getSystemInfoUseCase().getOrNull()
+                    val extractedIp = info?.lanIp?.takeIf { it.isNotBlank() }
+                        ?: BoxUrlValidator.hostOnly(url).orEmpty()
                     _uiState.update {
                         it.copy(
                             boxIpAddress = extractedIp,
+                            dnsPort = info?.dnsPort ?: 53,
                             isBoxConfigured = true
                         )
                     }
@@ -74,7 +76,7 @@ class RouterDnsGuideViewModel @Inject constructor(
             val report = diagnoseDnsHealthUseCase(expectedBoxUrl)
             _uiState.update { current ->
                 current.copy(
-                    gatewayIp = report.gatewayIp ?: current.gatewayIp,
+                    gatewayIp = report.gatewayIp.orEmpty(),
                     routerBrand = if (report.detectedRouterBrand != RouterBrand.GENERIC) {
                         report.detectedRouterBrand.displayName
                     } else null

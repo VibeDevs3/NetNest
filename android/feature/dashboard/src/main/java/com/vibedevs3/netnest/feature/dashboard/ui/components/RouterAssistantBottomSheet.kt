@@ -39,10 +39,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vibedevs3.netnest.domain.health.model.DnsDiagnosticReport
 import com.vibedevs3.netnest.domain.health.model.RouterBrand
+import com.vibedevs3.netnest.feature.dashboard.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,10 +54,13 @@ fun RouterAssistantBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
-    val boxIp = report?.expectedBoxIp ?: "192.168.0.171"
-    val secondaryDnsIp = calculateSecondaryIp(boxIp)
-    val gatewayIp = report?.gatewayIp ?: "192.168.0.1"
+    val boxIp = report?.expectedBoxIp?.takeIf { it.isNotBlank() }
+    val secondaryDnsIp = boxIp?.let { calculateSecondaryIp(it) }
+    val gatewayIp = report?.gatewayIp?.takeIf { it.isNotBlank() }
     val brandName = report?.detectedRouterBrand?.displayName ?: RouterBrand.GENERIC.displayName
+    val ipUnavailable = stringResource(R.string.dashboard_router_ip_unavailable)
+    val displayPrimary = boxIp ?: ipUnavailable
+    val displaySecondary = secondaryDnsIp ?: ipUnavailable
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -94,13 +99,13 @@ fun RouterAssistantBottomSheet(
 
                 Column {
                     Text(
-                        text = "Router DNS Setup",
+                        text = stringResource(R.string.dashboard_router_sheet_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Detected: $brandName",
+                        text = stringResource(R.string.dashboard_router_sheet_detected, brandName),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
@@ -129,14 +134,22 @@ fun RouterAssistantBottomSheet(
                     )
                     Column {
                         Text(
-                            text = "Do Not Leave Secondary DNS Empty!",
+                            text = stringResource(R.string.dashboard_router_sheet_secondary_warning_title),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "For Tenda, TP-Link, and all home routers: Enter Primary DNS ($boxIp) and Secondary DNS ($secondaryDnsIp). NetNest provides two distinct IPs so your router cannot reject duplicate entries or leak unfiltered DNS.",
+                            text = if (boxIp != null && secondaryDnsIp != null) {
+                                stringResource(
+                                    R.string.dashboard_router_sheet_secondary_warning,
+                                    boxIp,
+                                    secondaryDnsIp
+                                )
+                            } else {
+                                stringResource(R.string.dashboard_router_sheet_secondary_warning_no_ip)
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
@@ -148,32 +161,42 @@ fun RouterAssistantBottomSheet(
 
             // 1-Tap Copy IP Cards
             Text(
-                text = "Copy IP to Router:",
+                text = stringResource(R.string.dashboard_router_sheet_copy_header),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            val primaryCopied = stringResource(R.string.dashboard_router_copy_primary, displayPrimary)
+            val secondaryCopied = stringResource(R.string.dashboard_router_copy_secondary, displaySecondary)
             DnsCopyCard(
-                label = "Primary DNS",
-                ip = boxIp,
-                onCopy = { copyToClipboard(context, boxIp, "Primary DNS ($boxIp) copied") }
+                label = stringResource(R.string.dashboard_router_sheet_primary_dns),
+                ip = displayPrimary,
+                enabled = boxIp != null,
+                onCopy = {
+                    if (boxIp != null) copyToClipboard(context, boxIp, primaryCopied)
+                }
             )
 
             Spacer(modifier = Modifier.height(10.dp))
 
             DnsCopyCard(
-                label = "Secondary DNS",
-                ip = secondaryDnsIp,
-                onCopy = { copyToClipboard(context, secondaryDnsIp, "Secondary DNS ($secondaryDnsIp) copied") }
+                label = stringResource(R.string.dashboard_router_sheet_secondary_dns),
+                ip = displaySecondary,
+                enabled = secondaryDnsIp != null,
+                onCopy = {
+                    if (secondaryDnsIp != null) {
+                        copyToClipboard(context, secondaryDnsIp, secondaryCopied)
+                    }
+                }
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
             // Quick 3-step Instructions
             Text(
-                text = "How to Apply in 3 Steps:",
+                text = stringResource(R.string.dashboard_router_sheet_steps_header),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -181,10 +204,17 @@ fun RouterAssistantBottomSheet(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            InstructionStep(number = "1", text = "Open your router page (usually admin/admin or on bottom sticker).")
-            InstructionStep(number = "2", text = "Go to DHCP Server / LAN Settings.")
-            InstructionStep(number = "3", text = "Paste $boxIp in Primary DNS and $secondaryDnsIp in Secondary DNS, then Save.")
-            InstructionStep(number = "4", text = "Turn your phone's Wi-Fi OFF and ON so Android picks up the new DNS immediately.")
+            InstructionStep(number = "1", text = stringResource(R.string.dashboard_router_sheet_step_1))
+            InstructionStep(number = "2", text = stringResource(R.string.dashboard_router_sheet_step_2))
+            InstructionStep(
+                number = "3",
+                text = if (boxIp != null && secondaryDnsIp != null) {
+                    stringResource(R.string.dashboard_router_sheet_step_3, boxIp, secondaryDnsIp)
+                } else {
+                    stringResource(R.string.dashboard_router_sheet_step_3_no_ip)
+                }
+            )
+            InstructionStep(number = "4", text = stringResource(R.string.dashboard_router_sheet_step_4))
 
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -194,7 +224,7 @@ fun RouterAssistantBottomSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Tip: Phones cache router settings. Toggling Wi-Fi forces Android to refresh DNS instantly.",
+                    text = stringResource(R.string.dashboard_router_sheet_wifi_tip),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(10.dp)
@@ -206,10 +236,11 @@ fun RouterAssistantBottomSheet(
             // Open Router Page Button
             Button(
                 onClick = {
-                    val routerUrl = "http://$gatewayIp"
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(routerUrl))
+                    if (gatewayIp.isNullOrBlank()) return@Button
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("http://$gatewayIp"))
                     context.startActivity(intent)
                 },
+                enabled = !gatewayIp.isNullOrBlank(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
@@ -218,7 +249,14 @@ fun RouterAssistantBottomSheet(
             ) {
                 Icon(imageVector = Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = "Open Router Page ($gatewayIp)", fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = if (gatewayIp.isNullOrBlank()) {
+                        stringResource(R.string.dashboard_router_sheet_open_router_unavailable)
+                    } else {
+                        stringResource(R.string.dashboard_router_sheet_open_router, gatewayIp)
+                    },
+                    fontWeight = FontWeight.SemiBold
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -230,7 +268,7 @@ fun RouterAssistantBottomSheet(
                     .height(48.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Text(text = "Done")
+                Text(text = stringResource(R.string.dashboard_router_sheet_done))
             }
         }
     }
@@ -240,7 +278,8 @@ fun RouterAssistantBottomSheet(
 private fun DnsCopyCard(
     label: String,
     ip: String,
-    onCopy: () -> Unit
+    onCopy: () -> Unit,
+    enabled: Boolean = true
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -268,10 +307,10 @@ private fun DnsCopyCard(
                 )
             }
 
-            IconButton(onClick = onCopy) {
+            IconButton(onClick = onCopy, enabled = enabled) {
                 Icon(
                     painter = painterResource(CoreUiR.drawable.ic_copy),
-                    contentDescription = "Copy IP",
+                    contentDescription = stringResource(R.string.dashboard_router_copy_ip_cd),
                     tint = MaterialTheme.colorScheme.primary
                 )
             }

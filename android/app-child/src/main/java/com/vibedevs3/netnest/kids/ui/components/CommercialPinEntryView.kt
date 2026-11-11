@@ -45,6 +45,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import com.vibedevs3.netnest.kids.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -230,7 +232,7 @@ fun CommercialPinEntryView(
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = "Connecting to Home Hub…",
+                                text = stringResource(R.string.child_pairing_verifying),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary

@@ -573,7 +573,9 @@ class ConnectBoxViewModel @Inject constructor(
                 current.copy(
                     isSaving = false,
                     candidateBaseUrl = candidateUrl,
-                    candidateServiceName = "NetNest Box",
+                    candidateServiceName = current.selectedBox?.serviceName
+                        ?: current.discoveredBoxes.firstOrNull { isSameEndpoint(it.baseUrl, candidateUrl) }?.serviceName
+                        ?: current.candidateServiceName,
                     configuredBoxUrl = candidateUrl,
                     connectionState = BoxConnectionState.REACHABLE,
                     probeResult = health.toUiModel(),

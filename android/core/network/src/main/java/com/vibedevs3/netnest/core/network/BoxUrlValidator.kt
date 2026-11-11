@@ -79,6 +79,17 @@ object BoxUrlValidator {
     }
 
     /**
+     * Host only from a stored Box URL. Drops scheme, port, and path so parent UI
+     * never shows `:8000/api/v1`.
+     */
+    fun hostOnly(rawUrl: String?): String? {
+        if (rawUrl.isNullOrBlank()) return null
+        val trimmed = rawUrl.trim()
+        val candidate = if (trimmed.contains("://")) trimmed else "http://$trimmed"
+        return candidate.toHttpUrlOrNull()?.host?.takeIf { it.isNotBlank() }
+    }
+
+    /**
      * Checks whether the provided host is a private LAN IPv4 address, loopback, or local network hostname.
      */
     fun isAllowedHost(host: String): Boolean {

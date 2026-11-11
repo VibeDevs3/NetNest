@@ -906,6 +906,9 @@ class DashboardViewModelTest {
         testScheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
+        assertEquals("NetNest Box", state.systemInfo?.boxName)
+        assertEquals("NetNest One", state.systemInfo?.boxModel)
+        assertEquals("1.0.0", state.systemInfo?.firmwareVersion)
         assertEquals("192.168.0.10", state.systemInfo?.lanIp)
         assertEquals(53, state.systemInfo?.dnsPort)
         assertTrue(state.isFilteringEnabled)
@@ -1173,7 +1176,9 @@ class DashboardViewModelTest {
                 dnsPort = 53,
                 dnsEngineVersion = "0.107.52",
                 dnsLatencyMs = 7,
-                filtering = FilteringState(filteringEnabled, pausedUntil)
+                filtering = FilteringState(filteringEnabled, pausedUntil),
+                boxModel = "NetNest One",
+                firmwareVersion = "1.0.0"
             )
         )
 

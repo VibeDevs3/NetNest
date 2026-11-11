@@ -152,11 +152,12 @@ class ChildProfileViewModel @Inject constructor(
             appSettingsRepository.boxBaseUrl.collect { result ->
                 val url = result.getOrNull()
                 val configured = !url.isNullOrBlank()
-                val ip = if (configured && url != null) {
-                    url.removePrefix("http://").removePrefix("https://").substringBefore(":").trimEnd('/')
-                } else {
-                    "192.168.0.171"
-                }
+                val ip = url
+                    ?.removePrefix("http://")
+                    ?.removePrefix("https://")
+                    ?.substringBefore(":")
+                    ?.trimEnd('/')
+                    .orEmpty()
                 _uiState.update {
                     it.copy(
                         isBoxConfigured = configured,

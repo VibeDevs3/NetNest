@@ -6,7 +6,9 @@ import com.vibedevs3.netnest.domain.health.model.BoxHealth
 import com.vibedevs3.netnest.domain.health.model.DnsDiagnosticReport
 import com.vibedevs3.netnest.domain.health.model.DnsShieldStatus
 import com.vibedevs3.netnest.domain.health.model.RouterBrand
+import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
 import com.vibedevs3.netnest.domain.health.usecase.DiagnoseDnsHealthUseCase
+import com.vibedevs3.netnest.domain.health.usecase.GetSystemInfoUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import io.mockk.coEvery
 import io.mockk.every
@@ -34,6 +36,7 @@ class RouterDnsGuideViewModelTest {
     private lateinit var appSettingsRepository: AppSettingsRepository
     private lateinit var probeBoxHealthUseCase: ProbeBoxHealthUseCase
     private lateinit var diagnoseDnsHealthUseCase: DiagnoseDnsHealthUseCase
+    private lateinit var getSystemInfoUseCase: GetSystemInfoUseCase
     private val boxBaseUrlFlow = MutableStateFlow<Result<String?>>(Result.success(null))
 
     private val defaultDnsReport = DnsDiagnosticReport(
@@ -54,6 +57,8 @@ class RouterDnsGuideViewModelTest {
         diagnoseDnsHealthUseCase = mockk {
             coEvery { this@mockk.invoke(any()) } returns defaultDnsReport
         }
+        getSystemInfoUseCase = mockk()
+        coEvery { getSystemInfoUseCase() } returns Result.failure(Exception("offline"))
     }
 
     @AfterEach
@@ -64,7 +69,8 @@ class RouterDnsGuideViewModelTest {
     private fun createViewModel() = RouterDnsGuideViewModel(
         appSettingsRepository = appSettingsRepository,
         probeBoxHealthUseCase = probeBoxHealthUseCase,
-        diagnoseDnsHealthUseCase = diagnoseDnsHealthUseCase
+        diagnoseDnsHealthUseCase = diagnoseDnsHealthUseCase,
+        getSystemInfoUseCase = getSystemInfoUseCase
     )
 
     @Test
@@ -78,6 +84,29 @@ class RouterDnsGuideViewModelTest {
             assertFalse(state.isBoxConfigured)
             assertEquals("192.168.1.1", state.gatewayIp)
             assertEquals("TP-Link", state.routerBrand)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `prefers system info lan ip over management url`() = runTest {
+        coEvery { getSystemInfoUseCase() } returns Result.success(
+            BoxSystemInfo(
+                boxName = "NetNest Box",
+                lanIp = "192.168.1.50",
+                dnsPort = 53,
+                boxModel = "NetNest One",
+                firmwareVersion = "1.0.0"
+            )
+        )
+        boxBaseUrlFlow.value = Result.success("http://192.168.0.171:8000/api/v1/")
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertEquals("192.168.1.50", state.boxIpAddress)
+            assertTrue(state.isBoxConfigured)
             cancelAndIgnoreRemainingEvents()
         }
     }

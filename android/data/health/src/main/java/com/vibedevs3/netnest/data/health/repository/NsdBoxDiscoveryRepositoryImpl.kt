@@ -83,14 +83,9 @@ class NsdBoxDiscoveryRepositoryImpl @Inject constructor(
                         val formattedApiPath = apiPath.trim().removePrefix("/").let { if (it.isEmpty()) "" else "$it/" }
                         val candidateBaseUrl = "http://$host:$port/$formattedApiPath"
 
-                        val txtName = try {
-                            resolvedInfo.attributes["name"]?.let { bytes ->
-                                String(bytes, Charsets.UTF_8).trim()
-                            }
-                        } catch (_: Exception) {
-                            null
-                        }
-                        val serviceName = txtName?.ifBlank { null } ?: resolvedInfo.serviceName ?: "NetNest Box"
+                        val txtName = txtAttribute(resolvedInfo, "name")
+                        val txtModel = txtAttribute(resolvedInfo, "model")
+                        val serviceName = txtName ?: resolvedInfo.serviceName ?: "NetNest Box"
 
                         // Validate with real health check using structured concurrency
                         this@callbackFlow.launch(Dispatchers.IO) {
@@ -101,7 +96,8 @@ class NsdBoxDiscoveryRepositoryImpl @Inject constructor(
                                     hostAddress = host,
                                     port = port,
                                     baseUrl = candidateBaseUrl,
-                                    isVerified = true
+                                    isVerified = true,
+                                    model = txtModel
                                 )
                                 discoveredMap[candidateBaseUrl] = discovered
                                 trySend(DiscoveryState.Results(discoveredMap.values.toList()))
@@ -173,5 +169,13 @@ class NsdBoxDiscoveryRepositoryImpl @Inject constructor(
                 }
             }
         }
+    }
+
+    private fun txtAttribute(info: NsdServiceInfo, key: String): String? = try {
+        info.attributes[key]?.let { bytes ->
+            String(bytes, Charsets.UTF_8).trim()
+        }?.ifBlank { null }
+    } catch (_: Exception) {
+        null
     }
 }

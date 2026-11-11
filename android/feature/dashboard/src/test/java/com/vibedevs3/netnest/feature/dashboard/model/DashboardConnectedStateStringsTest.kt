@@ -120,6 +120,7 @@ class DashboardConnectedStateStringsTest {
 
         // Verify device fallback title
         assertEquals("NetNest Box", englishMap["dashboard_home_box_title"])
+        assertEquals("NetNest One", englishMap["dashboard_home_box_subtitle"])
 
         // Verify gateway diagnostics format
         assertTrue(englishMap["dashboard_home_connected_ip"]!!.contains("%1\$s"))

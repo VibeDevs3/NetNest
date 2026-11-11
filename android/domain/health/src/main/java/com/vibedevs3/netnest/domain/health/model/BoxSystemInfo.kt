@@ -37,5 +37,7 @@ data class BoxSystemInfo(
     val dnsEngineVersion: String? = null,
     val dnsLatencyMs: Int? = null,
     val filtering: FilteringState = FilteringState.UNKNOWN,
-    val lastActivitySyncAt: String? = null
+    val lastActivitySyncAt: String? = null,
+    val boxModel: String? = null,
+    val firmwareVersion: String? = null
 )

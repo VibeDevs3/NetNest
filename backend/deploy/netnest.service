@@ -6,6 +6,7 @@
     <type>_netnest._tcp</type>
     <port>8000</port>
     <txt-record>name=NetNest Box</txt-record>
+    <txt-record>model=NetNest One</txt-record>
     <txt-record>version=1.0.0</txt-record>
     <txt-record>api=/api/v1</txt-record>
   </service>

@@ -27,6 +27,7 @@ android {
 
 dependencies {
     implementation(project(":core:common"))
+    implementation(project(":core:network"))
     implementation(project(":domain:auth"))
     implementation(project(":domain:health"))
     implementation(project(":core:ui"))

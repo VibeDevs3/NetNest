@@ -88,7 +88,7 @@
 
     <!-- Welcome Unpaired Highlights -->
     <string name="child_welcome_hero_title">NetNest Kids Protection</string>
-    <string name="child_welcome_hero_desc">Pair this phone with your NetNest Home Hub to keep your child safe online with automatic web filtering and bedtime schedules.</string>
+    <string name="child_welcome_hero_desc">Pair this phone with your NetNest Box to keep your child safe online with automatic web filtering and bedtime schedules.</string>
     <string name="child_welcome_feature_dns_title">Automatic Web Filtering</string>
     <string name="child_welcome_feature_dns_desc">Blocks adult, phishing, and unsafe websites across Wi-Fi and mobile data.</string>
     <string name="child_welcome_feature_bedtime_title">Bedtime Schedules</string>

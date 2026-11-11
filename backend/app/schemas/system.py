@@ -22,6 +22,8 @@ class FilteringPauseRequest(BaseModel):
 
 class SystemInfoResponse(BaseModel):
     box_name: str
+    box_model: str
+    firmware_version: str
     lan_ip: Optional[str] = None
     dns_port: int = 53
     dns_engine_version: Optional[str] = None

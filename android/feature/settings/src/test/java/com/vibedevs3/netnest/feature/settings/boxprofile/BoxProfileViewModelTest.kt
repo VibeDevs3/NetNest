@@ -5,8 +5,10 @@ import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.usecase.ChangeLocalAdminPasswordUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
+import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
 import com.vibedevs3.netnest.domain.health.usecase.FactoryResetBoxUseCase
 import com.vibedevs3.netnest.domain.health.usecase.GetFilteringStatusUseCase
+import com.vibedevs3.netnest.domain.health.usecase.GetSystemInfoUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import com.vibedevs3.netnest.domain.health.usecase.SetFilteringStatusUseCase
 import io.mockk.coEvery
@@ -36,6 +38,7 @@ class BoxProfileViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var appSettingsRepository: AppSettingsRepository
     private lateinit var probeBoxHealthUseCase: ProbeBoxHealthUseCase
+    private lateinit var getSystemInfoUseCase: GetSystemInfoUseCase
     private lateinit var getFilteringStatusUseCase: GetFilteringStatusUseCase
     private lateinit var setFilteringStatusUseCase: SetFilteringStatusUseCase
     private lateinit var changeLocalAdminPasswordUseCase: ChangeLocalAdminPasswordUseCase
@@ -51,6 +54,16 @@ class BoxProfileViewModelTest {
             every { boxBaseUrl } returns boxBaseUrlFlow
         }
         probeBoxHealthUseCase = mockk()
+        getSystemInfoUseCase = mockk()
+        coEvery { getSystemInfoUseCase() } returns Result.success(
+            BoxSystemInfo(
+                boxName = "NetNest Box",
+                lanIp = "192.168.1.100",
+                dnsPort = 53,
+                boxModel = "NetNest One",
+                firmwareVersion = "1.0.0"
+            )
+        )
         getFilteringStatusUseCase = mockk()
         setFilteringStatusUseCase = mockk()
         changeLocalAdminPasswordUseCase = mockk()
@@ -67,6 +80,7 @@ class BoxProfileViewModelTest {
         return BoxProfileViewModel(
             appSettingsRepository = appSettingsRepository,
             probeBoxHealthUseCase = probeBoxHealthUseCase,
+            getSystemInfoUseCase = getSystemInfoUseCase,
             getFilteringStatusUseCase = getFilteringStatusUseCase,
             setFilteringStatusUseCase = setFilteringStatusUseCase,
             changeLocalAdminPasswordUseCase = changeLocalAdminPasswordUseCase,
@@ -112,7 +126,39 @@ class BoxProfileViewModelTest {
             assertFalse(state.isLoading)
             assertNotNull(state.health)
             assertTrue(state.isFilteringEnabled)
-            assertEquals("192.168.1.100:8000", state.health?.hostAddress)
+            assertEquals("NetNest Box", state.boxName)
+            assertEquals("NetNest One", state.boxModel)
+            assertEquals("1.0.0", state.firmwareVersion)
+            assertEquals("192.168.1.100", state.lanIp)
+            assertEquals(53, state.dnsPort)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `when system info missing lan ip, profile uses host only not api url`() = runTest {
+        val fakeHealth = BoxHealth(
+            status = "healthy",
+            api = "healthy",
+            database = "healthy",
+            dnsEngine = "running",
+            activitySync = "healthy",
+            filteringEnabled = true
+        )
+        coEvery { probeBoxHealthUseCase("http://192.168.1.100:8000/api/v1/") } returns Result.success(fakeHealth)
+        coEvery { getSystemInfoUseCase() } returns Result.success(
+            BoxSystemInfo(boxName = "NetNest Box", lanIp = null, boxModel = "NetNest One")
+        )
+        boxBaseUrlFlow.value = Result.success("http://192.168.1.100:8000/api/v1/")
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertEquals("192.168.1.100", state.lanIp)
+            assertFalse(state.lanIp.orEmpty().contains(":8000"))
+            assertFalse(state.lanIp.orEmpty().contains("api/v1"))
             cancelAndIgnoreRemainingEvents()
         }
     }

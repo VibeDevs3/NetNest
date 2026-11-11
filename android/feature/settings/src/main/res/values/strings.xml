@@ -7,12 +7,12 @@
     <string name="diagnostics_healthy">All Systems Operational</string>
     <string name="diagnostics_degraded">Degraded Performance</string>
     <string name="diagnostics_offline">Offline / Unreachable</string>
-    <string name="diagnostics_api_service">FastAPI Control Engine</string>
+    <string name="diagnostics_api_service">Control Plane</string>
     <string name="diagnostics_api_healthy">Responding</string>
-    <string name="diagnostics_database">SQLite Local Storage</string>
+    <string name="diagnostics_database">Local Storage</string>
     <string name="diagnostics_database_healthy">Online &amp; Validated</string>
-    <string name="diagnostics_dns_engine">AdGuard Home DNS</string>
-    <string name="diagnostics_dns_healthy">Active on Port 53</string>
+    <string name="diagnostics_dns_engine">DNS Filter</string>
+    <string name="diagnostics_dns_healthy">Active</string>
     <string name="diagnostics_activity_sync">Telemetry Activity Sync</string>
     <string name="diagnostics_activity_healthy">Synchronized</string>
     <string name="diagnostics_status_healthy">Healthy</string>
@@ -67,11 +67,15 @@
     <!-- NetNest Box Profile -->
     <string name="box_profile_title">NetNest Box Profile</string>
     <string name="box_profile_device_header">Hardware Details</string>
+    <string name="box_profile_name_label">Name</string>
+    <string name="box_profile_name_value">NetNest Box</string>
     <string name="box_profile_model_label">Device Model</string>
-    <string name="box_profile_model_value">NetNest Hub Mini</string>
+    <string name="box_profile_model_value">NetNest One</string>
     <string name="box_profile_firmware_label">Firmware Version</string>
+    <string name="box_profile_value_unavailable">—</string>
     <string name="box_profile_ip_label">Local IP Address</string>
     <string name="box_profile_dns_port_label">DNS Port</string>
+    <string name="box_profile_dns_port_value">Port %1$d</string>
     <string name="box_profile_status_label">Connection Status</string>
     <string name="box_profile_latency_label">Network Latency</string>
     <string name="box_profile_last_verified_label">Last Verified</string>
@@ -83,7 +87,7 @@
 
     <string name="box_profile_actions_header">Management &amp; Tools</string>
     <string name="box_profile_action_diagnostics">System Diagnostics</string>
-    <string name="box_profile_action_diagnostics_desc">Check real-time status of FastAPI, SQLite, and AdGuard DNS.</string>
+    <string name="box_profile_action_diagnostics_desc">Check control plane, storage, and DNS filter health.</string>
     <string name="box_profile_action_router_guide">Router DNS Setup Guide</string>
     <string name="box_profile_action_router_guide_desc">Instructions to point your home router DNS to NetNest.</string>
     <string name="box_profile_action_change_passcode">Change Admin Passcode</string>
@@ -207,7 +211,7 @@
     <string name="more_privacy">Privacy Policy</string>
     <string name="more_about_section">About NetNest</string>
     <string name="more_version_label">Version</string>
-    <string name="more_version_value">1.0.0 (Local MVP)</string>
+    <string name="more_version_value">1.0.0</string>
     <string name="more_architecture_label">Architecture</string>
     <string name="more_architecture_value">Hybrid Local-First DNS Protection</string>
     <string name="more_sign_out_button">Sign Out</string>

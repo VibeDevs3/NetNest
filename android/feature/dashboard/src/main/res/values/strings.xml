@@ -23,7 +23,7 @@
     <string name="dashboard_home_pair_box_button">Pair a Box</string>
     <string name="dashboard_home_add_box_content_desc">Pair or switch NetNest Box</string>
     <string name="dashboard_home_box_title">NetNest Box</string>
-    <string name="dashboard_home_box_subtitle">Smart Network Appliance</string>
+    <string name="dashboard_home_box_subtitle">NetNest One</string>
     <string name="dashboard_home_status_online">Online</string>
     <string name="dashboard_home_status_connected">Connected</string>
     <string name="dashboard_home_status_protected">Protected</string>
@@ -106,7 +106,7 @@
 
     <string name="dashboard_more_about_section">About NetNest</string>
     <string name="dashboard_more_version_label">Version</string>
-    <string name="dashboard_more_version_value">1.0.0 (Local MVP)</string>
+    <string name="dashboard_more_version_value">1.0.0</string>
     <string name="dashboard_more_architecture_label">Architecture</string>
     <string name="dashboard_more_architecture_value">Hybrid Local-First DNS Protection</string>
 
@@ -392,5 +392,27 @@
     <string name="dashboard_home_box_meta_active">Home Network Protection</string>
     <string name="dashboard_home_box_meta_disabled">Protection Paused or Off</string>
     <string name="dashboard_home_manage_rules_cta">Manage</string>
+    <string name="dashboard_router_sheet_title">Router DNS Setup</string>
+    <string name="dashboard_router_sheet_detected">Detected: %1$s</string>
+    <string name="dashboard_router_sheet_secondary_warning_title">Do Not Leave Secondary DNS Empty</string>
+    <string name="dashboard_router_sheet_secondary_warning">Enter Primary DNS (%1$s) and Secondary DNS (%2$s). NetNest provides two addresses so your router cannot reject duplicate entries or leak unfiltered DNS.</string>
+    <string name="dashboard_router_sheet_secondary_warning_no_ip">Enter both Primary and Secondary DNS using the addresses from your NetNest Box. Leaving Secondary DNS empty lets some routers leak unfiltered DNS.</string>
+    <string name="dashboard_router_sheet_copy_header">Copy IP to Router</string>
+    <string name="dashboard_router_sheet_primary_dns">Primary DNS</string>
+    <string name="dashboard_router_sheet_secondary_dns">Secondary DNS</string>
+    <string name="dashboard_router_sheet_steps_header">How to Apply in 3 Steps</string>
+    <string name="dashboard_router_sheet_step_1">Open your router page (usually admin/admin or on the sticker under the router).</string>
+    <string name="dashboard_router_sheet_step_2">Go to DHCP Server / LAN Settings.</string>
+    <string name="dashboard_router_sheet_step_3">Paste %1$s in Primary DNS and %2$s in Secondary DNS, then Save.</string>
+    <string name="dashboard_router_sheet_step_3_no_ip">Paste the NetNest Box DNS addresses into Primary and Secondary DNS, then Save.</string>
+    <string name="dashboard_router_sheet_step_4">Turn this phone\'s Wi-Fi off and on so Android picks up the new DNS.</string>
+    <string name="dashboard_router_sheet_wifi_tip">Tip: Phones cache router settings. Toggling Wi-Fi forces Android to refresh DNS instantly.</string>
+    <string name="dashboard_router_sheet_open_router">Open Router Page (%1$s)</string>
+    <string name="dashboard_router_sheet_open_router_unavailable">Open Router Page</string>
+    <string name="dashboard_router_sheet_done">Done</string>
+    <string name="dashboard_router_ip_unavailable">Unavailable</string>
+    <string name="dashboard_router_copy_primary">Primary DNS (%1$s) copied</string>
+    <string name="dashboard_router_copy_secondary">Secondary DNS (%1$s) copied</string>
+    <string name="dashboard_router_copy_ip_cd">Copy IP</string>
 </resources>
 

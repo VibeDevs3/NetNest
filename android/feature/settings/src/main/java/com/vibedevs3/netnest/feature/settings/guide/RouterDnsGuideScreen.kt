@@ -164,7 +164,10 @@ fun RouterDnsGuideScreen(
                             gatewayIp = uiState.gatewayIp,
                             routerBrand = uiState.routerBrand,
                             onOpenRouter = {
-                                try { uriHandler.openUri("http://${uiState.gatewayIp}") } catch (_: Exception) {}
+                                val gateway = uiState.gatewayIp
+                                if (gateway.isNotBlank()) {
+                                    try { uriHandler.openUri("http://$gateway") } catch (_: Exception) {}
+                                }
                             }
                         )
                         2 -> Step3ConfigureDnsPage(

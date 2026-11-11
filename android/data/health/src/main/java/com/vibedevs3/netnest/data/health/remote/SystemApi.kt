@@ -33,6 +33,8 @@ data class FilteringPauseRequestDto(
 @Serializable
 data class SystemInfoDto(
     @SerialName("box_name") val boxName: String,
+    @SerialName("box_model") val boxModel: String = "NetNest One",
+    @SerialName("firmware_version") val firmwareVersion: String = "1.0.0",
     @SerialName("lan_ip") val lanIp: String? = null,
     @SerialName("dns_port") val dnsPort: Int = 53,
     @SerialName("dns_engine_version") val dnsEngineVersion: String? = null,
@@ -51,7 +53,9 @@ data class SystemInfoDto(
             enabled = filteringEnabled,
             pausedUntil = filteringPausedUntil
         ),
-        lastActivitySyncAt = lastActivitySyncAt
+        lastActivitySyncAt = lastActivitySyncAt,
+        boxModel = boxModel,
+        firmwareVersion = firmwareVersion
     )
 }
 

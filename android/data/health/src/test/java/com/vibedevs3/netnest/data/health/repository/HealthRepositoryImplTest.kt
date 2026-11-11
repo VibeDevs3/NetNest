@@ -171,6 +171,8 @@ class HealthRepositoryImplTest {
         assertTrue(result.isSuccess)
         val info = result.getOrNull()!!
         assertEquals("NetNest Box", info.boxName)
+        assertEquals("NetNest One", info.boxModel)
+        assertEquals("1.0.0", info.firmwareVersion)
         assertEquals(6, info.dnsLatencyMs)
         assertEquals("0.107.52", info.dnsEngineVersion)
     }

@@ -141,7 +141,9 @@ def test_system_info_reports_engine_and_latency(client, test_admin):
     assert body["dns_engine_version"] == "0.107.52"
     assert body["dns_latency_ms"] == 4
     assert body["dns_port"] == 53
-    assert body["box_name"]
+    assert body["box_name"] == "NetNest Box"
+    assert body["box_model"] == "NetNest One"
+    assert body["firmware_version"] == "1.0.0"
 
 
 def test_latency_is_null_when_probe_fails(monkeypatch):

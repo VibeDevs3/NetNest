@@ -1158,6 +1158,10 @@ components:
       properties:
         box_name:
           type: string
+        box_model:
+          type: string
+        firmware_version:
+          type: string
         lan_ip:
           type: string
           nullable: true
@@ -1185,6 +1189,8 @@ components:
           nullable: true
       required:
       - box_name
+      - box_model
+      - firmware_version
       - dns_port
       - filtering_enabled
     Token:

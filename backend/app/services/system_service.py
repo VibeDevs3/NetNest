@@ -276,6 +276,8 @@ def get_system_info(db: Session) -> dict:
 
     return {
         "box_name": settings.BOX_NAME,
+        "box_model": settings.BOX_MODEL,
+        "firmware_version": settings.FIRMWARE_VERSION,
         "lan_ip": detect_lan_ip(),
         "dns_port": dns_port,
         "dns_engine_version": version,

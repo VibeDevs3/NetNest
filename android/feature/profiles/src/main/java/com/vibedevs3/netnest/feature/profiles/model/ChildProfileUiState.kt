@@ -45,7 +45,7 @@ data class ChildProfileUiState(
     // Pair NetNest Kids Companion App
     val showPairCompanionSheet: Boolean = false,
     val pairCompanionStep: CompanionPairingStep = CompanionPairingStep.CREATE_PIN,
-    val pairBoxIp: String = "192.168.0.171",
+    val pairBoxIp: String = "",
     val pairCompanionPin: String = "",
     val isPairingActive: Boolean = false,
     // Paired Companion Device Management

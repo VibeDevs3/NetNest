@@ -124,4 +124,13 @@ class BoxUrlValidatorTest {
         assertFalse(BoxUrlValidator.isAllowedHost("example.com"))
         assertFalse(BoxUrlValidator.isAllowedHost("sub.example.org"))
     }
+
+    @Test
+    fun `hostOnly strips scheme port and path`() {
+        assertEquals("192.168.1.100", BoxUrlValidator.hostOnly("http://192.168.1.100:8000/api/v1/"))
+        assertEquals("netnest.local", BoxUrlValidator.hostOnly("https://netnest.local:8000/api/v1"))
+        assertEquals("10.0.0.5", BoxUrlValidator.hostOnly("10.0.0.5:8000"))
+        assertEquals(null, BoxUrlValidator.hostOnly("   "))
+        assertEquals(null, BoxUrlValidator.hostOnly(null))
+    }
 }

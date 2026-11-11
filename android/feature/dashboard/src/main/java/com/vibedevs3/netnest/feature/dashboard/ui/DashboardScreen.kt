@@ -226,13 +226,6 @@ private fun HomeTabContent(
         onRefresh = onRefresh,
         modifier = modifier.fillMaxSize()
     ) {
-        val displayHost = remember(uiState.configuredBoxUrl) {
-            uiState.configuredBoxUrl
-                ?.removePrefix("http://")
-                ?.removePrefix("https://")
-                ?.trimEnd('/') ?: ""
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -289,7 +282,8 @@ private fun HomeTabContent(
             when {
                 !uiState.isBoxConfigured -> HomeUnpairedCard(onConnectBox = onConnectBox)
                 !uiState.isBoxReachable -> NetNestBoxUnreachableCard(
-                    displayHost = displayHost,
+                    boxName = uiState.systemInfo?.boxName,
+                    boxModel = uiState.systemInfo?.boxModel,
                     isCheckingReachability = uiState.isCheckingReachability,
                     onRetryConnection = onRetryBoxConnection,
                     onManageBoxProfile = onManageBoxProfile
@@ -429,8 +423,10 @@ private fun HomeBoxProtectionStrip(
             Spacer(modifier = Modifier.width(14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
+                val boxModel = uiState.systemInfo?.boxModel?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.dashboard_home_box_title)
                 Text(
-                    text = stringResource(R.string.dashboard_home_box_title),
+                    text = boxModel,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -1792,7 +1788,8 @@ private fun TrafficRangePill(
  */
 @Composable
 private fun NetNestBoxUnreachableCard(
-    displayHost: String,
+    boxName: String?,
+    boxModel: String?,
     isCheckingReachability: Boolean,
     onRetryConnection: () -> Unit,
     onManageBoxProfile: () -> Unit,
@@ -1832,19 +1829,18 @@ private fun NetNestBoxUnreachableCard(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = stringResource(R.string.dashboard_home_box_title),
+                        text = boxName?.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.dashboard_home_box_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
-
-                    if (displayHost.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = displayHost,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = boxModel?.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.dashboard_home_box_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
 
                     Spacer(modifier = Modifier.height(6.dp))
 

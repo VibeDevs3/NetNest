@@ -1,5 +1,20 @@
 # NetNest — Changelog
 
+## 1.10.28 - Launch polish: Box identity and Home IP cleanup
+
+### Added / Changed
+
+- **Appliance identity from the box (`GET /api/v1/system/info`)**:
+  - Backend now returns `box_name` (NetNest Box), `box_model` (NetNest One), and `firmware_version` (1.0.0) from config, alongside existing LAN IP and DNS port.
+  - Avahi TXT advertises `name=NetNest Box`, `model=NetNest One`, `version=1.0.0`.
+  - Home dashboard binds live name and model. Unreachable Home no longer shows `host:8000/api/v1`.
+  - Box Profile shows name, model, firmware, live LAN IP (never the management URL), and DNS port from the API.
+- **Commercial copy**:
+  - Diagnostics labels: Control Plane, Local Storage, DNS Filter. Dropped FastAPI / SQLite / AdGuard Home / Local MVP / Hub Mini / Home Hub from parent and Kids UI.
+  - Router assistant no longer invents lab IPs (`192.168.0.171`, `192.168.0.1`). Copy and Open Router stay disabled until live addresses exist.
+
+---
+
 ## 1.10.27 - Dashboard Active Schedules with Child Profile Attribution & Design Parity
 
 ### Added / Changed

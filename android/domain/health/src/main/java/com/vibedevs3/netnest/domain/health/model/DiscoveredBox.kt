@@ -8,5 +8,6 @@ data class DiscoveredBox(
     val hostAddress: String,
     val port: Int,
     val baseUrl: String,
-    val isVerified: Boolean = false
+    val isVerified: Boolean = false,
+    val model: String? = null
 )
