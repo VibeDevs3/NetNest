@@ -192,7 +192,10 @@ class MainActivity : ComponentActivity() {
                                             }
                                         },
                                         onConnectBox = {
-                                            navController.navigate(ConnectBoxRoute)
+                                            navController.navigate(ConnectBoxRoute())
+                                        },
+                                        onPairAnotherBox = {
+                                            navController.navigate(ConnectBoxRoute(pairAnother = true))
                                         },
                                         onNavigateToChildDetail = { profileId ->
                                             navController.navigate(ChildProfileDetailRoute(profileId))
@@ -214,7 +217,7 @@ class MainActivity : ComponentActivity() {
                                     ChildProfileScreen(
                                         profileId = route.profileId,
                                         onNavigateBack = { navController.popBackStack() },
-                                        onNavigateToConnectBox = { navController.navigate(ConnectBoxRoute) },
+                                        onNavigateToConnectBox = { navController.navigate(ConnectBoxRoute()) },
                                         onNavigateToPairKidsApp = { profileId, childName ->
                                             navController.navigate(PairKidsAppRoute(profileId = profileId, childName = childName))
                                         }
@@ -235,7 +238,7 @@ class MainActivity : ComponentActivity() {
                                         onNavigateBack = { navController.popBackStack() },
                                         onNavigateToRouterGuide = { navController.navigate(RouterDnsGuideRoute) },
                                         onNavigateToConnectBox = {
-                                            navController.navigate(ConnectBoxRoute) {
+                                            navController.navigate(ConnectBoxRoute()) {
                                                 popUpTo<DashboardRoute> { inclusive = false }
                                             }
                                         }
@@ -246,7 +249,7 @@ class MainActivity : ComponentActivity() {
                                     DiagnosticsScreen(
                                         onNavigateBack = { navController.popBackStack() },
                                         onNavigateToRouterGuide = { navController.navigate(RouterDnsGuideRoute) },
-                                        onNavigateToConnectBox = { navController.navigate(ConnectBoxRoute) }
+                                        onNavigateToConnectBox = { navController.navigate(ConnectBoxRoute()) }
                                     )
                                 }
                                 composable<RouterDnsGuideRoute> {
@@ -272,10 +275,12 @@ class MainActivity : ComponentActivity() {
                                         onNavigateBack = { navController.popBackStack() }
                                     )
                                 }
-                                composable<ConnectBoxRoute> {
+                                composable<ConnectBoxRoute> { backStackEntry ->
+                                    val route = backStackEntry.toRoute<ConnectBoxRoute>()
                                     BackHandler { navController.popBackStack() }
                                     ConnectBoxScreen(
-                                        onNavigateBack = { navController.popBackStack() }
+                                        onNavigateBack = { navController.popBackStack() },
+                                        pairAnother = route.pairAnother
                                     )
                                 }
                             }

@@ -39,7 +39,7 @@ import com.vibedevs3.netnest.domain.schedule.usecase.ResumeScheduleUseCase
 import com.vibedevs3.netnest.domain.schedule.usecase.ToggleScheduleUseCase
 import com.vibedevs3.netnest.core.ui.navigation.AppTab
 import com.vibedevs3.netnest.feature.dashboard.model.ActiveScheduleUiModel
-import com.vibedevs3.netnest.feature.dashboard.model.AssignableDeviceUiModel
+import com.vibedevs3.netnest.feature.profiles.model.AssignableDeviceUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.BoxProtectionStatus
 import com.vibedevs3.netnest.feature.dashboard.model.FamilyGlanceUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.RecentBlockedThreatUiModel

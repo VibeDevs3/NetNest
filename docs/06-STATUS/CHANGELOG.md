@@ -1,5 +1,13 @@
 # NetNest — Changelog
 
+## 1.10.32 - Home Add Child dialog and Pair Another Box
+
+### Added / Changed
+
+- Home Add Child Profile opens `AddChildProfileDialog` on Home via the existing DashboardViewModel create flow. It no longer only switches to the Children tab.
+- Home top-bar + stays on Connect Box. Content description is Pair Another Box.
+- Dashboard uses the profiles `AssignableDeviceUiModel` and depends on `:feature:profiles`.
+
 ## 1.10.31 - Router DNS card and setup sheet
 
 ### Added / Changed

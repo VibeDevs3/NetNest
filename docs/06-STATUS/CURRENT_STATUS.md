@@ -22,6 +22,9 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Home Add Child dialog and Pair Another Box (2026-11-11)
+- Home Add Child opens the create-child dialog on Home. Top-bar + opens Connect Box (Pair Another Box).
+
 ### Router DNS card and setup sheet (2026-11-11)
 - Home shows a horizontal “Apps are not blocked yet” card. The sheet uses short sentences, large numbers, and a button labeled with the live router address.
 

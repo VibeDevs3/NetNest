@@ -93,6 +93,7 @@ import com.vibedevs3.netnest.feature.dashboard.ui.components.RouterAssistantBott
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardNavigationEvent
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardUiState
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardViewModel
+import com.vibedevs3.netnest.feature.profiles.ui.AddChildProfileDialog
 import java.text.NumberFormat
 import java.time.OffsetDateTime
 
@@ -101,6 +102,7 @@ import java.time.OffsetDateTime
 fun DashboardScreen(
     onSignOut: () -> Unit,
     onConnectBox: () -> Unit = {},
+    onPairAnotherBox: () -> Unit = onConnectBox,
     onManageBoxProfile: () -> Unit = onConnectBox,
     onNavigateToChildDetail: (Int) -> Unit = {},
     onNavigateToChildren: () -> Unit = {},
@@ -131,8 +133,9 @@ fun DashboardScreen(
         }
     }
 
-    LaunchedEffect(uiState.errorMessage) {
-        uiState.errorMessage?.let { message ->
+    LaunchedEffect(uiState.errorMessage, uiState.showAddChildProfileSheet) {
+        val message = uiState.errorMessage
+        if (message != null && !uiState.showAddChildProfileSheet) {
             snackbarHostState.showSnackbar(message)
             viewModel.dismissError()
         }
@@ -155,7 +158,7 @@ fun DashboardScreen(
         topBar = {
             HomeTopAppBar(
                 user = uiState.user,
-                onAddBox = onConnectBox
+                onAddBox = onPairAnotherBox
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -187,12 +190,31 @@ fun DashboardScreen(
                 onResumeProtection = { viewModel.resumeProtection() },
                 onGrantBonusTime = { id, minutes -> viewModel.grantBonusTime(id, minutes) },
                 onResumeSchedule = { id -> viewModel.resumeScheduleProtection(id) },
-                onAddChildProfile = onNavigateToChildren,
+                onAddChildProfile = { viewModel.onOpenAddChildProfile() },
                 onFixDnsLeak = { viewModel.openRouterAssistant() },
                 onSelectTrafficRange = { range -> viewModel.selectTrafficRange(range) },
                 modifier = Modifier.padding(innerPadding)
             )
         }
+    }
+
+    if (uiState.showAddChildProfileSheet) {
+        AddChildProfileDialog(
+            assignableDevices = uiState.assignableDevices,
+            isSubmitting = uiState.isCreatingProfile,
+            onToggleDevice = viewModel::toggleDeviceAssignment,
+            onClearAllDevices = viewModel::clearDeviceAssignments,
+            onSubmit = { name, ageStage, selectedDeviceIds, avatarKey ->
+                viewModel.createChildProfile(name, ageStage, selectedDeviceIds, avatarKey)
+            },
+            onDismiss = viewModel::onDismissAddChildProfile,
+            errorMessage = uiState.errorMessage,
+            isSyncingDevices = uiState.isSyncingDevices,
+            onRefreshDevices = viewModel::refreshAssignableDevices,
+            isBoxConfigured = uiState.isBoxConfigured,
+            isBoxReachable = uiState.isBoxReachable,
+            onConnectBox = onConnectBox
+        )
     }
 
     if (uiState.showRouterAssistantSheet) {

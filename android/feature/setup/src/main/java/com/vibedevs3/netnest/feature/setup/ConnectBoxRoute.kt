@@ -3,7 +3,10 @@ package com.vibedevs3.netnest.feature.setup
 import kotlinx.serialization.Serializable
 
 /**
- * Type-safe Compose Navigation 3 route for the Connect Box secondary screen.
+ * Type-safe Compose Navigation route for Connect Box.
+ * [pairAnother] skips the connected summary and starts discovery for a different box.
  */
 @Serializable
-data object ConnectBoxRoute
+data class ConnectBoxRoute(
+    val pairAnother: Boolean = false
+)

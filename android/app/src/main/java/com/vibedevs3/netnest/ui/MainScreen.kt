@@ -37,6 +37,7 @@ import com.vibedevs3.netnest.feature.settings.more.MoreScreen
 fun MainScreen(
     onSignOut: () -> Unit,
     onConnectBox: () -> Unit,
+    onPairAnotherBox: () -> Unit = onConnectBox,
     onNavigateToChildDetail: (Int) -> Unit,
     onNavigateToRouterGuide: () -> Unit,
     onManageBoxProfile: () -> Unit,
@@ -80,6 +81,7 @@ fun MainScreen(
                     AppTab.HOME -> DashboardScreen(
                         onSignOut = onSignOut,
                         onConnectBox = onConnectBox,
+                        onPairAnotherBox = onPairAnotherBox,
                         onManageBoxProfile = onManageBoxProfile,
                         onNavigateToChildDetail = onNavigateToChildDetail,
                         onNavigateToChildren = { selectedTab = AppTab.CHILDREN },

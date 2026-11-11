@@ -76,7 +76,7 @@ data class DashboardUiState(
     val showAddChildProfileSheet: Boolean = false,
     val isCreatingProfile: Boolean = false,
     val isSyncingDevices: Boolean = false,
-    val assignableDevices: List<com.vibedevs3.netnest.feature.dashboard.model.AssignableDeviceUiModel> = emptyList()
+    val assignableDevices: List<com.vibedevs3.netnest.feature.profiles.model.AssignableDeviceUiModel> = emptyList()
 )
 
 sealed interface DashboardNavigationEvent {

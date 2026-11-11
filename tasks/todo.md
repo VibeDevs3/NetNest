@@ -1,21 +1,16 @@
-# Task List: Launch polish — Box identity and Home IP cleanup
+# Task List: Home Add Child + Pair Box navigation
 
-- [x] Task 1: Backend identity
-  - [x] 1.1: `BOX_MODEL` and `FIRMWARE_VERSION` in config
-  - [x] 1.2: `system/info` schema + Avahi TXT + OpenAPI + pytest
-- [x] Task 2: Android contract
-  - [x] 2.1: `BoxSystemInfo` / `SystemInfoDto` model + firmware
-  - [x] 2.2: mDNS TXT `model`
-  - [x] 2.3: `BoxUrlValidator.hostOnly`
-- [x] Task 3: Home dashboard
-  - [x] 3.1: Bind name/model
-  - [x] 3.2: Remove unreachable `displayHost`
-- [x] Task 4: Box Profile
-  - [x] 4.1: `GetSystemInfoUseCase` for name, model, firmware, lanIp, dnsPort
-  - [x] 4.2: Stop showing API URL as Local IP
-- [x] Task 5: Commercial copy + lab IP kill
-  - [x] 5.1: Router assistant live IPs only
-  - [x] 5.2: Diagnostics / version / Kids / ConnectBox copy
-- [x] Task 6: Verify + docs
-  - [x] 6.1: Unit tests and assembleDebug
-  - [x] 6.2: CURRENT_STATUS, CHANGELOG, SRS FR-BOX-07
+- [x] Task 1: Module + model
+  - [x] 1.1: `implementation(project(":feature:profiles"))` in dashboard
+  - [x] 1.2: Switch ViewModel/UiState to profiles `AssignableDeviceUiModel`
+  - [x] 1.3: Delete dashboard duplicate model
+- [x] Task 2: Wire dialog
+  - [x] 2.1: Add Child CTAs → `onOpenAddChildProfile()`
+  - [x] 2.2: Host `AddChildProfileDialog` when `showAddChildProfileSheet`
+  - [x] 2.3: Keep create errors in dialog (no snackbar while open)
+- [x] Task 3: Pair Another Box
+  - [x] 3.1: Top-bar + remains `onConnectBox` → ConnectBoxRoute
+  - [x] 3.2: Content desc “Pair Another Box”
+- [x] Task 4: Verify + docs
+  - [x] 4.1: compileDebugKotlin / ViewModel tests
+  - [x] 4.2: CHANGELOG + CURRENT_STATUS

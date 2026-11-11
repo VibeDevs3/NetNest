@@ -100,6 +100,7 @@ import com.vibedevs3.netnest.core.ui.text.UiText
 @Composable
 fun ConnectBoxScreen(
     onNavigateBack: () -> Unit,
+    pairAnother: Boolean = false,
     modifier: Modifier = Modifier,
     viewModel: ConnectBoxViewModel = hiltViewModel()
 ) {
@@ -115,7 +116,29 @@ fun ConnectBoxScreen(
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
-        viewModel.onNearbyPermissionResult(isGranted)
+        if (isGranted && pairAnother) {
+            viewModel.startDiscoveryForAnotherBox()
+        } else {
+            viewModel.onNearbyPermissionResult(isGranted)
+        }
+    }
+
+    val startPairAnother: () -> Unit = {
+        val isGranted = ContextCompat.checkSelfPermission(
+            context,
+            permissionToRequest
+        ) == PackageManager.PERMISSION_GRANTED
+        if (isGranted) {
+            viewModel.startDiscoveryForAnotherBox()
+        } else {
+            permissionLauncher.launch(permissionToRequest)
+        }
+    }
+
+    LaunchedEffect(pairAnother) {
+        if (pairAnother) {
+            startPairAnother()
+        }
     }
 
     val onSearchClick: () -> Unit = {
