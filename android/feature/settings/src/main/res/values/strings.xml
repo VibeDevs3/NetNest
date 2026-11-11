@@ -209,6 +209,8 @@
     <string name="more_default_email">parent@netnest.local</string>
     <string name="more_user_fallback">Parent</string>
     <string name="more_profile_picture_desc">Parent profile picture</string>
+    <string name="more_devices_section">Devices</string>
+    <string name="more_device_subtitle">Home network</string>
     <string name="more_hardware_section">NetNest Hardware &amp; Network</string>
     <string name="more_router_setup_title">Router DNS Setup Guide</string>
     <string name="more_router_setup_desc">Step-by-step guide to route home network DNS through NetNest</string>

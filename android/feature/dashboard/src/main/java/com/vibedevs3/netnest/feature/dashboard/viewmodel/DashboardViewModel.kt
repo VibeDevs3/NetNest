@@ -54,6 +54,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 import javax.inject.Inject
@@ -99,6 +101,7 @@ class DashboardViewModel @Inject constructor(
     private var currentUser: CloudUser? = null
     private var reachabilityJob: Job? = null
     private var trafficJob: Job? = null
+    private var dnsWatchJob: Job? = null
     private var cachedDevices: List<Device> = emptyList()
     private var cachedProfiles: List<Profile> = emptyList()
     private var cachedSchedules: List<Schedule> = emptyList()
@@ -1048,6 +1051,21 @@ class DashboardViewModel @Inject constructor(
                         "DNS Shield verified! 100% protected."
                     } else current.userMessage
                 )
+            }
+        }
+    }
+
+    fun setDnsAutoCheck(enabled: Boolean) {
+        if (!enabled) {
+            dnsWatchJob?.cancel()
+            dnsWatchJob = null
+            return
+        }
+        if (dnsWatchJob?.isActive == true) return
+        dnsWatchJob = viewModelScope.launch {
+            while (isActive) {
+                delay(10_000) // ponytail: fixed poll while the card is visible. Shorten if router saves need faster feedback.
+                checkDnsDiagnostics()
             }
         }
     }

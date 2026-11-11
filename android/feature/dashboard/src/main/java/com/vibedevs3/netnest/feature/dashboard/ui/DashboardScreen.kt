@@ -50,7 +50,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -139,6 +138,12 @@ fun DashboardScreen(
         }
     }
 
+    val watchRouterDns = uiState.dnsDiagnosticReport?.leakType == DnsLeakType.NETNEST_NOT_CONFIGURED
+    DisposableEffect(watchRouterDns) {
+        viewModel.setDnsAutoCheck(watchRouterDns)
+        onDispose { viewModel.setDnsAutoCheck(false) }
+    }
+
     LaunchedEffect(uiState.userMessage) {
         uiState.userMessage?.let { message ->
             snackbarHostState.showSnackbar(message)
@@ -184,7 +189,6 @@ fun DashboardScreen(
                 onResumeSchedule = { id -> viewModel.resumeScheduleProtection(id) },
                 onAddChildProfile = onNavigateToChildren,
                 onFixDnsLeak = { viewModel.openRouterAssistant() },
-                onRecheckDns = { viewModel.checkDnsDiagnostics(userTriggered = true) },
                 onSelectTrafficRange = { range -> viewModel.selectTrafficRange(range) },
                 modifier = Modifier.padding(innerPadding)
             )
@@ -218,7 +222,6 @@ private fun HomeTabContent(
     onResumeSchedule: (Int) -> Unit = {},
     onAddChildProfile: () -> Unit,
     onFixDnsLeak: () -> Unit = {},
-    onRecheckDns: () -> Unit = {},
     onSelectTrafficRange: (TrafficRange) -> Unit = {}
 ) {
     PullToRefreshBox(
@@ -292,8 +295,7 @@ private fun HomeTabContent(
                     // DNS Health Diagnostic Card (Shield vs Leak Alert)
                     DnsHealthCard(
                         report = uiState.dnsDiagnosticReport,
-                        onFixLeak = onFixDnsLeak,
-                        onRecheck = onRecheckDns
+                        onFixLeak = onFixDnsLeak
                     )
 
                     // NetNest Box Status Card (Untouched per constraints)
@@ -2050,8 +2052,7 @@ private data class DnsLeakCardData(
 private fun DnsHealthCard(
     modifier: Modifier = Modifier,
     report: com.vibedevs3.netnest.domain.health.model.DnsDiagnosticReport?,
-    onFixLeak: () -> Unit,
-    onRecheck: () -> Unit = {}
+    onFixLeak: () -> Unit
 ) {
     if (report == null || report.status == DnsShieldStatus.UNKNOWN || report.status == DnsShieldStatus.OFF_WIFI || report.status == DnsShieldStatus.SHIELDED) {
         return
@@ -2091,14 +2092,6 @@ private fun DnsHealthCard(
                     action = onFixLeak
                 )
             }
-            DnsLeakType.NETNEST_NOT_CONFIGURED -> {
-                DnsLeakCardData(
-                    title = stringResource(R.string.dashboard_dns_health_not_configured_title),
-                    desc = stringResource(R.string.dashboard_dns_health_not_configured_desc, leakingIp.ifBlank { "ISP" }),
-                    cta = stringResource(R.string.dashboard_dns_health_not_configured_cta),
-                    action = onFixLeak
-                )
-            }
             DnsLeakType.NETNEST_UNREACHABLE -> {
                 val boxHost = report.expectedBoxIp ?: "NetNest"
                 DnsLeakCardData(
@@ -2119,13 +2112,11 @@ private fun DnsHealthCard(
         }
 
         NetNestCard(
-            modifier = modifier
-                .fillMaxWidth()
-                .clickable { config.action() },
+            modifier = modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f)
             ),
-            shape = RoundedCornerShape(16.dp)
+            shape = RoundedCornerShape(24.dp)
         ) {
             Row(
                 modifier = Modifier
@@ -2140,7 +2131,7 @@ private fun DnsHealthCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_warning),
+                            imageVector = Icons.Rounded.Warning,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(24.dp)
@@ -2168,44 +2159,20 @@ private fun DnsHealthCard(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                Button(
+                    onClick = config.action,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    ),
+                    shape = RoundedCornerShape(percent = 50),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    modifier = Modifier.height(48.dp)
                 ) {
-                    Button(
-                        onClick = config.action,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError
-                        ),
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        modifier = Modifier.height(34.dp)
-                    ) {
-                        Text(
-                            text = config.cta,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
-                        )
-                    }
-
-                    TextButton(
-                        onClick = onRecheck,
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                        modifier = Modifier.height(24.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Re-check",
-                            modifier = Modifier.size(12.dp),
-                            tint = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text(
-                            text = "Check",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    }
+                    Text(
+                        text = config.cta,
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                    )
                 }
             }
         }

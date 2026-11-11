@@ -1,5 +1,19 @@
 # NetNest — Changelog
 
+## 1.10.31 - Router DNS card and setup sheet
+
+### Added / Changed
+
+- Home shows an error setup warning, “Full blocking is off”, with a rounded warning icon and the same pill as other Home buttons. The sheet names the detected router, explains both DNS numbers, and walks through the setup. While that card is visible, DNS is rechecked every 10 seconds.
+- The setup sheet is a centered setup: router icon, one sentence, grouped DNS numbers with Copy, three quiet steps, and a pill that shows the live router address.
+
+## 1.10.30 - Passcode sheet and More device row
+
+### Added / Changed
+
+- Change Admin Passcode on Box Profile is a `NetNestModalBottomSheet`. Drag to dismiss. One pill submit.
+- More has a Devices section. The NetNest One row opens Box Profile.
+
 ## 1.10.29 - Box Profile commercial redesign
 
 ### Added / Changed

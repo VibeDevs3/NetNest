@@ -22,6 +22,12 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Router DNS card and setup sheet (2026-11-11)
+- Home shows a horizontal “Apps are not blocked yet” card. The sheet uses short sentences, large numbers, and a button labeled with the live router address.
+
+### Passcode sheet and More device row (2026-11-11)
+- Box Profile change-passcode is the shared NetNest bottom sheet. More lists NetNest One under Devices and opens Box Profile.
+
 ### Box Profile commercial redesign (2026-11-11)
 - Box Profile uses a surface hero, grouped detail/tool rows, and pill actions. No Family Protection Engine card, no top-bar refresh, no borders. Pull-to-refresh matches Children.
 

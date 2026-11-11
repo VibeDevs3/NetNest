@@ -97,6 +97,7 @@ fun MainScreen(
                     )
                     AppTab.MORE -> MoreScreen(
                         onNavigateToRouterGuide = onNavigateToRouterGuide,
+                        onNavigateToBoxProfile = onManageBoxProfile,
                         onNavigateToAccount = onNavigateToAccount,
                         onSignOut = onSignOut
                     )

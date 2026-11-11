@@ -2,7 +2,10 @@ package com.vibedevs3.netnest.feature.settings.boxprofile
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +32,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -55,12 +59,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -68,6 +75,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
+import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.feature.settings.R
@@ -205,9 +213,8 @@ fun BoxProfileScreen(
             }
         }
 
-        // Change Passcode Dialog
         if (uiState.isChangePasscodeDialogOpen) {
-            ChangePasscodeDialog(
+            ChangePasscodeSheet(
                 isChanging = uiState.isChangingPasscode,
                 errorMessage = uiState.errorMessage,
                 onDismiss = { viewModel.dismissChangePasscodeDialog() },
@@ -598,8 +605,9 @@ private fun BoxDangerActions(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ChangePasscodeDialog(
+private fun ChangePasscodeSheet(
     isChanging: Boolean,
     errorMessage: String?,
     onDismiss: () -> Unit,
@@ -610,122 +618,172 @@ private fun ChangePasscodeDialog(
     var confirmPassword by remember { mutableStateOf("") }
     var isCurrentPasswordVisible by remember { mutableStateOf(false) }
     var isNewPasswordVisible by remember { mutableStateOf(false) }
+    var isConfirmPasswordVisible by remember { mutableStateOf(false) }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val canSubmit = !isChanging &&
+        currentPassword.isNotBlank() &&
+        newPassword.isNotBlank() &&
+        confirmPassword.isNotBlank()
 
-    AlertDialog(
-        onDismissRequest = { if (!isChanging) onDismiss() },
-        shape = RoundedCornerShape(28.dp),
-        title = {
-            Text(
-                text = stringResource(R.string.box_profile_passcode_dialog_title),
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+    NetNestModalBottomSheet(
+        onDismissRequest = {
+            if (!isChanging) {
+                keyboardController?.hide()
+                onDismiss()
+            }
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.padding(top = 4.dp)
             ) {
-                Text(
-                    text = stringResource(R.string.box_profile_passcode_dialog_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                if (errorMessage != null) {
-                    Text(
-                        text = errorMessage,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Lock,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(24.dp)
                     )
                 }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.box_profile_passcode_dialog_title),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.box_profile_passcode_dialog_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
 
-                OutlinedTextField(
-                    value = currentPassword,
-                    onValueChange = { currentPassword = it },
-                    label = { Text(stringResource(R.string.box_profile_current_passcode_label)) },
-                    singleLine = true,
-                    enabled = !isChanging,
-                    visualTransformation = if (isCurrentPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = {
-                        IconButton(onClick = { isCurrentPasswordVisible = !isCurrentPasswordVisible }) {
-                            Icon(
-                                painter = painterResource(
-                                    id = if (isCurrentPasswordVisible)
-                                        com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility_off
-                                    else
-                                        com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility
-                                ),
-                                contentDescription = null
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
+            OutlinedTextField(
+                value = currentPassword,
+                onValueChange = { currentPassword = it },
+                label = { Text(stringResource(R.string.box_profile_current_passcode_label)) },
+                singleLine = true,
+                enabled = !isChanging,
+                shape = RoundedCornerShape(12.dp),
+                visualTransformation = if (isCurrentPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+                trailingIcon = {
+                    IconButton(onClick = { isCurrentPasswordVisible = !isCurrentPasswordVisible }) {
+                        Icon(
+                            painter = painterResource(
+                                id = if (isCurrentPasswordVisible) {
+                                    com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility_off
+                                } else {
+                                    com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility
+                                }
+                            ),
+                            contentDescription = null
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
 
-                OutlinedTextField(
-                    value = newPassword,
-                    onValueChange = { newPassword = it },
-                    label = { Text(stringResource(R.string.box_profile_new_passcode_label)) },
-                    singleLine = true,
-                    enabled = !isChanging,
-                    visualTransformation = if (isNewPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = {
-                        IconButton(onClick = { isNewPasswordVisible = !isNewPasswordVisible }) {
-                            Icon(
-                                painter = painterResource(
-                                    id = if (isNewPasswordVisible)
-                                        com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility_off
-                                    else
-                                        com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility
-                                ),
-                                contentDescription = null
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
+            OutlinedTextField(
+                value = newPassword,
+                onValueChange = { newPassword = it },
+                label = { Text(stringResource(R.string.box_profile_new_passcode_label)) },
+                singleLine = true,
+                enabled = !isChanging,
+                shape = RoundedCornerShape(12.dp),
+                visualTransformation = if (isNewPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+                trailingIcon = {
+                    IconButton(onClick = { isNewPasswordVisible = !isNewPasswordVisible }) {
+                        Icon(
+                            painter = painterResource(
+                                id = if (isNewPasswordVisible) {
+                                    com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility_off
+                                } else {
+                                    com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility
+                                }
+                            ),
+                            contentDescription = null
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
 
-                OutlinedTextField(
-                    value = confirmPassword,
-                    onValueChange = { confirmPassword = it },
-                    label = { Text(stringResource(R.string.box_profile_confirm_passcode_label)) },
-                    singleLine = true,
-                    enabled = !isChanging,
-                    visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth()
+            OutlinedTextField(
+                value = confirmPassword,
+                onValueChange = { confirmPassword = it },
+                label = { Text(stringResource(R.string.box_profile_confirm_passcode_label)) },
+                singleLine = true,
+                enabled = !isChanging,
+                shape = RoundedCornerShape(12.dp),
+                visualTransformation = if (isConfirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        if (canSubmit) onSubmit(currentPassword, newPassword, confirmPassword)
+                    }
+                ),
+                trailingIcon = {
+                    IconButton(onClick = { isConfirmPasswordVisible = !isConfirmPasswordVisible }) {
+                        Icon(
+                            painter = painterResource(
+                                id = if (isConfirmPasswordVisible) {
+                                    com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility_off
+                                } else {
+                                    com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility
+                                }
+                            ),
+                            contentDescription = null
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (errorMessage != null) {
+                Text(
+                    text = errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
                 )
             }
-        },
-        confirmButton = {
+
             Button(
                 onClick = { onSubmit(currentPassword, newPassword, confirmPassword) },
-                enabled = !isChanging && currentPassword.isNotBlank() && newPassword.isNotBlank() && confirmPassword.isNotBlank(),
+                enabled = canSubmit,
                 shape = PillShape,
-                modifier = Modifier.heightIn(min = 48.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
             ) {
                 if (isChanging) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 } else {
                     Text(stringResource(R.string.box_profile_passcode_submit_button))
                 }
             }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                enabled = !isChanging,
-                shape = PillShape,
-                modifier = Modifier.heightIn(min = 48.dp)
-            ) {
-                Text(stringResource(R.string.box_profile_passcode_cancel_button))
-            }
         }
-    )
+    }
 }
 
 @Composable
