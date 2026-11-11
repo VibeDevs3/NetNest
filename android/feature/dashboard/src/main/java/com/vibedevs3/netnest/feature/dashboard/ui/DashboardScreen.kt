@@ -949,7 +949,6 @@ private fun HomeDnsTrafficHeroCard(
         color = MaterialTheme.colorScheme.surface,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
             .semantics(mergeDescendants = true) {
                 contentDescription = summaryDesc
             }
@@ -1220,7 +1219,7 @@ private fun HomeActiveSchedulesSection(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Section Header
         Row(
@@ -1235,262 +1234,298 @@ private fun HomeActiveSchedulesSection(
             )
         }
 
-        if (uiState.activeSchedules.isNotEmpty()) {
-            uiState.activeSchedules.forEachIndexed { index, schedule ->
-                val isOperating = uiState.isPausingScheduleId == schedule.id
-                val pausedTime = remember(schedule.pausedUntil) {
-                    schedule.pausedUntil?.let {
-                        NetNestTimeFormat.formatClock(it)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (uiState.activeSchedules.isNotEmpty()) {
+                uiState.activeSchedules.forEachIndexed { index, schedule ->
+                    val isOperating = uiState.isPausingScheduleId == schedule.id
+                    val pausedTime = remember(schedule.pausedUntil) {
+                        schedule.pausedUntil?.let {
+                            NetNestTimeFormat.formatClock(it)
+                        }
                     }
-                }
 
-                Surface(
-                    shape = groupedCornerShape(index, uiState.activeSchedules.size),
-                    color = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp)
+                    Surface(
+                        shape = groupedCornerShape(index, uiState.activeSchedules.size),
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        // Header Row: Schedule Icon + Info Column (left) & Switch (right)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (schedule.isEnabled) MaterialTheme.colorScheme.primaryContainer
-                                        else MaterialTheme.colorScheme.surfaceContainerHigh
-                                    ),
-                                contentAlignment = Alignment.Center
+                            // Header Row: Schedule Icon + Info Column (left) & Switch (right)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule),
-                                    contentDescription = null,
-                                    tint = if (schedule.isEnabled) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (schedule.isEnabled) MaterialTheme.colorScheme.primaryContainer
+                                            else MaterialTheme.colorScheme.surfaceContainerHigh
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule),
+                                        contentDescription = null,
+                                        tint = if (schedule.isEnabled) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
 
-                            Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(10.dp))
 
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = schedule.name,
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = if (schedule.isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-
-                                Spacer(modifier = Modifier.height(2.dp))
-
-                                Text(
-                                    text = schedule.windowLabel,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = if (schedule.isEnabled) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                )
-
-                                if (schedule.daysSummary.isNotEmpty()) {
-                                    Spacer(modifier = Modifier.height(2.dp))
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = schedule.daysSummary,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        text = schedule.name,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = if (schedule.isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                }
-                            }
 
-                            Spacer(modifier = Modifier.width(8.dp))
+                                    Spacer(modifier = Modifier.height(2.dp))
 
-                            // Child Profile Attribution Chip (chip with child profile picture and name)
-                            if (!schedule.childName.isNullOrBlank()) {
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
-                                    ) {
-                                        val avatar = KidAvatarHelper.getAvatarForProfile(
-                                            schedule.childId ?: schedule.id,
-                                            schedule.childAvatarUrl
-                                        )
-                                        Image(
-                                            painter = painterResource(avatar.drawableResId),
-                                            contentDescription = null,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier
-                                                .size(20.dp)
-                                                .clip(CircleShape)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = schedule.windowLabel,
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = if (schedule.isEnabled) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                    )
+
+                                    if (schedule.daysSummary.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(2.dp))
                                         Text(
-                                            text = schedule.childName.trim().substringBefore(' '),
-                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            text = schedule.daysSummary,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
-                            }
-                        }
 
+                                Spacer(modifier = Modifier.width(8.dp))
 
-
-                        // Bonus Time Active Alert Banner (Layer 3)
-                        if (schedule.isPaused) {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Warning,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.tertiary,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Column {
-                                            Text(
-                                                text = stringResource(R.string.dashboard_schedule_bonus_time_active),
-                                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                                color = MaterialTheme.colorScheme.onTertiaryContainer
-                                            )
-                                            if (pausedTime != null) {
-                                                Text(
-                                                    text = stringResource(R.string.dashboard_schedule_paused_until, pausedTime),
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
-                                                )
-                                            }
-                                        }
-                                    }
+                                // Child Profile Attribution Chip (chip with child profile picture and name)
+                                if (!schedule.childName.isNullOrBlank()) {
                                     Surface(
-                                        onClick = { onResumeSchedule(schedule.id) },
                                         shape = RoundedCornerShape(50),
-                                        color = MaterialTheme.colorScheme.tertiary,
-                                        enabled = !isOperating,
-                                        modifier = Modifier.clip(RoundedCornerShape(50))
+                                        color = MaterialTheme.colorScheme.primaryContainer.copy(
+                                            alpha = 0.55f
+                                        ),
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                                     ) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                            modifier = Modifier.padding(
+                                                start = 4.dp,
+                                                end = 8.dp,
+                                                top = 4.dp,
+                                                bottom = 4.dp
+                                            )
                                         ) {
-                                            if (isOperating) {
-                                                CircularProgressIndicator(
-                                                    modifier = Modifier.size(12.dp),
-                                                    color = MaterialTheme.colorScheme.onTertiary,
-                                                    strokeWidth = 1.5.dp
-                                                )
-                                            } else {
-                                                Text(
-                                                    text = stringResource(R.string.dashboard_schedule_resume),
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = MaterialTheme.colorScheme.onTertiary
-                                                )
-                                            }
+                                            val avatar = KidAvatarHelper.getAvatarForProfile(
+                                                schedule.childId ?: schedule.id,
+                                                schedule.childAvatarUrl
+                                            )
+                                            Image(
+                                                painter = painterResource(avatar.drawableResId),
+                                                contentDescription = null,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .size(20.dp)
+                                                    .clip(CircleShape)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = schedule.childName.trim()
+                                                    .substringBefore(' '),
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontWeight = FontWeight.SemiBold
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
                                         }
                                     }
                                 }
                             }
-                        } else if (schedule.isEnabled) {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+
+
+                            // Bonus Time Active Alert Banner (Layer 3)
+                            if (schedule.isPaused) {
+                                Spacer(modifier = Modifier.height(10.dp))
                                 Surface(
-                                    onClick = { onGrantBonusTime(schedule.id, 30) },
-                                    shape = RoundedCornerShape(50),
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    enabled = !isOperating,
-                                    modifier = Modifier.clip(RoundedCornerShape(50))
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f),
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text(
-                                        text = stringResource(R.string.dashboard_schedule_bonus_time_30m),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Warning,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.tertiary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Column {
+                                                Text(
+                                                    text = stringResource(R.string.dashboard_schedule_bonus_time_active),
+                                                    style = MaterialTheme.typography.labelMedium.copy(
+                                                        fontWeight = FontWeight.Bold
+                                                    ),
+                                                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                                                )
+                                                if (pausedTime != null) {
+                                                    Text(
+                                                        text = stringResource(
+                                                            R.string.dashboard_schedule_paused_until,
+                                                            pausedTime
+                                                        ),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(
+                                                            alpha = 0.8f
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Surface(
+                                            onClick = { onResumeSchedule(schedule.id) },
+                                            shape = RoundedCornerShape(50),
+                                            color = MaterialTheme.colorScheme.tertiary,
+                                            enabled = !isOperating,
+                                            modifier = Modifier.clip(RoundedCornerShape(50))
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier.padding(
+                                                    horizontal = 12.dp,
+                                                    vertical = 6.dp
+                                                )
+                                            ) {
+                                                if (isOperating) {
+                                                    CircularProgressIndicator(
+                                                        modifier = Modifier.size(12.dp),
+                                                        color = MaterialTheme.colorScheme.onTertiary,
+                                                        strokeWidth = 1.5.dp
+                                                    )
+                                                } else {
+                                                    Text(
+                                                        text = stringResource(R.string.dashboard_schedule_resume),
+                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                            fontWeight = FontWeight.Bold
+                                                        ),
+                                                        color = MaterialTheme.colorScheme.onTertiary
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
-                                Surface(
-                                    onClick = { onGrantBonusTime(schedule.id, 60) },
-                                    shape = RoundedCornerShape(50),
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    enabled = !isOperating,
-                                    modifier = Modifier.clip(RoundedCornerShape(50))
+                            } else if (schedule.isEnabled) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = stringResource(R.string.dashboard_schedule_bonus_time_1h),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                    )
-                                }
-                                if (isOperating) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(14.dp),
-                                        color = MaterialTheme.colorScheme.primary,
-                                        strokeWidth = 2.dp
-                                    )
+                                    Surface(
+                                        onClick = { onGrantBonusTime(schedule.id, 30) },
+                                        shape = RoundedCornerShape(50),
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        enabled = !isOperating,
+                                        modifier = Modifier.clip(RoundedCornerShape(50))
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.dashboard_schedule_bonus_time_30m),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.SemiBold
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(
+                                                horizontal = 12.dp,
+                                                vertical = 5.dp
+                                            )
+                                        )
+                                    }
+                                    Surface(
+                                        onClick = { onGrantBonusTime(schedule.id, 60) },
+                                        shape = RoundedCornerShape(50),
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        enabled = !isOperating,
+                                        modifier = Modifier.clip(RoundedCornerShape(50))
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.dashboard_schedule_bonus_time_1h),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.SemiBold
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(
+                                                horizontal = 12.dp,
+                                                vertical = 5.dp
+                                            )
+                                        )
+                                    }
+                                    if (isOperating) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(14.dp),
+                                            color = MaterialTheme.colorScheme.primary,
+                                            strokeWidth = 2.dp
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
-        } else {
-            // Real Empty State when no schedules are active
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onNavigateToSchedules)
-            ) {
-                Row(
+            } else {
+                // Real Empty State when no schedules are active
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .clickable(onClick = onNavigateToSchedules)
                 ) {
-                    Icon(
-                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = stringResource(R.string.dashboard_active_schedules_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_schedule),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = stringResource(R.string.dashboard_active_schedules_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }
