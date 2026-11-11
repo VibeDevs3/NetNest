@@ -29,9 +29,9 @@ class DashboardConnectedStateStringsTest {
         assertNotNull(R.string.dashboard_home_status_protected)
         assertNotNull(R.string.dashboard_home_status_not_protected)
         assertNotNull(R.string.dashboard_home_status_protection_unavailable)
-        assertNotNull(R.string.dashboard_home_status_dns_cached_pill)
-        assertNotNull(R.string.dashboard_home_unreachable_dns_active_title)
         assertNotNull(R.string.dashboard_home_unreachable_checklist_title)
+        assertNotNull(R.string.dashboard_home_unreachable_retry)
+        assertNotNull(R.string.dashboard_home_unreachable_manage)
         assertNotNull(R.string.dashboard_home_unreachable_check_power)
         assertNotNull(R.string.dashboard_home_unreachable_check_cable)
         assertNotNull(R.string.dashboard_home_unreachable_check_wifi)
@@ -139,9 +139,9 @@ class DashboardConnectedStateStringsTest {
         assertEquals("NetNest One Unreachable", englishMap["dashboard_children_unreachable_title"])
 
         // Verify Dedicated Unreachable Card Strings
-        assertEquals("DNS Active", englishMap["dashboard_home_status_dns_cached_pill"])
-        assertEquals("Local DNS Protection Active", englishMap["dashboard_home_unreachable_dns_active_title"])
-        assertEquals("Troubleshooting Checklist", englishMap["dashboard_home_unreachable_checklist_title"])
+        assertEquals("Checks", englishMap["dashboard_home_unreachable_checklist_title"])
+        assertEquals("Retry", englishMap["dashboard_home_unreachable_retry"])
+        assertEquals("Manage", englishMap["dashboard_home_unreachable_manage"])
         assertEquals("Checking…", englishMap["dashboard_home_checking_connection"])
 
         // Verify M3 Expressive Home Dashboard Section Strings

@@ -22,6 +22,9 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Home offline card restyle (2026-11-12)
+- Unreachable Home keeps the original offline card, polished to `surface` / 24.dp with pill Retry and Manage Box.
+
 ### Box identity across companion screens (2026-11-12)
 - Unpaired: Box glyph + “NetNest Box”. Paired/offline: One photo + live name/model (fallback NetNest One). More Devices row uses system info.
 

@@ -1,5 +1,11 @@
 # NetNest — Changelog
 
+## 1.10.36 - Home offline card restyle
+
+### Changed
+
+- Home unreachable box keeps the original layout (identity, DNS note, checklist, Retry / Manage Box). Card is `surface` at 24.dp. Buttons are 50% pills. Inner DNS note is 24.dp.
+
 ## 1.10.35 - Box identity art and copy across screens
 
 ### Changed

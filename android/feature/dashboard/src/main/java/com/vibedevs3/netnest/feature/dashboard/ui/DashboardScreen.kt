@@ -1,9 +1,6 @@
 package com.vibedevs3.netnest.feature.dashboard.ui
 
 import android.content.Intent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -12,7 +9,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,9 +26,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.SettingsEthernet
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -82,9 +79,9 @@ import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestHeroCard
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
+import com.vibedevs3.netnest.core.ui.theme.NetNestPillShape
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.domain.activity.model.TrafficRange
-import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.domain.health.model.DnsLeakType
 import com.vibedevs3.netnest.domain.health.model.DnsShieldStatus
 import com.vibedevs3.netnest.feature.dashboard.R
@@ -177,7 +174,6 @@ fun DashboardScreen(
         } else {
             HomeTabContent(
                 uiState = uiState,
-                onRetrySync = { viewModel.retryProfileSync() },
                 onConnectBox = onConnectBox,
                 onManageBoxProfile = onManageBoxProfile,
                 onToggleFiltering = { enabled -> viewModel.toggleGlobalFiltering(enabled) },
@@ -229,7 +225,6 @@ fun DashboardScreen(
 private fun HomeTabContent(
     modifier: Modifier = Modifier,
     uiState: DashboardUiState,
-    onRetrySync: () -> Unit,
     onConnectBox: () -> Unit,
     onManageBoxProfile: () -> Unit,
     onToggleFiltering: (Boolean) -> Unit,
@@ -258,52 +253,6 @@ private fun HomeTabContent(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // Cloud Profile Sync Banner (Shown only when failed)
-            AnimatedVisibility(
-                visible = uiState.profileSyncState is ProfileSyncState.Failed,
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
-                NetNestCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Info,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = stringResource(R.string.dashboard_sync_pending),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        OutlinedButton(
-                            onClick = onRetrySync,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.height(48.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.dashboard_retry_sync),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
-                            )
-                        }
-                    }
-                }
-            }
-
             when {
                 !uiState.isBoxConfigured -> HomeUnpairedCard(onConnectBox = onConnectBox)
                 !uiState.isBoxReachable -> NetNestBoxUnreachableCard(
@@ -1806,10 +1755,7 @@ private fun TrafficRangePill(
 
 
 /**
- * Dedicated Material 3 Expressive Card for NetNest Box when configured but unreachable.
- * Replaces the generic error message with a dedicated appliance status hero surface
- * featuring hardware branding, offline badge, local DNS reassurance, diagnostic checklist,
- * and high-priority action controls (>=48dp touch targets).
+ * Configured box is offline: original layout, surface / 24.dp card, pill actions.
  */
 @Composable
 private fun NetNestBoxUnreachableCard(
@@ -1820,11 +1766,20 @@ private fun NetNestBoxUnreachableCard(
     onManageBoxProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val steps = listOf(
+        Icons.Rounded.PowerSettingsNew to
+            stringResource(R.string.dashboard_home_unreachable_check_power),
+        Icons.Rounded.SettingsEthernet to
+            stringResource(R.string.dashboard_home_unreachable_check_cable),
+        Icons.Rounded.Wifi to
+            stringResource(R.string.dashboard_home_unreachable_check_wifi)
+    )
+
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -1834,12 +1789,10 @@ private fun NetNestBoxUnreachableCard(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Header: Appliance Image + Box Identity & Status + Chevron
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // 3D Hardware Appliance Visual (Unplugged/Offline Box Render)
                 Image(
                     painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected),
                     contentDescription = stringResource(R.string.dashboard_home_box_title),
@@ -1863,19 +1816,10 @@ private fun NetNestBoxUnreachableCard(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        NetNestStatusPill(
-                            level = NetNestStatusLevel.OFFLINE,
-                            label = stringResource(R.string.dashboard_status_offline)
-                        )
-                        NetNestStatusPill(
-                            level = NetNestStatusLevel.NEUTRAL,
-                            label = stringResource(R.string.dashboard_home_status_dns_cached_pill)
-                        )
-                    }
+                    NetNestStatusPill(
+                        level = NetNestStatusLevel.OFFLINE,
+                        label = stringResource(R.string.dashboard_status_offline)
+                    )
                 }
 
                 Spacer(modifier = Modifier.width(8.dp))
@@ -1897,69 +1841,53 @@ private fun NetNestBoxUnreachableCard(
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
             )
 
-            // Reassurance Container: Local DNS Protection Active
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Icon(
-                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .size(22.dp)
-                            .padding(top = 2.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.dashboard_home_unreachable_dns_active_title),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.dashboard_home_box_unreachable_reassurance),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                Text(
+                    text = stringResource(R.string.dashboard_home_unreachable_checklist_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    steps.forEachIndexed { index, (icon, step) ->
+                        Surface(
+                            shape = groupedCornerShape(index = index, totalCount = steps.size),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primaryContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = step,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
                     }
                 }
             }
 
-            // Diagnostic Checklist
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.dashboard_home_unreachable_checklist_title),
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                DashboardChecklistItem(
-                    iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_power,
-                    text = stringResource(R.string.dashboard_home_unreachable_check_power)
-                )
-                DashboardChecklistItem(
-                    iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_ethernet,
-                    text = stringResource(R.string.dashboard_home_unreachable_check_cable)
-                )
-                DashboardChecklistItem(
-                    iconRes = com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi,
-                    text = stringResource(R.string.dashboard_home_unreachable_check_wifi)
-                )
-            }
-
-            // Action Buttons Row (min 48dp touch targets)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1968,12 +1896,9 @@ private fun NetNestBoxUnreachableCard(
                     onClick = onRetryConnection,
                     enabled = !isCheckingReachability,
                     modifier = Modifier
-                        .weight(1.1f)
+                        .weight(1f)
                         .height(48.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary
-                    )
+                    shape = NetNestPillShape
                 ) {
                     if (isCheckingReachability) {
                         CircularProgressIndicator(
@@ -1981,20 +1906,9 @@ private fun NetNestBoxUnreachableCard(
                             strokeWidth = 2.dp,
                             color = MaterialTheme.colorScheme.onPrimary
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.dashboard_home_checking_connection),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
-                        )
                     } else {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = stringResource(R.string.dashboard_home_retry_connection),
+                            text = stringResource(R.string.dashboard_home_unreachable_retry),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
@@ -2003,57 +1917,17 @@ private fun NetNestBoxUnreachableCard(
                 OutlinedButton(
                     onClick = onManageBoxProfile,
                     modifier = Modifier
-                        .weight(0.9f)
+                        .weight(1f)
                         .height(48.dp),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = NetNestPillShape
                 ) {
-                    Icon(
-                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_router),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = stringResource(R.string.dashboard_home_manage_box),
+                        text = stringResource(R.string.dashboard_home_unreachable_manage),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                     )
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun DashboardChecklistItem(
-    iconRes: Int,
-    text: String,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp)
-            )
-        }
-        Spacer(modifier = Modifier.width(10.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
     }
 }
 

@@ -12,9 +12,6 @@
     <string name="dashboard_status_offline">Box Offline</string>
     <string name="dashboard_device_status_title">Protected Devices</string>
     <string name="dashboard_device_status_desc">Devices on your home network will appear here once your NetNest Box is connected.</string>
-    <string name="dashboard_sync_pending">Profile sync pending — will retry on connection</string>
-    <string name="dashboard_retry_sync">Retry</string>
-
     <!-- Home Unconfigured Empty State & Connected States -->
     <string name="dashboard_home_unconfigured_title">Protect Your Home Network</string>
     <string name="dashboard_home_unconfigured_desc">Connect your NetNest Box to activate real-time parental controls, block inappropriate content, and view network activity.</string>
@@ -161,7 +158,6 @@
     <string name="dashboard_home_child_devices_count">%1$d devices</string>
     <string name="dashboard_home_child_devices_count_singular">1 device</string>
     <string name="dashboard_home_child_no_devices">No devices</string>
-    <string name="dashboard_home_box_unreachable_reassurance">DNS protection continues locally at your router, but settings cannot be modified until the Box reconnects.</string>
     <string name="dashboard_home_view_full_activity">View All Activity</string>
     <string name="dashboard_home_security_layer_badge">Layer 1 DNS Block</string>
 
@@ -188,12 +184,12 @@
     <string name="user_guide_dismiss_button">Got It</string>
 
     <!-- NetNest Box Dedicated Unreachable Card -->
-    <string name="dashboard_home_status_dns_cached_pill">DNS Active</string>
-    <string name="dashboard_home_unreachable_dns_active_title">Local DNS Protection Active</string>
     <string name="dashboard_home_unreachable_checklist_title">Troubleshooting Checklist</string>
     <string name="dashboard_home_unreachable_check_power">Verify NetNest One is plugged in and power LED is lit</string>
     <string name="dashboard_home_unreachable_check_cable">Check Ethernet cable is firmly connected to your router</string>
     <string name="dashboard_home_unreachable_check_wifi">Ensure this phone is connected to your home Wi-Fi network</string>
+    <string name="dashboard_home_unreachable_retry">Retry</string>
+    <string name="dashboard_home_unreachable_manage">Manage</string>
     <string name="dashboard_home_checking_connection">Checking…</string>
 
     <!-- Home dashboard: box strip, live pause, protection layers -->
