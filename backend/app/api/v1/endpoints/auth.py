@@ -1,5 +1,5 @@
 from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.security import OAuth2PasswordRequestForm
 from app.api.deps import SessionDep, AdminDep
 from app.schemas.token import Token
@@ -73,10 +73,9 @@ def login_access_token(
     if not admin or not verify_password(form_data.password, admin.hashed_password):
         login_attempts[client_ip].append(current_time)
         raise HTTPException(status_code=400, detail="Incorrect username or password")
-    
-    return Token(
-        access_token=create_access_token(admin.id)
-    )
+
+    login_attempts.pop(client_ip, None)
+    return Token(access_token=_start_session(admin, session))
 
 @router.get("/me", response_model=AdminResponse)
 def read_admin_me(current_admin: AdminDep) -> AdminResponse:
@@ -110,10 +109,17 @@ def change_admin_password(
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters long")
     
     current_admin.hashed_password = get_password_hash(body.new_password)
+    return Token(access_token=_start_session(current_admin, session))
+
+@router.post("/logout", status_code=204)
+def logout(current_admin: AdminDep, session: SessionDep) -> Response:
+    """End the current box session. Older tokens stop working."""
+    _start_session(current_admin, session)
+    return Response(status_code=204)
+
+def _start_session(admin: Admin, session: SessionDep) -> str:
+    admin.session_epoch = (admin.session_epoch or 0) + 1
     session.commit()
-    session.refresh(current_admin)
-    
-    return Token(
-        access_token=create_access_token(current_admin.id)
-    )
+    session.refresh(admin)
+    return create_access_token(admin.id, admin.session_epoch)
 

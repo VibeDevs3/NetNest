@@ -1,5 +1,12 @@
 # NetNest — Changelog
 
+## 1.10.39 - Box session revocation
+
+### Changed
+
+- A box token dies on the next login, passcode change, or logout. Dead tokens return 401.
+- Signing out of the parent account also ends the box session stored on the phone.
+
 ## 1.10.38 - Off-home / unreachable box
 
 ### Changed

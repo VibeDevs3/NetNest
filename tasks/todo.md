@@ -1,5 +1,4 @@
-# Task List: Off-home / unreachable box
+# Task List: Box and parent sessions
 
-- [x] Task 1: Shared offline copy + `rememberOfflineAction`
-- [x] Task 2: Devices / Activity / Children offline empty
-- [x] Task 3: Snackbar on More, Child Profile, Home +; Box Profile / Diagnostics offline empty
+- [x] Task 1: `session_epoch` on login, passcode change, logout
+- [x] Task 2: App revokes the box token; parent sign-out clears it

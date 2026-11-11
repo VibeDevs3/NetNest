@@ -61,4 +61,7 @@ interface AuthApi {
 
     @GET("auth/me")
     suspend fun getMe(): AdminResponseDto
+
+    @POST("auth/logout")
+    suspend fun logout(): retrofit2.Response<Unit>
 }

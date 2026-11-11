@@ -22,6 +22,9 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Box session revocation (2026-11-12)
+- One active box session. Login, passcode change, and logout bump `session_epoch`. Parent sign-out clears the phone's box token.
+
 ### Off-home / unreachable box (2026-11-12)
 - Paired but unreachable shows the offline empty (home Wi-Fi copy + Retry). Box actions snackbar instead of failing.
 

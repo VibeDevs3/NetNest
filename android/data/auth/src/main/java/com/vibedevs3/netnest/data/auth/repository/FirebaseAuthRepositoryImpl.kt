@@ -14,6 +14,7 @@ import com.google.firebase.auth.UserProfileChangeRequest
 import com.vibedevs3.netnest.domain.auth.exception.EmailVerificationDispatchException
 import com.vibedevs3.netnest.domain.auth.exception.UnprovisionedRoleException
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
+import com.vibedevs3.netnest.domain.auth.repository.AuthRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -40,11 +41,15 @@ import kotlin.coroutines.resumeWithException
 @Singleton
 class FirebaseAuthRepositoryImpl(
     private val firebaseAuth: FirebaseAuth,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val localAuth: AuthRepository? = null
 ) : CloudAuthRepository {
 
     @Inject
-    constructor(firebaseAuth: FirebaseAuth) : this(firebaseAuth, Dispatchers.IO)
+    constructor(
+        firebaseAuth: FirebaseAuth,
+        localAuth: AuthRepository
+    ) : this(firebaseAuth, Dispatchers.IO, localAuth)
 
     private val userRefreshTrigger = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -130,6 +135,11 @@ class FirebaseAuthRepositoryImpl(
     override suspend fun signOut(): Result<Unit> =
         withContext(ioDispatcher) {
             try {
+                try {
+                    localAuth?.logout()
+                } catch (_: Exception) {
+                    // Local box cleanup must not keep the parent signed in.
+                }
                 firebaseAuth.signOut()
                 Result.success(Unit)
             } catch (ce: CancellationException) {

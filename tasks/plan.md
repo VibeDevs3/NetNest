@@ -1,26 +1,16 @@
-# Implementation Plan: Off-home / unreachable box
+# Implementation Plan: Box and parent sessions
 
 ## Overview
-When the box is paired but unreachable (powered off or phone not on home Wi-Fi), main tabs show the existing offline empty (One photo + Retry). Box-required taps on remaining screens show a snackbar instead of failing silently.
+One active box session. Login, passcode change, and logout bump `session_epoch`. Tokens without the current epoch are rejected. Parent sign-out also ends the box session on the phone.
 
 ## Architecture Decisions
-- Unreachable = existing `isBoxReachable` / failed box fetch. No SSID detector.
-- Home keeps the unreachable card.
-- Children already has offline empty. Devices shows it even with cached devices. Activity treats load failure as unreachable, not “Connect Box”.
-- Cloud actions (account, sign out) and local guides still work.
-- Retry always allowed.
+- No refresh-token store. One integer on `admins` is enough for a single-admin box.
+- Cloud account and box passcode stay separate. Sign-out of the parent account clears the local box token.
+- 8-day expiry stays. Revocation is the epoch, not a shorter timer.
 
 ## Task List
+- [ ] Task 1: Epoch on the box token, logout endpoint, 401 for dead tokens
+- [ ] Task 2: App logout calls the box, parent sign-out clears the box session
 
-### Phase 1
-- [ ] Task 1: Shared offline copy + `rememberOfflineAction`
-- [ ] Task 2: Devices / Activity / Children offline empty
-- [ ] Task 3: Snackbar on More Box row, Child Profile mutations, Box Profile offline empty
-
-### Checkpoint
-- [ ] Compile affected modules
-
-## Risks and Mitigations
-| Risk | Impact | Mitigation |
-|------|--------|------------|
-| Activity tests expect errorMessage on fetch fail | Med | Keep errorMessage; UI prefers offline empty |
+## Checkpoint
+- [ ] Backend auth tests and Android auth unit tests

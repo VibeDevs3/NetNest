@@ -26,13 +26,19 @@ def get_current_admin(session: SessionDep, token: TokenDep) -> Admin:
         )
         token_data = TokenPayload(**payload)
     except (InvalidTokenError, ValidationError):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Could not validate credentials",
-        )
+        raise _credentials_rejected()
+    if token_data.sub is None or token_data.ver is None:
+        raise _credentials_rejected()
     admin = session.query(Admin).filter(Admin.id == int(token_data.sub)).first()
-    if not admin:
-        raise HTTPException(status_code=404, detail="Admin not found")
+    if not admin or admin.session_epoch != token_data.ver:
+        raise _credentials_rejected()
     return admin
+
+def _credentials_rejected() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
 
 AdminDep = Annotated[Admin, Depends(get_current_admin)]

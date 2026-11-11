@@ -6,3 +6,4 @@ class Token(BaseModel):
 
 class TokenPayload(BaseModel):
     sub: str | None = None
+    ver: int | None = None

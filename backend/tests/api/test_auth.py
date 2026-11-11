@@ -83,7 +83,7 @@ def test_missing_token(client):
 
 def test_invalid_token(client):
     response = client.get("/api/v1/auth/me", headers={"Authorization": "Bearer invalid.token.here"})
-    assert response.status_code == 403
+    assert response.status_code == 401
     assert response.json()["detail"] == "Could not validate credentials"
 
 def test_rate_limit(client, test_admin):
@@ -176,6 +176,64 @@ def test_change_password_too_short(client, test_admin):
     )
     assert response.status_code == 400
     assert response.json()["detail"] == "Password must be at least 8 characters long"
+
+def test_logout_revokes_the_token(client, test_admin):
+    token = client.post(
+        "/api/v1/auth/login",
+        data={"username": "testadmin", "password": "testpassword"},
+    ).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    logout = client.post("/api/v1/auth/logout", headers=headers)
+    assert logout.status_code == 204
+
+    me = client.get("/api/v1/auth/me", headers=headers)
+    assert me.status_code == 401
+
+
+def test_password_change_revokes_the_previous_token(client, test_admin):
+    token = client.post(
+        "/api/v1/auth/login",
+        data={"username": "testadmin", "password": "testpassword"},
+    ).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    changed = client.put(
+        "/api/v1/auth/password",
+        json={"current_password": "testpassword", "new_password": "newSecurePassword123"},
+        headers=headers,
+    )
+    assert changed.status_code == 200
+
+    stale = client.get("/api/v1/auth/me", headers=headers)
+    assert stale.status_code == 401
+
+    fresh = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {changed.json()['access_token']}"},
+    )
+    assert fresh.status_code == 200
+
+
+def test_login_replaces_the_previous_session(client, test_admin):
+    first = client.post(
+        "/api/v1/auth/login",
+        data={"username": "testadmin", "password": "testpassword"},
+    ).json()["access_token"]
+    second = client.post(
+        "/api/v1/auth/login",
+        data={"username": "testadmin", "password": "testpassword"},
+    ).json()["access_token"]
+
+    assert client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {first}"},
+    ).status_code == 401
+    assert client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {second}"},
+    ).status_code == 200
+
 
 def test_change_password_unauthorized(client):
     change_payload = {

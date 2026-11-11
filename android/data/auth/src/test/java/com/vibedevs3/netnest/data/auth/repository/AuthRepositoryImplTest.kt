@@ -198,8 +198,11 @@ class AuthRepositoryImplTest {
 
     @Test
     fun `logout clears token and clears database tables`() = runTest {
+        coEvery { authApi.logout() } returns retrofit2.Response.success(Unit)
+
         authRepository.logout()
 
+        coVerify(exactly = 1) { authApi.logout() }
         coVerify(exactly = 1) { tokenDataStore.clearToken() }
         io.mockk.verify(exactly = 1) { database.clearAllTables() }
     }

@@ -145,6 +145,11 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun logout() {
+        try {
+            authApi.logout()
+        } catch (_: Exception) {
+            // Box already unreachable or the token is already dead. Still drop the local session.
+        }
         cachedAdmin = null
         tokenDataStore.clearToken()
         withContext(Dispatchers.IO) {
