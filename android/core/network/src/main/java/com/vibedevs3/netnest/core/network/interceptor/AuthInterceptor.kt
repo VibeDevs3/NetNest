@@ -58,9 +58,16 @@ class AuthInterceptor @Inject constructor(
 
         val response = chain.proceed(finalRequest)
 
-        // Clear token on 401 Unauthorized
-        if (response.code == 401) {
-            runBlocking { tokenDataStore.clearToken() }
+        // A 401 only kills the session that was actually sent. A passcode login can
+        // store a newer token while an older call is still in flight.
+        val sentToken = finalRequest.header("Authorization")
+            ?.removePrefix("Bearer ")
+            ?.takeIf { it.isNotBlank() }
+        if (response.code == 401 && sentToken != null) {
+            val current = runBlocking { tokenDataStore.getToken() }
+            if (current == sentToken) {
+                runBlocking { tokenDataStore.clearToken() }
+            }
         }
 
         return response

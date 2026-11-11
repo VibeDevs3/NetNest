@@ -87,7 +87,6 @@ import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
-import com.vibedevs3.netnest.core.ui.components.rememberOfflineAction
 import com.vibedevs3.netnest.core.ui.components.NetNestHeroCard
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
@@ -95,6 +94,7 @@ import com.vibedevs3.netnest.core.ui.theme.NetNestPillShape
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.domain.activity.model.TrafficRange
 import com.vibedevs3.netnest.domain.health.model.DnsLeakType
+import com.vibedevs3.netnest.domain.health.model.shouldWatchRouterDns
 import com.vibedevs3.netnest.domain.health.model.DnsShieldStatus
 import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeTopAppBar
@@ -120,7 +120,6 @@ fun DashboardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val runOnline = rememberOfflineAction(uiState.isBoxReachable, snackbarHostState)
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner) {
@@ -151,7 +150,7 @@ fun DashboardScreen(
         }
     }
 
-    val watchRouterDns = uiState.dnsDiagnosticReport?.leakType == DnsLeakType.NETNEST_NOT_CONFIGURED
+    val watchRouterDns = uiState.dnsDiagnosticReport?.leakType?.shouldWatchRouterDns() == true
     DisposableEffect(watchRouterDns) {
         viewModel.setDnsAutoCheck(watchRouterDns)
         onDispose { viewModel.setDnsAutoCheck(false) }
@@ -168,13 +167,7 @@ fun DashboardScreen(
         topBar = {
             HomeTopAppBar(
                 user = uiState.user,
-                onAddBox = {
-                    if (uiState.isBoxConfigured) {
-                        runOnline(onPairAnotherBox)
-                    } else {
-                        onPairAnotherBox()
-                    }
-                }
+                onAddBox = onPairAnotherBox
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },

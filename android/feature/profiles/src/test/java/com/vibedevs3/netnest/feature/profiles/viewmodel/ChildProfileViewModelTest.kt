@@ -1024,6 +1024,15 @@ class ChildProfileViewModelTest {
     }
 
     @Test
+    fun `configured box is reachable so child controls are not blocked`() = runTest(testDispatcher) {
+        val viewModel = createViewModel(1)
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isBoxConfigured)
+        assertTrue(viewModel.uiState.value.isBoxReachable)
+    }
+
+    @Test
     fun `initProfileId initializes pairing state and receives updates reactively`() = runTest(testDispatcher) {
         companionPairingRepo.setCompanionPaired(2, true)
         companionPairingRepo.setCompanionPin(2, "9999")

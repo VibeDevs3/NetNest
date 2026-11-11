@@ -161,7 +161,7 @@ class ChildProfileViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isBoxConfigured = configured,
-                        isBoxReachable = if (configured) it.isBoxReachable else false,
+                        isBoxReachable = configured,
                         pairBoxIp = ip
                     )
                 }

@@ -44,8 +44,8 @@
     <string name="router_guide_step2_desc">Find the Network, LAN, or DHCP server configuration section in your router\'s administration interface.</string>
     <string name="router_guide_step2_tip">Look for fields labeled \'Primary DNS\', \'DNS Server 1\', or \'Nameserver\'.</string>
     <string name="router_guide_step3_title">3. Set Primary DNS to NetNest Box</string>
-    <string name="router_guide_step3_desc">Enter the NetNest Box IP (%1$s) as the Primary DNS. Clear or leave Secondary DNS empty to ensure all requests route through NetNest.</string>
-    <string name="router_guide_step3_tip">Setting Secondary DNS to 8.8.8.8 allows devices to bypass parental controls if NetNest is unreachable.</string>
+    <string name="router_guide_step3_desc">Enter the NetNest Box IP (%1$s) as the Primary DNS and the paired Secondary DNS shown in the app. Do not use a public DNS such as 8.8.8.8.</string>
+    <string name="router_guide_step3_tip">Both addresses belong to NetNest. A public Secondary DNS lets devices bypass parental controls.</string>
     <string name="router_guide_step4_title">4. Save &amp; Reconnect Devices</string>
     <string name="router_guide_step4_desc">Save settings and reboot your router. Reconnect your smartphones, computers, and tablets to Wi-Fi to obtain the new DNS settings.</string>
     <string name="router_guide_step_mark_complete">Mark as Completed</string>
@@ -164,11 +164,10 @@
     <string name="router_guide_step2_open_btn">Open Router Page</string>
     <string name="router_guide_step2_sticker_tip">Tip: Router login credentials (username and password) are typically printed on a sticker underneath your router.</string>
     <string name="router_guide_step3_hero_title">Update DNS settings</string>
-    <string name="router_guide_step3_hero_desc">Find the Network, WAN, or DHCP section in your router settings and assign NetNest as your Primary DNS.</string>
+    <string name="router_guide_step3_hero_desc">Find the Network, WAN, or DHCP section in your router settings and enter both NetNest DNS addresses.</string>
     <string name="router_guide_step3_primary_label">Primary DNS</string>
     <string name="router_guide_step3_secondary_label">Secondary DNS</string>
-    <string name="router_guide_step3_secondary_hint">Leave blank (or 0.0.0.0)</string>
-    <string name="router_guide_step3_protection_note">Crucial: Leaving Secondary DNS empty prevents connected devices from bypassing NetNest parental filtering.</string>
+    <string name="router_guide_step3_protection_note">Enter both addresses. Do not leave Secondary DNS blank or set it to 8.8.8.8. Both belong to NetNest.</string>
     <string name="router_guide_step4_hero_title">Reboot &amp; verify</string>
     <string name="router_guide_step4_hero_desc">Save your router settings and restart the router. Then verify that NetNest is actively filtering queries across your home.</string>
     <string name="router_guide_dns_address_label">YOUR DNS ADDRESS</string>
@@ -213,10 +212,10 @@
     <string name="more_device_subtitle">Home network</string>
     <string name="more_device_unpaired_title">NetNest Box</string>
     <string name="more_hardware_section">NetNest Hardware &amp; Network</string>
-    <string name="more_router_setup_title">Router DNS Setup Guide</string>
+    <string name="more_router_setup_title">Setup walkthrough</string>
     <string name="more_router_setup_desc">Step-by-step guide to route home network DNS through NetNest</string>
     <string name="more_fix_router_dns_section">Fix router DNS</string>
-    <string name="more_fix_router_dns_title">Set up router DNS</string>
+    <string name="more_fix_router_dns_title">Copy DNS addresses</string>
     <string name="more_fix_router_dns_desc">Point your home router at NetNest so blocking works for apps and games</string>
     <string name="more_legal_section">Legal &amp; Privacy</string>
     <string name="more_terms">Terms of Service</string>

@@ -138,6 +138,21 @@ class AuthInterceptorTest {
     }
 
     @Test
+    fun `intercept does not clear a newer token when a stale request returns 401`() = runTest {
+        coEvery { tokenDataStore.getToken() } returnsMany listOf("stale_token", "fresh_token")
+
+        mockWebServer.enqueue(MockResponse().setResponseCode(401))
+
+        val request = Request.Builder()
+            .url(mockWebServer.url("/devices"))
+            .build()
+
+        okHttpClient.newCall(request).execute()
+
+        coVerify(exactly = 0) { tokenDataStore.clearToken() }
+    }
+
+    @Test
     fun `intercept clears token when 401 Unauthorized is returned`() = runTest {
         coEvery { tokenDataStore.getToken() } returns "invalid_token"
 

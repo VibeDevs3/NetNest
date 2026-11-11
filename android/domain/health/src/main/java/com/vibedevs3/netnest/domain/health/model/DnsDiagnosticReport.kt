@@ -16,6 +16,9 @@ enum class DnsLeakType {
     NETNEST_UNREACHABLE       // NetNest IP is in DNS list, but Port 53 does not respond
 }
 
+fun DnsLeakType.shouldWatchRouterDns(): Boolean =
+    this == DnsLeakType.NETNEST_NOT_CONFIGURED || this == DnsLeakType.SECONDARY_ROUTER_DNS
+
 enum class RouterBrand(val displayName: String) {
     TENDA("Tenda"),
     TP_LINK("TP-Link"),

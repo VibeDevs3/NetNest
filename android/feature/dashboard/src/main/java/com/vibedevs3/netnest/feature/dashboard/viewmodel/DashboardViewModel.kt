@@ -771,14 +771,19 @@ class DashboardViewModel @Inject constructor(
             _uiState.update { it.copy(isLoadingTraffic = true) }
             val result = useCase(range, ZoneId.systemDefault().id)
             _uiState.update { current ->
+                val failure = result.exceptionOrNull()?.message
+                val authFailure = failure != null &&
+                    (failure.contains("401") || failure.contains("Unauthorized", ignoreCase = true))
                 current.copy(
                     isLoadingTraffic = false,
                     // A failed refresh keeps the cached series and only warns when
-                    // there is nothing truthful to show instead.
-                    errorMessage = if (result.isFailure && current.trafficSeries == null) {
-                        result.exceptionOrNull()?.message ?: "Failed to load query history"
-                    } else {
-                        current.errorMessage
+                    // there is nothing truthful to show instead. A 401 from a call
+                    // that raced the passcode login is not a parent-facing error.
+                    errorMessage = when {
+                        authFailure -> current.errorMessage
+                        result.isFailure && current.trafficSeries == null ->
+                            failure ?: "Failed to load query history"
+                        else -> current.errorMessage
                     }
                 )
             }

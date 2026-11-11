@@ -35,5 +35,4 @@
     <string name="box_offline_title">You\'re Off the Home Network</string>
     <string name="box_offline_desc">NetNest One only works on your home Wi-Fi. Join that network, or check that the box is powered on.</string>
     <string name="box_offline_retry">Retry</string>
-    <string name="box_offline_snackbar">Join your home Wi-Fi to reach NetNest One.</string>
 </resources>

@@ -2,43 +2,38 @@ package com.vibedevs3.netnest.core.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// ============================================================================
-// MATERIAL 3 EXPRESSIVE THEME - NETNEST BRAND
-// Premium Violet & Coral Palette with Crisp Contrast (Android 17 Guidelines)
-// ============================================================================
-
-// --- Brand Core Seed Tokens ---
-val NetNestViolet = Color(0xFF7C3AED) // Primary Brand Violet
-val NetNestCoral = Color(0xFFFB7185)  // Secondary Brand Coral
-val NetNestIndigo = Color(0xFF6366F1) // Harmonious Accent
+// Brand seeds follow primary / secondary / tertiary.
+val NetNestViolet = Color(0xFF1A56DB)
+val NetNestCoral = Color(0xFF0F766E)
+val NetNestIndigo = Color(0xFF0284C7)
 
 // --- Light Theme Colors ---
-val md_theme_light_primary = NetNestViolet
+val md_theme_light_primary = Color(0xFF1A56DB)
 val md_theme_light_onPrimary = Color(0xFFFFFFFF)
-val md_theme_light_primaryContainer = Color(0xFFEDE9FE)
-val md_theme_light_onPrimaryContainer = Color(0xFF3B0764)
-val md_theme_light_primaryFixed = Color(0xFFEDE9FE)
-val md_theme_light_primaryFixedDim = Color(0xFFDDD6FE)
-val md_theme_light_onPrimaryFixed = Color(0xFF3B0764)
-val md_theme_light_onPrimaryFixedVariant = Color(0xFF6D28D9)
+val md_theme_light_primaryContainer = Color(0xFFE1ECFF)
+val md_theme_light_onPrimaryContainer = Color(0xFF0A2E66)
+val md_theme_light_primaryFixed = Color(0xFFE1ECFF)
+val md_theme_light_primaryFixedDim = Color(0xFF93C5FD)
+val md_theme_light_onPrimaryFixed = Color(0xFF0A2E66)
+val md_theme_light_onPrimaryFixedVariant = Color(0xFF1A56DB)
 
-val md_theme_light_secondary = NetNestCoral
+val md_theme_light_secondary = Color(0xFF0F766E)
 val md_theme_light_onSecondary = Color(0xFFFFFFFF)
-val md_theme_light_secondaryContainer = Color(0xFFFFE4E8)
-val md_theme_light_onSecondaryContainer = Color(0xFF881337)
-val md_theme_light_secondaryFixed = Color(0xFFFFE4E8)
-val md_theme_light_secondaryFixedDim = Color(0xFFFECDD3)
-val md_theme_light_onSecondaryFixed = Color(0xFF881337)
-val md_theme_light_onSecondaryFixedVariant = Color(0xFFBE123C)
+val md_theme_light_secondaryContainer = Color(0xFFCCFBF1)
+val md_theme_light_onSecondaryContainer = Color(0xFF134E4A)
+val md_theme_light_secondaryFixed = Color(0xFFCCFBF1)
+val md_theme_light_secondaryFixedDim = Color(0xFF5EEAD4)
+val md_theme_light_onSecondaryFixed = Color(0xFF134E4A)
+val md_theme_light_onSecondaryFixedVariant = Color(0xFF0F766E)
 
-val md_theme_light_tertiary = NetNestIndigo
+val md_theme_light_tertiary = Color(0xFF0284C7)
 val md_theme_light_onTertiary = Color(0xFFFFFFFF)
-val md_theme_light_tertiaryContainer = Color(0xFFE0E7FF)
-val md_theme_light_onTertiaryContainer = Color(0xFF1E1B4B)
-val md_theme_light_tertiaryFixed = Color(0xFFE0E7FF)
-val md_theme_light_tertiaryFixedDim = Color(0xFFC7D2FE)
-val md_theme_light_onTertiaryFixed = Color(0xFF1E1B4B)
-val md_theme_light_onTertiaryFixedVariant = Color(0xFF4338CA)
+val md_theme_light_tertiaryContainer = Color(0xFFE0F2FE)
+val md_theme_light_onTertiaryContainer = Color(0xFF0C4A6E)
+val md_theme_light_tertiaryFixed = Color(0xFFE0F2FE)
+val md_theme_light_tertiaryFixedDim = Color(0xFF7DD3FC)
+val md_theme_light_onTertiaryFixed = Color(0xFF0C4A6E)
+val md_theme_light_onTertiaryFixedVariant = Color(0xFF0284C7)
 
 val md_theme_light_error = Color(0xFFE11D48)
 val md_theme_light_errorContainer = Color(0xFFFFE4E6)
@@ -56,9 +51,9 @@ val md_theme_light_outline = Color(0xFFCBD0E1)
 val md_theme_light_outlineVariant = Color(0xFFE2E5F2)
 val md_theme_light_inverseOnSurface = Color(0xFFF1F3F9)
 val md_theme_light_inverseSurface = Color(0xFF1A1C26)
-val md_theme_light_inversePrimary = Color(0xFFC4B5FD)
+val md_theme_light_inversePrimary = Color(0xFF93C5FD)
 val md_theme_light_shadow = Color(0xFF000000)
-val md_theme_light_surfaceTint = NetNestViolet
+val md_theme_light_surfaceTint = Color(0xFF1A56DB)
 val md_theme_light_scrim = Color(0xFF000000)
 
 val md_theme_light_surfaceDim = Color(0xFFDFE2F0)
@@ -71,32 +66,32 @@ val md_theme_light_surfaceContainerHighest = Color(0xFFD2D6E6)
 
 
 // --- Dark Theme Colors ---
-val md_theme_dark_primary = Color(0xFFA78BFA)
-val md_theme_dark_onPrimary = Color(0xFF2E1065)
-val md_theme_dark_primaryContainer = Color(0xFF5B21B6)
-val md_theme_dark_onPrimaryContainer = Color(0xFFEDE9FE)
-val md_theme_dark_primaryFixed = Color(0xFFEDE9FE)
-val md_theme_dark_primaryFixedDim = Color(0xFFDDD6FE)
-val md_theme_dark_onPrimaryFixed = Color(0xFF3B0764)
-val md_theme_dark_onPrimaryFixedVariant = Color(0xFF6D28D9)
+val md_theme_dark_primary = Color(0xFF1A56DB)
+val md_theme_dark_onPrimary = Color(0xFFFFFFFF)
+val md_theme_dark_primaryContainer = Color(0xFF0F3F99)
+val md_theme_dark_onPrimaryContainer = Color(0xFFE1ECFF)
+val md_theme_dark_primaryFixed = Color(0xFFE1ECFF)
+val md_theme_dark_primaryFixedDim = Color(0xFF93C5FD)
+val md_theme_dark_onPrimaryFixed = Color(0xFF0A2E66)
+val md_theme_dark_onPrimaryFixedVariant = Color(0xFF1A56DB)
 
-val md_theme_dark_secondary = Color(0xFFFDA4AF)
-val md_theme_dark_onSecondary = Color(0xFF4C0519)
-val md_theme_dark_secondaryContainer = Color(0xFF9F1239)
-val md_theme_dark_onSecondaryContainer = Color(0xFFFFE4E8)
-val md_theme_dark_secondaryFixed = Color(0xFFFFE4E8)
-val md_theme_dark_secondaryFixedDim = Color(0xFFFECDD3)
-val md_theme_dark_onSecondaryFixed = Color(0xFF881337)
-val md_theme_dark_onSecondaryFixedVariant = Color(0xFFBE123C)
+val md_theme_dark_secondary = Color(0xFF5EEAD4)
+val md_theme_dark_onSecondary = Color(0xFF134E4A)
+val md_theme_dark_secondaryContainer = Color(0xFF115E59)
+val md_theme_dark_onSecondaryContainer = Color(0xFFCCFBF1)
+val md_theme_dark_secondaryFixed = Color(0xFFCCFBF1)
+val md_theme_dark_secondaryFixedDim = Color(0xFF5EEAD4)
+val md_theme_dark_onSecondaryFixed = Color(0xFF134E4A)
+val md_theme_dark_onSecondaryFixedVariant = Color(0xFF0F766E)
 
-val md_theme_dark_tertiary = Color(0xFFA5B4FC)
-val md_theme_dark_onTertiary = Color(0xFF1E1B4B)
-val md_theme_dark_tertiaryContainer = Color(0xFF3730A3)
-val md_theme_dark_onTertiaryContainer = Color(0xFFE0E7FF)
-val md_theme_dark_tertiaryFixed = Color(0xFFE0E7FF)
-val md_theme_dark_tertiaryFixedDim = Color(0xFFC7D2FE)
-val md_theme_dark_onTertiaryFixed = Color(0xFF1E1B4B)
-val md_theme_dark_onTertiaryFixedVariant = Color(0xFF4338CA)
+val md_theme_dark_tertiary = Color(0xFF7DD3FC)
+val md_theme_dark_onTertiary = Color(0xFF0C4A6E)
+val md_theme_dark_tertiaryContainer = Color(0xFF075985)
+val md_theme_dark_onTertiaryContainer = Color(0xFFE0F2FE)
+val md_theme_dark_tertiaryFixed = Color(0xFFE0F2FE)
+val md_theme_dark_tertiaryFixedDim = Color(0xFF7DD3FC)
+val md_theme_dark_onTertiaryFixed = Color(0xFF0C4A6E)
+val md_theme_dark_onTertiaryFixedVariant = Color(0xFF0284C7)
 
 val md_theme_dark_error = Color(0xFFFB7185)
 val md_theme_dark_errorContainer = Color(0xFF9F1239)
@@ -114,9 +109,9 @@ val md_theme_dark_outline = Color(0xFF4C536E)
 val md_theme_dark_outlineVariant = Color(0xFF25293C)
 val md_theme_dark_inverseOnSurface = Color(0xFF0B0C11)
 val md_theme_dark_inverseSurface = Color(0xFFF1F3F9)
-val md_theme_dark_inversePrimary = NetNestViolet
+val md_theme_dark_inversePrimary = Color(0xFF93C5FD)
 val md_theme_dark_shadow = Color(0xFF000000)
-val md_theme_dark_surfaceTint = Color(0xFFA78BFA)
+val md_theme_dark_surfaceTint = Color(0xFF1A56DB)
 val md_theme_dark_scrim = Color(0xFF000000)
 
 val md_theme_dark_surfaceDim = Color(0xFF0F1018)

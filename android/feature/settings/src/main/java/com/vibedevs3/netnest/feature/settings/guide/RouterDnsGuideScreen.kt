@@ -173,7 +173,10 @@ fun RouterDnsGuideScreen(
                         2 -> Step3ConfigureDnsPage(
                             boxIp = uiState.boxIpAddress,
                             isBoxConfigured = uiState.isBoxConfigured,
-                            onCopyIp = { copyToClipboard(uiState.boxIpAddress) }
+                            onCopyIp = { copyToClipboard(uiState.boxIpAddress) },
+                            onCopySecondary = {
+                                copyToClipboard(secondaryDnsAlias(uiState.boxIpAddress))
+                            }
                         )
                         3 -> Step4VerifyDnsPage(
                             isDnsActive = uiState.isDnsActive,
@@ -654,12 +657,19 @@ private fun Step2RouterLoginPage(
 private fun Step3ConfigureDnsPage(
     boxIp: String,
     isBoxConfigured: Boolean,
-    onCopyIp: () -> Unit
+    onCopyIp: () -> Unit,
+    onCopySecondary: () -> Unit
 ) {
     var isCopied by remember { mutableStateOf(false) }
+    var isSecondaryCopied by remember { mutableStateOf(false) }
     LaunchedEffect(isCopied) {
         if (isCopied) { delay(2000); isCopied = false }
     }
+    LaunchedEffect(isSecondaryCopied) {
+        if (isSecondaryCopied) { delay(2000); isSecondaryCopied = false }
+    }
+    val secondaryIp = secondaryDnsAlias(boxIp)
+    val canCopy = isBoxConfigured && boxIp.isNotBlank()
 
     StepHeroHeader(
         stepNumber = 3,
@@ -675,7 +685,7 @@ private fun Step3ConfigureDnsPage(
         modifier = Modifier
             .fillMaxWidth()
             .clip(groupedCornerShape(index = 0, totalCount = 2))
-            .clickable(enabled = isBoxConfigured && boxIp.isNotBlank()) {
+            .clickable(enabled = canCopy) {
                 onCopyIp(); isCopied = true
             }
     ) {
@@ -725,11 +735,16 @@ private fun Step3ConfigureDnsPage(
 
     Spacer(Modifier.height(2.dp))
 
-    // Secondary DNS — grouped bottom card
+    // Secondary DNS — grouped bottom card, tap to copy
     Surface(
         shape = groupedCornerShape(index = 1, totalCount = 2),
         color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(groupedCornerShape(index = 1, totalCount = 2))
+            .clickable(enabled = canCopy) {
+                onCopySecondary(); isSecondaryCopied = true
+            }
     ) {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
             Text(
@@ -737,17 +752,41 @@ private fun Step3ConfigureDnsPage(
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.2.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.primary
                 )
             )
             Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.router_guide_step3_secondary_hint),
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = if (canCopy) secondaryIp else "--.--.--.--",
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-            )
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isSecondaryCopied) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerHigh
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isSecondaryCopied) {
+                        Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    } else {
+                        Icon(painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_copy), null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
         }
     }
 
@@ -868,6 +907,15 @@ private fun Step4VerifyDnsPage(
             }
         }
     }
+}
+
+/** Same alias the box adds on its LAN interface so both router DNS fields hit NetNest. */
+private fun secondaryDnsAlias(primaryIp: String): String {
+    val parts = primaryIp.split(".")
+    if (parts.size != 4) return primaryIp
+    val last = parts[3].toIntOrNull() ?: return primaryIp
+    val secondary = if (last < 254) last + 1 else last - 1
+    return "${parts[0]}.${parts[1]}.${parts[2]}.$secondary"
 }
 
 @Composable

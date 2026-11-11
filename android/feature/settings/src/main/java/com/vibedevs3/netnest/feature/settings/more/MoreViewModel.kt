@@ -87,7 +87,6 @@ class MoreViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isBoxPaired = false,
-                            isBoxReachable = false,
                             boxName = null,
                             boxModel = null
                         )
@@ -98,7 +97,6 @@ class MoreViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isBoxPaired = true,
-                        isBoxReachable = info != null,
                         boxName = info?.boxName?.takeIf { name -> name.isNotBlank() },
                         boxModel = info?.boxModel?.takeIf { model -> model.isNotBlank() }
                     )

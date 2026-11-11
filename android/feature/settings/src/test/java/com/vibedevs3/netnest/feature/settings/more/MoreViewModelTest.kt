@@ -158,8 +158,9 @@ class MoreViewModelTest {
         coEvery { getUserProfileUseCase("user_99") } returns Result.success(testProfile)
         boxBaseUrlFlow.value = Result.success("http://192.168.0.10:8000")
         val report = DnsDiagnosticReport(
-            status = DnsShieldStatus.LEAKING,
+            status = DnsShieldStatus.LEAK_DETECTED,
             leakType = DnsLeakType.NETNEST_NOT_CONFIGURED,
+            activeDnsServers = listOf("8.8.8.8"),
             expectedBoxIp = "192.168.0.10",
             gatewayIp = "192.168.0.1",
             detectedRouterBrand = RouterBrand.TP_LINK

@@ -86,7 +86,6 @@ import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
-import com.vibedevs3.netnest.core.ui.components.rememberOfflineAction
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
 import com.vibedevs3.netnest.domain.policy.model.PolicyRule
@@ -131,7 +130,6 @@ fun ChildProfileScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val runOnline = rememberOfflineAction(uiState.isBoxReachable, snackbarHostState)
 
     LaunchedEffect(profileId) {
         viewModel.initProfileId(profileId)
@@ -216,23 +214,21 @@ fun ChildProfileScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
-                onToggleProtection = { enabled -> runOnline { viewModel.toggleProtection(enabled) } },
-                onToggleService = { key, block -> runOnline { viewModel.toggleService(key, block) } },
-                onToggleCategory = { category, block -> runOnline { viewModel.toggleCategory(category, block) } },
-                onOpenAddRule = { runOnline { viewModel.openAddDomainRuleDialog() } },
-                onDeleteRule = { id -> runOnline { viewModel.deleteRule(id) } },
-                onOpenAddSchedule = { runOnline { viewModel.openAddScheduleDialog() } },
-                onToggleSchedule = { id, enabled -> runOnline { viewModel.toggleSchedule(id, enabled) } },
-                onDeleteSchedule = { id -> runOnline { viewModel.deleteSchedule(id) } },
-                onGrantBonusTime = { id, minutes -> runOnline { viewModel.grantBonusTime(id, minutes) } },
-                onResumeSchedule = { id -> runOnline { viewModel.resumeScheduleProtection(id) } },
-                onOpenDeleteDialog = { runOnline { viewModel.openDeleteDialog() } },
-                onOpenAssignDevices = { runOnline { viewModel.openAssignDevicesDialog() } },
-                onOpenPairCompanion = {
-                    runOnline { onNavigateToPairKidsApp(profileId, uiState.childName) }
-                },
-                onOpenManageCompanion = { runOnline { viewModel.openManageCompanionSheet() } },
-                onEdit = { runOnline { viewModel.openEditDialog() } }
+                onToggleProtection = viewModel::toggleProtection,
+                onToggleService = viewModel::toggleService,
+                onToggleCategory = viewModel::toggleCategory,
+                onOpenAddRule = viewModel::openAddDomainRuleDialog,
+                onDeleteRule = viewModel::deleteRule,
+                onOpenAddSchedule = viewModel::openAddScheduleDialog,
+                onToggleSchedule = viewModel::toggleSchedule,
+                onDeleteSchedule = viewModel::deleteSchedule,
+                onGrantBonusTime = viewModel::grantBonusTime,
+                onResumeSchedule = viewModel::resumeScheduleProtection,
+                onOpenDeleteDialog = viewModel::openDeleteDialog,
+                onOpenAssignDevices = viewModel::openAssignDevicesDialog,
+                onOpenPairCompanion = { onNavigateToPairKidsApp(profileId, uiState.childName) },
+                onOpenManageCompanion = viewModel::openManageCompanionSheet,
+                onEdit = viewModel::openEditDialog
             )
         }
 
