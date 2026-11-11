@@ -262,17 +262,28 @@ private fun ChildrenContent(
 
         // State 3: Connected, but zero profiles
         uiState.profiles.isEmpty() -> {
-            NetNestEmptyState(
-                illustrationResId = R.drawable.no_child_empty_state,
-                title = stringResource(R.string.profiles_empty_no_profiles_title),
-                subtitle = stringResource(R.string.profiles_empty_no_profiles_desc),
-                action = {
-                    Button(onClick = onShowCreate) {
-                        Text(stringResource(R.string.profiles_empty_no_profiles_action))
+            Box(
+                modifier = modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                NetNestEmptyState(
+                    illustrationResId = R.drawable.no_child_empty_state,
+                    title = stringResource(R.string.profiles_empty_no_profiles_title),
+                    subtitle = stringResource(R.string.profiles_empty_no_profiles_desc),
+                    illustrationModifier = Modifier
+                        .size(width = 280.dp, height = 190.dp)
+                        .padding(bottom = 16.dp),
+                    action = {
+                        Button(
+                            onClick = onShowCreate,
+                            modifier = Modifier.height(48.dp),
+                            shape = CircleShape
+                        ) {
+                            Text(stringResource(R.string.profiles_empty_no_profiles_action))
+                        }
                     }
-                },
-                modifier = modifier
-            )
+                )
+            }
         }
 
         // State 4: Content with child profiles list

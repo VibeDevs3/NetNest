@@ -1,38 +1,29 @@
-# Implementation Plan: ConnectBoxScreen commercial redesign
+# Implementation Plan: Shared empty states on main tabs
 
 ## Overview
-Restyle every Connect Box wizard step to one visual system: `surface` cards at 24.dp, `groupedCornerShape()` lists, 50% pill buttons, `NetNestAttentionBanner` for status. Unpaired Box steps use `ic_netnest_box` (`home_max.xml`). Paired NetNest One uses `img_netnest_box_connected`. No ViewModel or pairing-logic changes.
+Home, Children, Devices, and Activity use the same card-free empty: existing hero image, title, subtitle, 48.dp pill action. Reuse `NetNestEmptyState`. No new component.
 
 ## Architecture Decisions
-- Copy `home_max.xml` into `:core:ui` as `ic_netnest_box`. Setup must not depend on `:feature:profiles`.
-- Connected / unreachable remain the slim layout (hero + banner + actions). Passcode stays on Box Profile.
-- SPEC §6.2 still says “show NetNest IP”; launch polish hid lab IPs. This change does not reintroduce IPs.
-- Reuse `NetNestAttentionBanner`, `groupedCornerShape`, `NetNestHeroShape` / 24.dp. Drop OutlinedCard / 16–20.dp / 26.dp button corners on this screen.
+- Unconnected / offline / loading stay as they are.
+- Content-empty only: Home no profiles, Children no profiles, Devices no devices, Activity no events.
+- Keep each screen’s current illustration.
+- Pill is `NetNestPillShape` / 50%, height 48.dp, filled `Button`.
 
 ## Task List
 
-### Phase 1: Asset + tokens
-- [x] Task 1: Copy Box glyph into `:core:ui`
-- [x] Task 2: Shared hero / pill helpers in `ConnectBoxScreen.kt`
+### Phase 1
+- [x] Task 1: Home family empty → `NetNestEmptyState`
+- [x] Task 2: Children no-profiles pill action
+- [x] Task 3: Devices no-devices pill action
+- [x] Task 4: Activity unfiltered empty drop Card; delete `ActivityUnfilteredEmptyCard`
 
-### Checkpoint: Foundation
-- [x] Asset compiles from setup module
-
-### Phase 2: Wizard steps
-- [x] Task 3: Hardware guide (grouped steps, Box glyph)
-- [x] Task 4: Radar, candidates, no-box
-- [x] Task 5: Passcode create/enter + banners
-- [x] Task 6: Connected + unreachable already on tokens; Box vs One art
-
-### Checkpoint: Complete
-- [x] `:feature:setup:compileDebugKotlin`
-- [x] CHANGELOG
+### Checkpoint
+- [x] Compile dashboard, profiles, devices, activity
 
 ## Risks and Mitigations
 | Risk | Impact | Mitigation |
 |------|--------|------------|
-| Glyph too small as hero | Med | Scale to 80.dp, primary tint |
-| Feature-module drawable ref | High | Copy into core:ui |
+| Home empty too tall in a section | Low | Same empty used on other tabs; user asked same design |
 
 ## Open Questions
-None — tokens were specified.
+None — layout was specified.

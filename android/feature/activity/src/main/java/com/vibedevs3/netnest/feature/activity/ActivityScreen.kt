@@ -367,101 +367,72 @@ fun ActivityScreen(
 
                         Spacer(modifier = Modifier.height(10.dp))
 
-                        // 5. Scrollable Content Area (Only the log cards / empty states scroll)
-                        LazyColumn(
-                            contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                        ) {
-                            when {
-                                // Initial full-screen loading when first opening with zero events
-                                uiState.isLoading && uiState.events.isEmpty() -> {
-                                    item(key = "loading_state") {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(vertical = 48.dp),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            LoadingIndicator(
-                                                color = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(40.dp),
-                                                polygons = LoadingIndicatorDefaults.IndeterminateIndicatorPolygons
-                                            )
-                                        }
-                                    }
+                        when {
+                            uiState.isLoading && uiState.events.isEmpty() -> {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    LoadingIndicator(
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(40.dp),
+                                        polygons = LoadingIndicatorDefaults.IndeterminateIndicatorPolygons
+                                    )
                                 }
+                            }
 
-                                // Initial load failure with zero events
-                                uiState.errorMessage != null && uiState.events.isEmpty() -> {
-                                    item(key = "initial_error_state") {
-                                        ActivityFullScreenError(
-                                            errorMessage = uiState.errorMessage!!,
-                                            onRetry = { viewModel.retry() },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 24.dp, vertical = 24.dp)
-                                        )
+                            uiState.errorMessage != null && uiState.events.isEmpty() -> {
+                                ActivityFullScreenError(
+                                    errorMessage = uiState.errorMessage!!,
+                                    onRetry = { viewModel.retry() },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f)
+                                        .padding(horizontal = 24.dp, vertical = 24.dp)
+                                )
+                            }
+
+                            uiState.isUnfilteredEmpty || uiState.isFilteredEmpty -> {
+                                val (emptyTitle, emptyDesc) = when {
+                                    uiState.selectedDeviceId != null -> {
+                                        val devName = uiState.deviceOptions.firstOrNull { it.id == uiState.selectedDeviceId }?.name ?: "Selected Device"
+                                        stringResource(R.string.activity_empty_filtered_title) to
+                                            stringResource(R.string.activity_empty_filtered_device_desc, devName)
                                     }
-                                }
-
-                                // Entire household has 0 blocked events (unfiltered clean slate)
-                                uiState.isUnfilteredEmpty -> {
-                                    item(key = "unfiltered_empty_state") {
-                                        ActivityUnfilteredEmptyCard(
-                                            onRefresh = { viewModel.loadActivityData(isPullToRefresh = true) },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 16.dp)
-                                        )
+                                    uiState.selectedChildId != null -> {
+                                        val childName = uiState.childrenOptions.firstOrNull { it.id == uiState.selectedChildId }?.name ?: "Selected Child"
+                                        stringResource(R.string.activity_empty_filtered_title) to
+                                            stringResource(R.string.activity_empty_filtered_child_desc, childName)
                                     }
-                                }
-
-                                // A specific filter is selected (Device, Child, or Category) but has 0 events
-                                uiState.filteredEvents.isEmpty() -> {
-                                    item(key = "filtered_empty_state") {
-                                        val (emptyTitle, emptyDesc) = when {
-                                            uiState.selectedDeviceId != null -> {
-                                                val devName = uiState.deviceOptions.firstOrNull { it.id == uiState.selectedDeviceId }?.name ?: "Selected Device"
-                                                stringResource(R.string.activity_empty_filtered_title) to
-                                                    stringResource(R.string.activity_empty_filtered_device_desc, devName)
-                                            }
-                                            uiState.selectedChildId != null -> {
-                                                val childName = uiState.childrenOptions.firstOrNull { it.id == uiState.selectedChildId }?.name ?: "Selected Child"
-                                                stringResource(R.string.activity_empty_filtered_title) to
-                                                    stringResource(R.string.activity_empty_filtered_child_desc, childName)
-                                            }
-                                            uiState.selectedCategory != null -> {
-                                                stringResource(R.string.activity_empty_filtered_title) to
-                                                    stringResource(R.string.activity_empty_filtered_category_desc, uiState.selectedCategory!!)
-                                            }
-                                            else -> stringResource(R.string.activity_empty_title) to stringResource(R.string.activity_empty_desc)
-                                        }
-
-                                        ActivityFilteredEmptyCard(
-                                            title = emptyTitle,
-                                            description = emptyDesc,
-                                            buttonText = stringResource(R.string.activity_empty_show_all),
-                                            onClearFilter = {
-                                                if (uiState.selectedDeviceId != null) {
-                                                    viewModel.onDeviceFilterSelected(null)
-                                                } else if (uiState.selectedChildId != null) {
-                                                    viewModel.onChildFilterSelected(null)
-                                                } else if (uiState.selectedCategory != null) {
-                                                    viewModel.onCategorySelected(null)
-                                                }
-                                            },
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 12.dp)
-                                        )
+                                    uiState.selectedCategory != null -> {
+                                        stringResource(R.string.activity_empty_filtered_title) to
+                                            stringResource(R.string.activity_empty_filtered_category_desc, uiState.selectedCategory!!)
                                     }
+                                    else -> stringResource(R.string.activity_empty_title) to stringResource(R.string.activity_empty_desc)
                                 }
+                                NetNestEmptyState(
+                                    illustrationResId = R.drawable.img_empty_activity,
+                                    title = emptyTitle,
+                                    subtitle = emptyDesc,
+                                    illustrationModifier = Modifier
+                                        .size(width = 280.dp, height = 190.dp)
+                                        .padding(bottom = 16.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f)
+                                )
+                            }
 
-                                // Commercial Activity Log Event Cards
-                                else -> {
+                            else -> {
+                                LazyColumn(
+                                    contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f)
+                                ) {
                                     items(
                                         items = uiState.filteredEvents,
                                         key = { it.id }
@@ -490,163 +461,6 @@ fun ActivityScreen(
             onConfirm = { viewModel.confirmClearActivity() },
             onDismiss = { viewModel.onDismissClearDialog() }
         )
-    }
-}
-
-/**
- * Filtered Empty Card displayed below the persistent filter chips
- * when the selected child, device, or category yields 0 blocked events.
- * Keeps all filter chips immediately accessible so the user is never trapped.
- */
-@Composable
-private fun ActivityFilteredEmptyCard(
-    title: String,
-    description: String,
-    buttonText: String,
-    onClearFilter: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = null,
-        modifier = modifier
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 28.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            OutlinedButton(
-                onClick = onClearFilter,
-                shape = RoundedCornerShape(50),
-                modifier = Modifier
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(50))
-            ) {
-                Text(
-                    text = buttonText,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
-                )
-            }
-        }
-    }
-}
-
-/**
- * Unfiltered empty card displayed when the entire household network has zero blocked events.
- * Features the custom empty state artwork with rounded surface card and refresh action.
- */
-@Composable
-private fun ActivityUnfilteredEmptyCard(
-    onRefresh: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = null,
-        modifier = modifier
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 32.dp)
-        ) {
-            Image(
-                painter = painterResource(R.drawable.img_empty_activity),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(width = 200.dp, height = 135.dp)
-                    .padding(bottom = 16.dp)
-            )
-
-            Text(
-                text = stringResource(R.string.activity_empty_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = stringResource(R.string.activity_empty_desc),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            OutlinedButton(
-                onClick = onRefresh,
-                shape = RoundedCornerShape(50),
-                modifier = Modifier
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(50))
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.activity_refresh),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
-                )
-            }
-        }
     }
 }
 

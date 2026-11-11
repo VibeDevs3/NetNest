@@ -22,6 +22,9 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Shared empty states on main tabs (2026-11-12)
+- Children / Devices / Activity empty lists use the same card-free hero + subtitle + pill action. Home family empty stays the original Add Child row.
+
 ### Home offline card restyle (2026-11-12)
 - Unreachable Home keeps the original offline card, polished to `surface` / 24.dp with pill Retry and Manage Box.
 

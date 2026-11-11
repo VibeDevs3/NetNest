@@ -1,5 +1,11 @@
 # NetNest — Changelog
 
+## 1.10.37 - Shared empty states on main tabs
+
+### Changed
+
+- Children, Devices, and Activity list-empty UIs use `NetNestEmptyState` (hero, title, subtitle, 48.dp pill). No cards. Home family empty stays the original Add Child row.
+
 ## 1.10.36 - Home offline card restyle
 
 ### Changed

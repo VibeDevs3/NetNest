@@ -37,7 +37,7 @@ fun NetNestEmptyState(
     modifier: Modifier = Modifier,
     illustrationContentDescription: String? = null,
     illustrationModifier: Modifier = Modifier
-        .size(160.dp)
+        .size(240.dp)
         .padding(bottom = 20.dp),
     action: (@Composable () -> Unit)? = null
 ) {

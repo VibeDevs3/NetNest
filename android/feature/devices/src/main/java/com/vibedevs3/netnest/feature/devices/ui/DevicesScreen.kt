@@ -72,7 +72,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -295,13 +294,18 @@ fun DevicesContent(
                 contentAlignment = Alignment.Center
             ) {
                 NetNestEmptyState(
-                    illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_devices,
+                    illustrationResId = R.drawable.no_device_empty_state,
                     title = stringResource(R.string.devices_empty_no_devices_title),
                     subtitle = stringResource(R.string.devices_empty_no_devices_desc),
+                    illustrationModifier = Modifier
+                        .size(width = 280.dp, height = 190.dp)
+                        .padding(bottom = 16.dp),
                     action = {
-                        OutlinedButton(
+                        Button(
                             onClick = onRefresh,
-                            enabled = !uiState.isRefreshing
+                            enabled = !uiState.isRefreshing,
+                            modifier = Modifier.height(48.dp),
+                            shape = CircleShape
                         ) {
                             if (uiState.isRefreshing) {
                                 CircularProgressIndicator(
@@ -365,10 +369,20 @@ fun DevicesContent(
                         .padding(vertical = 8.dp)
                 )
 
-                // 3. Filtered Devices List or Dedicated Empty State
                 if (filteredDevices.isEmpty()) {
-                    DeviceFilterEmptyState(
-                        filter = selectedFilter,
+                    val filterLabel = when (selectedFilter) {
+                        DeviceFilter.ACTIVE -> stringResource(R.string.devices_filter_active)
+                        DeviceFilter.OFFLINE -> stringResource(R.string.devices_filter_offline)
+                        DeviceFilter.UNASSIGNED -> stringResource(R.string.devices_filter_unassigned)
+                        DeviceFilter.ASSIGNED -> stringResource(R.string.devices_filter_assigned)
+                    }
+                    NetNestEmptyState(
+                        illustrationResId = R.drawable.no_device_empty_state,
+                        title = stringResource(R.string.devices_filter_empty_title, filterLabel),
+                        subtitle = stringResource(R.string.devices_filter_empty_desc, filterLabel),
+                        illustrationModifier = Modifier
+                            .size(width = 280.dp, height = 190.dp)
+                            .padding(bottom = 16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
@@ -574,59 +588,6 @@ private fun DeviceSyncErrorBanner(
                     modifier = Modifier.size(18.dp)
                 )
             }
-        }
-    }
-}
-
-/**
- * Clean empty state displayed when a filter has 0 matching devices, with a clear filter CTA.
- */
-@Composable
-private fun DeviceFilterEmptyState(
-    filter: DeviceFilter,
-    modifier: Modifier = Modifier
-) {
-    val filterLabel = when (filter) {
-        DeviceFilter.ACTIVE -> stringResource(R.string.devices_filter_active)
-        DeviceFilter.OFFLINE -> stringResource(R.string.devices_filter_offline)
-        DeviceFilter.UNASSIGNED -> stringResource(R.string.devices_filter_unassigned)
-        DeviceFilter.ASSIGNED -> stringResource(R.string.devices_filter_assigned)
-    }
-
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_device_generic),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-            Text(
-                text = stringResource(R.string.devices_filter_empty_title, filterLabel),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = stringResource(R.string.devices_filter_empty_desc, filterLabel),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
         }
     }
 }

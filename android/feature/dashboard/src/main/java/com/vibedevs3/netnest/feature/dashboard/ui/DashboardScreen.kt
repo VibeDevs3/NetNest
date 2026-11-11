@@ -246,6 +246,11 @@ private fun HomeTabContent(
         onRefresh = onRefresh,
         modifier = modifier.fillMaxSize()
     ) {
+        if (!uiState.isBoxConfigured) {
+            HomeUnpairedCard(onConnectBox = onConnectBox)
+            return@PullToRefreshBox
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -254,7 +259,6 @@ private fun HomeTabContent(
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             when {
-                !uiState.isBoxConfigured -> HomeUnpairedCard(onConnectBox = onConnectBox)
                 !uiState.isBoxReachable -> NetNestBoxUnreachableCard(
                     boxName = uiState.systemInfo?.boxName,
                     boxModel = uiState.systemInfo?.boxModel,
@@ -327,8 +331,8 @@ private fun HomeUnpairedCard(onConnectBox: () -> Unit) {
         title = stringResource(R.string.dashboard_home_unpaired_headline),
         subtitle = stringResource(R.string.dashboard_home_unpaired_description),
         illustrationModifier = Modifier
-            .size(width = 200.dp, height = 135.dp)
-            .padding(bottom = 12.dp),
+            .size(width = 280.dp, height = 190.dp)
+            .padding(bottom = 16.dp),
         action = {
             Button(
                 onClick = onConnectBox,
@@ -352,7 +356,7 @@ private fun HomeUnpairedCard(onConnectBox: () -> Unit) {
                 )
             }
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxSize()
     )
 }
 
@@ -802,7 +806,6 @@ private fun HomeFamilyProfilesSection(
                 }
             }
         } else {
-            // Empty Profiles state
             Surface(
                 shape = RoundedCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surface,
