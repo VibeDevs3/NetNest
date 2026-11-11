@@ -136,7 +136,7 @@ class DashboardConnectedStateStringsTest {
         // Verify Children contextual state strings
         assertEquals("No Profiles Yet", englishMap["dashboard_children_connected_empty_title"])
         assertEquals("Create Child Profile", englishMap["dashboard_children_create_profile_button"])
-        assertEquals("NetNest Box Unreachable", englishMap["dashboard_children_unreachable_title"])
+        assertEquals("NetNest One Unreachable", englishMap["dashboard_children_unreachable_title"])
 
         // Verify Dedicated Unreachable Card Strings
         assertEquals("DNS Active", englishMap["dashboard_home_status_dns_cached_pill"])

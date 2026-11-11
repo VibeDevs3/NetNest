@@ -8,6 +8,9 @@ data class MoreUiState(
     val email: String = "",
     val avatarUrl: String? = null,
     val initials: String = "P",
+    val isBoxPaired: Boolean = false,
+    val boxName: String? = null,
+    val boxModel: String? = null,
     val isLoading: Boolean = false,
     val isSignedOut: Boolean = false,
     val showSignOutSheet: Boolean = false

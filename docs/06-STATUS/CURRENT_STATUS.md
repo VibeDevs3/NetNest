@@ -22,6 +22,9 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Box identity across companion screens (2026-11-12)
+- Unpaired: Box glyph + “NetNest Box”. Paired/offline: One photo + live name/model (fallback NetNest One). More Devices row uses system info.
+
 ### Connect Box screen commercial redesign (2026-11-12)
 - Connect Box is surface heroes, grouped lists, pill actions, and attention banners. Box glyph for unpaired; One photo when paired.
 

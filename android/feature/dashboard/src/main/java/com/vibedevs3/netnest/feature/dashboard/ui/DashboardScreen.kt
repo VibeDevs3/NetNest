@@ -374,7 +374,7 @@ private fun HomeTabContent(
 @Composable
 private fun HomeUnpairedCard(onConnectBox: () -> Unit) {
     NetNestEmptyState(
-        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box,
+        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box,
         title = stringResource(R.string.dashboard_home_unpaired_headline),
         subtitle = stringResource(R.string.dashboard_home_unpaired_description),
         illustrationModifier = Modifier
@@ -447,10 +447,11 @@ private fun HomeBoxProtectionStrip(
             Spacer(modifier = Modifier.width(14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                val boxModel = uiState.systemInfo?.boxModel?.takeIf { it.isNotBlank() }
+                val boxTitle = uiState.systemInfo?.boxName?.takeIf { it.isNotBlank() }
+                    ?: uiState.systemInfo?.boxModel?.takeIf { it.isNotBlank() }
                     ?: stringResource(R.string.dashboard_home_box_title)
                 Text(
-                    text = boxModel,
+                    text = boxTitle,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -1840,7 +1841,7 @@ private fun NetNestBoxUnreachableCard(
             ) {
                 // 3D Hardware Appliance Visual (Unplugged/Offline Box Render)
                 Image(
-                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box),
+                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected),
                     contentDescription = stringResource(R.string.dashboard_home_box_title),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(width = 68.dp, height = 52.dp)
@@ -1853,8 +1854,8 @@ private fun NetNestBoxUnreachableCard(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = boxModel?.takeIf { it.isNotBlank() }
-                            ?: boxName?.takeIf { it.isNotBlank() }
+                        text = boxName?.takeIf { it.isNotBlank() }
+                            ?: boxModel?.takeIf { it.isNotBlank() }
                             ?: stringResource(R.string.dashboard_home_box_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface

@@ -40,10 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -235,7 +233,7 @@ fun AssignDevicesContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = ImageVector.vectorResource(id = R.drawable.home_max),
+                        painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(16.dp)
@@ -279,7 +277,7 @@ fun AssignDevicesContent(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
-                            imageVector = ImageVector.vectorResource(id = R.drawable.home_max),
+                            painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(48.dp)
@@ -346,7 +344,7 @@ fun AssignDevicesContent(
                     } else if (isOffline) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
-                                imageVector = ImageVector.vectorResource(id = R.drawable.home_max),
+                                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(48.dp)

@@ -17,8 +17,8 @@
     <string name="activity_retry">Retry</string>
     <string name="activity_error_loading">Failed to load protection events</string>
     <string name="activity_error_fullscreen_title">Unable to Load Activity</string>
-    <string name="activity_error_box_unreachable">Cannot reach your NetNest Box. Please ensure it is powered on and connected to your local network.</string>
-    <string name="activity_error_timeout">Connection to your NetNest Box timed out. Pull down to refresh or tap retry.</string>
+    <string name="activity_error_box_unreachable">Cannot reach your NetNest One. Please ensure it is powered on and connected to your local network.</string>
+    <string name="activity_error_timeout">Connection to your NetNest One timed out. Pull down to refresh or tap retry.</string>
     <string name="activity_error_auth_failed">Authentication expired. Please verify your box credentials in Settings.</string>
     <string name="activity_error_server">NetNest Box encountered an internal error while retrieving activity. Please try again.</string>
     <string name="activity_error_generic">Something went wrong while retrieving activity. Pull down to refresh or tap retry.</string>

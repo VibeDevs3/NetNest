@@ -183,7 +183,7 @@ fun ActivityScreen(
             when {
                 !uiState.isBoxConnected -> {
                     NetNestEmptyState(
-                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_box,
+                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box,
                         title = stringResource(R.string.activity_unconnected_title),
                         subtitle = stringResource(R.string.activity_unconnected_desc),
                         action = {

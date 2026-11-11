@@ -31,11 +31,11 @@
     <string name="dashboard_home_status_protection_unavailable">Protection unavailable</string>
     <string name="dashboard_home_connected_details">Connected to home network • Protection active</string>
     <string name="dashboard_home_connected_title">Home Network Protected</string>
-    <string name="dashboard_home_connected_subtitle">NetNest Box is online and actively filtering traffic</string>
+    <string name="dashboard_home_connected_subtitle">NetNest One is online and actively filtering traffic</string>
     <string name="dashboard_home_connected_ip">Gateway: %1$s</string>
     <string name="dashboard_home_manage_box">Manage Box</string>
-    <string name="dashboard_home_box_unreachable_title">NetNest Box Unreachable</string>
-    <string name="dashboard_home_box_unreachable_desc">Cannot connect to your NetNest Box. Check power and home network.</string>
+    <string name="dashboard_home_box_unreachable_title">NetNest One Unreachable</string>
+    <string name="dashboard_home_box_unreachable_desc">Cannot connect to your NetNest One. Check power and home network.</string>
     <string name="dashboard_home_retry_connection">Retry Connection</string>
     <string name="dashboard_global_filtering_label">Box DNS</string>
     <string name="dashboard_global_filtering_desc_on">Enforcing rules on assigned child devices · Other devices browse unrestricted</string>
@@ -60,10 +60,10 @@
     <string name="dashboard_children_title">Children Profiles</string>
     <string name="dashboard_children_unconnected_desc">Connect your NetNest Box on your local network to create child profiles, assign protected devices, and set bedtime rules.</string>
     <string name="dashboard_children_connected_empty_title">No Profiles Yet</string>
-    <string name="dashboard_children_connected_empty_desc">Your NetNest Box is active. Create child profiles to configure content filters, safe search, and bedtime rules for family devices.</string>
+    <string name="dashboard_children_connected_empty_desc">Your NetNest One is active. Create child profiles to configure content filters, safe search, and bedtime rules for family devices.</string>
     <string name="dashboard_children_create_profile_button">Create Child Profile</string>
-    <string name="dashboard_children_unreachable_title">NetNest Box Unreachable</string>
-    <string name="dashboard_children_unreachable_desc">Cannot connect to your NetNest Box at %1$s. Child profiles and bedtime rules are unavailable offline.</string>
+    <string name="dashboard_children_unreachable_title">NetNest One Unreachable</string>
+    <string name="dashboard_children_unreachable_desc">Cannot connect to your NetNest One at %1$s. Child profiles and bedtime rules are unavailable offline.</string>
 
     <!-- Devices Unconnected State -->
     <string name="dashboard_devices_title">Network Devices</string>
@@ -191,7 +191,7 @@
     <string name="dashboard_home_status_dns_cached_pill">DNS Active</string>
     <string name="dashboard_home_unreachable_dns_active_title">Local DNS Protection Active</string>
     <string name="dashboard_home_unreachable_checklist_title">Troubleshooting Checklist</string>
-    <string name="dashboard_home_unreachable_check_power">Verify NetNest Box is plugged in and power LED is lit</string>
+    <string name="dashboard_home_unreachable_check_power">Verify NetNest One is plugged in and power LED is lit</string>
     <string name="dashboard_home_unreachable_check_cable">Check Ethernet cable is firmly connected to your router</string>
     <string name="dashboard_home_unreachable_check_wifi">Ensure this phone is connected to your home Wi-Fi network</string>
     <string name="dashboard_home_checking_connection">Checking…</string>
@@ -349,15 +349,15 @@
     <string name="dashboard_assign_device_type_tv">Smart TV</string>
     <string name="dashboard_assign_device_type_router">Router</string>
     <string name="dashboard_assign_device_type_generic">Device</string>
-    <string name="dashboard_assign_devices_syncing_title">Scanning NetNest Box…</string>
+    <string name="dashboard_assign_devices_syncing_title">Scanning NetNest One…</string>
     <string name="dashboard_assign_devices_syncing_desc">Discovering connected devices on your home network</string>
     <string name="dashboard_assign_devices_refresh_button">Scan for Devices</string>
-    <string name="dashboard_assign_devices_refresh_desc">Scan connected devices from NetNest Box</string>
+    <string name="dashboard_assign_devices_refresh_desc">Scan connected devices from NetNest One</string>
     <string name="dashboard_assign_devices_unpaired_title">No NetNest Box Paired</string>
     <string name="dashboard_assign_devices_unpaired_desc">Pair your NetNest Box to automatically discover and protect connected devices.</string>
-    <string name="dashboard_assign_devices_offline_title">NetNest Box Offline</string>
-    <string name="dashboard_assign_devices_offline_desc">Cannot connect to your NetNest Box. Make sure it is powered on and connected to your router.</string>
-    <string name="dashboard_assign_devices_offline_banner">NetNest Box is offline. Showing last known devices.</string>
+    <string name="dashboard_assign_devices_offline_title">NetNest One Offline</string>
+    <string name="dashboard_assign_devices_offline_desc">Cannot connect to your NetNest One. Make sure it is powered on and connected to your router.</string>
+    <string name="dashboard_assign_devices_offline_banner">NetNest One is offline. Showing last known devices.</string>
     <string name="dashboard_assign_devices_retry_button">Retry Connection</string>
     <!-- DNS Health & Router Assistant -->
     <string name="dashboard_dns_health_leak_title">Secondary DNS Leak Detected</string>
@@ -374,7 +374,7 @@
     <string name="dashboard_dns_health_unreachable_desc">Router points to NetNest (%1$s), but Port 53 is not answering. Check box power and LAN cable.</string>
     <string name="dashboard_dns_health_unreachable_cta">Check Box</string>
     <string name="dashboard_dns_health_shielded_title">100% DNS Shielded</string>
-    <string name="dashboard_dns_health_shielded_desc">All active DNS traffic is filtered through your NetNest Box. Zero leaks detected.</string>
+    <string name="dashboard_dns_health_shielded_desc">All active DNS traffic is filtered through your NetNest One. Zero leaks detected.</string>
     <!-- Home TalkBack Accessibility Strings -->
     <string name="dashboard_chart_summary_today">DNS traffic today: %1$s total queries, %2$s blocked. Double tap to view activity log.</string>
     <string name="dashboard_chart_summary_7d">DNS traffic last 7 days: %1$s total queries, %2$s blocked. Double tap to view activity log.</string>

@@ -126,7 +126,12 @@ fun MoreScreen(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(start = 4.dp)
                 )
-                MoreDeviceCard(onClick = onNavigateToBoxProfile)
+                MoreDeviceCard(
+                    isBoxPaired = uiState.isBoxPaired,
+                    boxName = uiState.boxName,
+                    boxModel = uiState.boxModel,
+                    onClick = onNavigateToBoxProfile
+                )
             }
 
             // 2. Router DNS Setup Guide Card
@@ -439,9 +444,23 @@ private fun MoreParentProfileCard(
 
 @Composable
 private fun MoreDeviceCard(
+    isBoxPaired: Boolean,
+    boxName: String?,
+    boxModel: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val oneFallback = stringResource(R.string.box_profile_model_value)
+    val title = if (isBoxPaired) {
+        boxName?.takeIf { it.isNotBlank() }
+            ?: boxModel?.takeIf { it.isNotBlank() }
+            ?: oneFallback
+    } else {
+        stringResource(R.string.more_device_unpaired_title)
+    }
+    val subtitle = boxModel?.takeIf { isBoxPaired && it.isNotBlank() && it != title }
+        ?: stringResource(R.string.more_device_subtitle)
+
     Card(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
@@ -461,25 +480,34 @@ private fun MoreDeviceCard(
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Image(
-                painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .width(56.dp)
-                    .height(40.dp)
-            )
+            if (isBoxPaired) {
+                Image(
+                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .width(56.dp)
+                        .height(40.dp)
+                )
+            } else {
+                Icon(
+                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(40.dp)
+                )
+            }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.box_profile_model_value),
+                    text = title,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = stringResource(R.string.more_device_subtitle),
+                    text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

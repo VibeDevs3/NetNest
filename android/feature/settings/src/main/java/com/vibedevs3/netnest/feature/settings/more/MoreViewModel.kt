@@ -2,8 +2,10 @@ package com.vibedevs3.netnest.feature.settings.more
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
+import com.vibedevs3.netnest.domain.health.usecase.GetSystemInfoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +18,9 @@ import javax.inject.Inject
 @HiltViewModel
 class MoreViewModel @Inject constructor(
     private val cloudAuthRepository: CloudAuthRepository,
-    private val getUserProfileUseCase: GetUserProfileUseCase
+    private val getUserProfileUseCase: GetUserProfileUseCase,
+    private val appSettingsRepository: AppSettingsRepository,
+    private val getSystemInfoUseCase: GetSystemInfoUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MoreUiState(isLoading = true))
@@ -24,6 +28,7 @@ class MoreViewModel @Inject constructor(
 
     init {
         observeCurrentUser()
+        observeBoxIdentity()
     }
 
     private fun observeCurrentUser() {
@@ -65,6 +70,28 @@ class MoreViewModel @Inject constructor(
                         avatarUrl = avatar,
                         initials = initials,
                         isLoading = false
+                    )
+                }
+            }
+        }
+    }
+
+    private fun observeBoxIdentity() {
+        viewModelScope.launch {
+            appSettingsRepository.boxBaseUrl.collectLatest { result ->
+                val paired = !result.getOrNull().isNullOrBlank()
+                if (!paired) {
+                    _uiState.update {
+                        it.copy(isBoxPaired = false, boxName = null, boxModel = null)
+                    }
+                    return@collectLatest
+                }
+                val info = runCatching { getSystemInfoUseCase().getOrNull() }.getOrNull()
+                _uiState.update {
+                    it.copy(
+                        isBoxPaired = true,
+                        boxName = info?.boxName?.takeIf { name -> name.isNotBlank() },
+                        boxModel = info?.boxModel?.takeIf { model -> model.isNotBlank() }
                     )
                 }
             }

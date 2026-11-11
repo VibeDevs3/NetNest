@@ -1,5 +1,12 @@
 # NetNest — Changelog
 
+## 1.10.35 - Box identity art and copy across screens
+
+### Changed
+
+- Unpaired screens use `ic_netnest_box` + “NetNest Box”. Paired/offline screens use the One photo + live name, then model, then “NetNest One”.
+- More → Devices reads `GET /api/v1/system/info`. Assign Devices dropped the duplicate `home_max.xml`.
+
 ## 1.10.34 - Connect Box screen commercial redesign
 
 ### Changed

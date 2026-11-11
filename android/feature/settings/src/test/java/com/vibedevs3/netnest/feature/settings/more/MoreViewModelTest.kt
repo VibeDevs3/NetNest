@@ -2,8 +2,11 @@ package com.vibedevs3.netnest.feature.settings.more
 
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.model.UserProfile
+import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
+import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
+import com.vibedevs3.netnest.domain.health.usecase.GetSystemInfoUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -29,8 +32,11 @@ class MoreViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var cloudAuthRepository: CloudAuthRepository
     private lateinit var getUserProfileUseCase: GetUserProfileUseCase
+    private lateinit var appSettingsRepository: AppSettingsRepository
+    private lateinit var getSystemInfoUseCase: GetSystemInfoUseCase
 
     private val currentUserFlow = MutableStateFlow<CloudUser?>(null)
+    private val boxBaseUrlFlow = MutableStateFlow<Result<String?>>(Result.success(null))
 
     private val testUser = CloudUser(
         uid = "user_99",
@@ -53,10 +59,16 @@ class MoreViewModelTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        currentUserFlow.value = null
+        boxBaseUrlFlow.value = Result.success(null)
         cloudAuthRepository = mockk(relaxed = true) {
             every { currentUser } returns currentUserFlow
         }
         getUserProfileUseCase = mockk()
+        appSettingsRepository = mockk(relaxed = true) {
+            every { boxBaseUrl } returns boxBaseUrlFlow
+        }
+        getSystemInfoUseCase = mockk(relaxed = true)
     }
 
     @AfterEach
@@ -69,7 +81,7 @@ class MoreViewModelTest {
         currentUserFlow.value = testUser
         coEvery { getUserProfileUseCase("user_99") } returns Result.success(testProfile)
 
-        val viewModel = MoreViewModel(cloudAuthRepository, getUserProfileUseCase)
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -78,6 +90,7 @@ class MoreViewModelTest {
         assertEquals("parent@netnest.com", state.email)
         assertEquals("https://storage.supabase.com/avatar.webp", state.avatarUrl)
         assertEquals("JP", state.initials)
+        assertFalse(state.isBoxPaired)
     }
 
     @Test
@@ -85,7 +98,7 @@ class MoreViewModelTest {
         currentUserFlow.value = testUser
         coEvery { getUserProfileUseCase("user_99") } returns Result.success(testProfile)
 
-        val viewModel = MoreViewModel(cloudAuthRepository, getUserProfileUseCase)
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.showSignOutSheet)
@@ -101,7 +114,7 @@ class MoreViewModelTest {
         coEvery { getUserProfileUseCase("user_99") } returns Result.success(testProfile)
         coEvery { cloudAuthRepository.signOut() } returns Result.success(Unit)
 
-        val viewModel = MoreViewModel(cloudAuthRepository, getUserProfileUseCase)
+        val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.signOut()
@@ -112,4 +125,29 @@ class MoreViewModelTest {
         assertFalse(state.showSignOutSheet)
         coVerify(exactly = 1) { cloudAuthRepository.signOut() }
     }
+
+    @Test
+    fun `loads live box identity when paired`() = runTest {
+        currentUserFlow.value = testUser
+        coEvery { getUserProfileUseCase("user_99") } returns Result.success(testProfile)
+        boxBaseUrlFlow.value = Result.success("http://192.168.0.10:8000")
+        coEvery { getSystemInfoUseCase() } returns Result.success(
+            BoxSystemInfo(boxName = "Living Room", boxModel = "NetNest One")
+        )
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isBoxPaired)
+        assertEquals("Living Room", state.boxName)
+        assertEquals("NetNest One", state.boxModel)
+    }
+
+    private fun createViewModel() = MoreViewModel(
+        cloudAuthRepository,
+        getUserProfileUseCase,
+        appSettingsRepository,
+        getSystemInfoUseCase
+    )
 }

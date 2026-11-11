@@ -148,7 +148,7 @@ fun BoxProfileScreen(
             when {
                 !uiState.isBoxConnected && !uiState.isLoading -> {
                     NetNestEmptyState(
-                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_devices,
+                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box,
                         title = stringResource(R.string.diagnostics_unconnected_title),
                         subtitle = stringResource(R.string.diagnostics_unconnected_desc),
                         action = {
@@ -270,8 +270,8 @@ private fun BoxIdentityHero(
     uiState: BoxProfileUiState,
     onCheckRouter: () -> Unit
 ) {
-    val model = uiState.boxModel?.takeIf { it.isNotBlank() }
-        ?: uiState.boxName?.takeIf { it.isNotBlank() }
+    val model = uiState.boxName?.takeIf { it.isNotBlank() }
+        ?: uiState.boxModel?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.box_profile_model_value)
     val healthy = uiState.health?.isHealthy != false && uiState.health != null
     val unknown = uiState.health == null
