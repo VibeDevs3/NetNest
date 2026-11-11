@@ -269,7 +269,8 @@ class ConnectBoxViewModel @Inject constructor(
                                     hostAddress = box.hostAddress,
                                     port = box.port,
                                     baseUrl = box.baseUrl,
-                                    isVerified = box.isVerified
+                                    isVerified = box.isVerified,
+                                    model = box.model
                                 )
                             }
                         val status = if (boxUiModels.isNotEmpty()) {
@@ -437,6 +438,7 @@ class ConnectBoxViewModel @Inject constructor(
                     selectedBox = null,
                     candidateBaseUrl = box.baseUrl,
                     candidateServiceName = box.serviceName,
+                    candidateModel = box.model,
                     configuredBoxUrl = box.baseUrl,
                     connectionState = BoxConnectionState.REACHABLE,
                     probeResult = health.toUiModel(),
@@ -576,6 +578,9 @@ class ConnectBoxViewModel @Inject constructor(
                     candidateServiceName = current.selectedBox?.serviceName
                         ?: current.discoveredBoxes.firstOrNull { isSameEndpoint(it.baseUrl, candidateUrl) }?.serviceName
                         ?: current.candidateServiceName,
+                    candidateModel = current.selectedBox?.model
+                        ?: current.discoveredBoxes.firstOrNull { isSameEndpoint(it.baseUrl, candidateUrl) }?.model
+                        ?: current.candidateModel,
                     configuredBoxUrl = candidateUrl,
                     connectionState = BoxConnectionState.REACHABLE,
                     probeResult = health.toUiModel(),

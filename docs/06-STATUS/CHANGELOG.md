@@ -1,5 +1,21 @@
 # NetNest — Changelog
 
+## 1.10.34 - Connect Box screen commercial redesign
+
+### Changed
+
+- Every Connect Box wizard step uses `surface` / 24.dp heroes, `groupedCornerShape()` lists, and 50% pill buttons. Status uses `NetNestAttentionBanner` (no badges or snackbar cards).
+- Unpaired Box steps (guide, search, found, empty, passcode) use `ic_netnest_box` (`home_max`). Paired NetNest One uses `img_netnest_box_connected`.
+- Found-box cards show advertised name/model from mDNS TXT, not a hardcoded “NetNest Box” label.
+
+## 1.10.33 - Connect Box connected UI redesign
+
+### Changed
+
+- Connected state is hero (NetNest One + image) + `NetNestAttentionBanner` ONLINE + Pair/Disconnect actions only. No Connection & Protection or passcode rows (passcode stays on Box Profile).
+- Unreachable state uses the same surface / banner pattern with Retry.
+- Connect Box scaffold uses `surfaceContainer`. `NetNestAttentionBanner` supports ONLINE.
+
 ## 1.10.32 - Home Add Child dialog and Pair Another Box
 
 ### Added / Changed

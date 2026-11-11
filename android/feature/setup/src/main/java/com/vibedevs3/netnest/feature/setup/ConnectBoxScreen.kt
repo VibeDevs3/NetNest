@@ -5,17 +5,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,38 +23,31 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.foundation.clickable
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import com.vibedevs3.netnest.core.ui.components.NetNestAttentionBanner
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
+import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
+import com.vibedevs3.netnest.core.ui.theme.NetNestHeroShape
+import com.vibedevs3.netnest.core.ui.theme.NetNestPillShape
+import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.material3.Text
@@ -81,8 +65,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -186,20 +168,16 @@ fun ConnectBoxScreen(
         onRetryConfiguredBox = viewModel::retryConfiguredBoxConnection,
         onConnectToDiscoveredBox = viewModel::connectToDiscoveredBox,
         onDisconnect = viewModel::disconnectBox,
-        onOpenAdminAuth = viewModel::openAdminAuthSheet,
         onDismissAdminAuth = viewModel::dismissAdminAuthSheet,
         onAdminPasswordChanged = viewModel::onAdminPasswordChanged,
         onAdminPasswordConfirmChanged = viewModel::onAdminPasswordConfirmChanged,
         onToggleAdminAuthMode = viewModel::toggleAdminAuthMode,
         onSubmitAdminAuth = viewModel::submitAdminAuth,
-        onLogoutAdmin = viewModel::logoutAdmin,
-        onStartPasscodeAuth = viewModel::startPasscodeAuth,
         onPasscodeChanged = viewModel::onAdminPasswordChanged,
         onPasscodeConfirmChanged = viewModel::onAdminPasswordConfirmChanged,
         onSubmitCreatePasscode = viewModel::submitCreatePasscode,
         onSubmitEnterPasscode = viewModel::submitEnterPasscode,
         onBackFromPasscode = viewModel::backFromPasscodeSetup,
-        onOpenChangePasscode = viewModel::openChangePasscodeDialog,
         onDismissChangePasscode = viewModel::dismissChangePasscodeDialog,
         onCurrentPasswordChanged = viewModel::onCurrentPasswordChanged,
         onNewPasswordChanged = viewModel::onNewPasswordChanged,
@@ -223,20 +201,16 @@ fun ConnectBoxContent(
     onRetryConfiguredBox: () -> Unit,
     onConnectToDiscoveredBox: (DiscoveredBoxUiModel) -> Unit,
     onDisconnect: () -> Unit,
-    onOpenAdminAuth: (AdminAuthMode) -> Unit,
     onDismissAdminAuth: () -> Unit,
     onAdminPasswordChanged: (String) -> Unit,
     onAdminPasswordConfirmChanged: (String) -> Unit,
     onToggleAdminAuthMode: () -> Unit,
     onSubmitAdminAuth: () -> Unit,
-    onLogoutAdmin: () -> Unit,
-    onStartPasscodeAuth: () -> Unit = {},
     onPasscodeChanged: (String) -> Unit = {},
     onPasscodeConfirmChanged: (String) -> Unit = {},
     onSubmitCreatePasscode: () -> Unit = {},
     onSubmitEnterPasscode: () -> Unit = {},
     onBackFromPasscode: () -> Unit = {},
-    onOpenChangePasscode: () -> Unit = {},
     onDismissChangePasscode: () -> Unit = {},
     onCurrentPasswordChanged: (String) -> Unit = {},
     onNewPasswordChanged: (String) -> Unit = {},
@@ -245,6 +219,7 @@ fun ConnectBoxContent(
     modifier: Modifier = Modifier
 ) {
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             NetNestSecondaryTopAppBar(
                 title = stringResource(R.string.connect_box_title),
@@ -265,38 +240,20 @@ fun ConnectBoxContent(
         ) {
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Global Error Banner
             if (uiState.errorMessage != null) {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    ),
-                    shape = RoundedCornerShape(16.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = uiState.errorMessage.asString(),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
+                NetNestAttentionBanner(
+                    title = stringResource(R.string.connect_box_unreachable_title),
+                    detail = uiState.errorMessage.asString(),
+                    level = NetNestStatusLevel.OFFLINE
+                )
             }
 
 
 
-            // Wizard Step Renderer
+            val oneName = stringResource(R.string.connect_box_device_name)
+            val boxName = uiState.candidateDisplayName(oneName)
+            val showOneArt = uiState.candidateIsNetNestOne(oneName)
+
             when (uiState.wizardStep) {
                 SetupWizardStep.HARDWARE_GUIDE -> {
                     HardwareSetupGuideSection(
@@ -335,6 +292,8 @@ fun ConnectBoxContent(
 
                 SetupWizardStep.SECURE_NEW_BOX -> {
                     SecureNewBoxSection(
+                        boxName = boxName,
+                        showOneArt = showOneArt,
                         password = uiState.adminPasswordInput,
                         confirmPassword = uiState.adminPasswordConfirmInput,
                         isLoading = uiState.isAdminAuthenticating,
@@ -348,6 +307,8 @@ fun ConnectBoxContent(
 
                 SetupWizardStep.ENTER_BOX_PASSCODE -> {
                     EnterBoxPasscodeSection(
+                        boxName = boxName,
+                        showOneArt = showOneArt,
                         password = uiState.adminPasswordInput,
                         isLoading = uiState.isAdminAuthenticating,
                         errorMessage = uiState.adminAuthError,
@@ -362,19 +323,14 @@ fun ConnectBoxContent(
                         when (uiState.connectionState) {
                             BoxConnectionState.REACHABLE -> {
                                 ActiveConnectionSection(
-                                    configuredUrl = uiState.configuredBoxUrl,
-                                    probeResult = uiState.probeResult,
-                                    isAdminAuthenticated = uiState.isAdminAuthenticated,
-                                    adminUsername = uiState.adminUsername,
-                                    onStartPasscodeAuth = onStartPasscodeAuth,
-                                    onOpenChangePasscode = onOpenChangePasscode,
-                                    onLogoutAdmin = onLogoutAdmin,
+                                    boxName = boxName,
                                     onDisconnect = onDisconnect,
                                     onSwitchBox = onStartDiscoveryForAnotherBox
                                 )
                             }
                             BoxConnectionState.UNREACHABLE, BoxConnectionState.CHECKING -> {
                                 UnreachableConnectionCard(
+                                    boxName = boxName,
                                     configuredUrl = uiState.configuredBoxUrl,
                                     isChecking = uiState.connectionState == BoxConnectionState.CHECKING,
                                     onRetry = onRetryConfiguredBox,
@@ -433,9 +389,115 @@ fun ConnectBoxContent(
     }
 }
 
+@Composable
+private fun ConnectBoxHeroCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        shape = NetNestHeroShape,
+        color = MaterialTheme.colorScheme.surface,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            content()
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NetNestBoxHeroIcon(modifier: Modifier = Modifier) {
+    Icon(
+        painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(80.dp).then(modifier)
+    )
+}
+
+@Composable
+private fun ConnectBoxIdentityArt(
+    showOne: Boolean,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
+) {
+    if (showOne) {
+        Image(
+            painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = if (compact) {
+                modifier.size(80.dp)
+            } else {
+                modifier
+                    .fillMaxWidth(0.7f)
+                    .height(120.dp)
+            }
+        )
+    } else {
+        NetNestBoxHeroIcon(modifier)
+    }
+}
+
+@Composable
+private fun ConnectBoxPillButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isLoading: Boolean = false,
+    icon: @Composable (() -> Unit)? = null
+) {
+    Button(
+        onClick = { if (!isLoading) onClick() },
+        enabled = enabled,
+        shape = NetNestPillShape,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(48.dp)
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.onPrimary
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        } else if (icon != null) {
+            icon()
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+        )
+    }
+}
+
 /**
- * 1. Hardware Setup Guide (Firewalla-style onboarding step 1).
- * Displays 3D NetNest Box hero graphic, numbered physical preparation cards, and discovery action.
+ * First-run hardware steps before mDNS search.
  */
 @Composable
 private fun HardwareSetupGuideSection(
@@ -445,363 +507,164 @@ private fun HardwareSetupGuideSection(
     onDismissPermissionRationale: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val steps = listOf(
+        Triple(
+            com.vibedevs3.netnest.core.ui.R.drawable.ic_power,
+            stringResource(R.string.connect_box_step_power_title),
+            stringResource(R.string.connect_box_step_power_desc)
+        ),
+        Triple(
+            com.vibedevs3.netnest.core.ui.R.drawable.ic_ethernet,
+            stringResource(R.string.connect_box_step_lan_title),
+            stringResource(R.string.connect_box_step_lan_desc)
+        ),
+        Triple(
+            com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi,
+            stringResource(R.string.connect_box_step_wifi_title),
+            stringResource(R.string.connect_box_step_wifi_desc)
+        )
+    )
+
     Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Hero Graphic Card
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .padding(vertical = 20.dp, horizontal = 16.dp),
-            contentAlignment = Alignment.Center
+        ConnectBoxHeroCard(
+            title = stringResource(R.string.connect_box_model_name),
+            subtitle = stringResource(R.string.connect_box_guide_header_subtitle)
         ) {
-            Image(
-                painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxWidth(0.75f)
-                    .height(140.dp)
-            )
+            NetNestBoxHeroIcon()
         }
 
-        // Header Title & Subtitle
-        Text(
-            text = stringResource(R.string.connect_box_guide_header_title),
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center
-        )
-
-        Text(
-            text = stringResource(R.string.connect_box_guide_header_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        // Numbered Setup Steps
-        SetupStepItem(
-            stepNumber = 1,
-            iconResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_power,
-            title = stringResource(R.string.connect_box_step_power_title),
-            description = stringResource(R.string.connect_box_step_power_desc)
-        )
-
-        SetupStepItem(
-            stepNumber = 2,
-            iconResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_ethernet,
-            title = stringResource(R.string.connect_box_step_lan_title),
-            description = stringResource(R.string.connect_box_step_lan_desc)
-        )
-
-        SetupStepItem(
-            stepNumber = 3,
-            iconResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi,
-            title = stringResource(R.string.connect_box_step_wifi_title),
-            description = stringResource(R.string.connect_box_step_wifi_desc)
-        )
-
-        // Nearby Permission Rationale Card (shown if previously dismissed or denied)
-        if (showPermissionRationale) {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                ),
-                shape = RoundedCornerShape(20.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            steps.forEachIndexed { index, (icon, title, description) ->
+                Surface(
+                    shape = groupedCornerShape(index = index, totalCount = steps.size),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Info,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.tertiary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.connect_box_permission_title),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.connect_box_permission_desc),
-                        style = MaterialTheme.typography.bodySmall
+                    SetupStepItem(
+                        iconResId = icon,
+                        title = title,
+                        description = description,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TextButton(onClick = onDismissPermissionRationale) {
-                            Text(stringResource(R.string.connect_box_permission_denied_hint).take(12))
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(
-                            onClick = onGrantPermission,
-                            shape = RoundedCornerShape(18.dp)
-                        ) {
-                            Text(stringResource(R.string.connect_box_permission_grant_button))
-                        }
-                    }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Primary Action: Search for NetNest Box
-        Button(
-            onClick = onStartDiscovery,
-            shape = RoundedCornerShape(26.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Search,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp)
+        if (showPermissionRationale) {
+            NetNestAttentionBanner(
+                title = stringResource(R.string.connect_box_permission_title),
+                detail = stringResource(R.string.connect_box_permission_desc),
+                level = NetNestStatusLevel.WARNING,
+                actionLabel = stringResource(R.string.connect_box_permission_grant_button),
+                onAction = onGrantPermission
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.connect_box_guide_start_scan),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-            )
+            TextButton(
+                onClick = onDismissPermissionRationale,
+                shape = NetNestPillShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
+                Text(stringResource(R.string.connect_box_btn_cancel))
+            }
         }
+
+        ConnectBoxPillButton(
+            text = stringResource(R.string.connect_box_guide_start_scan),
+            onClick = onStartDiscovery,
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        )
     }
 }
 
-/**
- * Individual physical step card with step number, vector icon, title, and description.
- */
 @Composable
 private fun SetupStepItem(
-    stepNumber: Int,
     iconResId: Int,
     title: String,
     description: String,
     modifier: Modifier = Modifier
 ) {
-    OutlinedCard(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.outlinedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-        ),
-        modifier = modifier.fillMaxWidth()
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = iconResId),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        Icon(
+            painter = painterResource(id = iconResId),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
 
-/**
- * 2. Radar Scanning Step (Firewalla-style animated radar waves).
- * Renders concentric animated wave pulses radiating from the 3D NetNest Box graphic,
- * accompanied by live mDNS discovery ticker and cancel controls.
- */
 @Composable
 private fun RadarScanningSection(
     onStopDiscovery: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "RadarWaveTransition")
-
-    val pulse1 by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2400, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "Pulse1"
-    )
-
-    val pulse2 by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2400, delayMillis = 800, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "Pulse2"
-    )
-
-    val pulse3 by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2400, delayMillis = 1600, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "Pulse3"
-    )
-
-    val waveColor = MaterialTheme.colorScheme.primary
-
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Concentric Radar Container with Centered Box Graphic
-        Box(
-            modifier = Modifier
-                .size(240.dp)
-                .padding(8.dp),
-            contentAlignment = Alignment.Center
+        ConnectBoxHeroCard(
+            title = stringResource(R.string.connect_box_model_name),
+            subtitle = stringResource(R.string.connect_box_radar_scanning_subtitle)
         ) {
-            // Animated Radar Rings
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val maxRadius = size.minDimension / 2f
-
-                listOf(pulse1, pulse2, pulse3).forEach { progress ->
-                    val radius = maxRadius * (0.45f + 0.55f * progress)
-                    val alpha = ((1f - progress) * 0.45f).coerceIn(0f, 1f)
-                    drawCircle(
-                        color = waveColor.copy(alpha = alpha),
-                        radius = radius,
-                        style = Stroke(width = 3.dp.toPx())
-                    )
-                }
-            }
-
-            // Centered NetNest Box Appliance Graphic
-            Box(
-                modifier = Modifier
-                    .size(110.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .border(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), CircleShape)
-                    .padding(14.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-        }
-
-        // Live Scanning Text Ticker
-        Text(
-            text = stringResource(R.string.connect_box_radar_scanning_title),
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center
-        )
-
-        Text(
-            text = stringResource(R.string.connect_box_radar_scanning_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-
-        // Subnet Indicator Pill
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-            modifier = Modifier
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(horizontal = 14.dp, vertical = 6.dp)
-        ) {
-            Icon(
-                painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi),
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.connect_box_radar_subnet_label),
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            NetNestBoxHeroIcon()
         }
 
         LinearProgressIndicator(
             modifier = Modifier
-                .fillMaxWidth(0.55f)
+                .fillMaxWidth()
                 .height(4.dp)
                 .clip(RoundedCornerShape(2.dp)),
             color = MaterialTheme.colorScheme.primary
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        NetNestAttentionBanner(
+            title = stringResource(R.string.connect_box_radar_scanning_title),
+            detail = stringResource(R.string.connect_box_radar_subnet_label),
+            level = NetNestStatusLevel.NEUTRAL
+        )
 
-        // Action Buttons: Cancel Scan
-        OutlinedButton(
+        TextButton(
             onClick = onStopDiscovery,
-            shape = RoundedCornerShape(26.dp),
+            shape = NetNestPillShape,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp)
+                .height(48.dp)
         ) {
             Text(
                 text = stringResource(R.string.connect_box_cancel_scan),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
             )
         }
     }
 }
 
-/**
- * 3. Candidates Discovered Step (Firewalla-style candidate pairing card).
- * Renders discovered candidate appliance with verified badge and prominent pair CTA.
- */
 @Composable
 private fun DiscoveredCandidatesSection(
     boxes: List<DiscoveredBoxUiModel>,
@@ -815,21 +678,11 @@ private fun DiscoveredCandidatesSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = stringResource(R.string.connect_box_auto_found_title),
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
         boxes.forEach { box ->
             val isCurrentCandidateSelected = isSaving && selectedBox == box
-
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            Surface(
+                shape = NetNestHeroShape,
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -840,207 +693,127 @@ private fun DiscoveredCandidatesSection(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(80.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                                .padding(8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Image(
-                                painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected),
-                                contentDescription = null,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-
+                        val oneName = stringResource(R.string.connect_box_device_name)
+                        ConnectBoxIdentityArt(
+                            showOne = box.isNetNestOne(oneName),
+                            compact = true
+                        )
                         Spacer(modifier = Modifier.width(16.dp))
-
                         Column(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = box.serviceName,
+                                text = box.displayName(oneName),
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-
                             Text(
-                                text = stringResource(R.string.connect_box_candidate_subtitle),
+                                text = box.displayModel()
+                                    ?: stringResource(R.string.connect_box_candidate_ready),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(top = 2.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = stringResource(R.string.connect_box_candidate_ready),
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
                         }
                     }
-
-                    // Pair CTA Button - confident, full-width, production-grade
-                    Button(
+                    ConnectBoxPillButton(
+                        text = if (isCurrentCandidateSelected) {
+                            stringResource(R.string.connect_box_verifying)
+                        } else {
+                            stringResource(R.string.connect_box_candidate_pair_button)
+                        },
                         onClick = { onConnectBox(box) },
                         enabled = !isSaving,
-                        shape = RoundedCornerShape(26.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                    ) {
-                        if (isCurrentCandidateSelected) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                strokeWidth = 2.dp
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.connect_box_verifying))
-                        } else {
-                            Text(
-                                text = stringResource(R.string.connect_box_candidate_pair_button),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                            )
-                        }
-                    }
+                        isLoading = isCurrentCandidateSelected
+                    )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        OutlinedButton(
+        TextButton(
             onClick = onScanAgain,
             enabled = !isSaving,
-            shape = RoundedCornerShape(26.dp),
+            shape = NetNestPillShape,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp)
+                .height(48.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.Refresh,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.connect_box_scan_again),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
             )
         }
     }
 }
 
-/**
- * 4. No Box Found Step (Firewalla-style troubleshooting checklist).
- * Displays friendly illustration, diagnosis checklist, and fallback action buttons.
- */
 @Composable
 private fun NoBoxFoundSection(
     onScanAgain: () -> Unit,
     onBackToHardwareGuide: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val steps = listOf(
+        stringResource(R.string.connect_box_troubleshoot_1),
+        stringResource(R.string.connect_box_troubleshoot_2),
+        stringResource(R.string.connect_box_troubleshoot_3),
+        stringResource(R.string.connect_box_troubleshoot_4)
+    )
+
     Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Image(
-            painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_empty_box),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.size(110.dp)
-        )
-
-        Text(
-            text = stringResource(R.string.connect_box_auto_empty_title),
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center
-        )
-
-        Text(
-            text = stringResource(R.string.connect_box_auto_empty_desc),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 8.dp)
-        )
-
-        // Troubleshooting Checklist Card
-        OutlinedCard(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.outlinedCardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-            ),
-            modifier = Modifier.fillMaxWidth()
+        ConnectBoxHeroCard(
+            title = stringResource(R.string.connect_box_model_name),
+            subtitle = stringResource(R.string.connect_box_auto_empty_desc)
         ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.connect_box_troubleshoot_title),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
+            NetNestBoxHeroIcon()
+        }
+
+        NetNestAttentionBanner(
+            title = stringResource(R.string.connect_box_auto_empty_title),
+            detail = stringResource(R.string.connect_box_troubleshoot_title),
+            level = NetNestStatusLevel.WARNING
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            steps.forEachIndexed { index, step ->
+                Surface(
+                    shape = groupedCornerShape(index = index, totalCount = steps.size),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    TroubleshootItem(
+                        text = step,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                     )
                 }
-
-                TroubleshootItem(text = stringResource(R.string.connect_box_troubleshoot_1))
-                TroubleshootItem(text = stringResource(R.string.connect_box_troubleshoot_2))
-                TroubleshootItem(text = stringResource(R.string.connect_box_troubleshoot_3))
-                TroubleshootItem(text = stringResource(R.string.connect_box_troubleshoot_4))
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
-
-        // Actions
-        Button(
+        ConnectBoxPillButton(
+            text = stringResource(R.string.connect_box_scan_again),
             onClick = onScanAgain,
-            shape = RoundedCornerShape(26.dp),
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        )
+
+        TextButton(
+            onClick = onBackToHardwareGuide,
+            shape = NetNestPillShape,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp)
+                .height(48.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.Refresh,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = stringResource(R.string.connect_box_scan_again),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                text = stringResource(R.string.connect_box_troubleshoot_back_to_guide),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
             )
-        }
-
-        TextButton(onClick = onBackToHardwareGuide) {
-            Text(stringResource(R.string.connect_box_troubleshoot_back_to_guide))
         }
     }
 }
@@ -1072,351 +845,63 @@ private fun TroubleshootItem(
 }
 
 /**
- * 5. Active Connected Section (Firewalla-style paired appliance dashboard).
- * Displays connected appliance image, hardware specs, and local admin authentication controls.
+ * Active connected appliance: hero, status banner, actions.
  */
 @Composable
 private fun ActiveConnectionSection(
-    configuredUrl: String,
-    probeResult: ConnectionProbeUiModel?,
-    isAdminAuthenticated: Boolean,
-    adminUsername: String?,
-    onStartPasscodeAuth: () -> Unit,
-    onOpenChangePasscode: () -> Unit,
-    onLogoutAdmin: () -> Unit,
+    boxName: String,
     onDisconnect: () -> Unit,
     onSwitchBox: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // 1. Hero Showcase Container
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .padding(vertical = 24.dp, horizontal = 20.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Image(
-                    painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxWidth(0.75f)
-                        .height(130.dp)
-                )
-
-                // Status Badge
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f))
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.connect_box_connected_badge),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-
-                Text(
-                    text = stringResource(R.string.connect_box_device_name),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Text(
-                    text = stringResource(R.string.connect_box_connected_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        // Celebration & Guidance Card
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-            ),
-            shape = RoundedCornerShape(20.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                Column {
-                    Text(
-                        text = stringResource(R.string.connect_box_paired_celebration_title),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(R.string.connect_box_paired_celebration_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        // 2. Hardware & Network Specs Card
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            ),
-            shape = RoundedCornerShape(20.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = stringResource(R.string.connect_box_info_header),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                NetworkSpecRow(
-                    label = stringResource(R.string.connect_box_info_connection),
-                    value = stringResource(R.string.connect_box_info_connection_value)
-                )
-                NetworkSpecRow(
-                    label = stringResource(R.string.connect_box_info_dns),
-                    value = if (probeResult?.isDnsActive != false) {
-                        stringResource(R.string.connect_box_info_dns_active)
-                    } else {
-                        stringResource(R.string.connect_box_info_dns_offline)
-                    },
-                    valueColor = if (probeResult?.isDnsActive != false) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                )
-                NetworkSpecRow(
-                    label = stringResource(R.string.connect_box_info_status),
-                    value = stringResource(R.string.connect_box_info_status_ready),
-                    valueColor = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-
-        // 3. Local Box Passcode Security Card
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            ),
-            shape = RoundedCornerShape(20.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("admin_auth_status_card")
-        ) {
-            Row(
+        ConnectBoxHeroCard(title = boxName) {
+            Image(
+                painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (isAdminAuthenticated) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainerHighest
-                                }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (isAdminAuthenticated) Icons.Default.CheckCircle else Icons.Default.Lock,
-                            contentDescription = null,
-                            tint = if (isAdminAuthenticated) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(14.dp))
-
-                    Column {
-                        Text(
-                            text = if (isAdminAuthenticated) {
-                                stringResource(R.string.connect_box_passcode_protected_title)
-                            } else {
-                                stringResource(R.string.connect_box_enter_passcode_title)
-                            },
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = if (isAdminAuthenticated) {
-                                stringResource(R.string.connect_box_passcode_protected_desc)
-                            } else {
-                                stringResource(R.string.connect_box_enter_passcode_subtitle)
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                if (!isAdminAuthenticated) {
-                    Button(
-                        onClick = onStartPasscodeAuth,
-                        shape = RoundedCornerShape(20.dp),
-                        modifier = Modifier.testTag("open_admin_login_button")
-                    ) {
-                        Text(stringResource(R.string.connect_box_btn_connect_passcode))
-                    }
-                }
-            }
-
-            // — Change Passcode settings row (authenticated only) —
-            // Full-width tappable row following router app patterns (Firewalla, Eero, Circle):
-            // leading icon tile, label + sublabel, trailing chevron → opens bottom sheet.
-            if (isAdminAuthenticated) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 18.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = onOpenChangePasscode)
-                        .padding(horizontal = 18.dp, vertical = 16.dp)
-                        .testTag("change_passcode_button"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Lock,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column {
-                            Text(
-                                text = stringResource(R.string.connect_box_change_passcode_row_title),
-                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = stringResource(R.string.connect_box_change_passcode_row_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        }
-
-        // 4. Action Buttons
-        OutlinedButton(
-            onClick = onSwitchBox,
-            shape = RoundedCornerShape(26.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.connect_box_switch_button),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                    .fillMaxWidth(0.7f)
+                    .height(120.dp)
             )
         }
 
+        NetNestAttentionBanner(
+            title = stringResource(R.string.connect_box_paired_celebration_title),
+            detail = stringResource(R.string.connect_box_paired_celebration_desc),
+            level = NetNestStatusLevel.ONLINE
+        )
+
+        ConnectBoxPillButton(
+            text = stringResource(R.string.connect_box_switch_button),
+            onClick = onSwitchBox
+        )
+
         TextButton(
             onClick = onDisconnect,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = NetNestPillShape
         ) {
             Text(
                 text = stringResource(R.string.connect_box_disconnect_button),
                 color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
             )
         }
     }
 }
 
 /**
- * Card displayed when configured box is unreachable or currently checking.
+ * Unreachable configured box: hero, offline banner with retry, steps, actions.
  */
 @Composable
 private fun UnreachableConnectionCard(
+    boxName: String,
     configuredUrl: String,
     isChecking: Boolean,
     onRetry: () -> Unit,
@@ -1424,182 +909,84 @@ private fun UnreachableConnectionCard(
     onSwitchBox: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    @Suppress("UNUSED_PARAMETER")
+    val unusedConfiguredUrl = configuredUrl
+
+    val steps = listOf(
+        stringResource(R.string.connect_box_unreachable_step_1),
+        stringResource(R.string.connect_box_unreachable_step_2),
+        stringResource(R.string.connect_box_unreachable_step_3)
+    )
+
     Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Hero Graphic with Offline Badge
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .padding(vertical = 24.dp, horizontal = 20.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Image(
-                    painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxWidth(0.75f)
-                        .height(130.dp)
-                )
-
-                // Status Badge (Offline)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f))
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.error)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.connect_box_status_offline),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                }
-
-                Text(
-                    text = stringResource(R.string.connect_box_unreachable_title),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Text(
-                    text = stringResource(R.string.connect_box_unreachable_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
-
-        // Troubleshooting Guidance Card
-        OutlinedCard(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.outlinedCardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-            ),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.connect_box_unreachable_guide_title),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                TroubleshootItem(text = stringResource(R.string.connect_box_unreachable_step_1))
-                TroubleshootItem(text = stringResource(R.string.connect_box_unreachable_step_2))
-                TroubleshootItem(text = stringResource(R.string.connect_box_unreachable_step_3))
-            }
-        }
-
-        // Actions
-        Button(
-            onClick = onRetry,
-            enabled = !isChecking,
-            shape = RoundedCornerShape(26.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            if (isChecking) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.connect_box_checking))
-            } else {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.connect_box_retry_button),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                )
-            }
-        }
-
-        OutlinedButton(
-            onClick = onSwitchBox,
-            shape = RoundedCornerShape(26.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.connect_box_switch_button),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+        ConnectBoxHeroCard(title = boxName) {
+            Image(
+                painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxWidth(0.7f)
+                    .height(120.dp)
             )
         }
 
+        NetNestAttentionBanner(
+            title = stringResource(R.string.connect_box_unreachable_title),
+            detail = stringResource(R.string.connect_box_unreachable_desc),
+            level = NetNestStatusLevel.OFFLINE,
+            actionLabel = if (isChecking) {
+                stringResource(R.string.connect_box_checking)
+            } else {
+                stringResource(R.string.connect_box_retry_button)
+            },
+            onAction = if (isChecking) null else onRetry
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.connect_box_unreachable_guide_title),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                steps.forEachIndexed { index, step ->
+                    val shape = groupedCornerShape(index = index, totalCount = steps.size)
+                    Surface(
+                        shape = shape,
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        TroubleshootItem(
+                            text = step,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        ConnectBoxPillButton(
+            text = stringResource(R.string.connect_box_switch_button),
+            onClick = onSwitchBox
+        )
+
         TextButton(
             onClick = onDisconnect,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = NetNestPillShape
         ) {
             Text(
                 text = stringResource(R.string.connect_box_disconnect_button),
                 color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
             )
         }
-    }
-}
-
-@Composable
-private fun NetworkSpecRow(
-    label: String,
-    value: String,
-    valueColor: Color = MaterialTheme.colorScheme.onSurface,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = valueColor
-        )
     }
 }
 
@@ -1609,6 +996,8 @@ private fun NetworkSpecRow(
  */
 @Composable
 internal fun SecureNewBoxSection(
+    boxName: String,
+    showOneArt: Boolean,
     password: String,
     confirmPassword: String,
     isLoading: Boolean,
@@ -1627,46 +1016,16 @@ internal fun SecureNewBoxSection(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Hero Showcase
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .padding(vertical = 24.dp, horizontal = 20.dp),
-            contentAlignment = Alignment.Center
+        ConnectBoxHeroCard(
+            title = boxName,
+            subtitle = stringResource(R.string.connect_box_secure_subtitle)
         ) {
-            Image(
-                painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxWidth(0.75f)
-                    .height(130.dp)
-            )
+            ConnectBoxIdentityArt(showOne = showOneArt)
         }
 
-        Text(
-            text = stringResource(R.string.connect_box_secure_title),
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center
-        )
-
-        Text(
-            text = stringResource(R.string.connect_box_secure_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 8.dp)
-        )
-
-        // Passcode Input Card
-        OutlinedCard(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.outlinedCardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-            ),
+        Surface(
+            shape = NetNestHeroShape,
+            color = MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -1702,7 +1061,7 @@ internal fun SecureNewBoxSection(
                     },
                     visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = NetNestHeroShape,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Next
@@ -1741,7 +1100,7 @@ internal fun SecureNewBoxSection(
                     },
                     visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = NetNestHeroShape,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Done
@@ -1754,69 +1113,33 @@ internal fun SecureNewBoxSection(
             }
         }
 
-        // Inline Error Banner
         if (errorMessage != null) {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                ),
-                shape = RoundedCornerShape(14.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("passcode_error_banner")
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = errorMessage.asString(),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
+            NetNestAttentionBanner(
+                title = stringResource(R.string.connect_box_passcode_incorrect),
+                detail = errorMessage.asString(),
+                level = NetNestStatusLevel.OFFLINE,
+                modifier = Modifier.testTag("passcode_error_banner")
+            )
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Primary Action
-        Button(
-            onClick = onSubmit,
-            enabled = !isLoading && password.isNotBlank() && confirmPassword.isNotBlank(),
-            shape = RoundedCornerShape(26.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .testTag("secure_and_connect_button")
-        ) {
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    strokeWidth = 2.dp
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.connect_box_verifying))
+        ConnectBoxPillButton(
+            text = if (isLoading) {
+                stringResource(R.string.connect_box_verifying)
             } else {
-                Text(
-                    text = stringResource(R.string.connect_box_btn_secure_and_connect),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                )
-            }
-        }
+                stringResource(R.string.connect_box_btn_secure_and_connect)
+            },
+            onClick = onSubmit,
+            enabled = password.isNotBlank() && confirmPassword.isNotBlank(),
+            isLoading = isLoading,
+            modifier = Modifier.testTag("secure_and_connect_button")
+        )
 
         TextButton(
             onClick = onBack,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
+            shape = NetNestPillShape,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
         ) {
             Text(stringResource(R.string.connect_box_cd_back))
         }
@@ -1828,6 +1151,8 @@ internal fun SecureNewBoxSection(
  */
 @Composable
 internal fun EnterBoxPasscodeSection(
+    boxName: String,
+    showOneArt: Boolean,
     password: String,
     isLoading: Boolean,
     errorMessage: UiText?,
@@ -1843,46 +1168,16 @@ internal fun EnterBoxPasscodeSection(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Hero Showcase
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .padding(vertical = 24.dp, horizontal = 20.dp),
-            contentAlignment = Alignment.Center
+        ConnectBoxHeroCard(
+            title = boxName,
+            subtitle = stringResource(R.string.connect_box_enter_passcode_subtitle)
         ) {
-            Image(
-                painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxWidth(0.75f)
-                    .height(130.dp)
-            )
+            ConnectBoxIdentityArt(showOne = showOneArt)
         }
 
-        Text(
-            text = stringResource(R.string.connect_box_enter_passcode_title),
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center
-        )
-
-        Text(
-            text = stringResource(R.string.connect_box_enter_passcode_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 8.dp)
-        )
-
-        // Passcode Input Card
-        OutlinedCard(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.outlinedCardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-            ),
+        Surface(
+            shape = NetNestHeroShape,
+            color = MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -1918,7 +1213,7 @@ internal fun EnterBoxPasscodeSection(
                     },
                     visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = NetNestHeroShape,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Done
@@ -1931,69 +1226,33 @@ internal fun EnterBoxPasscodeSection(
             }
         }
 
-        // Inline Error Banner
         if (errorMessage != null) {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                ),
-                shape = RoundedCornerShape(14.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("passcode_error_banner")
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = errorMessage.asString(),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
+            NetNestAttentionBanner(
+                title = stringResource(R.string.connect_box_passcode_incorrect),
+                detail = errorMessage.asString(),
+                level = NetNestStatusLevel.OFFLINE,
+                modifier = Modifier.testTag("passcode_error_banner")
+            )
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Primary Action
-        Button(
-            onClick = onSubmit,
-            enabled = !isLoading && password.isNotBlank(),
-            shape = RoundedCornerShape(26.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .testTag("connect_with_passcode_button")
-        ) {
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    strokeWidth = 2.dp
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.connect_box_verifying))
+        ConnectBoxPillButton(
+            text = if (isLoading) {
+                stringResource(R.string.connect_box_verifying)
             } else {
-                Text(
-                    text = stringResource(R.string.connect_box_btn_connect_passcode),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                )
-            }
-        }
+                stringResource(R.string.connect_box_btn_connect_passcode)
+            },
+            onClick = onSubmit,
+            enabled = password.isNotBlank(),
+            isLoading = isLoading,
+            modifier = Modifier.testTag("connect_with_passcode_button")
+        )
 
         TextButton(
             onClick = onBack,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
+            shape = NetNestPillShape,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
         ) {
             Text(stringResource(R.string.connect_box_cd_back))
         }
@@ -2165,10 +1424,10 @@ private fun ChangePasscodeBottomSheet(
             Button(
                 onClick = onSubmit,
                 enabled = !isLoading && currentPassword.isNotBlank() && newPassword.isNotBlank() && newPasswordConfirm.isNotBlank(),
-                shape = RoundedCornerShape(20.dp),
+                shape = NetNestPillShape,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(48.dp)
                     .testTag("submit_change_passcode_button")
             ) {
                 if (isLoading) {

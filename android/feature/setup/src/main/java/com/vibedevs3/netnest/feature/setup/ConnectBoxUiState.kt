@@ -64,8 +64,42 @@ data class DiscoveredBoxUiModel(
     val hostAddress: String,
     val port: Int,
     val baseUrl: String,
-    val isVerified: Boolean
-)
+    val isVerified: Boolean,
+    val model: String? = null
+) {
+    fun displayName(fallback: String): String =
+        serviceName.trim().ifBlank { model?.trim().orEmpty() }.ifBlank { fallback }
+
+    fun displayModel(): String? {
+        val resolvedModel = model?.trim()?.takeIf { it.isNotBlank() } ?: return null
+        val name = serviceName.trim()
+        if (name.isBlank() || resolvedModel == name) return null
+        return resolvedModel
+    }
+
+    fun isNetNestOne(oneName: String): Boolean =
+        matchesNetNestOneIdentity(oneName, serviceName, model)
+}
+
+fun matchesNetNestOneIdentity(oneName: String, name: String?, model: String?): Boolean {
+    val needle = oneName.trim()
+    if (needle.isEmpty()) return false
+    fun hit(value: String?): Boolean {
+        val text = value?.trim().orEmpty()
+        return text.equals(needle, ignoreCase = true) ||
+            text.startsWith("$needle ", ignoreCase = true)
+    }
+    return hit(name) || hit(model)
+}
+
+fun ConnectBoxUiState.candidateDisplayName(fallback: String): String {
+    val name = candidateServiceName?.trim().orEmpty()
+    val model = candidateModel?.trim().orEmpty()
+    return name.ifBlank { model }.ifBlank { fallback }
+}
+
+fun ConnectBoxUiState.candidateIsNetNestOne(oneName: String): Boolean =
+    matchesNetNestOneIdentity(oneName, candidateServiceName, candidateModel)
 
 /**
  * UI State for the Connect Box screen.
@@ -75,6 +109,7 @@ data class ConnectBoxUiState(
     val configuredBoxUrl: String? = null,
     val candidateBaseUrl: String? = null,
     val candidateServiceName: String? = null,
+    val candidateModel: String? = null,
     val connectionState: BoxConnectionState = BoxConnectionState.NOT_CONFIGURED,
     val discoveryStatus: BoxDiscoveryStatus = BoxDiscoveryStatus.IDLE,
     val hostInput: String = "",

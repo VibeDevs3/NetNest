@@ -22,6 +22,9 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Connect Box screen commercial redesign (2026-11-12)
+- Connect Box is surface heroes, grouped lists, pill actions, and attention banners. Box glyph for unpaired; One photo when paired.
+
 ### Home Add Child dialog and Pair Another Box (2026-11-11)
 - Home Add Child opens the create-child dialog on Home. Top-bar + opens Connect Box (Pair Another Box).
 

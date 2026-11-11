@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -22,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,19 +34,8 @@ val AttentionBannerMinActionHeight = 44.dp
 val AttentionBannerIconSize = 22.dp
 
 /**
- * Inline "needs attention" banner derived from a real system signal.
- *
- * Conforms to Material 3 Expressive Flat Surface architecture:
- * - 0dp elevation with zero drop shadows.
- * - Flat tonal container color derived from semantic state level.
- * - TalkBack merged semantics for clean screen reader announcement.
- * - 44dp+ touch target for the action pill.
- *
- * @param title Bold summary headline.
- * @param detail Plain-language explanation of why attention is needed.
- * @param actionLabel Optional action button text. Caller must supply [onAction].
- * @param onAction Action invoked when action button is tapped.
- * @param level Semantic urgency level controlling tonal palette.
+ * Inline notification-style status banner (Google / Apple pattern).
+ * Flat tonal surface, no elevation. Used for online, warning, and offline signals.
  */
 @Composable
 fun NetNestAttentionBanner(
@@ -55,18 +47,26 @@ fun NetNestAttentionBanner(
     level: NetNestStatusLevel = NetNestStatusLevel.WARNING
 ) {
     val containerColor = when (level) {
+        NetNestStatusLevel.ONLINE -> MaterialTheme.colorScheme.primaryContainer
         NetNestStatusLevel.OFFLINE -> MaterialTheme.colorScheme.errorContainer
         NetNestStatusLevel.WARNING -> MaterialTheme.colorScheme.secondaryContainer
         else -> MaterialTheme.colorScheme.surfaceContainerHigh
     }
     val contentColor = when (level) {
+        NetNestStatusLevel.ONLINE -> MaterialTheme.colorScheme.onPrimaryContainer
         NetNestStatusLevel.OFFLINE -> MaterialTheme.colorScheme.onErrorContainer
         NetNestStatusLevel.WARNING -> MaterialTheme.colorScheme.onSecondaryContainer
         else -> MaterialTheme.colorScheme.onSurface
     }
+    val icon: ImageVector = when (level) {
+        NetNestStatusLevel.ONLINE -> Icons.Default.CheckCircle
+        NetNestStatusLevel.OFFLINE -> Icons.Default.Warning
+        else -> Icons.Default.Info
+    }
 
     NetNestCard(
         modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = containerColor,
             contentColor = contentColor
@@ -79,7 +79,7 @@ fun NetNestAttentionBanner(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Default.Warning,
+                imageVector = icon,
                 contentDescription = null,
                 tint = contentColor,
                 modifier = Modifier.size(AttentionBannerIconSize)
@@ -115,7 +115,7 @@ fun NetNestAttentionBanner(
                 Spacer(modifier = Modifier.width(10.dp))
                 Button(
                     onClick = onAction,
-                    shape = RoundedCornerShape(50),
+                    shape = RoundedCornerShape(percent = 50),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary

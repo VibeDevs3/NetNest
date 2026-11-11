@@ -62,6 +62,7 @@
     <string name="connect_box_scan_again">Search Again</string>
 
     <!-- Active Connected State -->
+    <string name="connect_box_model_name">NetNest Box</string>
     <string name="connect_box_device_name">NetNest One</string>
     <string name="connect_box_connected_title">NetNest One</string>
     <string name="connect_box_connected_desc">Connected and protecting your home network</string>
@@ -200,8 +201,8 @@
     <string name="connect_box_change_passcode_row_title">Change Parent Passcode</string>
     <string name="connect_box_change_passcode_row_desc">Update the security passcode for this Box</string>
     <!-- Connect Box Celebration & Reassurance -->
-    <string name="connect_box_paired_celebration_title">NetNest Box Connected!</string>
-    <string name="connect_box_paired_celebration_desc">Your home appliance is active and ready to protect your family.</string>
+    <string name="connect_box_paired_celebration_title">Connected</string>
+    <string name="connect_box_paired_celebration_desc">NetNest One is online and protecting your home network.</string>
     <string name="connect_box_paired_next_step_router">Configure Router DNS</string>
     <string name="connect_box_paired_next_step_family">Set Up Family Profiles</string>
     <string name="connect_box_admin_reassurance_title">Hardware Security</string>

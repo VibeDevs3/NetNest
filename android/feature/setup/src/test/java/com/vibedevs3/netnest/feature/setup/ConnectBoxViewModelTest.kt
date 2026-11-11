@@ -257,7 +257,8 @@ class ConnectBoxViewModelTest {
                 hostAddress = "192.168.0.171",
                 port = 8000,
                 baseUrl = "http://192.168.0.171:8000/api/v1/",
-                isVerified = true
+                isVerified = true,
+                model = "NetNest One"
             )
         )
 
@@ -275,6 +276,7 @@ class ConnectBoxViewModelTest {
         assertEquals(SetupWizardStep.CANDIDATES_DISCOVERED, state.wizardStep)
         assertEquals(1, state.discoveredBoxes.size)
         assertEquals("NetNest Box Living Room", state.discoveredBoxes.first().serviceName)
+        assertEquals("NetNest One", state.discoveredBoxes.first().model)
         assertEquals("http://192.168.0.171:8000/api/v1/", state.discoveredBoxes.first().baseUrl)
     }
 
