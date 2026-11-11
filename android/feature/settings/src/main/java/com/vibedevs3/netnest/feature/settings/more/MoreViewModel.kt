@@ -82,7 +82,12 @@ class MoreViewModel @Inject constructor(
                 val paired = !result.getOrNull().isNullOrBlank()
                 if (!paired) {
                     _uiState.update {
-                        it.copy(isBoxPaired = false, boxName = null, boxModel = null)
+                        it.copy(
+                            isBoxPaired = false,
+                            isBoxReachable = false,
+                            boxName = null,
+                            boxModel = null
+                        )
                     }
                     return@collectLatest
                 }
@@ -90,6 +95,7 @@ class MoreViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isBoxPaired = true,
+                        isBoxReachable = info != null,
                         boxName = info?.boxName?.takeIf { name -> name.isNotBlank() },
                         boxModel = info?.boxModel?.takeIf { model -> model.isNotBlank() }
                     )

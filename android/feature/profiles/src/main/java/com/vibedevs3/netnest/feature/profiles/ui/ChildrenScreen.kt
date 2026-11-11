@@ -70,6 +70,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
+import com.vibedevs3.netnest.core.ui.components.NetNestBoxOfflineState
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
@@ -157,7 +158,7 @@ fun ChildrenScreen(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         floatingActionButton = {
-            if (uiState.isBoxConnected && uiState.profiles.isNotEmpty()) {
+            if (uiState.isBoxReachable && uiState.profiles.isNotEmpty()) {
                 ExtendedFloatingActionButton(
                     onClick = viewModel::onShowCreateClicked,
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
@@ -222,16 +223,9 @@ private fun ChildrenContent(
 
         // State 2: Box configured but not reachable right now
         !uiState.isBoxReachable && !uiState.isLoading -> {
-            NetNestEmptyState(
-                illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected,
-                title = stringResource(R.string.profiles_empty_offline_title),
-                subtitle = stringResource(R.string.profiles_empty_offline_desc),
-                action = {
-                    Button(onClick = onRetry) {
-                        Text(stringResource(R.string.profiles_empty_offline_action))
-                    }
-                },
-                modifier = modifier
+            NetNestBoxOfflineState(
+                onRetry = onRetry,
+                modifier = modifier.fillMaxSize()
             )
         }
 

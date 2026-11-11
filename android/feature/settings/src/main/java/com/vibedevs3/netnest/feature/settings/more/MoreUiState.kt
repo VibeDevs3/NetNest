@@ -9,6 +9,7 @@ data class MoreUiState(
     val avatarUrl: String? = null,
     val initials: String = "P",
     val isBoxPaired: Boolean = false,
+    val isBoxReachable: Boolean = false,
     val boxName: String? = null,
     val boxModel: String? = null,
     val isLoading: Boolean = false,

@@ -75,6 +75,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.vibedevs3.netnest.core.ui.components.NetNestBoxOfflineState
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
@@ -124,7 +125,7 @@ fun ActivityScreen(
     Scaffold(
         topBar = {
             val topBarActions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
-                if (uiState.isBoxConnected && uiState.events.isNotEmpty()) {
+                if (uiState.isBoxConnected && uiState.isBoxReachable && uiState.events.isNotEmpty()) {
                     NetNestTopBarActionButton(
                         icon = Icons.Rounded.Delete,
                         contentDescription = stringResource(R.string.activity_clear_button),
@@ -200,6 +201,14 @@ fun ActivityScreen(
                                 )
                             }
                         },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                !uiState.isBoxReachable && !uiState.isLoading -> {
+                    NetNestBoxOfflineState(
+                        onRetry = { viewModel.loadActivityData(isPullToRefresh = true) },
+                        isRetrying = uiState.isRefreshing,
                         modifier = Modifier.fillMaxSize()
                     )
                 }

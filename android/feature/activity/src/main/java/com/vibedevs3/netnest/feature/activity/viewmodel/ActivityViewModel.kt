@@ -78,7 +78,13 @@ class ActivityViewModel @Inject constructor(
             appSettingsRepository.boxBaseUrl.collect { result ->
                 val configuredUrl = result.getOrNull()
                 val isConnected = !configuredUrl.isNullOrBlank()
-                _uiState.update { it.copy(isBoxConnected = isConnected) }
+                _uiState.update {
+                    it.copy(
+                        isBoxConnected = isConnected,
+                        isBoxReachable = if (isConnected) it.isBoxReachable else false,
+                        isLoading = isConnected && it.events.isEmpty()
+                    )
+                }
 
                 if (isConnected) {
                     loadActivityData()
@@ -166,6 +172,7 @@ class ActivityViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
+                        isBoxReachable = true,
                         events = uiEvents,
                         summary = summaryUi,
                         availableCategories = distinctCategories,
@@ -178,6 +185,7 @@ class ActivityViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
+                        isBoxReachable = false,
                         errorMessage = errorThrowable.toUserFriendlyError()
                     )
                 }

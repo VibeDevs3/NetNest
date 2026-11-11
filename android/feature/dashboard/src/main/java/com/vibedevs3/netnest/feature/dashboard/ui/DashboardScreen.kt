@@ -76,6 +76,7 @@ import com.vibedevs3.netnest.core.common.time.NetNestTimeFormat
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
+import com.vibedevs3.netnest.core.ui.components.rememberOfflineAction
 import com.vibedevs3.netnest.core.ui.components.NetNestHeroCard
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
@@ -108,6 +109,7 @@ fun DashboardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val runOnline = rememberOfflineAction(uiState.isBoxReachable, snackbarHostState)
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner) {
@@ -155,7 +157,13 @@ fun DashboardScreen(
         topBar = {
             HomeTopAppBar(
                 user = uiState.user,
-                onAddBox = onPairAnotherBox
+                onAddBox = {
+                    if (uiState.isBoxConfigured) {
+                        runOnline(onPairAnotherBox)
+                    } else {
+                        onPairAnotherBox()
+                    }
+                }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },

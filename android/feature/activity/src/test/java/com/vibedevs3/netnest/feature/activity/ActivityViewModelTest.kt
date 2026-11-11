@@ -286,6 +286,7 @@ class ActivityViewModelTest {
         viewModel.uiState.test {
             val state = awaitItem()
             assertTrue(state.isBoxConnected)
+            assertTrue(state.isBoxReachable)
             assertFalse(state.isLoading)
             assertEquals(2, state.events.size)
             assertTrue(state.events.all { it.isBlocked })
@@ -424,6 +425,7 @@ class ActivityViewModelTest {
         viewModel.uiState.test {
             val state = awaitItem()
             assertFalse(state.isLoading)
+            assertFalse(state.isBoxReachable)
             assertNotNull(state.errorMessage)
             assertTrue(state.events.isEmpty())
         }

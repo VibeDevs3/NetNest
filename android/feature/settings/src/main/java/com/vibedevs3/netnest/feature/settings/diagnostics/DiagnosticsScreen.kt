@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.vibedevs3.netnest.core.ui.components.NetNestBoxOfflineState
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
 import com.vibedevs3.netnest.feature.settings.R
@@ -72,6 +73,14 @@ fun DiagnosticsScreen(
                 .padding(innerPadding)
         ) {
             when {
+                uiState.isBoxConnected && !uiState.isBoxReachable && !uiState.isLoading -> {
+                    NetNestBoxOfflineState(
+                        onRetry = { viewModel.loadDiagnostics(isPullToRefresh = true) },
+                        isRetrying = uiState.isRefreshing,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
                 !uiState.isBoxConnected -> {
                     NetNestEmptyState(
                         illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box,

@@ -33,6 +33,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,6 +60,7 @@ import coil.compose.SubcomposeAsyncImage
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
+import com.vibedevs3.netnest.core.ui.components.rememberOfflineAction
 import com.vibedevs3.netnest.core.ui.theme.groupedCornerShape
 import com.vibedevs3.netnest.core.ui.theme.NetNestCoral
 import com.vibedevs3.netnest.core.ui.theme.NetNestViolet
@@ -77,6 +80,11 @@ fun MoreScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val uriHandler = LocalUriHandler.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val runOnline = rememberOfflineAction(
+        isBoxReachable = uiState.isBoxReachable,
+        snackbarHostState = snackbarHostState
+    )
 
     LaunchedEffect(uiState.isSignedOut) {
         if (uiState.isSignedOut) {
@@ -98,6 +106,7 @@ fun MoreScreen(
                 title = stringResource(R.string.more_title)
             )
         },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier.fillMaxSize()
@@ -130,7 +139,13 @@ fun MoreScreen(
                     isBoxPaired = uiState.isBoxPaired,
                     boxName = uiState.boxName,
                     boxModel = uiState.boxModel,
-                    onClick = onNavigateToBoxProfile
+                    onClick = {
+                        if (uiState.isBoxPaired) {
+                            runOnline(onNavigateToBoxProfile)
+                        } else {
+                            onNavigateToBoxProfile()
+                        }
+                    }
                 )
             }
 

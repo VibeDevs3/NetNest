@@ -22,6 +22,9 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Off-home / unreachable box (2026-11-12)
+- Paired but unreachable shows the offline empty (home Wi-Fi copy + Retry). Box actions snackbar instead of failing.
+
 ### Shared empty states on main tabs (2026-11-12)
 - Children / Devices / Activity empty lists use the same card-free hero + subtitle + pill action. Home family empty stays the original Add Child row.
 

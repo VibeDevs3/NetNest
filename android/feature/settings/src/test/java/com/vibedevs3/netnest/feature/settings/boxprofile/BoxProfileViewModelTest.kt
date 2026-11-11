@@ -164,7 +164,7 @@ class BoxProfileViewModelTest {
     }
 
     @Test
-    fun `when probe fails, sets errorMessage and keeps isBoxConnected true`() = runTest {
+    fun `when probe fails, keeps isBoxConnected true and isBoxReachable false`() = runTest {
         coEvery { probeBoxHealthUseCase("http://192.168.1.100:8000") } returns Result.failure(Exception("Connection timeout"))
         boxBaseUrlFlow.value = Result.success("http://192.168.1.100:8000")
 
@@ -174,9 +174,9 @@ class BoxProfileViewModelTest {
         viewModel.uiState.test {
             val state = awaitItem()
             assertTrue(state.isBoxConnected)
+            assertFalse(state.isBoxReachable)
             assertFalse(state.isLoading)
-            assertNotNull(state.errorMessage)
-            assertTrue(state.errorMessage!!.contains("timeout"))
+            assertNull(state.errorMessage)
             cancelAndIgnoreRemainingEvents()
         }
     }

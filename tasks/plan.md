@@ -1,29 +1,26 @@
-# Implementation Plan: Shared empty states on main tabs
+# Implementation Plan: Off-home / unreachable box
 
 ## Overview
-Home, Children, Devices, and Activity use the same card-free empty: existing hero image, title, subtitle, 48.dp pill action. Reuse `NetNestEmptyState`. No new component.
+When the box is paired but unreachable (powered off or phone not on home Wi-Fi), main tabs show the existing offline empty (One photo + Retry). Box-required taps on remaining screens show a snackbar instead of failing silently.
 
 ## Architecture Decisions
-- Unconnected / offline / loading stay as they are.
-- Content-empty only: Home no profiles, Children no profiles, Devices no devices, Activity no events.
-- Keep each screen’s current illustration.
-- Pill is `NetNestPillShape` / 50%, height 48.dp, filled `Button`.
+- Unreachable = existing `isBoxReachable` / failed box fetch. No SSID detector.
+- Home keeps the unreachable card.
+- Children already has offline empty. Devices shows it even with cached devices. Activity treats load failure as unreachable, not “Connect Box”.
+- Cloud actions (account, sign out) and local guides still work.
+- Retry always allowed.
 
 ## Task List
 
 ### Phase 1
-- [x] Task 1: Home family empty → `NetNestEmptyState`
-- [x] Task 2: Children no-profiles pill action
-- [x] Task 3: Devices no-devices pill action
-- [x] Task 4: Activity unfiltered empty drop Card; delete `ActivityUnfilteredEmptyCard`
+- [ ] Task 1: Shared offline copy + `rememberOfflineAction`
+- [ ] Task 2: Devices / Activity / Children offline empty
+- [ ] Task 3: Snackbar on More Box row, Child Profile mutations, Box Profile offline empty
 
 ### Checkpoint
-- [x] Compile dashboard, profiles, devices, activity
+- [ ] Compile affected modules
 
 ## Risks and Mitigations
 | Risk | Impact | Mitigation |
 |------|--------|------------|
-| Home empty too tall in a section | Low | Same empty used on other tabs; user asked same design |
-
-## Open Questions
-None — layout was specified.
+| Activity tests expect errorMessage on fetch fail | Med | Keep errorMessage; UI prefers offline empty |

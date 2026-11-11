@@ -1,5 +1,12 @@
 # NetNest — Changelog
 
+## 1.10.38 - Off-home / unreachable box
+
+### Changed
+
+- Paired but unreachable (box off or not on home Wi-Fi) shows the shared offline empty on Children, Devices, Activity, Box Profile, and Diagnostics. Home keeps the unreachable card.
+- Box-required taps (Home +, More Box row, Child Profile actions) show a snackbar instead of calling the box.
+
 ## 1.10.37 - Shared empty states on main tabs
 
 ### Changed

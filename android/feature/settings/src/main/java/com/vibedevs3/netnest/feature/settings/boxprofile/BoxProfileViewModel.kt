@@ -47,6 +47,7 @@ class BoxProfileViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isBoxConnected = false,
+                            isBoxReachable = false,
                             isLoading = false,
                             isRefreshing = false,
                             boxBaseUrl = null,
@@ -98,6 +99,7 @@ class BoxProfileViewModel @Inject constructor(
                             isLoading = false,
                             isRefreshing = false,
                             isBoxConnected = true,
+                            isBoxReachable = true,
                             health = uiModel,
                             isFilteringEnabled = boxHealth.filteringEnabled,
                             boxName = systemInfo?.boxName,
@@ -110,12 +112,13 @@ class BoxProfileViewModel @Inject constructor(
                         )
                     }
                 },
-                onFailure = { error ->
+                onFailure = {
                     _uiState.update {
                         it.copy(
                             isLoading = false,
                             isRefreshing = false,
-                            errorMessage = error.localizedMessage ?: "Failed to reach NetNest Box"
+                            isBoxReachable = false,
+                            errorMessage = null
                         )
                     }
                 }

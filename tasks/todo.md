@@ -1,6 +1,5 @@
-# Task List: Shared empty states on main tabs
+# Task List: Off-home / unreachable box
 
-- [x] Task 1: Home family empty stays original Add Child row (reverted)
-- [x] Task 2: Children no-profiles pill 48.dp
-- [x] Task 3: Devices no-devices pill 48.dp + existing PNG hero
-- [x] Task 4: Activity unfiltered/filtered empty uses `NetNestEmptyState`; delete card helpers
+- [x] Task 1: Shared offline copy + `rememberOfflineAction`
+- [x] Task 2: Devices / Activity / Children offline empty
+- [x] Task 3: Snackbar on More, Child Profile, Home +; Box Profile / Diagnostics offline empty

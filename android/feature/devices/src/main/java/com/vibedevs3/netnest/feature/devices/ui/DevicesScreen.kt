@@ -45,7 +45,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LoadingIndicatorDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -80,6 +79,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vibedevs3.netnest.core.ui.avatar.KidAvatarHelper
 import com.vibedevs3.netnest.core.ui.components.NetNestCard
+import com.vibedevs3.netnest.core.ui.components.NetNestBoxOfflineState
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestTopAppBar
 import com.vibedevs3.netnest.core.ui.util.DeviceIconHelper
@@ -234,6 +234,18 @@ fun DevicesContent(
             }
         }
 
+        !uiState.isBoxReachable && !uiState.isLoading -> {
+            Box(
+                modifier = modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                NetNestBoxOfflineState(
+                    onRetry = onRefresh,
+                    isRetrying = uiState.isRefreshing
+                )
+            }
+        }
+
         uiState.isLoading && uiState.devices.isEmpty() -> {
             Box(
                 modifier = modifier.fillMaxSize(),
@@ -255,36 +267,6 @@ fun DevicesContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            }
-        }
-
-        uiState.devices.isEmpty() && !uiState.isBoxReachable -> {
-            Box(
-                modifier = modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                NetNestEmptyState(
-                    illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected,
-                    title = stringResource(R.string.devices_empty_offline_title),
-                    subtitle = stringResource(R.string.devices_empty_offline_desc),
-                    action = {
-                        OutlinedButton(
-                            onClick = onRefresh,
-                            enabled = !uiState.isRefreshing
-                        ) {
-                            if (uiState.isRefreshing) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(stringResource(R.string.devices_syncing))
-                            } else {
-                                Text(stringResource(R.string.devices_empty_offline_action))
-                            }
-                        }
-                    }
-                )
             }
         }
 

@@ -34,6 +34,7 @@ class DiagnosticsViewModel @Inject constructor(
                 _uiState.update { current ->
                     current.copy(
                         isBoxConnected = isConnected,
+                        isBoxReachable = if (isConnected) current.isBoxReachable else false,
                         configuredBoxUrl = url
                     )
                 }
@@ -68,6 +69,7 @@ class DiagnosticsViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
+                        isBoxReachable = true,
                         health = domainHealth.toUiModel(
                             boxBaseUrl = url,
                             latencyMs = latencyMs,
@@ -81,6 +83,7 @@ class DiagnosticsViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
+                        isBoxReachable = false,
                         errorMessage = result.exceptionOrNull()?.localizedMessage ?: "Failed to connect to NetNest Box"
                     )
                 }

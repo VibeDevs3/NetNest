@@ -7,6 +7,7 @@ import com.vibedevs3.netnest.feature.settings.model.BoxHealthUiModel
  */
 data class BoxProfileUiState(
     val isBoxConnected: Boolean = false,
+    val isBoxReachable: Boolean = false,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val boxBaseUrl: String? = null,

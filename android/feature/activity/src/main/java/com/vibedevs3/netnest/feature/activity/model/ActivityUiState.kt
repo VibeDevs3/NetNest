@@ -7,7 +7,8 @@ import com.vibedevs3.netnest.core.ui.text.UiText
 data class ActivityUiState(
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
-    val isBoxConnected: Boolean = true,
+    val isBoxConnected: Boolean = false,
+    val isBoxReachable: Boolean = false,
     val isClearing: Boolean = false,
     val summary: ActivitySummaryUiModel? = null,
     val events: List<ActivityEventUiModel> = emptyList(),

@@ -74,6 +74,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.vibedevs3.netnest.core.ui.components.NetNestBoxOfflineState
 import com.vibedevs3.netnest.core.ui.components.NetNestEmptyState
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import com.vibedevs3.netnest.core.ui.components.NetNestSecondaryTopAppBar
@@ -111,8 +112,11 @@ fun BoxProfileScreen(
     }
 
     val errorMessage = uiState.errorMessage
-    LaunchedEffect(errorMessage) {
-        if (errorMessage != null && !uiState.isChangePasscodeDialogOpen) {
+    LaunchedEffect(errorMessage, uiState.isBoxReachable, uiState.isChangePasscodeDialogOpen) {
+        if (errorMessage != null &&
+            !uiState.isChangePasscodeDialogOpen &&
+            uiState.isBoxReachable
+        ) {
             snackbarHostState.showSnackbar(errorMessage)
             viewModel.clearErrorMessage()
         }
@@ -146,6 +150,14 @@ fun BoxProfileScreen(
                 .padding(innerPadding)
         ) {
             when {
+                uiState.isBoxConnected && !uiState.isBoxReachable && !uiState.isLoading -> {
+                    NetNestBoxOfflineState(
+                        onRetry = { viewModel.loadBoxProfile(isPullToRefresh = true) },
+                        isRetrying = uiState.isRefreshing,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
                 !uiState.isBoxConnected && !uiState.isLoading -> {
                     NetNestEmptyState(
                         illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box,
