@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/04-DESIGN/logo/netnest-logo-symbol-512.png" width="108" alt="NetNest Logo">
+  <img src="docs/readme/logo.png" width="108" alt="NetNest Logo">
 </p>
 
 <h1 align="center">NetNest</h1>

@@ -69,6 +69,8 @@ Thumbs.db
 *.jpg
 !**/src/main/res/**/*.png
 !**/src/main/res/**/*.jpg
+!docs/**/*.png
+!docs/**/*.jpg
 *.log
 
 # Graphify
