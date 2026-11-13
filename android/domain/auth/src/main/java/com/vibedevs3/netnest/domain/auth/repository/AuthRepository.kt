@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface AuthRepository {
     val sessionStatus: Flow<LocalAdminSessionStatus>
+    val sessionExpiredEvents: Flow<Unit> get() = kotlinx.coroutines.flow.emptyFlow()
     suspend fun setup(credentials: LocalAdminCredentials): Result<LocalAdminUser>
     suspend fun login(credentials: LocalAdminCredentials): Result<Unit>
     suspend fun login(password: String): Result<Unit> = login(LocalAdminCredentials(username = "admin", password = password))

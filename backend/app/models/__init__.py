@@ -4,6 +4,7 @@ from app.models.profile import Profile
 from app.models.device import Device
 from app.models.admin import Admin
 from app.models.activity import ActivityEvent
+from app.models.auth_rate_limit import AuthRateLimit
 
 __all__ = [
     "Policy",
@@ -13,4 +14,5 @@ __all__ = [
     "Device",
     "Admin",
     "ActivityEvent",
+    "AuthRateLimit",
 ]

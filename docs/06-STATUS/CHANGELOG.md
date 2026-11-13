@@ -1,5 +1,15 @@
 # NetNest — Changelog
 
+## 1.10.40 - Box authorization, session management, and security hardening
+
+### Added
+- Database-backed persistent rate limiting and account lockout (`auth_rate_limits` table in SQLite), surviving appliance service reboots.
+- Minimum 8-character passcode constraint on admin setup and password change.
+- HTTP security headers (`nosniff`, `DENY`, `strict-origin-when-cross-origin`, `X-XSS-Protection`) and RFC 1918 private LAN CORS restriction.
+- Reactive Box session expiration event pipeline (`BoxSessionNotifier`) triggering inline `BoxReauthBottomSheet` in the parent companion app.
+- Direct startup routing integration (`StartupRouting.determineStartDestination`) in `MainActivity` with onboarding and auth status gating.
+- Automated cleanup of local Box session and database upon cloud account revocation (`FirebaseAuthInvalidUserException`).
+
 ## 1.10.39 - Box session revocation
 
 ### Changed

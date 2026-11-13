@@ -21,4 +21,7 @@ class LoginLocalAdminUseCase @Inject constructor(
 
         return authRepository.login(credentials.copy(username = trimmedUsername))
     }
+
+    suspend operator fun invoke(password: String): Result<Unit> =
+        invoke(LocalAdminCredentials(username = "admin", password = password))
 }

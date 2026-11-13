@@ -70,6 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -97,6 +98,7 @@ import com.vibedevs3.netnest.domain.health.model.DnsLeakType
 import com.vibedevs3.netnest.domain.health.model.shouldWatchRouterDns
 import com.vibedevs3.netnest.domain.health.model.DnsShieldStatus
 import com.vibedevs3.netnest.feature.dashboard.R
+import com.vibedevs3.netnest.feature.dashboard.ui.components.BoxReauthBottomSheet
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeTopAppBar
 import com.vibedevs3.netnest.feature.dashboard.ui.components.RouterAssistantBottomSheet
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardNavigationEvent
@@ -201,6 +203,7 @@ fun DashboardScreen(
                 onAddChildProfile = { viewModel.onOpenAddChildProfile() },
                 onFixDnsLeak = { viewModel.openRouterAssistant() },
                 onSelectTrafficRange = { range -> viewModel.selectTrafficRange(range) },
+                onReauthBox = { viewModel.showReauthPasscodeSheet() },
                 modifier = Modifier.padding(innerPadding)
             )
         }
@@ -231,6 +234,15 @@ fun DashboardScreen(
             onDismiss = { viewModel.dismissRouterAssistant() }
         )
     }
+
+    if (uiState.showReauthPasscodeSheet) {
+        BoxReauthBottomSheet(
+            isSubmitting = uiState.isReauthenticating,
+            errorMessage = uiState.reauthError,
+            onReauthenticate = viewModel::reauthenticateBox,
+            onDismiss = viewModel::dismissReauthPasscodeSheet
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -252,7 +264,8 @@ private fun HomeTabContent(
     onResumeSchedule: (Int) -> Unit = {},
     onAddChildProfile: () -> Unit,
     onFixDnsLeak: () -> Unit = {},
-    onSelectTrafficRange: (TrafficRange) -> Unit = {}
+    onSelectTrafficRange: (TrafficRange) -> Unit = {},
+    onReauthBox: () -> Unit = {}
 ) {
     val pullToRefreshState = rememberPullToRefreshState()
     PullToRefreshBox(
@@ -291,6 +304,43 @@ private fun HomeTabContent(
                     onManageBoxProfile = onManageBoxProfile
                 )
                 else -> {
+                    if (uiState.isBoxSessionExpired) {
+                        Card(
+                            onClick = onReauthBox,
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer
+                            ),
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("dashboard_session_expired_banner")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Warning,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.dashboard_reauth_banner_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.dashboard_reauth_banner_desc),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     // DNS Health Diagnostic Card (Shield vs Leak Alert)
                     DnsHealthCard(
                         report = uiState.dnsDiagnosticReport,
@@ -354,30 +404,15 @@ private fun HomeUnpairedCard(onConnectBox: () -> Unit) {
         illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box,
         title = stringResource(R.string.dashboard_home_unpaired_headline),
         subtitle = stringResource(R.string.dashboard_home_unpaired_description),
-        illustrationModifier = Modifier
-            .size(width = 280.dp, height = 190.dp)
-            .padding(bottom = 16.dp),
         action = {
-            Button(
-                onClick = onConnectBox,
-                modifier = Modifier
-                    .height(48.dp)
-                    .padding(horizontal = 16.dp),
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
+            Button(onClick = onConnectBox) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.dashboard_home_pair_box_button),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
-                )
+                Text(stringResource(R.string.dashboard_home_pair_box_button))
             }
         },
         modifier = Modifier.fillMaxSize()

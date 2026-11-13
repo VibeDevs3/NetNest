@@ -1,6 +1,7 @@
 package com.vibedevs3.netnest.data.auth.repository
 
 import com.vibedevs3.netnest.core.database.NetNestDatabase
+import com.vibedevs3.netnest.core.network.BoxSessionNotifier
 import com.vibedevs3.netnest.core.security.storage.TokenDataStore
 import com.vibedevs3.netnest.data.auth.remote.AdminCreateRequest
 import com.vibedevs3.netnest.data.auth.remote.AuthApi
@@ -26,11 +27,14 @@ import javax.inject.Singleton
 class AuthRepositoryImpl @Inject constructor(
     private val authApi: AuthApi,
     private val tokenDataStore: TokenDataStore,
-    private val database: NetNestDatabase
+    private val database: NetNestDatabase,
+    private val boxSessionNotifier: BoxSessionNotifier? = null
 ) : AuthRepository {
 
     @Volatile
     private var cachedAdmin: LocalAdminUser? = null
+
+    override val sessionExpiredEvents: Flow<Unit> = boxSessionNotifier?.sessionExpiredEvents ?: kotlinx.coroutines.flow.emptyFlow()
 
     override val sessionStatus: Flow<LocalAdminSessionStatus> = tokenDataStore.tokenFlow.map { token ->
         if (token.isNullOrBlank()) {

@@ -22,6 +22,7 @@ class AuthInterceptorTest {
     private lateinit var mockWebServer: MockWebServer
     private lateinit var tokenDataStore: TokenDataStore
     private lateinit var boxHostProvider: BoxHostProvider
+    private lateinit var boxSessionNotifier: com.vibedevs3.netnest.core.network.BoxSessionNotifier
     private lateinit var okHttpClient: OkHttpClient
 
     @Before
@@ -31,11 +32,12 @@ class AuthInterceptorTest {
 
         tokenDataStore = mockk(relaxed = true)
         boxHostProvider = mockk()
+        boxSessionNotifier = mockk(relaxed = true)
 
         // By default, configure BoxHostProvider to point to MockWebServer
         every { boxHostProvider.getBaseUrl() } returns mockWebServer.url("/api/v1/").toString()
 
-        val authInterceptor = AuthInterceptor(tokenDataStore, boxHostProvider)
+        val authInterceptor = AuthInterceptor(tokenDataStore, boxHostProvider, boxSessionNotifier)
         okHttpClient = OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
             .build()
@@ -165,6 +167,7 @@ class AuthInterceptorTest {
         okHttpClient.newCall(request).execute()
 
         coVerify(exactly = 1) { tokenDataStore.clearToken() }
+        io.mockk.verify(exactly = 1) { boxSessionNotifier.notifySessionExpired() }
     }
 
     @Test

@@ -16,6 +16,7 @@ from app.models.integration_sync_state import IntegrationSyncState
 from app.models.system_state import SystemState
 from app.models.activity import ActivityEvent, HourlyActivityAggregate
 from app.models.admin import Admin
+from app.models.auth_rate_limit import AuthRateLimit
 from app.models.device import Device
 from app.models.policy import Policy, Rule
 from app.models.profile import Profile
@@ -355,6 +356,7 @@ def factory_reset(
         db.query(Device).delete()
         db.query(Profile).delete()
         db.query(Admin).delete()
+        db.query(AuthRateLimit).delete()
         db.query(IntegrationSyncState).delete()
         db.query(SystemState).delete()
         db.commit()

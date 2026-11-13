@@ -30,9 +30,14 @@ import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.repository.AuthRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.repository.UserProfileRepository
+import com.vibedevs3.netnest.domain.auth.usecase.GetLocalAdminSessionUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.LoginLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
+import com.vibedevs3.netnest.domain.auth.exception.InvalidCredentialsException
+import com.vibedevs3.netnest.domain.auth.exception.RateLimitedException
+import kotlinx.coroutines.flow.MutableSharedFlow
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
@@ -159,7 +164,9 @@ class DashboardViewModelTest {
             getActivityEventsUseCase = getActivityEventsUseCase,
             toggleScheduleUseCase = toggleScheduleUseCase,
             pauseScheduleUseCase = pauseScheduleUseCase,
-            resumeScheduleUseCase = resumeScheduleUseCase
+            resumeScheduleUseCase = resumeScheduleUseCase,
+            getLocalAdminSessionUseCase = GetLocalAdminSessionUseCase(fakeLocalAuthRepo),
+            loginLocalAdminUseCase = LoginLocalAdminUseCase(fakeLocalAuthRepo)
         )
     }
 
@@ -187,7 +194,9 @@ class DashboardViewModelTest {
         getFilteringStateUseCase = GetFilteringStateUseCase(fakeHealthRepo),
         pauseFilteringUseCase = PauseFilteringUseCase(fakeHealthRepo),
         resumeFilteringUseCase = ResumeFilteringUseCase(fakeHealthRepo),
-        observePoliciesUseCase = ObservePoliciesUseCase(fakePolicyRepo)
+        observePoliciesUseCase = ObservePoliciesUseCase(fakePolicyRepo),
+        getLocalAdminSessionUseCase = GetLocalAdminSessionUseCase(fakeLocalAuthRepo),
+        loginLocalAdminUseCase = LoginLocalAdminUseCase(fakeLocalAuthRepo)
     )
 
     private fun configureBoxReady(boxUrl: String = "http://192.168.1.100:8000") {
@@ -1232,13 +1241,23 @@ class DashboardViewModelTest {
 
     private class FakeAuthRepository : AuthRepository {
         var logoutCalled = false
+        val expiredEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        override val sessionExpiredEvents: Flow<Unit> = expiredEvents
+        var shouldLoginFail: Boolean = false
+        var loginFailureException: Exception? = null
+
         private val _sessionStatus = MutableStateFlow<LocalAdminSessionStatus>(LocalAdminSessionStatus.Unauthenticated)
         override val sessionStatus: Flow<LocalAdminSessionStatus> = _sessionStatus.asStateFlow()
 
         override suspend fun setup(credentials: LocalAdminCredentials): Result<LocalAdminUser> =
             Result.success(LocalAdminUser(id = 1, username = credentials.username))
 
-        override suspend fun login(credentials: LocalAdminCredentials): Result<Unit> = Result.success(Unit)
+        override suspend fun login(credentials: LocalAdminCredentials): Result<Unit> {
+            if (shouldLoginFail) {
+                return Result.failure(loginFailureException ?: InvalidCredentialsException())
+            }
+            return Result.success(Unit)
+        }
 
         override suspend fun isInitialized(): Result<Boolean> = Result.success(true)
 
@@ -2326,5 +2345,95 @@ class DashboardViewModelTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals(200, fakeScheduleRepo.lastResumedId)
+    }
+
+    @Test
+    fun `sessionExpiredEvents triggers isBoxSessionExpired and shows reauth sheet`() = runTest(testDispatcher) {
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isBoxSessionExpired)
+        assertFalse(viewModel.uiState.value.showReauthPasscodeSheet)
+
+        fakeLocalAuthRepo.expiredEvents.tryEmit(Unit)
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isBoxSessionExpired)
+        assertTrue(viewModel.uiState.value.showReauthPasscodeSheet)
+        assertNull(viewModel.uiState.value.reauthError)
+    }
+
+    @Test
+    fun `reauthenticateBox success clears isBoxSessionExpired and dismisses sheet`() = runTest(testDispatcher) {
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeLocalAuthRepo.expiredEvents.tryEmit(Unit)
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isBoxSessionExpired)
+
+        viewModel.reauthenticateBox("correct_passcode")
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isBoxSessionExpired)
+        assertFalse(viewModel.uiState.value.showReauthPasscodeSheet)
+        assertNull(viewModel.uiState.value.reauthError)
+        assertEquals("Re-authenticated with NetNest Box successfully", viewModel.uiState.value.userMessage)
+    }
+
+    @Test
+    fun `reauthenticateBox invalid credentials sets error message`() = runTest(testDispatcher) {
+        fakeLocalAuthRepo.shouldLoginFail = true
+        fakeLocalAuthRepo.loginFailureException = InvalidCredentialsException()
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeLocalAuthRepo.expiredEvents.tryEmit(Unit)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.reauthenticateBox("wrong_passcode")
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isBoxSessionExpired)
+        assertTrue(viewModel.uiState.value.showReauthPasscodeSheet)
+        assertEquals("Incorrect passcode", viewModel.uiState.value.reauthError)
+    }
+
+    @Test
+    fun `reauthenticateBox rate limit sets wait 5 minutes message`() = runTest(testDispatcher) {
+        fakeLocalAuthRepo.shouldLoginFail = true
+        fakeLocalAuthRepo.loginFailureException = RateLimitedException()
+
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeLocalAuthRepo.expiredEvents.tryEmit(Unit)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.reauthenticateBox("wrong_passcode")
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("Too many failed attempts. Please wait 5 minutes.", viewModel.uiState.value.reauthError)
+    }
+
+    @Test
+    fun `dismissReauthPasscodeSheet hides sheet while keeping expired flag true`() = runTest(testDispatcher) {
+        viewModel = createViewModel()
+        testScheduler.advanceUntilIdle()
+
+        fakeLocalAuthRepo.expiredEvents.tryEmit(Unit)
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.showReauthPasscodeSheet)
+
+        viewModel.dismissReauthPasscodeSheet()
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showReauthPasscodeSheet)
+        assertTrue(viewModel.uiState.value.isBoxSessionExpired)
+
+        viewModel.showReauthPasscodeSheet()
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.showReauthPasscodeSheet)
     }
 }

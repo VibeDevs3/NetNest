@@ -17,6 +17,11 @@ import javax.inject.Singleton
 object NetworkModule {
     @Provides
     @Singleton
+    fun provideBoxSessionNotifier(): com.vibedevs3.netnest.core.network.BoxSessionNotifier =
+        com.vibedevs3.netnest.core.network.DefaultBoxSessionNotifier()
+
+    @Provides
+    @Singleton
     fun provideJson(): Json = Json {
         ignoreUnknownKeys = true
         isLenient = true

@@ -76,7 +76,12 @@ data class DashboardUiState(
     val showAddChildProfileSheet: Boolean = false,
     val isCreatingProfile: Boolean = false,
     val isSyncingDevices: Boolean = false,
-    val assignableDevices: List<com.vibedevs3.netnest.feature.profiles.model.AssignableDeviceUiModel> = emptyList()
+    val assignableDevices: List<com.vibedevs3.netnest.feature.profiles.model.AssignableDeviceUiModel> = emptyList(),
+    // Box Session & Re-authentication State
+    val isBoxSessionExpired: Boolean = false,
+    val showReauthPasscodeSheet: Boolean = false,
+    val isReauthenticating: Boolean = false,
+    val reauthError: String? = null
 )
 
 sealed interface DashboardNavigationEvent {
