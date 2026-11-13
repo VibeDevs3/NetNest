@@ -81,6 +81,9 @@ class FirebaseAuthRepositoryImpl(
             } catch (ce: CancellationException) {
                 throw ce
             } catch (t: Throwable) {
+                if (t is FirebaseAuthInvalidUserException) {
+                    localAuth?.logout()
+                }
                 Result.failure(mapFirebaseException(t))
             }
         }
@@ -113,6 +116,9 @@ class FirebaseAuthRepositoryImpl(
             } catch (ce: CancellationException) {
                 throw ce
             } catch (t: Throwable) {
+                if (t is FirebaseAuthInvalidUserException) {
+                    localAuth?.logout()
+                }
                 Result.failure(mapFirebaseException(t))
             }
         }
@@ -128,6 +134,9 @@ class FirebaseAuthRepositoryImpl(
             } catch (ce: CancellationException) {
                 throw ce
             } catch (t: Throwable) {
+                if (t is FirebaseAuthInvalidUserException) {
+                    localAuth?.logout()
+                }
                 Result.failure(mapFirebaseException(t))
             }
         }
@@ -176,6 +185,9 @@ class FirebaseAuthRepositoryImpl(
             } catch (ce: CancellationException) {
                 throw ce
             } catch (t: Throwable) {
+                if (t is FirebaseAuthInvalidUserException) {
+                    localAuth?.logout()
+                }
                 Result.failure(mapFirebaseException(t))
             }
         }
@@ -188,6 +200,9 @@ class FirebaseAuthRepositoryImpl(
             } catch (ce: CancellationException) {
                 throw ce
             } catch (t: Throwable) {
+                if (t is FirebaseAuthInvalidUserException) {
+                    localAuth?.logout()
+                }
                 Result.failure(mapFirebaseException(t))
             }
         }
@@ -202,6 +217,9 @@ class FirebaseAuthRepositoryImpl(
             } catch (ce: CancellationException) {
                 throw ce
             } catch (t: Throwable) {
+                if (t is FirebaseAuthInvalidUserException) {
+                    localAuth?.logout()
+                }
                 Result.failure(mapFirebaseException(t))
             }
         }
@@ -219,6 +237,9 @@ class FirebaseAuthRepositoryImpl(
             } catch (ce: CancellationException) {
                 throw ce
             } catch (t: Throwable) {
+                if (t is FirebaseAuthInvalidUserException) {
+                    localAuth?.logout()
+                }
                 Result.failure(mapFirebaseException(t))
             }
         }
@@ -242,6 +263,9 @@ class FirebaseAuthRepositoryImpl(
             } catch (ce: CancellationException) {
                 throw ce
             } catch (t: Throwable) {
+                if (t is FirebaseAuthInvalidUserException) {
+                    localAuth?.logout()
+                }
                 Result.failure(mapFirebaseException(t))
             }
         }

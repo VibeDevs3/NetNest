@@ -22,6 +22,14 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### Box authorization, session management, and security hardening (2026-11-13)
+- Persistent SQLite-backed rate limiting and 5-attempt / 5-minute lockout surviving restarts.
+- Minimum 8-character passcode constraint on admin setup and password modification.
+- Security headers middleware and LAN-scoped CORS restrictions.
+- Reactive `BoxSessionNotifier` dispatching 401 expiration events to `DashboardViewModel` with inline `BoxReauthBottomSheet`.
+- Cold-start `StartupRouting` integration in `MainActivity` with onboarding and cloud auth gating.
+- Automatic local session purge on cloud parent account invalidation/revocation.
+
 ### Box session revocation (2026-11-12)
 - One active box session. Login, passcode change, and logout bump `session_epoch`. Parent sign-out clears the phone's box token.
 

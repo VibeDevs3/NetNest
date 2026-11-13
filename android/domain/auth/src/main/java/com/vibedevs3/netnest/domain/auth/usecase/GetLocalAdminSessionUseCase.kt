@@ -11,5 +11,7 @@ class GetLocalAdminSessionUseCase @Inject constructor(
 ) {
     operator fun invoke(): Flow<LocalAdminSessionStatus> = authRepository.sessionStatus
 
+    val sessionExpiredEvents: Flow<Unit> get() = authRepository.sessionExpiredEvents
+
     suspend fun validateSession(): Result<LocalAdminUser> = authRepository.getCurrentAdmin()
 }

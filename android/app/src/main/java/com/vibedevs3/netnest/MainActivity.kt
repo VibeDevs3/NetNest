@@ -19,7 +19,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -67,6 +69,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import javax.inject.Inject
 
 sealed interface StartupAuthState {
@@ -123,14 +126,57 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             NetNestTheme {
-                val navController = rememberNavController()
-                Scaffold(
-                    modifier = Modifier.fillMaxSize(),
-                    contentWindowInsets = WindowInsets(0, 0, 0, 0)
-                ) { innerPadding ->
-                    NavHost(
-                        navController = navController,
-                        startDestination = DashboardRoute,
+                val onboardingCompleted by appSettingsRepository.isOnboardingCompleted.collectAsState(initial = null)
+                val startupAuthState by remember {
+                    cloudAuthRepository.currentUser.flatMapLatest { user ->
+                        if (user == null) {
+                            flowOf<StartupAuthState>(StartupAuthState.Unauthenticated)
+                        } else {
+                            flow<StartupAuthState> {
+                                val profileResult = userProfileRepository.getProfile(user.uid)
+                                if (profileResult.isSuccess) {
+                                    emit(StartupAuthState.Authenticated(user, profileResult.getOrNull()))
+                                } else {
+                                    emit(StartupAuthState.Authenticated(user, null))
+                                }
+                            }
+                        }
+                    }
+                }.collectAsState(initial = StartupAuthState.Loading)
+
+                var initialStartDestination by remember {
+                    mutableStateOf<Any?>(null)
+                }
+
+                val targetDestination = remember(onboardingCompleted, startupAuthState) {
+                    StartupRouting.determineStartDestination(
+                        onboardingResult = onboardingCompleted,
+                        authState = startupAuthState
+                    )
+                }
+
+                if (initialStartDestination == null && targetDestination != null) {
+                    initialStartDestination = targetDestination
+                }
+
+                val startDestination = initialStartDestination
+
+                if (startDestination == null) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    }
+                } else {
+                    val navController = rememberNavController()
+                    Scaffold(
+                        modifier = Modifier.fillMaxSize(),
+                        contentWindowInsets = WindowInsets(0, 0, 0, 0)
+                    ) { innerPadding ->
+                        NavHost(
+                            navController = navController,
+                            startDestination = startDestination,
                         enterTransition = {
                             with(NavigationAnimations) { enterFullScreenTransition() }
                         },
@@ -289,3 +335,5 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+

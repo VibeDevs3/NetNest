@@ -276,4 +276,19 @@ class AuthRepositoryImplTest {
         assertTrue(result.exceptionOrNull() is UnauthorizedException)
         coVerify(exactly = 0) { tokenDataStore.saveToken(any()) }
     }
+
+    @Test
+    fun `sessionExpiredEvents emits when boxSessionNotifier triggers`() = runTest {
+        val notifierFlow = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        val notifier = mockk<com.vibedevs3.netnest.core.network.BoxSessionNotifier> {
+            every { sessionExpiredEvents } returns notifierFlow
+        }
+        val customRepo = AuthRepositoryImpl(authApi, tokenDataStore, database, notifier)
+
+        customRepo.sessionExpiredEvents.test {
+            notifierFlow.tryEmit(Unit)
+            assertEquals(Unit, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }

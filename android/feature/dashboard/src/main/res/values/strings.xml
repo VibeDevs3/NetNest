@@ -184,7 +184,7 @@
     <string name="user_guide_dismiss_button">Got It</string>
 
     <!-- NetNest Box Dedicated Unreachable Card -->
-    <string name="dashboard_home_unreachable_checklist_title">Troubleshooting Checklist</string>
+    <string name="dashboard_home_unreachable_checklist_title">Checks</string>
     <string name="dashboard_home_unreachable_check_power">Verify NetNest One is plugged in and power LED is lit</string>
     <string name="dashboard_home_unreachable_check_cable">Check Ethernet cable is firmly connected to your router</string>
     <string name="dashboard_home_unreachable_check_wifi">Ensure this phone is connected to your home Wi-Fi network</string>
@@ -405,5 +405,15 @@
     <string name="dashboard_router_copy_primary">Primary DNS (%1$s) copied</string>
     <string name="dashboard_router_copy_secondary">Secondary DNS (%1$s) copied</string>
     <string name="dashboard_router_copy_ip_cd">Copy IP</string>
+
+    <!-- Box Session Expiration & Re-Authentication -->
+    <string name="dashboard_reauth_title">NetNest Box Session Expired</string>
+    <string name="dashboard_reauth_desc">Your administrative session with the NetNest Box has expired or was revoked. Enter your box passcode to restore local controls.</string>
+    <string name="dashboard_reauth_passcode_label">Box Passcode</string>
+    <string name="dashboard_reauth_passcode_placeholder">Enter admin passcode</string>
+    <string name="dashboard_reauth_action">Re-authenticate</string>
+    <string name="dashboard_reauth_cancel">Cancel</string>
+    <string name="dashboard_reauth_banner_title">Box Session Expired</string>
+    <string name="dashboard_reauth_banner_desc">Tap to re-authenticate and restore local DNS controls.</string>
 </resources>
 

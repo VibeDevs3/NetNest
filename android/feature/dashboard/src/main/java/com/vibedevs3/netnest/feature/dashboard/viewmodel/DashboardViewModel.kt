@@ -10,11 +10,16 @@ import com.vibedevs3.netnest.domain.activity.usecase.GetActivityEventsUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.GetActivitySummaryUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.ObserveTrafficSeriesUseCase
 import com.vibedevs3.netnest.domain.activity.usecase.RefreshTrafficSeriesUseCase
+import com.vibedevs3.netnest.domain.auth.exception.BoxUnreachableException
+import com.vibedevs3.netnest.domain.auth.exception.InvalidCredentialsException
+import com.vibedevs3.netnest.domain.auth.exception.RateLimitedException
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.model.ProfileSyncState
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
+import com.vibedevs3.netnest.domain.auth.usecase.GetLocalAdminSessionUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.LoginLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.domain.device.model.Device
@@ -88,7 +93,9 @@ class DashboardViewModel @Inject constructor(
     private val pauseScheduleUseCase: PauseScheduleUseCase? = null,
     private val resumeScheduleUseCase: ResumeScheduleUseCase? = null,
 
-    private val diagnoseDnsHealthUseCase: com.vibedevs3.netnest.domain.health.usecase.DiagnoseDnsHealthUseCase? = null
+    private val diagnoseDnsHealthUseCase: com.vibedevs3.netnest.domain.health.usecase.DiagnoseDnsHealthUseCase? = null,
+    private val getLocalAdminSessionUseCase: GetLocalAdminSessionUseCase? = null,
+    private val loginLocalAdminUseCase: LoginLocalAdminUseCase? = null
 
 ) : ViewModel() {
 
@@ -114,6 +121,7 @@ class DashboardViewModel @Inject constructor(
         observeProfiles()
         observeTraffic()
         observePolicies()
+        observeBoxSessionExpiration()
     }
 
     private fun observeCurrentUser() {
@@ -255,6 +263,67 @@ class DashboardViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(errorMessage = result.exceptionOrNull()?.message ?: "Sign out failed")
                 }
+            }
+        }
+    }
+
+    private fun observeBoxSessionExpiration() {
+        val sessionUseCase = getLocalAdminSessionUseCase ?: return
+        viewModelScope.launch {
+            sessionUseCase.sessionExpiredEvents.collect {
+                _uiState.update { current ->
+                    current.copy(
+                        isBoxSessionExpired = true,
+                        showReauthPasscodeSheet = true,
+                        reauthError = null
+                    )
+                }
+            }
+        }
+    }
+
+    fun showReauthPasscodeSheet() {
+        _uiState.update { it.copy(showReauthPasscodeSheet = true, reauthError = null) }
+    }
+
+    fun dismissReauthPasscodeSheet() {
+        _uiState.update { it.copy(showReauthPasscodeSheet = false, reauthError = null) }
+    }
+
+    fun reauthenticateBox(passcode: String) {
+        if (_uiState.value.isReauthenticating) return
+        if (passcode.isBlank()) {
+            _uiState.update { it.copy(reauthError = "Passcode cannot be empty") }
+            return
+        }
+        _uiState.update { it.copy(isReauthenticating = true, reauthError = null) }
+        viewModelScope.launch {
+            val loginUseCase = loginLocalAdminUseCase
+            if (loginUseCase != null) {
+                val result = loginUseCase(passcode)
+                if (result.isSuccess) {
+                    _uiState.update {
+                        it.copy(
+                            isReauthenticating = false,
+                            isBoxSessionExpired = false,
+                            showReauthPasscodeSheet = false,
+                            reauthError = null,
+                            userMessage = "Re-authenticated with NetNest Box successfully"
+                        )
+                    }
+                    refreshDashboard(isPullToRefresh = false)
+                } else {
+                    val error = result.exceptionOrNull()
+                    val message = when (error) {
+                        is InvalidCredentialsException -> "Incorrect passcode"
+                        is RateLimitedException -> "Too many failed attempts. Please wait 5 minutes."
+                        is BoxUnreachableException -> "Cannot connect to NetNest Box"
+                        else -> error?.localizedMessage ?: "Authentication failed"
+                    }
+                    _uiState.update { it.copy(isReauthenticating = false, reauthError = message) }
+                }
+            } else {
+                _uiState.update { it.copy(isReauthenticating = false, reauthError = "Authentication service unavailable") }
             }
         }
     }

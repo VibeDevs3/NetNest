@@ -10,7 +10,8 @@ import javax.inject.Inject
 
 class AuthInterceptor @Inject constructor(
     private val tokenDataStore: TokenDataStore,
-    private val boxHostProvider: BoxHostProvider
+    private val boxHostProvider: BoxHostProvider,
+    private val boxSessionNotifier: com.vibedevs3.netnest.core.network.BoxSessionNotifier? = null
 ) : Interceptor {
 
     private val unauthenticatedEndpoints = listOf(
@@ -67,6 +68,7 @@ class AuthInterceptor @Inject constructor(
             val current = runBlocking { tokenDataStore.getToken() }
             if (current == sentToken) {
                 runBlocking { tokenDataStore.clearToken() }
+                boxSessionNotifier?.notifySessionExpired()
             }
         }
 

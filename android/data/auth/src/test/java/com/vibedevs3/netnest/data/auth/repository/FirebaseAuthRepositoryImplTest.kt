@@ -389,6 +389,23 @@ class FirebaseAuthRepositoryImplTest {
     }
 
     @Test
+    fun `getAccessToken calls localAuth logout on FirebaseAuthInvalidUserException`() = runTest(testDispatcher) {
+        val mockLocalAuth = mockk<com.vibedevs3.netnest.domain.auth.repository.AuthRepository>(relaxed = true)
+        val repoWithLocalAuth = FirebaseAuthRepositoryImpl(firebaseAuth, testDispatcher, mockLocalAuth)
+
+        val invalidUserException = com.google.firebase.auth.FirebaseAuthInvalidUserException("ERROR_USER_DISABLED", "User account disabled")
+        val mockFirebaseUser = mockk<FirebaseUser> {
+            every { getIdToken(any()) } returns Tasks.forException(invalidUserException)
+        }
+        every { firebaseAuth.currentUser } returns mockFirebaseUser
+
+        val result = repoWithLocalAuth.getAccessToken()
+
+        assertTrue(result.isFailure)
+        io.mockk.coVerify(exactly = 1) { mockLocalAuth.logout() }
+    }
+
+    @Test
     fun `sendPasswordResetEmail success returns success`() = runTest(testDispatcher) {
         every {
             firebaseAuth.sendPasswordResetEmail("user@test.com")
