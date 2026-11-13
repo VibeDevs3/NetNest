@@ -188,17 +188,8 @@ fun ActivityScreen(
                         title = stringResource(R.string.activity_unconnected_title),
                         subtitle = stringResource(R.string.activity_unconnected_desc),
                         action = {
-                            Button(
-                                onClick = onNavigateToConnectBox,
-                                shape = RoundedCornerShape(50),
-                                modifier = Modifier
-                                    .height(48.dp)
-                                    .clip(RoundedCornerShape(50))
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.activity_connect_button),
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                                )
+                            Button(onClick = onNavigateToConnectBox) {
+                                Text(stringResource(R.string.activity_connect_button))
                             }
                         },
                         modifier = Modifier.fillMaxSize()
@@ -694,7 +685,7 @@ private fun ActivitySyncErrorBanner(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
         border = null,

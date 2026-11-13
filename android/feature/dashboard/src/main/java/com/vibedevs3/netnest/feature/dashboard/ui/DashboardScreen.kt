@@ -404,30 +404,15 @@ private fun HomeUnpairedCard(onConnectBox: () -> Unit) {
         illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box,
         title = stringResource(R.string.dashboard_home_unpaired_headline),
         subtitle = stringResource(R.string.dashboard_home_unpaired_description),
-        illustrationModifier = Modifier
-            .size(width = 280.dp, height = 190.dp)
-            .padding(bottom = 16.dp),
         action = {
-            Button(
-                onClick = onConnectBox,
-                modifier = Modifier
-                    .height(48.dp)
-                    .padding(horizontal = 16.dp),
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
+            Button(onClick = onConnectBox) {
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.dashboard_home_pair_box_button),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
-                )
+                Text(stringResource(R.string.dashboard_home_pair_box_button))
             }
         },
         modifier = Modifier.fillMaxSize()
