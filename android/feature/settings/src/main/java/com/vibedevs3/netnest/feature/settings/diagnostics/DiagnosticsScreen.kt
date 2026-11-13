@@ -83,7 +83,7 @@ fun DiagnosticsScreen(
 
                 !uiState.isBoxConnected -> {
                     NetNestEmptyState(
-                        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box,
+                        iconResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box,
                         title = stringResource(R.string.diagnostics_unconnected_title),
                         subtitle = stringResource(R.string.diagnostics_unconnected_desc),
                         action = {

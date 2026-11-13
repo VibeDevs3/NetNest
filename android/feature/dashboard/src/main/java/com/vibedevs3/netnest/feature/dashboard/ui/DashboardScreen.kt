@@ -401,7 +401,7 @@ private fun HomeTabContent(
 @Composable
 private fun HomeUnpairedCard(onConnectBox: () -> Unit) {
     NetNestEmptyState(
-        illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box,
+        iconResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box,
         title = stringResource(R.string.dashboard_home_unpaired_headline),
         subtitle = stringResource(R.string.dashboard_home_unpaired_description),
         action = {

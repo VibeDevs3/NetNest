@@ -222,7 +222,7 @@ fun DevicesContent(
                 contentAlignment = Alignment.Center
             ) {
                 NetNestEmptyState(
-                    illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box,
+                    iconResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box,
                     title = stringResource(R.string.devices_empty_unconnected_title),
                     subtitle = stringResource(R.string.devices_empty_unconnected_desc),
                     action = {

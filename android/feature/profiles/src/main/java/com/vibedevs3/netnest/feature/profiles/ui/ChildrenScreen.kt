@@ -209,7 +209,7 @@ private fun ChildrenContent(
         // State 1: Box is not configured
         !uiState.isBoxConfigured -> {
             NetNestEmptyState(
-                illustrationResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box,
+                iconResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box,
                 title = stringResource(R.string.profiles_empty_unconnected_title),
                 subtitle = stringResource(R.string.profiles_empty_unconnected_desc),
                 action = {

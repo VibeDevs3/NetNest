@@ -9,12 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Reusable, card-free empty state component adhering strictly to NetNest design rules:
- * 1. An image or illustration near the top (actual image asset, not an icon in a circle).
+ * 1. An image/illustration OR an icon near the top (actual image asset or vector icon, not boxed in a circle).
  * 2. A concise, clear title.
  * 3. A short explanatory subtitle.
  * 4. An optional next action (e.g. outlined button or unboxed icon action).
@@ -32,14 +32,18 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 fun NetNestEmptyState(
-    @DrawableRes illustrationResId: Int,
     title: String,
     subtitle: String,
     modifier: Modifier = Modifier,
+    @DrawableRes illustrationResId: Int? = null,
+    @DrawableRes iconResId: Int? = null,
     illustrationContentDescription: String? = null,
     illustrationModifier: Modifier = Modifier
         .size(240.dp)
         .padding(bottom = 20.dp),
+    iconModifier: Modifier = Modifier
+        .size(48.dp)
+        .padding(bottom = 16.dp),
     action: (@Composable () -> Unit)? = null
 ) {
     Column(
@@ -49,13 +53,21 @@ fun NetNestEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Image(
-            painter = painterResource(id = illustrationResId),
-            contentDescription = illustrationContentDescription,
-            modifier = illustrationModifier,
-            contentScale = ContentScale.Fit,
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary)
-        )
+        if (illustrationResId != null) {
+            Image(
+                painter = painterResource(id = illustrationResId),
+                contentDescription = illustrationContentDescription,
+                modifier = illustrationModifier,
+                contentScale = ContentScale.Fit
+            )
+        } else if (iconResId != null) {
+            Icon(
+                painter = painterResource(id = iconResId),
+                contentDescription = illustrationContentDescription,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = iconModifier,
+            )
+        }
 
         Text(
             text = title,
