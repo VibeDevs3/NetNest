@@ -42,8 +42,8 @@ fun NetNestEmptyState(
         .size(240.dp)
         .padding(bottom = 20.dp),
     iconModifier: Modifier = Modifier
-        .size(48.dp)
-        .padding(bottom = 16.dp),
+        .size(200.dp)
+        .padding(bottom = 20.dp),
     action: (@Composable () -> Unit)? = null
 ) {
     Column(

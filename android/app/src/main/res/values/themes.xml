@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <style name="Theme.NetNestSplashScreen" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground" type="color">@color/primary</item>
+        <item name="windowSplashScreenAnimatedIcon" type="drawable">@drawable/netnest_splashscreen_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.NetNest</item>
+    </style>
     <style name="Theme.NetNest" parent="android:Theme.Material.Light.NoActionBar" />
 </resources>

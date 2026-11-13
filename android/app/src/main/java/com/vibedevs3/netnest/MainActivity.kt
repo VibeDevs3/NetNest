@@ -6,17 +6,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,47 +19,42 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.vibedevs3.netnest.core.ui.navigation.NavigationAnimations
 import com.vibedevs3.netnest.core.ui.theme.NetNestTheme
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.model.UserProfile
 import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.repository.UserProfileRepository
-import com.vibedevs3.netnest.feature.activity.ActivityScreen
 import com.vibedevs3.netnest.feature.auth.navigation.AuthRoute
 import com.vibedevs3.netnest.feature.auth.navigation.OnboardingRoute
 import com.vibedevs3.netnest.feature.auth.navigation.ProfileSetupRoute
 import com.vibedevs3.netnest.feature.auth.ui.AuthScreen
 import com.vibedevs3.netnest.feature.auth.ui.OnboardingScreen
 import com.vibedevs3.netnest.feature.auth.ui.ProfileSetupScreen
-import com.vibedevs3.netnest.core.ui.navigation.NavigationAnimations
 import com.vibedevs3.netnest.feature.dashboard.navigation.DashboardRoute
-import com.vibedevs3.netnest.ui.MainScreen
-import androidx.navigation.toRoute
-import com.vibedevs3.netnest.feature.devices.ui.DevicesScreen
-import com.vibedevs3.netnest.feature.profiles.ui.ChildProfileScreen
-import com.vibedevs3.netnest.feature.profiles.ui.ChildrenScreen
 import com.vibedevs3.netnest.feature.profiles.navigation.ChildProfileDetailRoute
 import com.vibedevs3.netnest.feature.profiles.navigation.PairKidsAppRoute
+import com.vibedevs3.netnest.feature.profiles.ui.ChildProfileScreen
 import com.vibedevs3.netnest.feature.profiles.ui.PairKidsAppScreen
 import com.vibedevs3.netnest.feature.settings.AccountRoute
-import com.vibedevs3.netnest.feature.settings.EditProfileRoute
-import com.vibedevs3.netnest.feature.settings.account.EditProfileScreen
 import com.vibedevs3.netnest.feature.settings.BoxProfileRoute
 import com.vibedevs3.netnest.feature.settings.DiagnosticsRoute
+import com.vibedevs3.netnest.feature.settings.EditProfileRoute
 import com.vibedevs3.netnest.feature.settings.RouterDnsGuideRoute
 import com.vibedevs3.netnest.feature.settings.account.AccountScreen
+import com.vibedevs3.netnest.feature.settings.account.EditProfileScreen
 import com.vibedevs3.netnest.feature.settings.boxprofile.BoxProfileScreen
 import com.vibedevs3.netnest.feature.settings.diagnostics.DiagnosticsScreen
 import com.vibedevs3.netnest.feature.settings.guide.RouterDnsGuideScreen
-import com.vibedevs3.netnest.feature.settings.more.MoreScreen
 import com.vibedevs3.netnest.feature.setup.ConnectBoxRoute
 import com.vibedevs3.netnest.feature.setup.ConnectBoxScreen
+import com.vibedevs3.netnest.ui.MainScreen
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
@@ -123,6 +113,7 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        installSplashScreen()
         enableEdgeToEdge()
         setContent {
             NetNestTheme {
@@ -132,7 +123,7 @@ class MainActivity : ComponentActivity() {
                         if (user == null) {
                             flowOf<StartupAuthState>(StartupAuthState.Unauthenticated)
                         } else {
-                            flow<StartupAuthState> {
+                            flow {
                                 val profileResult = userProfileRepository.getProfile(user.uid)
                                 if (profileResult.isSuccess) {
                                     emit(StartupAuthState.Authenticated(user, profileResult.getOrNull()))
