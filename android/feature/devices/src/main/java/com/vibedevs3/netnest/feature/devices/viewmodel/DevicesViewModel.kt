@@ -231,6 +231,32 @@ class DevicesViewModel @Inject constructor(
         }
     }
 
+    fun onToggleProtection(device: DeviceUiModel, enabled: Boolean) {
+        viewModelScope.launch {
+            _uiState.update { current ->
+                current.copy(
+                    devices = current.devices.map {
+                        if (it.id == device.id) it.copy(isProtected = enabled, isBlocked = !enabled) else it
+                    }
+                )
+            }
+            val result = updateDeviceUseCase(id = device.id, enabled = enabled)
+            if (result.isFailure) {
+                _uiState.update { current ->
+                    current.copy(
+                        devices = current.devices.map {
+                            if (it.id == device.id) it.copy(isProtected = !enabled, isBlocked = enabled) else it
+                        }
+                    )
+                }
+                _events.send(DevicesEvent.ShowMessage(UiText.StringResource(R.string.devices_error_update_failed)))
+            } else {
+                val msgRes = if (enabled) R.string.devices_protection_enabled else R.string.devices_protection_disabled
+                _events.send(DevicesEvent.ShowMessage(UiText.StringResource(msgRes, device.headline)))
+            }
+        }
+    }
+
     fun onAssignProfileClicked(device: DeviceUiModel) {
         _uiState.update { it.copy(selectedDeviceForProfileAssignment = device) }
     }

@@ -31,6 +31,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -67,6 +70,7 @@ fun DeviceDetailsBottomSheet(
     onAssignToChildClicked: () -> Unit,
     onRenameClicked: () -> Unit,
     onDismiss: () -> Unit,
+    onToggleProtection: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     @Suppress("DEPRECATION")
@@ -212,7 +216,7 @@ fun DeviceDetailsBottomSheet(
                 )
 
                 Surface(
-                    shape = groupedCornerShape(index = 0, totalCount = 1),
+                    shape = groupedCornerShape(index = 0, totalCount = 2),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -312,6 +316,57 @@ fun DeviceDetailsBottomSheet(
                     }
                 }
             }
+
+
+                // Item 1: Direct DNS Protection Toggle Switch
+                Surface(
+                    shape = groupedCornerShape(index = 1, totalCount = 2),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.devices_dns_protection),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = if (device.isProtected) stringResource(R.string.devices_status_protected)
+                                       else stringResource(R.string.devices_status_unprotected),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (device.isProtected) MaterialTheme.colorScheme.primary 
+                                       else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Switch(
+                            checked = device.isProtected,
+                            onCheckedChange = onToggleProtection,
+                            thumbContent = if (device.isProtected) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(SwitchDefaults.IconSize)
+                                    )
+                                }
+                            } else null,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                uncheckedThumbColor = MaterialTheme.colorScheme.outline,
+                                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                            )
+                        )
+                    }
+                }
 
             // Section 2: Hardware & Identity Card Group
             Column(

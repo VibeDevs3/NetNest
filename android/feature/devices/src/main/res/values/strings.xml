@@ -18,6 +18,9 @@
     <string name="devices_status_not_seen">Not seen yet</string>
     <string name="devices_card_last_seen_format">Last seen %1$s</string>
     <string name="devices_status_protected">Protected</string>
+    <string name="devices_status_unprotected">Unprotected (Bypass)</string>
+    <string name="devices_protection_enabled">DNS protection enabled for %1$s.</string>
+    <string name="devices_protection_disabled">DNS protection disabled for %1$s (Bypass active).</string>
     <string name="devices_status_paused">Paused</string>
     <string name="devices_status_online">Online</string>
     <string name="devices_status_offline">Offline</string>
