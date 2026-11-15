@@ -1,5 +1,13 @@
 # NetNest — Changelog
 
+## 1.10.42 - NetNest Lite Android Companion Integration & Per-Device Toggle
+
+### Added
+- Granular per-device DNS protection toggle switch in Android `DeviceCard` and `DeviceDetailsBottomSheet` following Material 3 Expressive guidelines.
+- Dynamic status indication distinguishing between Protected (filtered) and Unprotected (guest bypass) devices.
+- `DevicesViewModel.onToggleProtection` with optimistic UI update, atomic persistence via `updateDeviceUseCase`, and network error rollback.
+- Unit test suite coverage for toggle interactions in `DevicesViewModelTest`.
+
 ## 1.10.41 - NetNest Lite (ESP32) Edition Architecture & Research Baseline
 
 ### Added

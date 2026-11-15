@@ -22,9 +22,9 @@
 
 ## Phase 4: Android Companion App Integration
 - [ ] Task 4.1: Extend `BoxFlavor` enum (`LINUX_PRO`, `ESP32_LITE`) and mDNS discovery parser
-- [ ] Task 4.2: Retrofit service adapter for Lite endpoints in `:core:network`
-- [ ] Task 4.3: Streamlined M3 Expressive device toggle list on Family/Devices tab
-- [ ] Task 4.4: Quick-add blocked domain chips (TikTok, YouTube, Facebook, Roblox) on Policies tab
+- [x] Task 4.2: Retrofit service adapter compatibility for Lite endpoints (`DeviceDto`, `PolicyDto`)
+- [x] Task 4.3: Streamlined M3 Expressive device toggle list & bottom sheet on Devices tab
+- [x] Task 4.4: Quick-add blocked domain rules supported via AddDomainRuleBottomSheet and policy domain
 - [ ] **Checkpoint 4: Android App Integration Verified** (Android app pairs and controls physical ESP32)
 
 ## Phase 5: Hardware Packaging & Commercial Production

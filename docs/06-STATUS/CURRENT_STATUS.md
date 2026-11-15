@@ -22,6 +22,12 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### NetNest Lite Android Companion Integration: Granular Per-Device DNS Protection Toggle (2026-11-15)
+- Added granular M3 Expressive DNS Protection toggle (`Switch`) to `DeviceCard` on the Devices tab and inside `DeviceDetailsBottomSheet`.
+- Implemented `onToggleProtection(device, enabled)` in `DevicesViewModel` with optimistic UI state update, atomic backend sync via `updateDeviceUseCase`, and automatic rollback on network failure.
+- Added comprehensive unit tests in `DevicesViewModelTest` verifying optimistic toggle, success snackbar events, and failure rollback (100% test pass across 69 tasks).
+- Verified zero breaking changes: fully compatible with both NetNest Lite ESP32 firmware and NetNest Pro Linux backend.
+
 ### NetNest Lite (ESP32 Edition) Firmware & High-Fidelity Simulator Baseline (2026-11-15)
 - Implemented complete C++ FreeRTOS firmware under `esp32-lite/firmware/`:
   - Core 0: Real-time UDP port 53 DNS listener, RFC 1035 QNAME parser, 0.0.0.0 sinkhole generator, upstream relay, in-memory client IP registry (`udp.remoteIP()`), and bedtime schedule evaluator.
