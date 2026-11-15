@@ -338,7 +338,7 @@ class LiteRestHandler(BaseHTTPRequestHandler):
                     "box_name": "NetNest Lite",
                     "box_model": "ESP32-WROOM-32",
                     "firmware_version": "1.0.0",
-                    "lan_ip": "192.168.0.147",
+                    "lan_ip": get_local_ip(),
                     "dns_port": 53,
                     "dns_engine_version": "NetNest-Lite-1.0",
                     "dns_latency_ms": 2,
@@ -671,20 +671,64 @@ class LiteRestHandler(BaseHTTPRequestHandler):
 
 RestApiHandler = LiteRestHandler
 
+def get_local_ip() -> str:
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+    except Exception:
+        ip = "127.0.0.1"
+    finally:
+        s.close()
+    return ip
+
+def start_mdns_beacon(local_ip: str):
+    try:
+        from zeroconf import Zeroconf, ServiceInfo
+        desc = {
+            'name': 'NetNest Lite',
+            'model': 'NetNest Lite (ESP32)',
+            'flavor': 'esp32',
+            'api': '/api/v1',
+            'fw': '1.0.0'
+        }
+        info = ServiceInfo(
+            '_netnest._tcp.local.',
+            'NetNest Lite._netnest._tcp.local.',
+            addresses=[socket.inet_aton(local_ip)],
+            port=HTTP_PORT,
+            properties=desc,
+            server='netnest-lite.local.'
+        )
+        zc = Zeroconf()
+        zc.register_service(info)
+        print(f"  mDNS Beacon:     _netnest._tcp.local on {local_ip}:{HTTP_PORT} (AUTO-DISCOVERY READY)")
+        return zc, info
+    except Exception as e:
+        print(f"  [WARN] mDNS beacon failed: {e}")
+        return None, None
+
 def http_worker():
     server = HTTPServer(("0.0.0.0", HTTP_PORT), LiteRestHandler)
     print(f"[REST Server] Active & listening on http://0.0.0.0:{HTTP_PORT}/api/v1/")
     server.serve_forever()
 
 if __name__ == "__main__":
+    local_ip = get_local_ip()
     print("=" * 60)
     print("       NetNest Lite Production-Grade Appliance Simulator       ")
     print("=" * 60)
     print(f"  DNS UDP Engine:  0.0.0.0:{DNS_PORT} (Upstream: {UPSTREAM_DNS})")
     print(f"  HTTP REST API:   http://0.0.0.0:{HTTP_PORT}/api/v1/")
+    zc, zc_info = start_mdns_beacon(local_ip)
     print("=" * 60)
 
     t_dns = threading.Thread(target=dns_worker, daemon=True)
     t_dns.start()
 
-    http_worker()
+    try:
+        http_worker()
+    finally:
+        if zc and zc_info:
+            zc.unregister_service(zc_info)
+            zc.close()

@@ -74,8 +74,10 @@ void setup() {
     // 5. Start mDNS Responder
     if (MDNS.begin(NETNEST_MDNS_SERVICE)) {
         MDNS.addService("netnest", "tcp", NETNEST_HTTP_PORT);
+        MDNS.addServiceTxt("netnest", "tcp", "name", NETNEST_MODEL_NAME);
         MDNS.addServiceTxt("netnest", "tcp", "model", NETNEST_MODEL_NAME);
         MDNS.addServiceTxt("netnest", "tcp", "flavor", NETNEST_FLAVOR);
+        MDNS.addServiceTxt("netnest", "tcp", "api", "/api/v1");
         MDNS.addServiceTxt("netnest", "tcp", "fw", NETNEST_FIRMWARE_VERSION);
         Serial.println("[OK]  mDNS Active: _netnest._tcp.local");
     }
