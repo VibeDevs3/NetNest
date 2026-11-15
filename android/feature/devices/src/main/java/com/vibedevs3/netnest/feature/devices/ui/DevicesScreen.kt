@@ -50,9 +50,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -153,7 +150,6 @@ fun DevicesScreen(
                 onConnectBox = viewModel::onConnectBoxClicked,
                 onDeviceClicked = viewModel::onDeviceClicked,
                 onAssignClicked = viewModel::onAssignProfileClicked,
-                onToggleProtection = viewModel::onToggleProtection,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -178,8 +174,7 @@ fun DevicesScreen(
             device = device,
             onAssignToChildClicked = { viewModel.onAssignProfileClicked(device) },
             onRenameClicked = { viewModel.onRenameClicked(device) },
-            onDismiss = viewModel::onDismissDetail,
-            onToggleProtection = { enabled -> viewModel.onToggleProtection(device, enabled) }
+            onDismiss = viewModel::onDismissDetail
         )
     }
 
@@ -218,7 +213,6 @@ fun DevicesContent(
     onConnectBox: () -> Unit,
     onDeviceClicked: (DeviceUiModel) -> Unit,
     onAssignClicked: (DeviceUiModel) -> Unit,
-    onToggleProtection: (DeviceUiModel, Boolean) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     when {
@@ -387,8 +381,7 @@ fun DevicesContent(
                             DeviceCard(
                                 device = device,
                                 onDeviceClicked = { onDeviceClicked(device) },
-                                onAssignClicked = { onAssignClicked(device) },
-                                onToggleProtection = { enabled -> onToggleProtection(device, enabled) }
+                                onAssignClicked = { onAssignClicked(device) }
                             )
                         }
                     }
@@ -590,7 +583,6 @@ private fun DeviceCard(
     device: DeviceUiModel,
     onDeviceClicked: () -> Unit,
     onAssignClicked: () -> Unit,
-    onToggleProtection: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     NetNestCard(
@@ -710,66 +702,6 @@ private fun DeviceCard(
                         imageVector = Icons.Rounded.MoreVert,
                         contentDescription = stringResource(R.string.devices_action_more, device.headline),
                         modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-
-
-            // M3 Expressive DNS Protection Switch Row
-            Spacer(modifier = Modifier.height(10.dp))
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(
-                                id = if (device.isProtected) com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check
-                                     else com.vibedevs3.netnest.core.ui.R.drawable.ic_shield
-                            ),
-                            contentDescription = null,
-                            tint = if (device.isProtected) MaterialTheme.colorScheme.primary 
-                                   else MaterialTheme.colorScheme.outline,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = if (device.isProtected) stringResource(R.string.devices_status_protected)
-                                   else stringResource(R.string.devices_status_unprotected),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (device.isProtected) MaterialTheme.colorScheme.primary 
-                                   else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Switch(
-                        checked = device.isProtected,
-                        onCheckedChange = onToggleProtection,
-                        thumbContent = if (device.isProtected) {
-                            {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize)
-                                )
-                            }
-                        } else null,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                            checkedTrackColor = MaterialTheme.colorScheme.primary,
-                            uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
                     )
                 }
             }
