@@ -47,7 +47,14 @@ This file tracks verified outstanding work.
   - [x] Sign-up Full Name, Profile Picture Upload & Client-Side Image Compression (Tasks 1–7 Complete; 100% test coverage & clean assembleDebug build).
   - [x] Dedicated Profile Setup Screen & Streamlined Bottom Sheet UX (Clean Account Creation sheet, full-screen Material 3 setup screen, photo upload retry/skip fallback, startup routing & 100% automated test coverage).
   - [x] Sprint 1 Step 4: App Shell & Session Management (5-tab Material 3 Navigation Shell: Home, Children, Devices, Activity, More; Unconnected state placeholders; Legal & App Info links; 100% automated test coverage & assembleDebug verified).
-- [x] Phase 8 Product Engineering Roadmap (Master Plan v5.0):
+- [x] **Phase 8 Product Engineering Roadmap (Master Plan v5.0):**
+- [x] **Hardware-Adaptive Navigation & NetNest Lite Blocked Domains Bottom Sheet**:
+  - [x] Hardware-adaptive UI in `MainScreen`: NetNest One renders 5-tab suite (`Home`, `Children`, `Devices`, `Activity`, `More`), while NetNest Lite renders 2-tab suite (`Home`, `More`) with `LiteDashboardScreen`.
+  - [x] Extracted shared `HomeBoxProtectionStrip` ensuring exact visual, behavioral, and string parity between both hardware editions.
+  - [x] Redesigned NetNest Lite Blocked Domains card using NetNest One dashboard hero card pattern (`NetNestHeroCard`, 32dp corners, circular icon container, `NetNestStatusPill`, trailing chevron, divider, caption, chips).
+  - [x] Created `LiteBlockedDomainsBottomSheet` using `:feature:profiles` `AddDomainRuleBottomSheet` pattern (title/subtitle, globe input, popular presets with logos, pill CTA, active rules list with 1-tap delete).
+  - [x] Reverted temporary experimental changes to `DevicesScreen.kt`.
+  - [x] Automated unit test suite passing (`LiteDashboardViewModelTest`) and APK built via `assembleDebug`.
   - [x] Workstream 1: Shared Design System & Navigation Foundations (M3 Expressive flat surfaces 0dp, eliminate drop shadows in Onboarding/Auth/Profile/Devices, remove hardcoded colors, replace hardcoded Google client ID with BuildConfig/localized fallback, enforce NetNestSecondaryTopAppBar with centered title and NO subtitle).
   - [x] Workstream 2: Core Journey Consistency & Structural UI/UX Corrections (Reconcile Children/Activity tabs when Box connected, 6 standard UI states per screen).
   - [x] Workstream 3: Local Box Admin Authentication & Session Security (POST /auth/setup, POST /auth/login, GET /auth/me, Keystore EncryptedTokenDataStore, 401 disambiguation).
@@ -68,6 +75,7 @@ This file tracks verified outstanding work.
   - [x] Workstream 15.3: 4-Tab Bottom Navigation & Per-Child Policy & Schedule Architecture (Restructured bottom bar to Home | Child | Devices | More, removed global Policy & Schedule tabs, decoupled Child and Device screens into independent primary destinations, implemented full M3 Expressive ChildProfileScreen with per-child policy rules, custom domains, and downtime schedules, all unit tests and assembleDebug passing).
   - [x] Workstream 15.4: UI Layout & Clipping Fixes (Fixed top bar banner clipping on Child and Devices tabs, restructured ProfileCard with full-width FlowRow badges preventing vertical text squishing, made Devices filter chip carousel horizontally scrollable, hardened DeviceCard layout, assembleDebug and all unit tests green).
   - [x] Workstream 15.5: UI Polish & Layout Clipping Resolutions (Fixed %1$d string format bug on Devices banner, eliminated horizontal filter chip carousel right-edge clip, relaxed DeviceCard text truncation to maxLines=2, added clear "Manage Rules & Schedules" affordance to ProfileCard, integrated in-list + Add Child Profile CTA button with AddChildProfileBottomSheet, all unit tests and assembleDebug passing).
+  - [x] Workstream 16: NetNest Lite Passcode Security, Setup Wizard Gates & Box Management Parity (Inverted pairing gate order in ConnectBoxViewModel to enforce checkBoxInitializedUseCase first, added PUT /api/v1/auth/password, POST /api/v1/auth/logout, POST /api/v1/system/factory-reset in ESP32 firmware and Python simulator, BoxProfileScreen integration, 100% unit tests and assembleDebug passing).
   - [ ] Physical-Device Acceptance Testing — Home Redesign (Phase 12):
     - [ ] Step A: Pair/connect a Box, then verify the box strip shows real LAN IP, DNS port, filtering switch and latency (latency omitted, not `0 ms`, when the probe fails).
     - [ ] Step B: Verify the 6 UI states on Home — First-run/Idle (no Box), Loading (pre-probe), Content (reachable), Empty (no queries yet today), Error (Box unreachable card), Offline/Stale (chart labelled "Cached · as of 3:12 PM").
@@ -180,10 +188,12 @@ This file tracks verified outstanding work.
   - [x] Boot persistence: `BootReceiver` auto-starts `NetNestVpnService` on device boot and app update.
   - [x] Custom Parent PIN: `PinSessionManager.changePin()` with 4-digit validation, unit tests in `PinSessionManagerTest.kt`, and customizable pairing PIN in `PairCompanionBottomSheet.kt` and `ChildProfileUiState.kt`.
   - [x] Child UX Overhaul: Reassuring hero card and feature badges for the child; full PIN-locked parent settings bottom sheet with battery optimization exemption, PIN change, re-pair, and unpair actions.
-- [x] **Pair NetNest Kids Intro Screen Acceptance**:
-  - [x] Commercial redesign implemented in `PairKidsAppScreen.kt`: app-child logo hero, three-step "How it works", official Google Play badge (no URL/copy UI), sticky pairing CTA.
-  - [x] `:feature:profiles:testDebugUnitTest` and `:app:assembleDebug` passing.
-  - [x] Verified on physical Android device (Google Pixel 9): hero gradient & 108dp logo, 3-step timeline, Google Play Store badge with clean padding, sticky footer CTA, and smooth pairing bottom sheet launch.
+- [x] **NetNest Lite (ESP32 Edition) Zero-Config Auto-Pairing & Dedicated 2-Screen Companion UI**:
+  - [x] Zero-config mDNS auto-detection (`_netnest._tcp`), 1-tap pairing with automatic admin auth for non-technical parents (no manual URL/passcode entry needed).
+  - [x] Dedicated 2-Screen Navigation model (`Devices / Protection` + `More`), eliminating low-RAM unsuitable child profiles, activity logs, and schedule matrices for ESP32.
+  - [x] Screen 1: Top summary protection badge, per-device granular DNS protection toggle switches, and blocked domains management chips with quick-add dialog and 1-tap delete.
+  - [x] Screen 2: Preserved More screen for box diagnostics, router guide, account, and sign out.
+  - [x] Unit test suites (`ConnectBoxViewModelTest`, `DevicesViewModelTest`, `DataStoreAppSettingsRepositoryTest`) and full app unit test suites passing 100%. Clean `assembleDebug` build verified.
 
 ## Verification
 

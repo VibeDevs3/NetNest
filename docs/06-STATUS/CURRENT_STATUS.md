@@ -20,7 +20,67 @@ NetNest is a local parental-control appliance connected to the existing home rou
 ### Android
 Kotlin + Jetpack Compose
 
+### Hardware-Adaptive Navigation & NetNest Lite Blocked Domains Bottom Sheet (2026-11-16)
+- **Role/Hardware-Adaptive Navigation Architecture**: In `MainScreen`, app UI adapts strictly to the active box hardware type:
+  - `NETNEST_ONE` retains the full 5-tab suite (`Home`, `Children`, `Devices`, `Activity`, `More`).
+  - `NETNEST_LITE` displays a 2-tab suite (`Home`, `More`), where `Home` renders `LiteDashboardScreen` combining `HomeBoxProtectionStrip`, the new Blocked Domains card, and LAN device management.
+- **NetNest One Dashboard Card Design Pattern for Blocked Domains (`LiteBlockedDomainsCard`)**:
+  - Implemented using 32dp `NetNestHeroCard` container with circular icon surface container (`Icons.Rounded.Block`), "Blocked Domains" title, `NetNestStatusPill` active rule count, trailing chevron button, horizontal divider, explanatory caption, and preview chips.
+  - Clicking the card opens the bottom sheet.
+- **Dedicated `LiteBlockedDomainsBottomSheet` (Exact Parity with `:feature:profiles` `AddDomainRuleBottomSheet`)**:
+  - Title and subtitle with circular close button.
+  - Domain text input with globe leading icon, clear button, and input validation.
+  - Popular website quick preset filter chips with brand logos (TikTok, Reddit, Discord, Twitch, Netflix, Snapchat, X, Steam, YouTube, Facebook, Instagram, Kick, 9GAG).
+  - Primary borderless CTA pill button (`RoundedCornerShape(26.dp)`, 52dp height).
+  - Active rules list displaying built-in and user-added domains with status pill badges ("Built-in Protection" / "Custom Rule") and 1-tap delete buttons with confirmation.
+- **Reverted Devices Screen**: Completely reverted temporary changes to `DevicesScreen.kt`, maintaining strict separation of concerns.
+- **Verification**: `:feature:dashboard:compileDebugKotlin`, `:feature:dashboard:testDebugUnitTest`, and `assembleDebug` all passing with zero errors. Fresh APK generated (`app-debug.apk`).
+
 ### Backend
+
+### NetNest Lite Box Protection Strip & Blocked Domains Card Decoupling (2026-11-15)
+- **Exact Parity with Dashboard `HomeBoxProtectionStrip`**: Restructured `NetNestLiteHeaderCard` to match `HomeBoxProtectionStrip` in `DashboardScreen` character-for-character, token-for-token, and style-for-style:
+  - Header row: Connected box graphic (`img_netnest_box_connected`), "NetNest Lite" title (`devices_box_title`), "Connected" status pill (`devices_status_connected`), and "Manage Box" chevron button (`devices_manage_box`).
+  - Inner surface: "Box DNS" label (`devices_global_filtering_label`), dual-state shield icon, off description ("Protection paused · All devices browsing unrestricted" / `devices_global_filtering_desc_off`), and universal switch. No extraneous device count subtitle when enabled.
+  - Pause section: "Temporary pause protection for all child profiles" (`devices_pause_desc`), 3 pill buttons ("15 min", "30 min", "1 hour" / `devices_quick_pause_15m`, `devices_quick_pause_30m`, `devices_quick_pause_1h`), paused status banner ("Protection paused until %1$s · All devices browsing unrestricted" / `devices_pause_active`), and "Resume Protection" button (`devices_quick_pause_resume`).
+- **Dedicated Separate Card for Blocked Domains (`NetNestLiteBlockedDomainsCard`)**: Extracted custom blocked domains management out of the Box card into its own dedicated card (`shape = RoundedCornerShape(28.dp)`), featuring a block icon (`ic_block`), "Blocked Domains" title with counter pill badge, "+ Add Domain" button, horizontally scrolling domain chips with 1-tap delete, and a clean empty state.
+- **Verification**: `:feature:devices:testDebugUnitTest` passed 100% and fresh debug APK generated via `assembleDebug`.
+
+### NetNest Lite Hero Card Redesign — Visual Parity with Dashboard NetNest Box Card (2026-11-15)
+- **NetNestHeroCard Architecture**: Upgraded the Lite mode header card from a plain surface to `NetNestHeroCard` (`shape = RoundedCornerShape(38.dp)`, 0dp elevation) matching `HomeBoxProtectionStrip` in `DashboardScreen`.
+- **Hardware Profile & Status Header**: Added the connected hardware image (`img_netnest_box_connected`), bold title ("NetNest Lite"), online status pill (`NetNestStatusPill`), and right chevron action button navigating directly to Box Profile.
+- **Inner DNS Protection Surface**: Embedded a rounded surface (`RoundedCornerShape(28.dp)`) with dual-state shield icon (`ic_shield_check` vs `ic_shield`), "DNS Protection Active" headline, and dynamic "%1$d of %2$d devices protected" counter.
+- **Integrated Blocked Domains**: Preserved the scrollable blocked domain chips with 1-tap delete and "+ Add Domain" button within the card structure.
+- **Verification**: `:feature:devices:testDebugUnitTest` passed 100% and fresh debug APK generated via `assembleDebug`.
+
+### NetNest Lite Passcode Security, Setup Wizard Gates & Box Management Parity (2026-11-15)
+- **Strict Setup Wizard Passcode Gates**: Inverted verification order in `ConnectBoxViewModel.kt` (`connectToDiscoveredBox` and `saveConnection`) so `checkBoxInitializedUseCase()` is always evaluated first before checking cached session validity. An uninitialized NetNest Lite box (`is_initialized: false`) is strictly routed to `SetupWizardStep.SECURE_NEW_BOX` (enforcing new 6-digit passcode + confirmation entry), preventing unintended auto-pairing bypass.
+- **Passcode Authentication & Session Parity on ESP32 & Simulator**:
+  - Implemented stateful passcode initialization: `GET /api/v1/auth/status` dynamically returns `{"is_initialized": false}` on first boot or after a factory reset, and `true` once configured via `POST /api/v1/auth/setup`.
+  - Added strict Bearer token authorization checks on `GET /api/v1/auth/me` returning HTTP 401 Unauthorized for unauthenticated requests.
+  - Implemented `PUT /api/v1/auth/password` on both ESP32 firmware (persisting to LittleFS `/config/auth.json`) and simulator (`sim_auth.json`), updating credentials and returning a fresh Bearer access token.
+  - Implemented `POST /api/v1/auth/logout` invalidating active admin session tokens.
+  - Implemented `POST /api/v1/system/factory-reset` deleting `/config/auth.json` (or `sim_auth.json`), restoring `is_initialized: false`, and resetting device state.
+- **Full Box Profile Management for NetNest Lite**: Verified and integrated existing `BoxProfileScreen` & `BoxProfileViewModel` actions (Change Passcode, Disconnect Box Session, Unpair & Remove Box, Factory Reset Box) ensuring identical administrative control for both NetNest One (Pro) and NetNest Lite appliances.
+- **Automated Test Coverage & Build Verification**: All unit test suites passed across `:feature:setup`, `:feature:settings`, `:feature:devices` (`ConnectBoxViewModelTest`, `BoxProfileViewModelTest`, etc.), firmware recompiled via PlatformIO (`esp32-lite/bin/firmware.bin`), and Android APK successfully built (`assembleDebug`).
+
+### NetNest Lite Production Readiness & 1-Click Hardware Flashing Pipeline (2026-11-15)
+- **100% Turnkey Hardware Flashing**: Built `esp32-lite/flash.py` and `esp32-lite/flash.bat` automating USB COM port auto-detection (filtering Bluetooth links), binary verification, partition writing, and boot check via `esptool`.
+- **Pre-Compiled Production Binaries**: Built and staged in `esp32-lite/bin/` (`bootloader.bin`, `partitions.bin`, `firmware.bin`) using PlatformIO with Xtensa GCC toolchain and Arduino-ESP32 framework (tested 100% build success).
+- **Exact Parity Passcode Protection**: Enforced uniform 6-digit Box Admin Passcode verification across ESP32 firmware (`/api/v1/auth/status`, `/api/v1/auth/setup`, `/api/v1/auth/login` backed by LittleFS `/config/auth.json`), simulator, and Android companion app.
+- **Exact NetNest One Multi-Tier Device Recognition Engine**: Ported complete IEEE OUI vendor registry (Apple, Samsung, Google, Xiaomi, Sony, LG, Intel, Realtek, Microsoft, etc.), randomized MAC detection, and strict router/gateway infrastructure pruning into NetNest Lite.
+- **Wi-Fi Provisioning & Captive Portal**: Implemented fallback SoftAP `NetNest-Lite-Setup` with web portal (`http://192.168.4.1/`) and LittleFS `/config/wifi.json` persistence for zero-code home Wi-Fi onboarding.
+- **Hardware & Deployment Playbook**: Created `esp32-lite/HARDWARE_SETUP_AND_FLASH_PLAYBOOK.md` detailing board selection (ESP32-WROOM-32), 1-click flashing, Wi-Fi pairing, and router DNS configuration for Bangladeshi households.
+
+### NetNest Lite Android Companion Integration: Zero-Config Auto-Pairing & Dedicated 2-Screen Navigation (2026-11-15)
+- **Exact Top Bar Parity with DashboardScreen**: Replaced the generic top app bar on the primary NetNest Lite screen with `DevicesHomeTopAppBar`, mirroring `HomeTopAppBar` from `feature:dashboard` exactly: displays user profile picture / gradient `InitialsBadge` (`NetNestViolet` to `NetNestCoral`), user display name (`titleMedium`, bold), family relationship / role label (`bodySmall`, mapped from `FamilyRole`), and the pair/add box `+` action button (`IconButton` with 48dp touch target).
+- **Shared `UserUiModel` Contract**: Promoted `UserUiModel` into `:core:ui:model:UserUiModel.kt` with a backward-compatible typealias in `:feature:dashboard:model:UserUiModel.kt`, enabling clean inter-feature reuse adhering to Clean Multi-Module Architecture.
+- **Zero-Config Auto-Discovery & 1-Tap Pairing**: Built specifically for non-technical parents in Bangladesh (80% non-technical). The app automatically starts mDNS scan (`_netnest._tcp`), discovers NetNest Lite, auto-authenticates without requiring manual passcode setup, and transitions directly to `ACTIVE_CONNECTED`.
+- **Dedicated 2-Screen Mode for ESP32**: When connected to NetNest Lite, the Android companion app dynamically switches navigation to strictly two screens:
+  - **Screen 1 (`Devices / Protection`)**: Displays summary protection badge, per-device granular DNS protection toggle switches, and blocked domains management chips with quick-add dialog and 1-tap delete. Hides child profile badges, assignment buttons, bedtime schedules, and complex matrices unsuitable for low-RAM ESP32.
+  - **Screen 2 (`More`)**: Preserves standard Box information, router setup instructions, account details, and sign out.
+- **Top-Level Navigation & DataStore Persistence**: Added `boxFlavor` and `isLiteMode` flows to `AppSettingsRepository` and `DataStoreAppSettingsRepository`. Updated `MainActivity`, `MainScreen`, and `NetNestBottomNavigationBar` to render dynamic tabs (`listOf(AppTab.DEVICES, AppTab.MORE)` for Lite vs full 5 tabs for Pro).
+- **100% Automated Verification**: All unit test suites passed across all Android modules (`:app`, `:app-child`, `:feature:setup`, `:feature:devices`, `:data:auth`, `:core:ui`), and release debug build (`assembleDebug`) compiled with zero errors.
 
 ### NetNest Lite Android Companion Integration: Granular Per-Device DNS Protection Toggle (2026-11-15)
 - Added granular M3 Expressive DNS Protection toggle (`Switch`) to `DeviceCard` on the Devices tab and inside `DeviceDetailsBottomSheet`.

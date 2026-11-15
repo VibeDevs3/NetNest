@@ -90,3 +90,6 @@ docs/superpowers/
 
 # Ditto local artifacts
 .ditto/
+
+# ESP32 simulator local runtime state
+esp32-lite/simulator/sim_auth.json

@@ -1,12 +1,15 @@
-# Task List: NetNest Box & Cloud Parent Session Security Hardening
+# Task Checklist: Dedicated Appliance Dashboards
 
-- [x] Task 1.1: Enforce minimum 8-character passcode validation on `POST /api/v1/auth/setup`
-- [x] Task 1.2: Add persistent rate limiting and account lockout (max 5 failed attempts in 5 minutes) backed by SQLite
-- [x] Task 1.3: Add security headers middleware and local LAN CORS controls in `backend/app/main.py`
-- [x] Task 1.4: Update and expand backend unit & API tests in `tests/api/test_auth.py`
-- [x] Task 2.1: Update `AuthInterceptor.kt` and session domain to emit a `SessionExpired` event on 401
-- [x] Task 2.2: Implement reactive session expiration observation in `DashboardViewModel` with re-auth feedback
-- [x] Task 2.3: Add unit tests in `:core:network`, `:data:auth`, and `:feature:dashboard`
-- [x] Task 3.1: Connect `StartupRouting` in `MainActivity.kt` for cold-start navigation
-- [x] Task 3.2: Observe Firebase user token revocation in `FirebaseAuthRepositoryImpl`
-- [x] Task 3.3: Verify regression tests and full build
+- [x] Task 1.1: Revert `DevicesScreen.kt` to clean baseline
+- [x] Task 1.2: Remove unused `DevicesHomeTopAppBar.kt`
+- [x] Task 1.3: Run `:feature:devices:testDebugUnitTest`
+- [x] Task 2.1: Extract `HomeBoxProtectionStrip` to shared component in `:feature:dashboard:ui:components`
+- [x] Task 3.1: Create `LiteDashboardUiState.kt`
+- [x] Task 3.2: Create `LiteDashboardViewModel.kt`
+- [x] Task 3.3: Create unit tests in `LiteDashboardViewModelTest.kt`
+- [x] Task 4.1: Create `LiteDashboardScreen.kt` with `HomeTopAppBar`, `HomeBoxProtectionStrip`, `LiteBlockedDomainsCard`, and `LiteDevicesSection`
+- [x] Task 5.1: Update `MainScreen.kt` to route `AppTab.HOME` to `LiteDashboardScreen` (in Lite mode) or `DashboardScreen` (in NetNest One mode)
+- [x] Task 6.1: Run `:feature:dashboard:testDebugUnitTest`
+- [x] Task 6.2: Run `:feature:devices:testDebugUnitTest`
+- [x] Task 6.3: Build clean `assembleDebug` APK
+- [x] Task 6.4: Test live with simulator and provide APK download link
