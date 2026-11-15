@@ -29,6 +29,7 @@ class DataStoreAppSettingsRepository @Inject constructor(
     private object PreferencesKeys {
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val BOX_BASE_URL = stringPreferencesKey("box_base_url")
+        val BOX_FLAVOR = stringPreferencesKey("box_flavor")
     }
 
     override val isOnboardingCompleted: Flow<Result<Boolean>> = dataStore.data
@@ -97,8 +98,59 @@ class DataStoreAppSettingsRepository @Inject constructor(
         return try {
             dataStore.edit { preferences ->
                 preferences.remove(PreferencesKeys.BOX_BASE_URL)
+                preferences.remove(PreferencesKeys.BOX_FLAVOR)
             }
             tokenDataStore.clearToken()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override val boxFlavor: Flow<Result<String?>> = dataStore.data
+        .map { preferences ->
+            Result.success(preferences[PreferencesKeys.BOX_FLAVOR])
+        }
+        .catch { exception ->
+            emit(Result.failure(exception))
+        }
+
+    override val isLiteMode: Flow<Result<Boolean>> = dataStore.data
+        .map { preferences ->
+            val flavor = preferences[PreferencesKeys.BOX_FLAVOR]
+            val isLite = flavor?.equals("esp32", ignoreCase = true) == true ||
+                flavor?.contains("Lite", ignoreCase = true) == true
+            Result.success(isLite)
+        }
+        .catch { exception ->
+            emit(Result.failure(exception))
+        }
+
+    override suspend fun getBoxFlavor(): Result<String?> {
+        return try {
+            val prefs = dataStore.data.firstOrNull()
+            Result.success(prefs?.get(PreferencesKeys.BOX_FLAVOR))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun setBoxFlavor(flavor: String): Result<Unit> {
+        return try {
+            dataStore.edit { preferences ->
+                preferences[PreferencesKeys.BOX_FLAVOR] = flavor
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun clearBoxFlavor(): Result<Unit> {
+        return try {
+            dataStore.edit { preferences ->
+                preferences.remove(PreferencesKeys.BOX_FLAVOR)
+            }
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

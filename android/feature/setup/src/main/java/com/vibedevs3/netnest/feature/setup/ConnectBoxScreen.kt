@@ -120,6 +120,16 @@ fun ConnectBoxScreen(
     LaunchedEffect(pairAnother) {
         if (pairAnother) {
             startPairAnother()
+        } else if (uiState.configuredBoxUrl == null) {
+            val isGranted = ContextCompat.checkSelfPermission(
+                context,
+                permissionToRequest
+            ) == PackageManager.PERMISSION_GRANTED
+            if (isGranted) {
+                viewModel.startDiscovery()
+            } else {
+                permissionLauncher.launch(permissionToRequest)
+            }
         }
     }
 

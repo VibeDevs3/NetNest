@@ -398,7 +398,50 @@ class ConnectBoxViewModel @Inject constructor(
                 return@launch
             }
 
-            // Check if this device is already authenticated
+            val isLite = box.model?.contains("Lite", ignoreCase = true) == true ||
+                box.serviceName.contains("Lite", ignoreCase = true)
+
+            if (isLite) {
+                appSettingsRepository.setBoxFlavor("esp32")
+            } else {
+                appSettingsRepository.setBoxFlavor("linux")
+            }
+
+            // Check if box is initialized FIRST
+            val initResult = checkBoxInitializedUseCase()
+            if (initResult.isFailure) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        selectedBox = null,
+                        errorMessage = UiText.StringResource(R.string.connect_box_admin_error_unreachable)
+                    )
+                }
+                return@launch
+            }
+            val isInitialized = initResult.getOrThrow()
+            if (!isInitialized) {
+                // Box has never been initialized -> MUST set new passcode!
+                _uiState.update { current ->
+                    current.copy(
+                        isSaving = false,
+                        selectedBox = null,
+                        candidateBaseUrl = box.baseUrl,
+                        candidateServiceName = box.serviceName,
+                        candidateModel = box.model,
+                        configuredBoxUrl = box.baseUrl,
+                        connectionState = BoxConnectionState.REACHABLE,
+                        probeResult = health.toUiModel(),
+                        wizardStep = SetupWizardStep.SECURE_NEW_BOX,
+                        adminPasswordInput = "",
+                        adminPasswordConfirmInput = "",
+                        adminAuthError = null
+                    )
+                }
+                return@launch
+            }
+
+            // Box IS initialized -> Check if this device already holds a valid session
             val isSessionValid = getLocalAdminSessionUseCase.validateSession().isSuccess
             if (isSessionValid) {
                 _uiState.update { current ->
@@ -417,21 +460,7 @@ class ConnectBoxViewModel @Inject constructor(
                 return@launch
             }
 
-            // Check if box is initialized (Option C)
-            val initResult = checkBoxInitializedUseCase()
-            if (initResult.isFailure) {
-                _uiState.update {
-                    it.copy(
-                        isSaving = false,
-                        selectedBox = null,
-                        errorMessage = UiText.StringResource(R.string.connect_box_admin_error_unreachable)
-                    )
-                }
-                return@launch
-            }
-            val isInitialized = initResult.getOrThrow()
-            val nextStep = if (!isInitialized) SetupWizardStep.SECURE_NEW_BOX else SetupWizardStep.ENTER_BOX_PASSCODE
-
+            // Box is initialized but unauthenticated on this device -> Prompt for existing passcode
             _uiState.update { current ->
                 current.copy(
                     isSaving = false,
@@ -442,7 +471,7 @@ class ConnectBoxViewModel @Inject constructor(
                     configuredBoxUrl = box.baseUrl,
                     connectionState = BoxConnectionState.REACHABLE,
                     probeResult = health.toUiModel(),
-                    wizardStep = nextStep,
+                    wizardStep = SetupWizardStep.ENTER_BOX_PASSCODE,
                     adminPasswordInput = "",
                     adminPasswordConfirmInput = "",
                     adminAuthError = null
@@ -541,6 +570,43 @@ class ConnectBoxViewModel @Inject constructor(
                 return@launch
             }
 
+            // Check if box is initialized FIRST
+            val initResult = checkBoxInitializedUseCase()
+            if (initResult.isFailure) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        errorMessage = UiText.StringResource(R.string.connect_box_admin_error_unreachable)
+                    )
+                }
+                return@launch
+            }
+            val isInitialized = initResult.getOrThrow()
+            if (!isInitialized) {
+                // Box has never been initialized -> MUST set new passcode!
+                _uiState.update { current ->
+                    current.copy(
+                        isSaving = false,
+                        candidateBaseUrl = candidateUrl,
+                        candidateServiceName = current.selectedBox?.serviceName
+                            ?: current.discoveredBoxes.firstOrNull { isSameEndpoint(it.baseUrl, candidateUrl) }?.serviceName
+                            ?: current.candidateServiceName,
+                        candidateModel = current.selectedBox?.model
+                            ?: current.discoveredBoxes.firstOrNull { isSameEndpoint(it.baseUrl, candidateUrl) }?.model
+                            ?: current.candidateModel,
+                        configuredBoxUrl = candidateUrl,
+                        connectionState = BoxConnectionState.REACHABLE,
+                        probeResult = health.toUiModel(),
+                        wizardStep = SetupWizardStep.SECURE_NEW_BOX,
+                        adminPasswordInput = "",
+                        adminPasswordConfirmInput = "",
+                        adminAuthError = null
+                    )
+                }
+                return@launch
+            }
+
+            // Box IS initialized -> Check if this device already holds a valid session
             val isSessionValid = getLocalAdminSessionUseCase.validateSession().isSuccess
             if (isSessionValid) {
                 _uiState.update { current ->
@@ -558,19 +624,7 @@ class ConnectBoxViewModel @Inject constructor(
                 return@launch
             }
 
-            val initResult = checkBoxInitializedUseCase()
-            if (initResult.isFailure) {
-                _uiState.update {
-                    it.copy(
-                        isSaving = false,
-                        errorMessage = UiText.StringResource(R.string.connect_box_admin_error_unreachable)
-                    )
-                }
-                return@launch
-            }
-            val isInitialized = initResult.getOrThrow()
-            val nextStep = if (!isInitialized) SetupWizardStep.SECURE_NEW_BOX else SetupWizardStep.ENTER_BOX_PASSCODE
-
+            // Box is initialized but unauthenticated on this device -> Prompt for existing passcode
             _uiState.update { current ->
                 current.copy(
                     isSaving = false,
@@ -584,7 +638,7 @@ class ConnectBoxViewModel @Inject constructor(
                     configuredBoxUrl = candidateUrl,
                     connectionState = BoxConnectionState.REACHABLE,
                     probeResult = health.toUiModel(),
-                    wizardStep = nextStep,
+                    wizardStep = SetupWizardStep.ENTER_BOX_PASSCODE,
                     adminPasswordInput = "",
                     adminPasswordConfirmInput = "",
                     adminAuthError = null

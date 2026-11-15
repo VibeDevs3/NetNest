@@ -31,7 +31,8 @@ import com.vibedevs3.netnest.core.ui.navigation.AppTab
 fun NetNestBottomNavigationBar(
     selectedTab: AppTab,
     onTabSelected: (AppTab) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    tabs: List<AppTab> = AppTab.entries
 ) {
     Column(modifier = modifier) {
         HorizontalDivider(
@@ -46,7 +47,7 @@ fun NetNestBottomNavigationBar(
             containerColor = Color.Transparent,
             tonalElevation = 3.dp
         ) {
-            AppTab.entries.forEach { tab ->
+            tabs.forEach { tab ->
                 val isSelected = selectedTab == tab
                 NavigationBarItem(
                     selected = isSelected,

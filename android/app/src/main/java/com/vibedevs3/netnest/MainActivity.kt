@@ -118,6 +118,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             NetNestTheme {
                 val onboardingCompleted by appSettingsRepository.isOnboardingCompleted.collectAsState(initial = null)
+                val isLiteModeResult by appSettingsRepository.isLiteMode.collectAsState(initial = Result.success(false))
+                val isLiteMode = isLiteModeResult.getOrDefault(false)
                 val startupAuthState by remember {
                     cloudAuthRepository.currentUser.flatMapLatest { user ->
                         if (user == null) {
@@ -223,6 +225,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 composable<DashboardRoute> {
                                     MainScreen(
+                                        isLiteMode = isLiteMode,
                                         onSignOut = {
                                             navController.navigate(AuthRoute) {
                                                 popUpTo<DashboardRoute> { inclusive = true }

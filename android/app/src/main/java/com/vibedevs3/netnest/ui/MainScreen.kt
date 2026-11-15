@@ -22,6 +22,7 @@ import com.vibedevs3.netnest.core.ui.navigation.AppTab
 import com.vibedevs3.netnest.core.ui.navigation.NavigationAnimations
 import com.vibedevs3.netnest.feature.activity.ActivityScreen
 import com.vibedevs3.netnest.feature.dashboard.ui.DashboardScreen
+import com.vibedevs3.netnest.feature.dashboard.ui.LiteDashboardScreen
 import com.vibedevs3.netnest.feature.devices.ui.DevicesScreen
 import com.vibedevs3.netnest.feature.profiles.ui.ChildrenScreen
 import com.vibedevs3.netnest.feature.settings.more.MoreScreen
@@ -43,23 +44,33 @@ fun MainScreen(
     onManageBoxProfile: () -> Unit,
     onNavigateToAccount: () -> Unit,
     modifier: Modifier = Modifier,
+    isLiteMode: Boolean = false,
     initialTab: AppTab = AppTab.HOME
 ) {
+    val visibleTabs = if (isLiteMode) listOf(AppTab.HOME, AppTab.MORE) else AppTab.entries
     var selectedTab by rememberSaveable { mutableStateOf(initialTab) }
+
+    // Ensure selected tab is within visible tabs when switching modes
+    if (selectedTab !in visibleTabs) {
+        selectedTab = AppTab.HOME
+    }
+
+    val primaryTab = AppTab.HOME
     val lifecycleOwner = LocalLifecycleOwner.current
     val lifecycleState by lifecycleOwner.lifecycle.currentStateFlow.collectAsState()
     val isDashboardVisible = lifecycleState == Lifecycle.State.RESUMED
 
-    // When on secondary tabs and Dashboard is the active top-level screen, system back navigates to Home
-    BackHandler(enabled = isDashboardVisible && selectedTab != AppTab.HOME) {
-        selectedTab = AppTab.HOME
+    // When on secondary tabs and container is active, system back navigates to primary tab
+    BackHandler(enabled = isDashboardVisible && selectedTab != primaryTab) {
+        selectedTab = primaryTab
     }
 
     Scaffold(
         bottomBar = {
             NetNestBottomNavigationBar(
                 selectedTab = selectedTab,
-                onTabSelected = { selectedTab = it }
+                onTabSelected = { selectedTab = it },
+                tabs = visibleTabs
             )
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -78,15 +89,25 @@ fun MainScreen(
                 modifier = Modifier.fillMaxSize()
             ) { tab ->
                 when (tab) {
-                    AppTab.HOME -> DashboardScreen(
-                        onSignOut = onSignOut,
-                        onConnectBox = onConnectBox,
-                        onPairAnotherBox = onPairAnotherBox,
-                        onManageBoxProfile = onManageBoxProfile,
-                        onNavigateToChildDetail = onNavigateToChildDetail,
-                        onNavigateToChildren = { selectedTab = AppTab.CHILDREN },
-                        onNavigateToActivity = { selectedTab = AppTab.ACTIVITY }
-                    )
+                    AppTab.HOME -> {
+                        if (isLiteMode) {
+                            LiteDashboardScreen(
+                                onConnectBox = onConnectBox,
+                                onPairAnotherBox = onPairAnotherBox,
+                                onManageBoxProfile = onManageBoxProfile
+                            )
+                        } else {
+                            DashboardScreen(
+                                onSignOut = onSignOut,
+                                onConnectBox = onConnectBox,
+                                onPairAnotherBox = onPairAnotherBox,
+                                onManageBoxProfile = onManageBoxProfile,
+                                onNavigateToChildDetail = onNavigateToChildDetail,
+                                onNavigateToChildren = { selectedTab = AppTab.CHILDREN },
+                                onNavigateToActivity = { selectedTab = AppTab.ACTIVITY }
+                            )
+                        }
+                    }
                     AppTab.CHILDREN -> ChildrenScreen(
                         onNavigateToConnectBox = onConnectBox,
                         onNavigateToChildDetail = onNavigateToChildDetail

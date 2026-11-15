@@ -1,0 +1,359 @@
+package com.vibedevs3.netnest.feature.dashboard.viewmodel
+
+import com.vibedevs3.netnest.domain.auth.model.CloudUser
+import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
+import com.vibedevs3.netnest.domain.device.model.Device
+import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
+import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
+import com.vibedevs3.netnest.domain.device.usecase.SyncDevicesUseCase
+import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
+import com.vibedevs3.netnest.domain.health.model.BoxHealth
+import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
+import com.vibedevs3.netnest.domain.health.model.FilteringState
+import com.vibedevs3.netnest.domain.health.repository.HealthRepository
+import com.vibedevs3.netnest.domain.health.usecase.GetFilteringStateUseCase
+import com.vibedevs3.netnest.domain.health.usecase.PauseFilteringUseCase
+import com.vibedevs3.netnest.domain.health.usecase.ResumeFilteringUseCase
+import com.vibedevs3.netnest.domain.health.usecase.SetFilteringStatusUseCase
+import com.vibedevs3.netnest.domain.policy.model.Policy
+import com.vibedevs3.netnest.domain.policy.model.PolicyRule
+import com.vibedevs3.netnest.domain.policy.repository.PolicyRepository
+import com.vibedevs3.netnest.domain.policy.usecase.AddPolicyRuleUseCase
+import com.vibedevs3.netnest.domain.policy.usecase.DeletePolicyRuleUseCase
+import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
+import com.vibedevs3.netnest.domain.policy.usecase.SyncPoliciesUseCase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LiteDashboardViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+    private lateinit var fakeAuthRepo: FakeCloudAuthRepo
+    private lateinit var fakeHealthRepo: FakeHealthRepo
+    private lateinit var fakePolicyRepo: FakePolicyRepo
+    private lateinit var fakeDeviceRepo: FakeDeviceRepo
+    private lateinit var viewModel: LiteDashboardViewModel
+
+    @BeforeEach
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+        fakeAuthRepo = FakeCloudAuthRepo()
+        fakeHealthRepo = FakeHealthRepo()
+        fakePolicyRepo = FakePolicyRepo()
+        fakeDeviceRepo = FakeDeviceRepo()
+
+        viewModel = LiteDashboardViewModel(
+            cloudAuthRepository = fakeAuthRepo,
+            setFilteringStatusUseCase = SetFilteringStatusUseCase(fakeHealthRepo),
+            getFilteringStateUseCase = GetFilteringStateUseCase(fakeHealthRepo),
+            pauseFilteringUseCase = PauseFilteringUseCase(fakeHealthRepo),
+            resumeFilteringUseCase = ResumeFilteringUseCase(fakeHealthRepo),
+            observePoliciesUseCase = ObservePoliciesUseCase(fakePolicyRepo),
+            syncPoliciesUseCase = SyncPoliciesUseCase(fakePolicyRepo),
+            addPolicyRuleUseCase = AddPolicyRuleUseCase(fakePolicyRepo),
+            deletePolicyRuleUseCase = DeletePolicyRuleUseCase(fakePolicyRepo),
+            observeDevicesUseCase = ObserveDevicesUseCase(fakeDeviceRepo),
+            syncDevicesUseCase = SyncDevicesUseCase(fakeDeviceRepo),
+            updateDeviceUseCase = UpdateDeviceUseCase(fakeDeviceRepo)
+        )
+    }
+
+    @AfterEach
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `initialization loads user, domains, devices, and filtering state`() = runTest {
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals("Parent Admin", state.user?.displayName)
+        assertTrue(state.isFilteringEnabled)
+        assertEquals(2, state.blockedDomains.size)
+        assertEquals("tiktok.com", state.blockedDomains[0].domain)
+        assertEquals(2, state.devices.size)
+        assertEquals(1, state.activeDeviceCount)
+        assertEquals(1, state.offlineDeviceCount)
+    }
+
+    @Test
+    fun `toggleGlobalFiltering toggles health filtering status`() = runTest {
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isFilteringEnabled)
+
+        viewModel.toggleGlobalFiltering(false)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isFilteringEnabled)
+        assertFalse(fakeHealthRepo.filteringEnabled)
+
+        viewModel.toggleGlobalFiltering(true)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isFilteringEnabled)
+        assertTrue(fakeHealthRepo.filteringEnabled)
+    }
+
+    @Test
+    fun `pauseProtection pauses filtering and sets pausedUntil`() = runTest {
+        advanceUntilIdle()
+
+        viewModel.pauseProtection(15)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isFilteringEnabled)
+        assertEquals("2026-11-16T12:00:00Z", viewModel.uiState.value.filteringPausedUntil)
+    }
+
+    @Test
+    fun `resumeProtection restores filtering and clears pausedUntil`() = runTest {
+        advanceUntilIdle()
+        viewModel.pauseProtection(30)
+        advanceUntilIdle()
+
+        viewModel.resumeProtection()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isFilteringEnabled)
+        assertNull(viewModel.uiState.value.filteringPausedUntil)
+    }
+
+    @Test
+    fun `addBlockedDomain normalizes domain and saves rule`() = runTest {
+        advanceUntilIdle()
+
+        viewModel.openAddDomainDialog()
+        assertTrue(viewModel.uiState.value.isAddingDomain)
+
+        viewModel.updateNewDomainInput("  HTTPS://roblox.com/games  ")
+        viewModel.addBlockedDomain()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isAddingDomain)
+        assertEquals(3, viewModel.uiState.value.blockedDomains.size)
+        assertTrue(viewModel.uiState.value.blockedDomains.any { it.domain == "roblox.com" })
+    }
+
+    @Test
+    fun `addBlockedDomain fails on invalid or duplicate domain`() = runTest {
+        advanceUntilIdle()
+
+        viewModel.openAddDomainDialog()
+        viewModel.updateNewDomainInput("nodots")
+        viewModel.addBlockedDomain()
+
+        assertNotNull(viewModel.uiState.value.domainActionError)
+
+        viewModel.updateNewDomainInput("tiktok.com")
+        viewModel.addBlockedDomain()
+
+        assertEquals("Domain is already blocked", viewModel.uiState.value.domainActionError)
+    }
+
+    @Test
+    fun `deleteBlockedDomain removes domain from rule list`() = runTest {
+        advanceUntilIdle()
+        assertEquals(2, viewModel.uiState.value.blockedDomains.size)
+
+        viewModel.deleteBlockedDomain(101)
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.blockedDomains.size)
+        assertFalse(viewModel.uiState.value.blockedDomains.any { it.id == 101 })
+    }
+
+    @Test
+    fun `toggleDeviceProtection updates device protection status`() = runTest {
+        advanceUntilIdle()
+
+        viewModel.toggleDeviceProtection("1", enableProtection = false)
+        advanceUntilIdle()
+
+        val updated = fakeDeviceRepo.devicesFlow.value.first { it.id == 1 }
+        assertFalse(updated.enabled)
+    }
+
+    @Test
+    fun `confirmRenameDevice updates custom name`() = runTest {
+        advanceUntilIdle()
+        val device = viewModel.uiState.value.devices.first()
+
+        viewModel.openRenameDialog(device)
+        viewModel.updateRenameInput("Kid's iPad Pro")
+        viewModel.confirmRenameDevice()
+        advanceUntilIdle()
+
+        val updated = fakeDeviceRepo.devicesFlow.value.first { it.id == 1 }
+        assertEquals("Kid's iPad Pro", updated.customName)
+    }
+
+    @Test
+    fun `device filtering returns correct subsets`() = runTest {
+        advanceUntilIdle()
+
+        viewModel.setDeviceFilter(LiteDeviceFilter.ALL)
+        assertEquals(2, viewModel.uiState.value.filteredDevices.size)
+
+        viewModel.setDeviceFilter(LiteDeviceFilter.ACTIVE)
+        assertEquals(1, viewModel.uiState.value.filteredDevices.size)
+        assertEquals("1", viewModel.uiState.value.filteredDevices[0].id)
+
+        viewModel.setDeviceFilter(LiteDeviceFilter.OFFLINE)
+        assertEquals(1, viewModel.uiState.value.filteredDevices.size)
+        assertEquals("2", viewModel.uiState.value.filteredDevices[0].id)
+    }
+
+    // --- Mocks / Fakes ---
+
+    private class FakeCloudAuthRepo : CloudAuthRepository {
+        val userFlow = MutableStateFlow<CloudUser?>(
+            CloudUser(uid = "user1", email = "parent@example.com", displayName = "Parent Admin", avatarUrl = null)
+        )
+        override val currentUser: Flow<CloudUser?> = userFlow.asStateFlow()
+        override suspend fun signInWithEmail(email: String, password: String): Result<CloudUser> = Result.failure(NotImplementedError())
+        override suspend fun signUpWithEmail(email: String, password: String, displayName: String?): Result<CloudUser> = Result.failure(NotImplementedError())
+        override suspend fun signInWithGoogle(idToken: String): Result<CloudUser> = Result.failure(NotImplementedError())
+        override suspend fun getAccessToken(forceRefresh: Boolean): Result<String> = Result.success("test-token")
+        override suspend fun signOut(): Result<Unit> = Result.success(Unit)
+        override suspend fun sendPasswordResetEmail(email: String): Result<Unit> = Result.success(Unit)
+        override suspend fun sendEmailVerification(): Result<Unit> = Result.success(Unit)
+        override suspend fun updateProfile(displayName: String?, photoUrl: String?): Result<CloudUser> = Result.failure(NotImplementedError())
+        override suspend fun reloadUser(): Result<CloudUser> = Result.success(userFlow.value!!)
+    }
+
+    private class FakeHealthRepo : HealthRepository {
+        var filteringEnabled = true
+        var pausedUntil: String? = null
+
+        override suspend fun probeHealth(candidateBaseUrl: String): Result<BoxHealth> = Result.failure(NotImplementedError())
+        override suspend fun getFilteringStatus(): Result<Boolean> = Result.success(filteringEnabled)
+        override suspend fun setFilteringStatus(enabled: Boolean): Result<Boolean> {
+            filteringEnabled = enabled
+            if (enabled) pausedUntil = null
+            return Result.success(enabled)
+        }
+        override suspend fun getFilteringState(): Result<FilteringState> =
+            Result.success(FilteringState(filteringEnabled, pausedUntil))
+        override suspend fun pauseFiltering(durationMinutes: Int): Result<FilteringState> {
+            filteringEnabled = false
+            pausedUntil = "2026-11-16T12:00:00Z"
+            return Result.success(FilteringState(false, pausedUntil))
+        }
+        override suspend fun resumeFiltering(): Result<FilteringState> {
+            filteringEnabled = true
+            pausedUntil = null
+            return Result.success(FilteringState(true, null))
+        }
+        override suspend fun getSystemInfo(): Result<BoxSystemInfo> = Result.failure(NotImplementedError())
+        override suspend fun factoryReset(): Result<Unit> = Result.success(Unit)
+    }
+
+    private class FakePolicyRepo : PolicyRepository {
+        val rules = mutableListOf(
+            PolicyRule(101, 1, "DOMAIN", "tiktok.com", "BLOCK", true),
+            PolicyRule(102, 1, "DOMAIN", "pornhub.com", "BLOCK", true)
+        )
+        val policiesFlow = MutableStateFlow(
+            listOf(Policy(id = 1, name = "Default", rules = rules.toList()))
+        )
+
+        override fun observePolicies(): Flow<List<Policy>> = policiesFlow.asStateFlow()
+        override fun observePolicy(id: Int): Flow<Policy?> = MutableStateFlow(policiesFlow.value.firstOrNull { it.id == id })
+        override suspend fun syncPolicies(): Result<Unit> = Result.success(Unit)
+        override suspend fun createPolicy(
+            name: String,
+            safeSearch: Boolean,
+            safeBrowsing: Boolean,
+            parentalControl: Boolean,
+            rules: List<PolicyRule>
+        ): Result<Policy> = Result.failure(NotImplementedError())
+
+        override suspend fun updatePolicy(
+            id: Int,
+            name: String?,
+            safeSearch: Boolean?,
+            safeBrowsing: Boolean?,
+            parentalControl: Boolean?,
+            enabled: Boolean?
+        ): Result<Policy> = Result.failure(NotImplementedError())
+        override suspend fun deletePolicy(id: Int): Result<Unit> = Result.success(Unit)
+        override suspend fun addRule(policyId: Int, type: String, target: String, action: String): Result<PolicyRule> {
+            val newRule = PolicyRule(rules.size + 100, policyId, type, target, action, true)
+            rules.add(newRule)
+            policiesFlow.value = listOf(Policy(id = 1, name = "Default", rules = rules.toList()))
+            return Result.success(newRule)
+        }
+        override suspend fun deleteRule(ruleId: Int): Result<Unit> {
+            rules.removeAll { it.id == ruleId }
+            policiesFlow.value = listOf(Policy(id = 1, name = "Default", rules = rules.toList()))
+            return Result.success(Unit)
+        }
+    }
+
+    private class FakeDeviceRepo : DeviceRepository {
+        val devicesFlow = MutableStateFlow(
+            listOf(
+                Device(
+                    id = 1,
+                    name = "MacBook Pro",
+                    customName = null,
+                    ipAddress = "192.168.0.101",
+                    networkIdentifier = "AA:BB:CC:DD:EE:01",
+                    profileId = null,
+                    overridePolicyId = null,
+                    enabled = true,
+                    lastSeen = null,
+                    isOnline = true,
+                    createdAt = "2026-11-16T00:00:00Z",
+                    updatedAt = "2026-11-16T00:00:00Z"
+                ),
+                Device(
+                    id = 2,
+                    name = "Smart TV",
+                    customName = "Living Room TV",
+                    ipAddress = "192.168.0.102",
+                    networkIdentifier = "AA:BB:CC:DD:EE:02",
+                    profileId = null,
+                    overridePolicyId = null,
+                    enabled = false,
+                    lastSeen = null,
+                    isOnline = false,
+                    createdAt = "2026-11-16T00:00:00Z",
+                    updatedAt = "2026-11-16T00:00:00Z"
+                )
+            )
+        )
+
+        override fun observeDevices(): Flow<List<Device>> = devicesFlow.asStateFlow()
+        override suspend fun syncDevices(): Result<Unit> = Result.success(Unit)
+        override suspend fun addDevice(device: Device): Result<Unit> = Result.success(Unit)
+        override suspend fun updateDevice(id: Int, name: String?, customName: String?, profileId: Int?, overridePolicyId: Int?, enabled: Boolean?): Result<Device> {
+            val current = devicesFlow.value.first { it.id == id }
+            val updated = current.copy(
+                customName = customName ?: current.customName,
+                enabled = enabled ?: current.enabled
+            )
+            devicesFlow.value = devicesFlow.value.map { if (it.id == id) updated else it }
+            return Result.success(updated)
+        }
+        override suspend fun deleteDevice(id: Int): Result<Unit> = Result.success(Unit)
+    }
+}

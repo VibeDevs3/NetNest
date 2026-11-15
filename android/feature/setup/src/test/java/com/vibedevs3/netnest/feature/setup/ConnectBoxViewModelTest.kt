@@ -76,6 +76,12 @@ class ConnectBoxViewModelTest {
             storedUrl.value = null
             return Result.success(Unit)
         }
+
+        var lastFlavor: String? = null
+        override suspend fun setBoxFlavor(flavor: String): Result<Unit> {
+            lastFlavor = flavor
+            return Result.success(Unit)
+        }
     }
 
     private class FakeHealthRepository : HealthRepository {
@@ -282,6 +288,7 @@ class ConnectBoxViewModelTest {
 
     @Test
     fun `connectToDiscoveredBox saves baseUrl and emits ConnectionSaved event`() = runTest {
+        authRepository.isInitializedResult = Result.success(true)
         authRepository.statusFlow.value = LocalAdminSessionStatus.Authenticated(LocalAdminUser(1, "admin"))
         authRepository.getCurrentAdminResult = Result.success(LocalAdminUser(1, "admin"))
         val viewModel = createViewModel()
@@ -411,6 +418,7 @@ class ConnectBoxViewModelTest {
 
     @Test
     fun `saveAndConnect persists normalized url and emits ConnectionSaved event`() = runTest {
+        authRepository.isInitializedResult = Result.success(true)
         authRepository.statusFlow.value = LocalAdminSessionStatus.Authenticated(LocalAdminUser(1, "admin"))
         authRepository.getCurrentAdminResult = Result.success(LocalAdminUser(1, "admin"))
         val viewModel = createViewModel()
@@ -1143,6 +1151,52 @@ class ConnectBoxViewModelTest {
         val state = viewModel.uiState.value
         assertNotNull(state.errorMessage)
         assertEquals(R.string.connect_box_admin_error_unreachable, (state.errorMessage as UiText.StringResource).resId)
+    }
+
+    @Test
+    fun `connectToDiscoveredBox with NetNest Lite sets esp32 flavor and transitions to ENTER_BOX_PASSCODE`() = runTest {
+        authRepository.isInitializedResult = Result.success(true)
+        val liteCandidate = DiscoveredBoxUiModel(
+            serviceName = "NetNest Lite",
+            hostAddress = "192.168.0.147",
+            port = 8000,
+            baseUrl = "http://192.168.0.147:8000/api/v1/",
+            isVerified = true,
+            model = "NetNest Lite"
+        )
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.connectToDiscoveredBox(liteCandidate)
+        advanceUntilIdle()
+
+        assertEquals("http://192.168.0.147:8000/api/v1/", appSettingsRepository.storedUrl.value)
+        assertEquals("esp32", appSettingsRepository.lastFlavor)
+        assertEquals(SetupWizardStep.ENTER_BOX_PASSCODE, viewModel.uiState.value.wizardStep)
+        assertEquals(BoxConnectionState.REACHABLE, viewModel.uiState.value.connectionState)
+    }
+
+    @Test
+    fun `connectToDiscoveredBox with NetNest Lite sets esp32 flavor and transitions to SECURE_NEW_BOX when uninitialized`() = runTest {
+        authRepository.isInitializedResult = Result.success(false)
+        val liteCandidate = DiscoveredBoxUiModel(
+            serviceName = "NetNest Lite",
+            hostAddress = "192.168.0.147",
+            port = 8000,
+            baseUrl = "http://192.168.0.147:8000/api/v1/",
+            isVerified = true,
+            model = "NetNest Lite"
+        )
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.connectToDiscoveredBox(liteCandidate)
+        advanceUntilIdle()
+
+        assertEquals("http://192.168.0.147:8000/api/v1/", appSettingsRepository.storedUrl.value)
+        assertEquals("esp32", appSettingsRepository.lastFlavor)
+        assertEquals(SetupWizardStep.SECURE_NEW_BOX, viewModel.uiState.value.wizardStep)
+        assertEquals(BoxConnectionState.REACHABLE, viewModel.uiState.value.connectionState)
     }
 }
 
