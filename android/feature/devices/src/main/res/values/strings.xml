@@ -61,6 +61,10 @@
     <string name="devices_detail_status_offline">Offline</string>
     <string name="devices_action_change_child">Change</string>
     <string name="devices_action_assign_to_child">Assign to Child</string>
+    <string name="devices_dns_protection_label">DNS Protection</string>
+    <string name="devices_dns_protection_off_desc">Protection off · This device is not filtered</string>
+    <string name="devices_dns_protection_switch_on">DNS protection, on. Double tap to turn off.</string>
+    <string name="devices_dns_protection_switch_off">DNS protection, off. Double tap to turn on.</string>
     <string name="devices_action_rename">Rename Device</string>
     <string name="devices_rename_dialog_title">Rename Device</string>
     <string name="devices_rename_dialog_label">Device Name</string>

@@ -4,11 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
+import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.SyncDevicesUseCase
 import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.health.usecase.GetFilteringStateUseCase
+import com.vibedevs3.netnest.domain.health.usecase.GetSystemInfoUseCase
 import com.vibedevs3.netnest.domain.health.usecase.PauseFilteringUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ResumeFilteringUseCase
 import com.vibedevs3.netnest.domain.health.usecase.SetFilteringStatusUseCase
@@ -32,8 +35,11 @@ import javax.inject.Inject
 @HiltViewModel
 class LiteDashboardViewModel @Inject constructor(
     private val cloudAuthRepository: CloudAuthRepository,
+    private val getUserProfileUseCase: GetUserProfileUseCase,
+    private val syncUserProfileUseCase: SyncUserProfileUseCase,
     private val setFilteringStatusUseCase: SetFilteringStatusUseCase,
     private val getFilteringStateUseCase: GetFilteringStateUseCase,
+    private val getSystemInfoUseCase: GetSystemInfoUseCase,
     private val pauseFilteringUseCase: PauseFilteringUseCase,
     private val resumeFilteringUseCase: ResumeFilteringUseCase,
     private val observePoliciesUseCase: ObservePoliciesUseCase,
@@ -59,8 +65,36 @@ class LiteDashboardViewModel @Inject constructor(
         viewModelScope.launch {
             cloudAuthRepository.currentUser.collect { user ->
                 _uiState.update { current ->
-                    current.copy(user = user?.toUiModel())
+                    current.copy(user = user?.toUiModel(current.user))
                 }
+                if (user != null && _uiState.value.user?.role == null) {
+                    applyParentProfile(user)
+                }
+            }
+        }
+    }
+
+    private fun applyParentProfile(user: CloudUser) {
+        viewModelScope.launch {
+            val profile = getUserProfileUseCase(user.uid).getOrNull()
+                ?: syncUserProfileUseCase(user).getOrNull()
+                ?: return@launch
+            _uiState.update { current ->
+                val base = current.user ?: user.toUiModel()
+                val name = profile.displayName?.takeIf { it.isNotBlank() } ?: base.displayName
+                val initials = when {
+                    name.isNotBlank() -> name.take(2).uppercase()
+                    base.email.isNotBlank() -> base.email.take(2).uppercase()
+                    else -> "NN"
+                }
+                current.copy(
+                    user = base.copy(
+                        displayName = name,
+                        initials = initials,
+                        role = profile.role ?: base.role,
+                        avatarUrl = profile.avatarUrl ?: base.avatarUrl
+                    )
+                )
             }
         }
     }
@@ -104,12 +138,23 @@ class LiteDashboardViewModel @Inject constructor(
             try {
                 coroutineScope {
                     val filteringDeferred = async { getFilteringStateUseCase() }
+                    val systemDeferred = async { getSystemInfoUseCase() }
                     val policiesDeferred = async { syncPoliciesUseCase() }
                     val devicesDeferred = async { syncDevicesUseCase() }
 
                     val filteringResult = filteringDeferred.await()
+                    val systemInfo = systemDeferred.await().getOrNull()
                     policiesDeferred.await()
                     devicesDeferred.await()
+
+                    if (systemInfo != null) {
+                        _uiState.update {
+                            it.copy(
+                                boxName = systemInfo.boxName,
+                                boxModel = systemInfo.boxModel
+                            )
+                        }
+                    }
 
                     if (filteringResult.isSuccess) {
                         val state = filteringResult.getOrThrow()
@@ -395,14 +440,17 @@ class LiteDashboardViewModel @Inject constructor(
             ip = ipAddress ?: "Unknown IP",
             mac = networkIdentifier,
             isOnline = isOnline,
-            isBlocked = !enabled
+            isBlocked = !enabled,
+            deviceCategory = deviceCategory
         )
     }
 
-    private fun CloudUser.toUiModel(): UserUiModel {
-        val safeEmail = email ?: ""
-        val safeName = displayName?.takeIf { it.isNotBlank() } ?: safeEmail.substringBefore("@")
-        val inits = when {
+    private fun CloudUser.toUiModel(existingUser: UserUiModel? = null): UserUiModel {
+        val safeEmail = email ?: existingUser?.email ?: ""
+        val safeName = existingUser?.displayName?.takeIf { it.isNotBlank() }
+            ?: displayName?.takeIf { it.isNotBlank() }
+            ?: safeEmail.substringBefore("@")
+        val initials = when {
             safeName.isNotBlank() -> safeName.take(2).uppercase()
             safeEmail.isNotBlank() -> safeEmail.take(2).uppercase()
             else -> "NN"
@@ -410,9 +458,9 @@ class LiteDashboardViewModel @Inject constructor(
         return UserUiModel(
             email = safeEmail,
             displayName = safeName,
-            initials = inits,
-            role = "Admin",
-            avatarUrl = avatarUrl
+            initials = initials,
+            role = existingUser?.role,
+            avatarUrl = existingUser?.avatarUrl ?: avatarUrl
         )
     }
 }

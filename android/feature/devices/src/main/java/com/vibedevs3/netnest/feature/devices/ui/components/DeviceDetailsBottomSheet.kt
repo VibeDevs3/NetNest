@@ -67,6 +67,7 @@ fun DeviceDetailsBottomSheet(
     onAssignToChildClicked: () -> Unit,
     onRenameClicked: () -> Unit,
     onDismiss: () -> Unit,
+    showAssignToChild: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     @Suppress("DEPRECATION")
@@ -198,8 +199,7 @@ fun DeviceDetailsBottomSheet(
                 }
             }
 
-            // Section 1: Parental Control Assignment Card
-            Column(
+            if (showAssignToChild) Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp),

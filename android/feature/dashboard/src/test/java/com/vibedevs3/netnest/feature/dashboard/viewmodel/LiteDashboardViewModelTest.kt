@@ -1,7 +1,11 @@
 package com.vibedevs3.netnest.feature.dashboard.viewmodel
 
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
+import com.vibedevs3.netnest.domain.auth.model.UserProfile
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
+import com.vibedevs3.netnest.domain.auth.repository.UserProfileRepository
+import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
@@ -12,6 +16,7 @@ import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
 import com.vibedevs3.netnest.domain.health.model.FilteringState
 import com.vibedevs3.netnest.domain.health.repository.HealthRepository
 import com.vibedevs3.netnest.domain.health.usecase.GetFilteringStateUseCase
+import com.vibedevs3.netnest.domain.health.usecase.GetSystemInfoUseCase
 import com.vibedevs3.netnest.domain.health.usecase.PauseFilteringUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ResumeFilteringUseCase
 import com.vibedevs3.netnest.domain.health.usecase.SetFilteringStatusUseCase
@@ -46,6 +51,7 @@ class LiteDashboardViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var fakeAuthRepo: FakeCloudAuthRepo
+    private lateinit var fakeProfileRepo: FakeUserProfileRepository
     private lateinit var fakeHealthRepo: FakeHealthRepo
     private lateinit var fakePolicyRepo: FakePolicyRepo
     private lateinit var fakeDeviceRepo: FakeDeviceRepo
@@ -55,14 +61,25 @@ class LiteDashboardViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         fakeAuthRepo = FakeCloudAuthRepo()
+        fakeProfileRepo = FakeUserProfileRepository()
+        fakeProfileRepo.profiles["user1"] = UserProfile(
+            id = "user1",
+            email = "parent@example.com",
+            displayName = "Parent Admin",
+            avatarUrl = null,
+            role = "guardian"
+        )
         fakeHealthRepo = FakeHealthRepo()
         fakePolicyRepo = FakePolicyRepo()
         fakeDeviceRepo = FakeDeviceRepo()
 
         viewModel = LiteDashboardViewModel(
             cloudAuthRepository = fakeAuthRepo,
+            getUserProfileUseCase = GetUserProfileUseCase(fakeProfileRepo),
+            syncUserProfileUseCase = SyncUserProfileUseCase(fakeProfileRepo),
             setFilteringStatusUseCase = SetFilteringStatusUseCase(fakeHealthRepo),
             getFilteringStateUseCase = GetFilteringStateUseCase(fakeHealthRepo),
+            getSystemInfoUseCase = GetSystemInfoUseCase(fakeHealthRepo),
             pauseFilteringUseCase = PauseFilteringUseCase(fakeHealthRepo),
             resumeFilteringUseCase = ResumeFilteringUseCase(fakeHealthRepo),
             observePoliciesUseCase = ObservePoliciesUseCase(fakePolicyRepo),
@@ -86,6 +103,9 @@ class LiteDashboardViewModelTest {
 
         val state = viewModel.uiState.value
         assertEquals("Parent Admin", state.user?.displayName)
+        assertEquals("guardian", state.user?.role)
+        assertEquals("NetNest Lite", state.boxTitle)
+        assertEquals("ESP32-WROOM-32", state.boxModel)
         assertTrue(state.isFilteringEnabled)
         assertEquals(2, state.blockedDomains.size)
         assertEquals("tiktok.com", state.blockedDomains[0].domain)
@@ -223,6 +243,19 @@ class LiteDashboardViewModelTest {
 
     // --- Mocks / Fakes ---
 
+    private class FakeUserProfileRepository : UserProfileRepository {
+        val profiles = mutableMapOf<String, UserProfile>()
+
+        override suspend fun getProfile(userId: String): Result<UserProfile?> {
+            return Result.success(profiles[userId])
+        }
+
+        override suspend fun syncProfile(profile: UserProfile): Result<UserProfile> {
+            profiles[profile.id] = profile
+            return Result.success(profile)
+        }
+    }
+
     private class FakeCloudAuthRepo : CloudAuthRepository {
         val userFlow = MutableStateFlow<CloudUser?>(
             CloudUser(uid = "user1", email = "parent@example.com", displayName = "Parent Admin", avatarUrl = null)
@@ -262,7 +295,12 @@ class LiteDashboardViewModelTest {
             pausedUntil = null
             return Result.success(FilteringState(true, null))
         }
-        override suspend fun getSystemInfo(): Result<BoxSystemInfo> = Result.failure(NotImplementedError())
+        override suspend fun getSystemInfo(): Result<BoxSystemInfo> = Result.success(
+            BoxSystemInfo(
+                boxName = "NetNest Lite",
+                boxModel = "ESP32-WROOM-32"
+            )
+        )
         override suspend fun factoryReset(): Result<Unit> = Result.success(Unit)
     }
 

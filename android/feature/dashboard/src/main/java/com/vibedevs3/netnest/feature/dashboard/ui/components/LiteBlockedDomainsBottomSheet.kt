@@ -1,9 +1,9 @@
 package com.vibedevs3.netnest.feature.dashboard.ui.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -55,8 +54,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
-import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
-import com.vibedevs3.netnest.core.ui.components.NetNestStatusPill
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.LiteBlockedDomain
 
 private data class PresetDomain(
@@ -65,7 +62,7 @@ private data class PresetDomain(
     val iconResId: Int
 )
 
-private val BUILT_IN_DOMAINS = setOf(
+internal val LITE_BUILT_IN_DOMAINS = setOf(
     "tiktok.com",
     "roblox.com",
     "pornhub.com",
@@ -85,7 +82,7 @@ private val BUILT_IN_DOMAINS = setOf(
  * - Primary borderless CTA pill button
  * - Live list of built-in and user-added active rules with 1-tap delete
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun LiteBlockedDomainsBottomSheet(
     domains: List<LiteBlockedDomain>,
@@ -136,22 +133,15 @@ fun LiteBlockedDomainsBottomSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Blocked Domains",
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = "Hardware DNS filtering rules on NetNest Lite",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = "Add Domain",
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
 
                 IconButton(
                     onClick = onDismiss,
@@ -178,6 +168,11 @@ fun LiteBlockedDomainsBottomSheet(
                     .verticalScroll(scrollState),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
+                BuiltInIncludedNote(
+                    extraDomains = domains.filter { it.domain.lowercase() !in LITE_BUILT_IN_DOMAINS },
+                    onDeleteDomain = onDeleteDomain
+                )
+
                 // ── 1. Enter Target Domain ──
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionHeader(title = "Enter target domain")
@@ -321,106 +316,100 @@ fun LiteBlockedDomainsBottomSheet(
                     }
                 }
 
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                    modifier = Modifier.padding(vertical = 4.dp)
-                )
+            }
+        }
+    }
+}
 
-                // ── 4. Active Blocklist ──
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        SectionHeader(
-                            title = "Active Rules (${domains.size})",
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    if (domains.isEmpty()) {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(24.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "No domains currently blocked in ESP32 DNS.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    } else {
-                        domains.forEach { domainItem ->
-                            val isBuiltIn = BUILT_IN_DOMAINS.contains(domainItem.domain.lowercase())
-
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = if (isBuiltIn) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
-                                        else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                                        modifier = Modifier.size(36.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_globe),
-                                                contentDescription = null,
-                                                tint = if (isBuiltIn) MaterialTheme.colorScheme.error
-                                                else MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                    }
-
-                                    Spacer(modifier = Modifier.width(12.dp))
-
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = domainItem.domain,
-                                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        NetNestStatusPill(
-                                            level = if (isBuiltIn) NetNestStatusLevel.PRIMARY else NetNestStatusLevel.NEUTRAL,
-                                            label = if (isBuiltIn) "Built-in Protection" else "Custom Rule"
-                                        )
-                                    }
-
-                                    IconButton(
-                                        onClick = { onDeleteDomain(domainItem.id) },
-                                        modifier = Modifier.size(36.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Close,
-                                            contentDescription = "Delete ${domainItem.domain}",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+@Composable
+private fun BuiltInIncludedNote(
+    extraDomains: List<LiteBlockedDomain>,
+    onDeleteDomain: (Int) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = "Already included",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = "NetNest Lite already blocks these on every device. Add a domain only if you need to block something else.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf("TikTok", "Roblox", "Adult sites", "Gambling", "Ads").forEach { label ->
+                    BuiltInDomainChip(label = label)
                 }
+                extraDomains.forEach { domain ->
+                    ExtraDomainChip(
+                        label = domain.domain,
+                        onRemove = { onDeleteDomain(domain.id) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BuiltInDomainChip(label: String) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+        )
+    }
+}
+
+@Composable
+private fun ExtraDomainChip(
+    label: String,
+    onRemove: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.primaryContainer
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                maxLines = 1
+            )
+            IconButton(
+                onClick = onRemove,
+                modifier = Modifier.size(28.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Remove $label",
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(16.dp)
+                )
             }
         }
     }

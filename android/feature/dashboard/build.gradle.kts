@@ -35,6 +35,7 @@ dependencies {
     implementation(project(":domain:profile"))
     implementation(project(":domain:policy"))
     implementation(project(":feature:profiles"))
+    implementation(project(":feature:devices"))
     implementation(project(":core:ui"))
     
     implementation(platform(libs.androidx.compose.bom))

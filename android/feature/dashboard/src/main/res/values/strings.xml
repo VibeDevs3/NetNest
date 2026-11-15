@@ -197,6 +197,22 @@
     <string name="dashboard_home_box_meta_no_ip">DNS port %1$d</string>
     <string name="dashboard_home_latency">%1$d ms</string>
     <string name="dashboard_pause_desc">Temporary pause protection for all child profiles</string>
+    <string name="dashboard_pause_desc_devices">Temporary pause protection for all devices</string>
+    <string name="dashboard_lite_blocked_domains_title">Blocked Domains</string>
+    <string name="dashboard_lite_blocked_domains_desc">Built-in protection already blocks adult sites, gambling, and common distractions on every device.</string>
+    <string name="dashboard_lite_blocked_domains_add">Add Domain</string>
+    <string name="dashboard_lite_devices_title">Devices</string>
+    <string name="dashboard_lite_devices_empty">No devices in this filter</string>
+    <string name="dashboard_lite_device_connected">Connected now</string>
+    <string name="dashboard_lite_device_offline">Offline</string>
+    <string name="dashboard_lite_device_dns">DNS protection</string>
+    <string name="dashboard_lite_device_ip">IP address</string>
+    <string name="dashboard_lite_device_mac">MAC address</string>
+    <string name="dashboard_lite_blocked_chip_tiktok">TikTok</string>
+    <string name="dashboard_lite_blocked_chip_roblox">Roblox</string>
+    <string name="dashboard_lite_blocked_chip_adult">Adult sites</string>
+    <string name="dashboard_lite_blocked_chip_gambling">Gambling</string>
+    <string name="dashboard_lite_blocked_chip_ads">Ads</string>
     <string name="dashboard_pause_active">Protection paused until %1$s · All devices browsing unrestricted</string>
 
     <string name="dashboard_attention_filtering_off_title">DNS filtering is off</string>

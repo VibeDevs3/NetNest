@@ -29,6 +29,7 @@ data class LiteDeviceUiModel(
     val mac: String,
     val isOnline: Boolean,
     val isBlocked: Boolean,
+    val deviceCategory: String = "generic",
     val isToggling: Boolean = false
 )
 
@@ -38,7 +39,8 @@ data class LiteDeviceUiModel(
 data class LiteDashboardUiState(
     val user: UserUiModel? = null,
     val isBoxReachable: Boolean = true,
-    val boxName: String = "NetNest Lite",
+    val boxName: String? = null,
+    val boxModel: String? = null,
     val isFilteringEnabled: Boolean = true,
     val filteringPausedUntil: String? = null,
     val isTogglingFiltering: Boolean = false,
@@ -50,7 +52,7 @@ data class LiteDashboardUiState(
     val isSavingDomain: Boolean = false,
     val domainActionError: String? = null,
     val devices: List<LiteDeviceUiModel> = emptyList(),
-    val deviceFilter: LiteDeviceFilter = LiteDeviceFilter.ALL,
+    val deviceFilter: LiteDeviceFilter = LiteDeviceFilter.ACTIVE,
     val isSyncingDevices: Boolean = false,
     val selectedDeviceForRename: LiteDeviceUiModel? = null,
     val renameInput: String = "",
@@ -67,6 +69,11 @@ data class LiteDashboardUiState(
             LiteDeviceFilter.ACTIVE -> devices.filter { it.isOnline }
             LiteDeviceFilter.OFFLINE -> devices.filter { !it.isOnline }
         }
+
+    val boxTitle: String
+        get() = boxName?.takeIf { it.isNotBlank() }
+            ?: boxModel?.takeIf { it.isNotBlank() }
+            ?: "NetNest Lite"
 
     val activeDeviceCount: Int get() = devices.count { it.isOnline }
     val offlineDeviceCount: Int get() = devices.count { !it.isOnline }

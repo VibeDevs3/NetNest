@@ -61,6 +61,7 @@ fun HomeBoxProtectionStrip(
     onToggleFiltering: (Boolean) -> Unit,
     onPauseProtection: (Int) -> Unit,
     onResumeProtection: () -> Unit,
+    pauseDescription: String = stringResource(R.string.dashboard_pause_desc),
     modifier: Modifier = Modifier
 ) {
     val isPaused = filteringPausedUntil != null && !isFilteringEnabled
@@ -244,7 +245,7 @@ fun HomeBoxProtectionStrip(
                     }
                 } else {
                     Text(
-                        text = stringResource(R.string.dashboard_pause_desc),
+                        text = pauseDescription,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

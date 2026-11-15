@@ -50,6 +50,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -70,6 +71,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -442,7 +445,7 @@ private fun DeviceFilterRow(
  * Modern pill chip with embedded count bubble for filter options.
  */
 @Composable
-private fun DeviceFilterPill(
+fun DeviceFilterPill(
     label: String,
     count: Int,
     isSelected: Boolean,
@@ -579,10 +582,13 @@ internal fun getCategoryIconRes(category: String): Int {
 }
 
 @Composable
-private fun DeviceCard(
+fun DeviceCard(
     device: DeviceUiModel,
     onDeviceClicked: () -> Unit,
     onAssignClicked: () -> Unit,
+    protectionEnabled: Boolean? = null,
+    isProtectionToggling: Boolean = false,
+    onProtectionToggle: ((Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     NetNestCard(
@@ -706,8 +712,70 @@ private fun DeviceCard(
                 }
             }
 
-            // Unassigned Device CTA: Explicit "Assign to Child" button
-            if (device.assignedProfileName == null) {
+            if (onProtectionToggle != null) {
+                Spacer(modifier = Modifier.height(14.dp))
+                val enabled = protectionEnabled == true
+                Surface(
+                    shape = RoundedCornerShape(28.dp),
+                    color = MaterialTheme.colorScheme.background,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                if (enabled) com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check
+                                else com.vibedevs3.netnest.core.ui.R.drawable.ic_shield
+                            ),
+                            contentDescription = null,
+                            tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.devices_dns_protection_label),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            if (!enabled) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(R.string.devices_dns_protection_off_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                        if (isProtectionToggling) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            val switchDesc = stringResource(
+                                if (enabled) R.string.devices_dns_protection_switch_on
+                                else R.string.devices_dns_protection_switch_off
+                            )
+                            Switch(
+                                checked = enabled,
+                                onCheckedChange = onProtectionToggle,
+                                modifier = Modifier.semantics { contentDescription = switchDesc }
+                            )
+                        }
+                    }
+                }
+            } else if (device.assignedProfileName == null) {
                 Spacer(modifier = Modifier.height(14.dp))
 
                 Button(
@@ -739,7 +807,7 @@ private fun DeviceCard(
 }
 
 @Composable
-private fun DeviceRenameDialog(
+fun DeviceRenameDialog(
     currentName: String,
     isRenaming: Boolean,
     onNameChange: (String) -> Unit,
