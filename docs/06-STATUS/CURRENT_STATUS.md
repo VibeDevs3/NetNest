@@ -22,6 +22,14 @@ Kotlin + Jetpack Compose
 
 ### Backend
 
+### NetNest Lite (ESP32 Edition) Firmware & High-Fidelity Simulator Baseline (2026-11-15)
+- Implemented complete C++ FreeRTOS firmware under `esp32-lite/firmware/`:
+  - Core 0: Real-time UDP port 53 DNS listener, RFC 1035 QNAME parser, 0.0.0.0 sinkhole generator, upstream relay, in-memory client IP registry (`udp.remoteIP()`), and bedtime schedule evaluator.
+  - Core 1: Asynchronous HTTP REST API on port 80, LittleFS atomic config persistence (`/config/devices.json`, `/config/policies.json`), SNTP time sync with `bd.pool.ntp.org` (UTC+6 Dhaka), and mDNS beacon (`_netnest._tcp.local.`).
+- Implemented high-fidelity Python simulator (`esp32-lite/simulator/netnest_lite_sim.py`) providing drop-in compatibility with Android Retrofit models (`DeviceDto`, `PolicyDto`).
+- Verified 100% test pass on automated unit/integration test suite (`test_sim.py`).
+- Formalized ADR-020 multi-appliance architecture introducing ৳999 BDT NetNest Lite tier alongside NetNest Pro.
+
 ### Box authorization, session management, and security hardening (2026-11-13)
 - Persistent SQLite-backed rate limiting and 5-attempt / 5-minute lockout surviving restarts.
 - Minimum 8-character passcode constraint on admin setup and password modification.

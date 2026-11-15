@@ -1,5 +1,16 @@
 # NetNest — Changelog
 
+## 1.10.41 - NetNest Lite (ESP32) Edition Architecture & Research Baseline
+
+### Added
+- ADR-020 establishing the two-tier appliance strategy: NetNest Lite (ESP32) for mass-market emerging economies (৳999 BDT retail) alongside NetNest Pro (Linux).
+- Published full research and feasibility study in `esp32-lite/docs/01_RESEARCH_AND_FEASIBILITY.md` proving UDP port 53 DNS parsing, source IP identification (`udp.remoteIP()`), and default guest bypass logic.
+- Completed comprehensive Bill of Materials and financial cost analysis in `esp32-lite/docs/02_BOM_AND_COST_ANALYSIS.md` showing ৳329 BDT hardware BOM and ~67% gross margins.
+- Designed FreeRTOS dual-core firmware architecture with LittleFS storage in `esp32-lite/docs/03_FIRMWARE_ARCHITECTURE.md`.
+- Specified micro REST API contracts matching Android Clean Architecture in `esp32-lite/docs/04_API_SPECIFICATION.md`.
+- Authored Android Companion App integration guide in `esp32-lite/docs/05_ANDROID_INTEGRATION_GUIDE.md`.
+- Published 5-phase implementation plan and task breakdown in `esp32-lite/PLAN.md` and `esp32-lite/TODO.md`.
+
 ## 1.10.40 - Box authorization, session management, and security hardening
 
 ### Added

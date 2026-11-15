@@ -169,3 +169,21 @@ Parents need to block specific high-friction services (e.g., YouTube Shorts, Tik
 2. **Context-Aware Schedule Modes (Layer 3):** The `Schedule` entity supports `mode`: `BEDTIME` (full restriction window) vs. `STUDY_MODE` (filters entertainment/social/gaming while allowing general educational access).
 3. **Per-Child Bonus Time:** An authenticated endpoint (`POST /api/v1/profiles/{id}/pause`) sets `paused_until` on the child profile. The backend periodic reconcile daemon respects this override and automatically resumes schedule enforcement when expired.
 4. **Offline-First Android Integration (ADR-017):** Service blocks, schedule modes, and bonus time are mirrored into Room entities, ensuring instant optimistic UI response on `ChildProfileScreen`.
+
+## ADR-020 — NetNest Lite (ESP32) Edition & Multi-Appliance Strategy
+
+**Status:** APPROVED  
+**Date:** 2026-11-15  
+**Context:**  
+In Bangladesh and emerging markets, global RAM shortages and import duties have driven Linux Single Board Computer (Raspberry Pi / Orange Pi) costs to ৳6,000 – ৳10,000+ BDT, creating a severe economic adoption barrier for families whose home Wi-Fi routers cost only ৳1,500 – ৳2,500 BDT. To achieve mass-market commercial scale, a low-cost appliance tier is required.
+
+**Decisions:**
+1. **Two-Tier Appliance Architecture:** NetNest officially supports two hardware appliance tiers:
+   - **NetNest Lite (ESP32):** Target BOM ~৳350 – ৳450 BDT, retail ৳999 – ৳1,299 BDT. Runs bare-metal FreeRTOS/lwIP UDP port 53 DNS filtering, per-device client IP toggling (guest bypass default, selective child protection), custom domain blacklisting (up to 500 domains), and SNTP bedtime schedules.
+   - **NetNest Pro (Linux SBC):** Target retail ৳6,500 – ৳9,500 BDT. Runs full Debian, Python FastAPI, SQLite, and AdGuard Home with 500,000+ regex list filtering and 30-day deep query analytics.
+2. **Clean Architecture Compatibility:** The Android companion app auto-detects appliance flavor via mDNS (`flavor=esp32` vs. `flavor=linux`) and dynamically tailors presentation surfaces without modifying core domain use cases.
+3. **Preservation of the Three Protection Layers:** NetNest Lite continues to honor the Three Protection Layers:
+   - Layer 1 (WHAT): Custom domain blacklist + optional compact Bloom filter.
+   - Layer 2 (WHO): Granular per-device toggle via incoming UDP client IP (`udp.remoteIP()`).
+   - Layer 3 (WHEN): Bedtime/downtime schedules evaluated via internal SNTP clock (UTC+6 Dhaka).
+4. **Documentation & Specification Root:** All NetNest Lite research, BOM, firmware architecture, API contracts, and roadmaps are maintained in `/esp32-lite/`.
