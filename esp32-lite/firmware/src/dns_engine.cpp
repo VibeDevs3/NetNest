@@ -35,7 +35,7 @@ bool DnsEngine::parseQName(const uint8_t* buffer, size_t len, size_t& offset, ch
 
         // Compression pointers (highest 2 bits set)
         if ((label_len & 0xC0) == 0xC0) {
-            offset++; // Skip pointer offset byte
+            if (offset < len) offset++; // Skip pointer offset byte
             break;
         }
 
@@ -45,8 +45,11 @@ bool DnsEngine::parseQName(const uint8_t* buffer, size_t len, size_t& offset, ch
             domain_out[out_idx++] = '.';
         }
 
-        for (uint8_t i = 0; i < label_len && out_idx < max_out - 1; ++i) {
-            domain_out[out_idx++] = (char)tolower(buffer[offset++]);
+        for (uint8_t i = 0; i < label_len; ++i) {
+            char c = (char)tolower(buffer[offset++]);
+            if (out_idx < max_out - 1) {
+                domain_out[out_idx++] = c;
+            }
         }
     }
 
