@@ -39,6 +39,14 @@ public:
     uint32_t getTotalQueries();
     uint32_t getBlockedQueries();
 
+    // Global Filtering Controls
+    bool isGlobalFilteringActive();
+    void setGlobalFiltering(bool enabled);
+    void pauseGlobalFiltering(uint32_t duration_minutes);
+    void resumeGlobalFiltering();
+    bool isPaused();
+    String getPausedUntilIso();
+
     // Storage Persistence
     void loadFromStorage();
     void saveDevicesToStorage();
@@ -58,6 +66,9 @@ private:
 
     uint32_t _total_queries_today;
     uint32_t _blocked_queries_today;
+
+    bool _global_filtering_enabled;
+    unsigned long _pause_until_ms;
 
     SemaphoreHandle_t _mutex;
 

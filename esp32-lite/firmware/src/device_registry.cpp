@@ -9,11 +9,84 @@ DeviceRegistry::DeviceRegistry() :
     _domain_count(0),
     _total_queries_today(0),
     _blocked_queries_today(0),
+    _global_filtering_enabled(true),
+    _pause_until_ms(0),
     _mutex(nullptr) {}
 
 void DeviceRegistry::init() {
     _mutex = xSemaphoreCreateMutex();
     loadFromStorage();
+}
+
+bool DeviceRegistry::isGlobalFilteringActive() {
+    if (xSemaphoreTake(_mutex, pdMS_TO_TICKS(10)) != pdTRUE) {
+        return _global_filtering_enabled;
+    }
+    bool active = _global_filtering_enabled;
+    if (_pause_until_ms > 0) {
+        if (millis() < _pause_until_ms) {
+            active = false;
+        } else {
+            _pause_until_ms = 0;
+            _global_filtering_enabled = true;
+            active = true;
+        }
+    }
+    xSemaphoreGive(_mutex);
+    return active;
+}
+
+void DeviceRegistry::setGlobalFiltering(bool enabled) {
+    if (xSemaphoreTake(_mutex, pdMS_TO_TICKS(50)) == pdTRUE) {
+        _global_filtering_enabled = enabled;
+        if (enabled) {
+            _pause_until_ms = 0;
+        }
+        xSemaphoreGive(_mutex);
+    }
+}
+
+void DeviceRegistry::pauseGlobalFiltering(uint32_t duration_minutes) {
+    if (xSemaphoreTake(_mutex, pdMS_TO_TICKS(50)) == pdTRUE) {
+        _global_filtering_enabled = false;
+        _pause_until_ms = millis() + (duration_minutes * 60000UL);
+        xSemaphoreGive(_mutex);
+    }
+}
+
+void DeviceRegistry::resumeGlobalFiltering() {
+    if (xSemaphoreTake(_mutex, pdMS_TO_TICKS(50)) == pdTRUE) {
+        _global_filtering_enabled = true;
+        _pause_until_ms = 0;
+        xSemaphoreGive(_mutex);
+    }
+}
+
+bool DeviceRegistry::isPaused() {
+    if (xSemaphoreTake(_mutex, pdMS_TO_TICKS(10)) != pdTRUE) {
+        return false;
+    }
+    bool paused = (_pause_until_ms > 0 && millis() < _pause_until_ms);
+    xSemaphoreGive(_mutex);
+    return paused;
+}
+
+String DeviceRegistry::getPausedUntilIso() {
+    if (xSemaphoreTake(_mutex, pdMS_TO_TICKS(10)) != pdTRUE) {
+        return "";
+    }
+    if (_pause_until_ms > 0 && millis() < _pause_until_ms) {
+        unsigned long remaining_sec = (_pause_until_ms - millis()) / 1000UL;
+        time_t now = time(nullptr);
+        time_t expire_time = now + remaining_sec;
+        struct tm* tm_info = gmtime(&expire_time);
+        char buf[32];
+        strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%SZ", tm_info);
+        xSemaphoreGive(_mutex);
+        return String(buf);
+    }
+    xSemaphoreGive(_mutex);
+    return "";
 }
 
 bool DeviceRegistry::isDeviceProtected(uint32_t client_ip) {
@@ -271,11 +344,15 @@ void DeviceRegistry::loadFromStorage() {
             file.close();
         }
     } else {
-        // Pre-seed common high-friction domains for immediate demo capability
+        // Pre-seed common high-friction and protection domains for immediate out-of-the-box filtering
         addBlockedDomain("tiktok.com");
-        addBlockedDomain("tiktokv.com");
-        addBlockedDomain("musical.ly");
         addBlockedDomain("roblox.com");
+        addBlockedDomain("pornhub.com");
+        addBlockedDomain("xvideos.com");
+        addBlockedDomain("xnxx.com");
+        addBlockedDomain("bet365.com");
+        addBlockedDomain("1xbet.com");
+        addBlockedDomain("doubleclick.net");
     }
 }
 

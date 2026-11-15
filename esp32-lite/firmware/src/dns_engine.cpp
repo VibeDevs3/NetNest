@@ -149,6 +149,12 @@ void DnsEngine::process() {
 
     g_registry.incrementTotalQueries();
 
+    // 0. Universal Filtering Gate: If global filtering is turned off or paused, bypass completely
+    if (!g_registry.isGlobalFilteringActive()) {
+        relayToUpstream(client_ip, client_port, _packet_buffer, len);
+        return;
+    }
+
     // 1. Device Registration & Protection Evaluation
     uint32_t raw_ip = (uint32_t)client_ip;
     DeviceEntry* dev = g_registry.getOrCreateDevice(raw_ip);

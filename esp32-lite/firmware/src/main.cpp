@@ -6,6 +6,7 @@
 #include <WiFi.h>
 #include <ESPmDNS.h>
 #include <LittleFS.h>
+#include <ArduinoJson.h>
 #include <time.h>
 
 // Wi-Fi Credentials for testing / staging
@@ -43,13 +44,32 @@ void setup() {
     g_registry.init();
     Serial.println("[OK]  Device & Policy Registry Initialized");
 
-    // 3. Connect to Local Wi-Fi
+    // 3. Connect to Local Wi-Fi (Loaded from LittleFS or default)
+    String target_ssid = WIFI_SSID;
+    String target_pass = WIFI_PASS;
+    if (LittleFS.exists("/config/wifi.json")) {
+        File wf = LittleFS.open("/config/wifi.json", "r");
+        if (wf) {
+            JsonDocument wDoc;
+            if (deserializeJson(wDoc, wf) == DeserializationError::Ok) {
+                const char* s = wDoc["ssid"] | "";
+                const char* p = wDoc["password"] | "";
+                if (strlen(s) > 0) {
+                    target_ssid = String(s);
+                    target_pass = String(p);
+                    Serial.printf("[INFO] Loaded stored Wi-Fi: %s\n", target_ssid.c_str());
+                }
+            }
+            wf.close();
+        }
+    }
+
     WiFi.mode(WIFI_STA);
-    WiFi.begin(WIFI_SSID, WIFI_PASS);
-    Serial.print("[INFO] Connecting to Wi-Fi");
+    WiFi.begin(target_ssid.c_str(), target_pass.c_str());
+    Serial.printf("[INFO] Connecting to Wi-Fi '%s'", target_ssid.c_str());
 
     uint32_t start_connect = millis();
-    while (WiFi.status() != WL_CONNECTED && millis() - start_connect < 15000) {
+    while (WiFi.status() != WL_CONNECTED && millis() - start_connect < 12000) {
         delay(500);
         Serial.print(".");
     }
@@ -59,10 +79,10 @@ void setup() {
         Serial.print("[INFO] Local IP: ");
         Serial.println(WiFi.localIP());
     } else {
-        Serial.println("\n[WARN] Wi-Fi connection timed out. Starting fallback AP mode...");
-        WiFi.mode(WIFI_AP);
-        WiFi.softAP("NetNest-Lite-Setup", "netnest123");
-        Serial.print("[INFO] Setup AP IP: ");
+        Serial.println("\n[WARN] Wi-Fi connection timed out. Starting Setup Hotspot...");
+        WiFi.mode(WIFI_AP_STA);
+        WiFi.softAP("NetNest-Lite-Setup", "");
+        Serial.print("[INFO] Setup Hotspot IP: ");
         Serial.println(WiFi.softAPIP());
     }
 

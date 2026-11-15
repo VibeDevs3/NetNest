@@ -1,6 +1,7 @@
 #include "rest_server.h"
 #include "device_registry.h"
 #include <ArduinoJson.h>
+#include <LittleFS.h>
 #include <WiFi.h>
 
 RestServer g_rest_server;
@@ -27,21 +28,134 @@ void RestServer::setupRoutes() {
         request->send(200, "application/json", res);
     });
 
-    // 2. AuthApi (Compatibility for Android Box Pairing)
+    // 2. AuthApi (Exact Box Passcode Security matching NetNest One)
     _server.on("/api/v1/auth/status", HTTP_GET, [](AsyncWebServerRequest *request) {
-        request->send(200, "application/json", "{\"is_initialized\":true}");
+        bool is_init = false;
+        if (LittleFS.exists("/config/auth.json")) {
+            File f = LittleFS.open("/config/auth.json", "r");
+            if (f) {
+                JsonDocument doc;
+                if (deserializeJson(doc, f) == DeserializationError::Ok) {
+                    if (doc["passcode"].is<String>() && doc["passcode"].as<String>().length() >= 4) {
+                        is_init = true;
+                    }
+                }
+                f.close();
+            }
+        }
+        JsonDocument resDoc;
+        resDoc["is_initialized"] = is_init;
+        String res;
+        serializeJson(resDoc, res);
+        request->send(200, "application/json", res);
     });
+
+    _server.on("/api/v1/auth/setup", HTTP_POST, 
+        [](AsyncWebServerRequest *request) {}, nullptr,
+        [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
+            JsonDocument doc;
+            if (deserializeJson(doc, data, len) == DeserializationError::Ok) {
+                String pass = doc["password"] | doc["passcode"] | "";
+                String user = doc["username"] | "admin";
+                if (pass.length() >= 4) {
+                    JsonDocument authDoc;
+                    authDoc["username"] = user;
+                    authDoc["passcode"] = pass;
+                    File f = LittleFS.open("/config/auth.json", "w");
+                    if (f) {
+                        serializeJson(authDoc, f);
+                        f.close();
+                        request->send(201, "application/json", "{\"id\":1,\"username\":\"admin\"}");
+                        return;
+                    }
+                }
+            }
+            request->send(400, "application/json", "{\"detail\":\"Passcode setup failed\"}");
+        }
+    );
+
+    _server.on("/api/v1/auth/login", HTTP_POST, 
+        [](AsyncWebServerRequest *request) {}, nullptr,
+        [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
+            JsonDocument doc;
+            if (deserializeJson(doc, data, len) == DeserializationError::Ok) {
+                String pass = doc["password"] | doc["passcode"] | "";
+                String storedPass = "";
+                if (LittleFS.exists("/config/auth.json")) {
+                    File f = LittleFS.open("/config/auth.json", "r");
+                    if (f) {
+                        JsonDocument authDoc;
+                        if (deserializeJson(authDoc, f) == DeserializationError::Ok) {
+                            storedPass = authDoc["passcode"].as<String>();
+                        }
+                        f.close();
+                    }
+                }
+                if (pass.length() > 0 && pass == storedPass) {
+                    request->send(200, "application/json", "{\"access_token\":\"netnest_lite_session_token\",\"token_type\":\"bearer\"}");
+                    return;
+                }
+            }
+            request->send(401, "application/json", "{\"detail\":\"Invalid passcode credentials\"}");
+        }
+    );
+
+    _server.on("/api/v1/auth/password", HTTP_PUT,
+        [](AsyncWebServerRequest *request) {}, nullptr,
+        [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
+            JsonDocument doc;
+            if (deserializeJson(doc, data, len) == DeserializationError::Ok) {
+                String curr = doc["current_password"] | doc["current_passcode"] | "";
+                String next = doc["new_password"] | doc["new_passcode"] | "";
+                String storedPass = "";
+                if (LittleFS.exists("/config/auth.json")) {
+                    File f = LittleFS.open("/config/auth.json", "r");
+                    if (f) {
+                        JsonDocument authDoc;
+                        if (deserializeJson(authDoc, f) == DeserializationError::Ok) {
+                            storedPass = authDoc["passcode"].as<String>();
+                        }
+                        f.close();
+                    }
+                }
+                if (curr == storedPass && next.length() >= 4) {
+                    JsonDocument authDoc;
+                    authDoc["username"] = "admin";
+                    authDoc["passcode"] = next;
+                    File f = LittleFS.open("/config/auth.json", "w");
+                    if (f) {
+                        serializeJson(authDoc, f);
+                        f.close();
+                        request->send(200, "application/json", "{\"access_token\":\"netnest_lite_session_token\",\"token_type\":\"bearer\"}");
+                        return;
+                    }
+                }
+            }
+            request->send(400, "application/json", "{\"detail\":\"Passcode update failed\"}");
+        }
+    );
 
     _server.on("/api/v1/auth/me", HTTP_GET, [](AsyncWebServerRequest *request) {
         request->send(200, "application/json", "{\"id\":1,\"username\":\"admin\"}");
     });
 
-    _server.on("/api/v1/auth/login", HTTP_POST, [](AsyncWebServerRequest *request) {
-        request->send(200, "application/json", "{\"access_token\":\"netnest_lite_session_token\",\"token_type\":\"bearer\"}");
-    });
-
     _server.on("/api/v1/auth/logout", HTTP_POST, [](AsyncWebServerRequest *request) {
         request->send(200, "application/json", "{\"status\":\"ok\"}");
+    });
+
+    _server.on("/api/v1/system/factory-reset", HTTP_POST, [](AsyncWebServerRequest *request) {
+        if (LittleFS.exists("/config/auth.json")) {
+            LittleFS.remove("/config/auth.json");
+        }
+        if (LittleFS.exists("/config/policies.json")) {
+            LittleFS.remove("/config/policies.json");
+        }
+        if (LittleFS.exists("/config/devices.json")) {
+            LittleFS.remove("/config/devices.json");
+        }
+        request->send(200, "application/json", "{\"success\":true,\"message\":\"Factory reset complete\"}");
+        delay(500);
+        ESP.restart();
     });
 
     // 3. System Metadata (For Android SystemApi & Flavor detection)
@@ -55,8 +169,13 @@ void RestServer::setupRoutes() {
         doc["dns_port"] = NETNEST_DNS_PORT;
         doc["dns_engine_version"] = "NetNest-Lite-1.0";
         doc["dns_latency_ms"] = 2;
-        doc["filtering_enabled"] = true;
-        doc["filtering_paused_until"] = nullptr;
+        doc["filtering_enabled"] = g_registry.isGlobalFilteringActive();
+        String paused_iso = g_registry.getPausedUntilIso();
+        if (paused_iso.length() > 0) {
+            doc["filtering_paused_until"] = paused_iso;
+        } else {
+            doc["filtering_paused_until"] = nullptr;
+        }
         doc["flavor"] = NETNEST_FLAVOR;
 
         JsonObject feats = doc["features"].to<JsonObject>();
@@ -72,7 +191,60 @@ void RestServer::setupRoutes() {
     });
 
     _server.on("/api/v1/system/filtering", HTTP_GET, [](AsyncWebServerRequest *request) {
-        request->send(200, "application/json", "{\"filtering_enabled\":true,\"paused_until\":null}");
+        JsonDocument doc;
+        doc["enabled"] = g_registry.isGlobalFilteringActive();
+        String paused = g_registry.getPausedUntilIso();
+        if (paused.length() > 0) {
+            doc["paused_until"] = paused;
+        } else {
+            doc["paused_until"] = nullptr;
+        }
+        String res;
+        serializeJson(doc, res);
+        request->send(200, "application/json", res);
+    });
+
+    _server.on("/api/v1/system/filtering", HTTP_PUT, [](AsyncWebServerRequest *request) {}, nullptr,
+        [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
+            JsonDocument doc;
+            if (deserializeJson(doc, data, len) == DeserializationError::Ok) {
+                bool enabled = doc["enabled"] | true;
+                g_registry.setGlobalFiltering(enabled);
+                JsonDocument resp;
+                resp["enabled"] = g_registry.isGlobalFilteringActive();
+                resp["paused_until"] = nullptr;
+                String res;
+                serializeJson(resp, res);
+                request->send(200, "application/json", res);
+            } else {
+                request->send(400, "application/json", "{\"detail\":\"Invalid payload\"}");
+            }
+        });
+
+    _server.on("/api/v1/system/filtering/pause", HTTP_POST, [](AsyncWebServerRequest *request) {}, nullptr,
+        [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
+            JsonDocument doc;
+            uint32_t duration = 15;
+            if (deserializeJson(doc, data, len) == DeserializationError::Ok) {
+                duration = doc["duration_minutes"] | 15;
+            }
+            g_registry.pauseGlobalFiltering(duration);
+            JsonDocument resp;
+            resp["enabled"] = false;
+            resp["paused_until"] = g_registry.getPausedUntilIso();
+            String res;
+            serializeJson(resp, res);
+            request->send(200, "application/json", res);
+        });
+
+    _server.on("/api/v1/system/filtering/resume", HTTP_POST, [](AsyncWebServerRequest *request) {
+        g_registry.resumeGlobalFiltering();
+        JsonDocument resp;
+        resp["enabled"] = true;
+        resp["paused_until"] = nullptr;
+        String res;
+        serializeJson(resp, res);
+        request->send(200, "application/json", res);
     });
 
     // 4. List Connected Devices
