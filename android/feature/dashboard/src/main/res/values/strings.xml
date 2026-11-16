@@ -199,7 +199,7 @@
     <string name="dashboard_pause_desc">Temporary pause protection for all child profiles</string>
     <string name="dashboard_pause_desc_devices">Temporary pause protection for all devices</string>
     <string name="dashboard_lite_blocked_domains_title">Blocked Domains</string>
-    <string name="dashboard_lite_blocked_domains_desc">Built-in protection already blocks adult sites, gambling, and common distractions on every device.</string>
+    <string name="dashboard_lite_blocked_domains_desc">Built-in protection blocks short-form video, adult sites, ads, and malware on every protected device.</string>
     <string name="dashboard_lite_blocked_domains_add">Add Domain</string>
     <string name="dashboard_lite_devices_title">Devices</string>
     <string name="dashboard_lite_devices_empty">No devices in this filter</string>
@@ -208,11 +208,13 @@
     <string name="dashboard_lite_device_dns">DNS protection</string>
     <string name="dashboard_lite_device_ip">IP address</string>
     <string name="dashboard_lite_device_mac">MAC address</string>
-    <string name="dashboard_lite_blocked_chip_tiktok">TikTok</string>
-    <string name="dashboard_lite_blocked_chip_roblox">Roblox</string>
-    <string name="dashboard_lite_blocked_chip_adult">Adult sites</string>
-    <string name="dashboard_lite_blocked_chip_gambling">Gambling</string>
-    <string name="dashboard_lite_blocked_chip_ads">Ads</string>
+    <string name="dashboard_lite_builtin_facebook_reels">Facebook Reels</string>
+    <string name="dashboard_lite_builtin_youtube_reels">YouTube Reels</string>
+    <string name="dashboard_lite_builtin_instagram_reels">Instagram Reels</string>
+    <string name="dashboard_lite_builtin_tiktok">TikTok</string>
+    <string name="dashboard_lite_builtin_adult">18+ Sites</string>
+    <string name="dashboard_lite_builtin_ads">Ads</string>
+    <string name="dashboard_lite_builtin_malware">Virus Sites</string>
     <string name="dashboard_pause_active">Protection paused until %1$s · All devices browsing unrestricted</string>
 
     <string name="dashboard_attention_filtering_off_title">DNS filtering is off</string>

@@ -344,15 +344,77 @@ void DeviceRegistry::loadFromStorage() {
             file.close();
         }
     } else {
-        // Pre-seed common high-friction and protection domains for immediate out-of-the-box filtering
-        addBlockedDomain("tiktok.com");
-        addBlockedDomain("roblox.com");
-        addBlockedDomain("pornhub.com");
-        addBlockedDomain("xvideos.com");
-        addBlockedDomain("xnxx.com");
-        addBlockedDomain("bet365.com");
-        addBlockedDomain("1xbet.com");
-        addBlockedDomain("doubleclick.net");
+        // Pre-seed the built-in out-of-the-box protection list.
+        // Keep in sync with android/.../LiteBuiltInBlocklist.kt and the simulator.
+        // DNS filtering cannot isolate Reels/Shorts from the rest of an app, so the
+        // Reels categories block the full parent platform by design.
+        static const char* const BUILTIN_DEFAULT_DOMAINS[] = {
+            // Facebook Reels (whole Facebook)
+            "facebook.com", "fb.com", "fb.watch", "fb.me", "fbcdn.net",
+            "fbsbx.com", "facebook.net", "messenger.com", "m.me",
+            // YouTube Reels / Shorts (whole YouTube)
+            "youtube.com", "youtu.be", "yt.be", "ytimg.com", "yt3.ggpht.com",
+            "ggpht.com", "googlevideo.com", "youtubei.googleapis.com",
+            "youtubekids.com", "youtube-nocookie.com", "youtubeeducation.com",
+            "youtubegaming.com",
+            // Instagram Reels (whole Instagram)
+            "instagram.com", "cdninstagram.com", "igcdn.com", "ig.me",
+            "instagr.am", "threads.net", "threads.com",
+            // TikTok
+            "tiktok.com", "tiktokv.com", "tiktokv.us", "tiktokcdn.com",
+            "tiktokcdn-in.com", "ttwstatic.com", "byteoversea.com",
+            "ibytedtos.com", "ibyteimg.com", "musical.ly",
+            // 18+ sites
+            "pornhub.com", "xvideos.com", "xvideos2.com", "xnxx.com",
+            "xhamster.com", "redtube.com", "youporn.com", "chaturbate.com",
+            "stripchat.com", "onlyfans.com", "fansly.com", "manyvids.com",
+            "cam4.com", "livejasmin.com", "bongacams.com", "camsoda.com",
+            "myfreecams.com", "brazzers.com", "spankbang.com", "beeg.com",
+            "porn.com", "tube8.com", "tnaflix.com", "hclips.com",
+            "upornia.com", "vjav.com", "javhd.com", "motherless.com",
+            "heavy-r.com", "eporner.com", "porntrex.com", "hqporner.com",
+            "pornhd.com", "pornone.com", "txxx.com", "ixxx.com",
+            "redgifs.com", "literotica.com", "youjizz.com", "jizzbunker.com",
+            "sunporno.com", "porn300.com", "pornhat.com", "vrporn.com",
+            "nhentai.net", "hanime.tv", "hentaihaven.xxx", "rule34.xxx",
+            "e621.net", "adultfriendfinder.com", "ashleymadison.com", "ome.tv",
+            "chatroulette.com",
+            // Ads & trackers
+            "doubleclick.net", "googlesyndication.com", "googleadservices.com",
+            "google-analytics.com", "googletagmanager.com",
+            "googletagservices.com", "adservice.google.com",
+            "amazon-adsystem.com", "adnxs.com", "appnexus.com", "criteo.com",
+            "criteo.net", "taboola.com", "outbrain.com", "moatads.com",
+            "scorecardresearch.com", "quantserve.com", "quantcount.com",
+            "zedo.com", "adcolony.com", "applovin.com",
+            "unityads.unity3d.com", "vungle.com", "chartboost.com",
+            "supersonicads.com", "mopub.com", "inmobi.com", "startapp.com",
+            "tapjoy.com", "adform.net", "smartadserver.com",
+            "rubiconproject.com", "pubmatic.com", "openx.net",
+            "casalemedia.com", "33across.com", "sharethrough.com", "teads.tv",
+            "spotxchange.com", "freewheel.tv", "adsafeprotected.com",
+            "serving-sys.com", "flashtalking.com", "mathtag.com",
+            "bluekai.com", "demdex.net", "krxd.net", "exelator.com",
+            "rlcdn.com", "agkn.com", "hotjar.com", "mixpanel.com",
+            "segment.io", "amplitude.com", "branch.io", "adjust.com",
+            "appsflyer.com", "kochava.com", "clarity.ms",
+            // Virus / malware / cryptomining
+            "malware-traffic-analysis.net", "vxvault.net",
+            "cybercrime-tracker.net", "malwaredomainlist.com", "bfore.ai",
+            "tracker.zemana.com", "amtso.org", "malware.wicar.org",
+            "coinhive.com", "coin-hive.com", "crypto-loot.com",
+            "cryptoloot.pro", "webminepool.com", "webmine.pro", "minero.cc",
+            "authedmine.com", "deepminer.net"
+        };
+
+        _domain_count = 0;
+        for (const char* domain : BUILTIN_DEFAULT_DOMAINS) {
+            if (_domain_count >= MAX_BLOCKED_DOMAINS) break;
+            strncpy(_blocked_domains[_domain_count], domain, MAX_DOMAIN_LEN - 1);
+            _blocked_domains[_domain_count][MAX_DOMAIN_LEN - 1] = '\0';
+            _domain_count++;
+        }
+        savePoliciesToStorage();
     }
 }
 

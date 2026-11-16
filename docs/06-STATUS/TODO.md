@@ -2,6 +2,14 @@
 
 This file tracks verified outstanding work.
 
+## Built-in Protection
+
+- [x] Replace the NetNest Lite out-of-the-box blocklist with Facebook Reels, YouTube Reels, Instagram Reels, TikTok, 18+ Sites, Ads, and Virus Sites.
+- [x] Mirror the built-in list in the ESP32 firmware and simulator.
+- [x] Add `ads` and `malware` backend categories plus Reels service aliases.
+- [x] Align the Add Domain bottom sheet: remove built-in platforms from the quick presets and reject built-in-covered domains in the ViewModel, keeping the existing sheet layout.
+- [ ] Physical-device acceptance: verify the seven built-in categories render on NetNest Lite, the Add Domain presets omit YouTube/Facebook/Instagram/TikTok, and seeded domains sinkhole correctly after a factory reset.
+
 ## Documentation
 
 - [ ] Confirm all documentation files are synchronized.

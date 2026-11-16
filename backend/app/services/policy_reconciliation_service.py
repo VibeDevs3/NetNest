@@ -31,6 +31,31 @@ CATEGORY_DOMAINS: Dict[str, List[str]] = {
     ],
     "p2p": [
         "thepiratebay.org", "1337x.to", "yts.mx", "rarbg.to", "torrentfreak.com", "tracker.opentrackr.org"
+    ],
+    "ads": [
+        "doubleclick.net", "googlesyndication.com", "googleadservices.com",
+        "google-analytics.com", "googletagmanager.com", "googletagservices.com",
+        "adservice.google.com", "amazon-adsystem.com", "adnxs.com",
+        "appnexus.com", "criteo.com", "criteo.net", "taboola.com",
+        "outbrain.com", "moatads.com", "scorecardresearch.com", "quantserve.com",
+        "quantcount.com", "zedo.com", "adcolony.com", "applovin.com",
+        "unityads.unity3d.com", "vungle.com", "chartboost.com",
+        "supersonicads.com", "mopub.com", "inmobi.com", "startapp.com",
+        "tapjoy.com", "adform.net", "smartadserver.com", "rubiconproject.com",
+        "pubmatic.com", "openx.net", "casalemedia.com", "33across.com",
+        "sharethrough.com", "teads.tv", "spotxchange.com", "freewheel.tv",
+        "adsafeprotected.com", "serving-sys.com", "flashtalking.com",
+        "mathtag.com", "bluekai.com", "demdex.net", "krxd.net", "exelator.com",
+        "rlcdn.com", "agkn.com", "hotjar.com", "mixpanel.com", "segment.io",
+        "amplitude.com", "branch.io", "adjust.com", "appsflyer.com",
+        "kochava.com", "clarity.ms"
+    ],
+    "malware": [
+        "malware-traffic-analysis.net", "vxvault.net", "cybercrime-tracker.net",
+        "malwaredomainlist.com", "bfore.ai", "tracker.zemana.com", "amtso.org",
+        "malware.wicar.org", "coinhive.com", "coin-hive.com", "crypto-loot.com",
+        "cryptoloot.pro", "webminepool.com", "webmine.pro", "minero.cc",
+        "authedmine.com", "deepminer.net"
     ]
 }
 
@@ -80,6 +105,12 @@ SERVICE_DOMAINS: Dict[str, List[str]] = {
         "efootball.konami.net", "e-football.konami.net", "my.konami.net", "prog.konami.net"
     ]
 }
+
+# Reels/Shorts cannot be isolated at the DNS layer, so these service keys
+# intentionally block the full parent platform (ADR-019).
+SERVICE_DOMAINS["facebook_reels"] = SERVICE_DOMAINS["facebook"]
+SERVICE_DOMAINS["youtube_reels"] = SERVICE_DOMAINS["youtube"]
+SERVICE_DOMAINS["instagram_reels"] = SERVICE_DOMAINS["instagram"]
 
 # Anti-Circumvention Shields: Blocks Android Private DNS (DoT), Apple iCloud Private Relay,
 # and well-known DoH resolvers so devices cannot bypass local LAN DNS.

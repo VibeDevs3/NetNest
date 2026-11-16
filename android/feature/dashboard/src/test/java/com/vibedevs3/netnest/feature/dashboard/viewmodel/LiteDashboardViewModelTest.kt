@@ -108,7 +108,7 @@ class LiteDashboardViewModelTest {
         assertEquals("ESP32-WROOM-32", state.boxModel)
         assertTrue(state.isFilteringEnabled)
         assertEquals(2, state.blockedDomains.size)
-        assertEquals("tiktok.com", state.blockedDomains[0].domain)
+        assertEquals("reddit.com", state.blockedDomains[0].domain)
         assertEquals(2, state.devices.size)
         assertEquals(1, state.activeDeviceCount)
         assertEquals(1, state.offlineDeviceCount)
@@ -182,10 +182,26 @@ class LiteDashboardViewModelTest {
 
         assertNotNull(viewModel.uiState.value.domainActionError)
 
-        viewModel.updateNewDomainInput("tiktok.com")
+        viewModel.updateNewDomainInput("reddit.com")
         viewModel.addBlockedDomain()
 
         assertEquals("Domain is already blocked", viewModel.uiState.value.domainActionError)
+    }
+
+    @Test
+    fun `addBlockedDomain rejects domains covered by built-in protection`() = runTest {
+        advanceUntilIdle()
+
+        viewModel.openAddDomainDialog()
+        viewModel.updateNewDomainInput("m.youtube.com")
+        viewModel.addBlockedDomain()
+
+        assertEquals(
+            "This domain is already covered by built-in protection",
+            viewModel.uiState.value.domainActionError
+        )
+        assertFalse(viewModel.uiState.value.isSavingDomain)
+        assertEquals(2, fakePolicyRepo.rules.size)
     }
 
     @Test
@@ -306,8 +322,8 @@ class LiteDashboardViewModelTest {
 
     private class FakePolicyRepo : PolicyRepository {
         val rules = mutableListOf(
-            PolicyRule(101, 1, "DOMAIN", "tiktok.com", "BLOCK", true),
-            PolicyRule(102, 1, "DOMAIN", "pornhub.com", "BLOCK", true)
+            PolicyRule(101, 1, "DOMAIN", "reddit.com", "BLOCK", true),
+            PolicyRule(102, 1, "DOMAIN", "discord.com", "BLOCK", true)
         )
         val policiesFlow = MutableStateFlow(
             listOf(Policy(id = 1, name = "Default", rules = rules.toList()))

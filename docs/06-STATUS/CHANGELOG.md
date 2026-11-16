@@ -1,5 +1,38 @@
 # NetNest — Changelog
 
+## 1.10.52 - NetNest Lite Add Domain Sheet Alignment
+
+### Changed
+- **Presets no longer offer already-blocked platforms**: Facebook, YouTube, Instagram, and TikTok were removed from the quick-pick row because the built-in Reels/TikTok categories already block them. The remaining presets (Reddit, Discord, Twitch, Netflix, Snapchat, X, Steam, Kick, 9GAG) are filtered against the built-in list at runtime.
+- **ViewModel guard**: `LiteDashboardViewModel.addBlockedDomain` rejects domains covered by built-in protection, including subdomains, so a rule that the UI hides can never be created through another path.
+- **Sheet layout unchanged**: the "Already included" card, input, presets, and CTA keep the previously approved design. Built-in chips and removable user chips stay in the same card, and user chips now share the built-in chip's 28 dp height.
+
+### Refactor
+- Moved `LiteBuiltInBlocklist.kt` from `ui.components` to the module's `model` package and added `liteBuiltInCategoryFor()`, a suffix matcher that mirrors the firmware's rule semantics. Both the dashboard card and the sheet now derive "is this domain built-in?" from it.
+
+### Verification
+- `:feature:dashboard:testDebugUnitTest` passes: `LiteBuiltInBlocklistTest` 9/9 (category order, union integrity, hostname validity, Reels scope, exact/subdomain/URL matching, near-miss rejection) and `LiteDashboardViewModelTest` 11/11.
+- `:app:assembleDebug` passes with zero Kotlin warnings.
+
+## 1.10.51 - Built-in Protection Blocklist Refresh
+
+### Changed
+- **Replaced the NetNest Lite out-of-the-box blocklist** with seven parent-facing categories:
+  - Facebook Reels, YouTube Reels, Instagram Reels, TikTok, 18+ Sites, Ads, and Virus Sites.
+- **Canonical blocklist definition (`LiteBuiltInBlocklist.kt`)**: Added `LITE_BUILT_IN_CATEGORIES` as the single source of truth for category labels and domains. `LITE_BUILT_IN_DOMAINS` is derived from it.
+- **Reels scope is explicit**: DNS filtering only sees hostnames, so Reels/Shorts cannot be isolated from their parent app. The Reels categories intentionally block the full parent platform (`facebook.com`, `youtube.com`, `instagram.com`), matching the approved decision.
+- **UI parity**: `LiteBlockedDomainsCard` and `LiteBlockedDomainsBottomSheet` now render the seven category chips from the canonical list. Removed the old TikTok/Roblox/Adult/Gambling/Ads chip strings.
+- **ESP32 firmware (`device_registry.cpp`)**: Replaced the 8-domain pre-seed with the full 7-category list. Seeding writes `/config/policies.json` once instead of once per domain.
+- **ESP32 simulator (`netnest_lite_sim.py`)**: Mirrored the firmware built-in list so simulator and hardware behave identically.
+- **Backend (`policy_reconciliation_service.py`)**: Added `ads` and `malware` categories plus `facebook_reels`, `youtube_reels`, and `instagram_reels` service aliases for NetNest Pro parity.
+
+### Verification
+- `:feature:dashboard:compileDebugKotlin` and `:feature:dashboard:testDebugUnitTest` pass with zero Kotlin warnings.
+- New `LiteBuiltInBlocklistTest` (5 cases) locks the contract: category order, union integrity, hostname validity, Reels parent-platform scope, and non-empty categories.
+- ESP32 firmware built successfully via PlatformIO (`esp32-lite/bin/firmware.bin` refreshed).
+- ESP32 simulator tests: 6/6 passing.
+- Backend policy reconciliation tests: 19/19 passing.
+
 ## 1.10.50 - Hardware-Adaptive UI & NetNest Lite Blocked Domains Bottom Sheet
 
 ### Added

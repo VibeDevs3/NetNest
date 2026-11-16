@@ -47,19 +47,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.vibedevs3.netnest.feature.dashboard.R
-import com.vibedevs3.netnest.feature.devices.model.DeviceUiModel
-import com.vibedevs3.netnest.feature.devices.ui.DeviceCard
-import com.vibedevs3.netnest.feature.devices.ui.DeviceFilterPill
-import com.vibedevs3.netnest.feature.devices.ui.DeviceRenameDialog
-import com.vibedevs3.netnest.feature.devices.ui.components.DeviceDetailsBottomSheet
+import com.vibedevs3.netnest.feature.dashboard.model.LITE_BUILT_IN_CATEGORIES
+import com.vibedevs3.netnest.feature.dashboard.model.liteBuiltInCategoryFor
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeBoxProtectionStrip
-import com.vibedevs3.netnest.feature.dashboard.ui.components.LITE_BUILT_IN_DOMAINS
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeTopAppBar
 import com.vibedevs3.netnest.feature.dashboard.ui.components.LiteBlockedDomainsBottomSheet
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.LiteBlockedDomain
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.LiteDashboardViewModel
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.LiteDeviceFilter
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.LiteDeviceUiModel
+import com.vibedevs3.netnest.feature.devices.model.DeviceUiModel
+import com.vibedevs3.netnest.feature.devices.ui.DeviceCard
+import com.vibedevs3.netnest.feature.devices.ui.DeviceFilterPill
+import com.vibedevs3.netnest.feature.devices.ui.DeviceRenameDialog
+import com.vibedevs3.netnest.feature.devices.ui.components.DeviceDetailsBottomSheet
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -202,15 +203,9 @@ private fun LiteBlockedDomainsCard(
 ) {
     val extraDomains = domains
         .map { it.domain }
-        .filter { it.isNotBlank() && it.lowercase() !in LITE_BUILT_IN_DOMAINS }
+        .filter { it.isNotBlank() && liteBuiltInCategoryFor(it) == null }
         .distinct()
-    val contextLabels = listOf(
-        stringResource(R.string.dashboard_lite_blocked_chip_tiktok),
-        stringResource(R.string.dashboard_lite_blocked_chip_roblox),
-        stringResource(R.string.dashboard_lite_blocked_chip_adult),
-        stringResource(R.string.dashboard_lite_blocked_chip_gambling),
-        stringResource(R.string.dashboard_lite_blocked_chip_ads)
-    )
+    val contextLabels = LITE_BUILT_IN_CATEGORIES.map { stringResource(it.labelResId) }
 
     Surface(
         shape = RoundedCornerShape(24.dp),

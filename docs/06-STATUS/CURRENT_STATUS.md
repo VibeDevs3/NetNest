@@ -20,6 +20,18 @@ NetNest is a local parental-control appliance connected to the existing home rou
 ### Android
 Kotlin + Jetpack Compose
 
+### Built-in Protection Blocklist Refresh (2026-11-16)
+- **Seven parent-facing built-in categories**: Facebook Reels, YouTube Reels, Instagram Reels, TikTok, 18+ Sites, Ads, and Virus Sites replace the previous TikTok/Roblox/Adult/Gambling/Ads seed.
+- **Canonical source of truth**: `LiteBuiltInBlocklist.kt` (now in the module's `model` package) defines `LITE_BUILT_IN_CATEGORIES` (label + domains) and derives `LITE_BUILT_IN_DOMAINS`. Both the Lite dashboard card and the Add Domain bottom sheet render the category chips from this list.
+- **Domain lookup**: `liteBuiltInCategoryFor()` normalizes pasted URLs and matches exact domains plus subdomains (`m.youtube.com` → YouTube Reels), mirroring the firmware's suffix rule.
+- **Reels scope**: DNS filtering is hostname-only, so Reels/Shorts cannot be isolated from their parent app. The Reels categories block the full parent platform (`facebook.com`, `youtube.com`, `instagram.com`) by design.
+- **Add Domain sheet aligned**: quick presets exclude built-in platforms and the sheet keeps its previously approved layout (built-in chips plus removable user chips in one card). `LiteDashboardViewModel.addBlockedDomain` rejects built-in-covered domains, including subdomains.
+- **Enforcement parity**:
+  - ESP32 firmware (`device_registry.cpp`) seeds the full list into `/config/policies.json` once on first boot/factory reset.
+  - ESP32 simulator (`netnest_lite_sim.py`) mirrors the same list.
+  - Backend (`policy_reconciliation_service.py`) adds `ads` and `malware` categories plus `facebook_reels`, `youtube_reels`, and `instagram_reels` service aliases for NetNest Pro.
+- **Verification**: `:feature:dashboard:testDebugUnitTest` passes (`LiteBuiltInBlocklistTest` 9/9, `LiteDashboardViewModelTest` 11/11); `:app:assembleDebug` passes with zero Kotlin warnings; PlatformIO firmware build succeeds and `esp32-lite/bin/firmware.bin` is refreshed; simulator tests 6/6 and backend policy tests 19/19 pass.
+
 ### Hardware-Adaptive Navigation & NetNest Lite Blocked Domains Bottom Sheet (2026-11-16)
 - **Role/Hardware-Adaptive Navigation Architecture**: In `MainScreen`, app UI adapts strictly to the active box hardware type:
   - `NETNEST_ONE` retains the full 5-tab suite (`Home`, `Children`, `Devices`, `Activity`, `More`).

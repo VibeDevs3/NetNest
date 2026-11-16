@@ -1,20 +1,22 @@
 package com.vibedevs3.netnest.feature.dashboard.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -39,21 +41,22 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
+import com.vibedevs3.netnest.feature.dashboard.model.LITE_BUILT_IN_CATEGORIES
+import com.vibedevs3.netnest.feature.dashboard.model.liteBuiltInCategoryFor
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.LiteBlockedDomain
 
 private data class PresetDomain(
@@ -62,23 +65,12 @@ private data class PresetDomain(
     val iconResId: Int
 )
 
-internal val LITE_BUILT_IN_DOMAINS = setOf(
-    "tiktok.com",
-    "roblox.com",
-    "pornhub.com",
-    "xvideos.com",
-    "xnxx.com",
-    "bet365.com",
-    "1xbet.com",
-    "doubleclick.net"
-)
-
 /**
  * Bottom Sheet for managing NetNest Lite Blocked Domains.
  * Follows the design pattern of [AddDomainRuleBottomSheet] in `:feature:profiles`:
- * - Clean Header with Title, Subtitle, and Close button
+ * - Clean header with title and close button
  * - Target domain text input with globe icon and validation
- * - Popular website quick preset chips (TikTok, Reddit, Discord, Netflix, etc.)
+ * - Popular website quick preset chips (Reddit, Discord, Netflix, etc.)
  * - Primary borderless CTA pill button
  * - Live list of built-in and user-added active rules with 1-tap delete
  */
@@ -95,9 +87,10 @@ fun LiteBlockedDomainsBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Built-in categories already cover these platforms in full, so they are not
+    // offered as quick-add presets. Everything else is a valid extra rule.
     val blockPresets = remember {
         listOf(
-            PresetDomain("TikTok", "tiktok.com", com.vibedevs3.netnest.feature.profiles.R.drawable.ic_logo_tiktok),
             PresetDomain("Reddit", "reddit.com", com.vibedevs3.netnest.feature.profiles.R.drawable.ic_logo_reddit),
             PresetDomain("Discord", "discord.com", com.vibedevs3.netnest.feature.profiles.R.drawable.ic_logo_discord),
             PresetDomain("Twitch", "twitch.tv", com.vibedevs3.netnest.feature.profiles.R.drawable.ic_logo_twitch),
@@ -105,9 +98,6 @@ fun LiteBlockedDomainsBottomSheet(
             PresetDomain("Snapchat", "snapchat.com", com.vibedevs3.netnest.feature.profiles.R.drawable.ic_logo_snapchat),
             PresetDomain("X", "x.com", com.vibedevs3.netnest.feature.profiles.R.drawable.ic_logo_x),
             PresetDomain("Steam", "steampowered.com", com.vibedevs3.netnest.feature.profiles.R.drawable.ic_logo_steam),
-            PresetDomain("YouTube", "youtube.com", com.vibedevs3.netnest.feature.profiles.R.drawable.ic_logo_youtube),
-            PresetDomain("Facebook", "facebook.com", com.vibedevs3.netnest.feature.profiles.R.drawable.ic_logo_facebook),
-            PresetDomain("Instagram", "instagram.com", com.vibedevs3.netnest.feature.profiles.R.drawable.ic_logo_instagram),
             PresetDomain("Kick", "kick.com", com.vibedevs3.netnest.feature.profiles.R.drawable.ic_logo_kick),
             PresetDomain("9GAG", "9gag.com", com.vibedevs3.netnest.feature.profiles.R.drawable.ic_logo_9gag)
         )
@@ -169,7 +159,9 @@ fun LiteBlockedDomainsBottomSheet(
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 BuiltInIncludedNote(
-                    extraDomains = domains.filter { it.domain.lowercase() !in LITE_BUILT_IN_DOMAINS },
+                    extraDomains = domains.filter {
+                        it.domain.isNotBlank() && liteBuiltInCategoryFor(it.domain) == null
+                    },
                     onDeleteDomain = onDeleteDomain
                 )
 
@@ -351,8 +343,8 @@ private fun BuiltInIncludedNote(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf("TikTok", "Roblox", "Adult sites", "Gambling", "Ads").forEach { label ->
-                    BuiltInDomainChip(label = label)
+                LITE_BUILT_IN_CATEGORIES.forEach { category ->
+                    BuiltInDomainChip(label = stringResource(category.labelResId))
                 }
                 extraDomains.forEach { domain ->
                     ExtraDomainChip(
@@ -365,19 +357,28 @@ private fun BuiltInIncludedNote(
     }
 }
 
+/** Shared chip height so built-in and removable chips line up exactly in the FlowRow. */
+private val DomainChipHeight = 28.dp
+
 @Composable
 private fun BuiltInDomainChip(label: String) {
     Surface(
         shape = RoundedCornerShape(50),
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-        )
+        Box(
+            modifier = Modifier
+                .heightIn(min = DomainChipHeight)
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -391,7 +392,9 @@ private fun ExtraDomainChip(
         color = MaterialTheme.colorScheme.primaryContainer
     ) {
         Row(
-            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            modifier = Modifier
+                .heightIn(min = DomainChipHeight)
+                .padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -400,15 +403,18 @@ private fun ExtraDomainChip(
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 maxLines = 1
             )
-            IconButton(
-                onClick = onRemove,
-                modifier = Modifier.size(28.dp)
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onRemove),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = "Remove $label",
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(14.dp)
                 )
             }
         }

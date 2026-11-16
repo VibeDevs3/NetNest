@@ -109,17 +109,17 @@ class TestNetNestLiteEngine(unittest.TestCase):
         rule_url = f"http://127.0.0.1:{TEST_HTTP_PORT}/api/v1/policies/1/rules"
         req_add = urllib.request.Request(
             rule_url,
-            data=json.dumps({"type": "DOMAIN", "target": "instagram.com", "action": "BLOCK"}).encode(),
+            data=json.dumps({"type": "DOMAIN", "target": "example-block-test.com", "action": "BLOCK"}).encode(),
             headers={"Content-Type": "application/json"},
             method="POST"
         )
         with urllib.request.urlopen(req_add) as res:
             self.assertEqual(res.status, 201)
             rule = json.loads(res.read().decode())
-            self.assertEqual(rule["target"], "instagram.com")
+            self.assertEqual(rule["target"], "example-block-test.com")
             rule_id = rule["id"]
 
-        self.assertTrue(is_domain_blocked("instagram.com"))
+        self.assertTrue(is_domain_blocked("example-block-test.com"))
 
         # 4. Delete rule
         del_url = f"http://127.0.0.1:{TEST_HTTP_PORT}/api/v1/policies/rules/{rule_id}"
@@ -127,7 +127,7 @@ class TestNetNestLiteEngine(unittest.TestCase):
         with urllib.request.urlopen(req_del) as res:
             self.assertEqual(res.status, 200)
 
-        self.assertFalse(is_domain_blocked("instagram.com"))
+        self.assertFalse(is_domain_blocked("example-block-test.com"))
 
 if __name__ == "__main__":
     unittest.main()

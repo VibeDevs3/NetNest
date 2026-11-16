@@ -21,6 +21,7 @@ import com.vibedevs3.netnest.domain.policy.usecase.DeletePolicyRuleUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.ObservePoliciesUseCase
 import com.vibedevs3.netnest.domain.policy.usecase.SyncPoliciesUseCase
 import com.vibedevs3.netnest.feature.dashboard.model.UserUiModel
+import com.vibedevs3.netnest.feature.dashboard.model.liteBuiltInCategoryFor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -281,6 +282,13 @@ class LiteDashboardViewModel @Inject constructor(
         val cleanDomain = domain.removePrefix("http://").removePrefix("https://").substringBefore("/")
         if (!cleanDomain.contains(".")) {
             _uiState.update { it.copy(domainActionError = "Enter a valid domain name (e.g. example.com)") }
+            return
+        }
+
+        if (liteBuiltInCategoryFor(cleanDomain) != null) {
+            _uiState.update {
+                it.copy(domainActionError = "This domain is already covered by built-in protection")
+            }
             return
         }
 
