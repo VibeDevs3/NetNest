@@ -332,11 +332,16 @@ class ConnectBoxViewModel @Inject constructor(
         discoveryJob?.cancel()
         discoveryJob = null
         _uiState.update {
+            val targetStep = when {
+                it.configuredBoxUrl != null -> SetupWizardStep.ACTIVE_CONNECTED
+                it.discoveredBoxes.isNotEmpty() -> SetupWizardStep.CANDIDATES_DISCOVERED
+                it.hasScanned -> SetupWizardStep.NO_BOX_FOUND
+                else -> SetupWizardStep.HARDWARE_GUIDE
+            }
             it.copy(
                 isScanning = false,
-                hasScanned = true,
                 discoveryStatus = BoxDiscoveryStatus.CANCELLED,
-                wizardStep = if (it.configuredBoxUrl != null) SetupWizardStep.ACTIVE_CONNECTED else SetupWizardStep.HARDWARE_GUIDE
+                wizardStep = targetStep
             )
         }
     }

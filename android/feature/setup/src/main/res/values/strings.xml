@@ -13,9 +13,9 @@
     <string name="connect_box_guide_header_title">NetNest Box Setup</string>
     <string name="connect_box_guide_header_subtitle">Follow these quick steps to prepare your NetNest hardware appliance before scanning.</string>
     <string name="connect_box_step_power_title">1. Power On Appliance</string>
-    <string name="connect_box_step_power_desc">Connect the power adapter to the DC-in jack and plug it into a power outlet.</string>
+    <string name="connect_box_step_power_desc">Connect power to your NetNest Box (DC adapter for NetNest One, USB-C for NetNest Lite).</string>
     <string name="connect_box_step_lan_title">2. Connect to Router</string>
-    <string name="connect_box_step_lan_desc">Connect the Ethernet cable from the NetNest LAN port to your home router.</string>
+    <string name="connect_box_step_lan_desc">For NetNest One: Connect the Ethernet cable to your router LAN port. (NetNest Lite connects via Wi-Fi).</string>
     <string name="connect_box_step_wifi_title">3. Join Home Wi-Fi</string>
     <string name="connect_box_step_wifi_desc">Ensure your phone is connected to the same home Wi-Fi network (not mobile data).</string>
     <string name="connect_box_guide_start_scan">Search for NetNest Box</string>

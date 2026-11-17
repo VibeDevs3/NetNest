@@ -292,9 +292,6 @@ fun ConnectBoxContent(
             when (uiState.wizardStep) {
                 SetupWizardStep.HARDWARE_GUIDE -> {
                     HardwareSetupGuideSection(
-                        selectedHardwareTab = uiState.selectedHardwareTab,
-                        onSelectHardwareTab = onSelectHardwareTab,
-                        onOpenLiteSetup = onOpenLiteSetup,
                         showPermissionRationale = uiState.showPermissionRationale,
                         onStartDiscovery = onStartDiscovery,
                         onGrantPermission = onGrantPermission,
@@ -306,7 +303,7 @@ fun ConnectBoxContent(
                     RadarScanningSection(
                         onStopDiscovery = {
                             onStopDiscovery()
-                            onBackToHardwareGuide()
+                            onNavigateBack()
                         }
                     )
                 }
@@ -400,9 +397,6 @@ fun ConnectBoxContent(
                             }
                             BoxConnectionState.NOT_CONFIGURED -> {
                                 HardwareSetupGuideSection(
-                                    selectedHardwareTab = uiState.selectedHardwareTab,
-                                    onSelectHardwareTab = onSelectHardwareTab,
-                                    onOpenLiteSetup = onOpenLiteSetup,
                                     showPermissionRationale = uiState.showPermissionRationale,
                                     onStartDiscovery = onStartDiscovery,
                                     onGrantPermission = onGrantPermission,
@@ -412,9 +406,6 @@ fun ConnectBoxContent(
                         }
                     } else {
                         HardwareSetupGuideSection(
-                            selectedHardwareTab = uiState.selectedHardwareTab,
-                            onSelectHardwareTab = onSelectHardwareTab,
-                            onOpenLiteSetup = onOpenLiteSetup,
                             showPermissionRationale = uiState.showPermissionRationale,
                             onStartDiscovery = onStartDiscovery,
                             onGrantPermission = onGrantPermission,
@@ -562,131 +553,42 @@ private fun ConnectBoxPillButton(
     }
 }
 
-@Composable
-private fun ApplianceSelector(
-    selectedTab: ApplianceHardwareTab,
-    onSelectTab: (ApplianceHardwareTab) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = NetNestPillShape,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            val oneSelected = selectedTab == ApplianceHardwareTab.NETNEST_ONE
-            Surface(
-                onClick = { onSelectTab(ApplianceHardwareTab.NETNEST_ONE) },
-                shape = NetNestPillShape,
-                color = if (oneSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(R.string.connect_box_tab_one),
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontWeight = if (oneSelected) FontWeight.Bold else FontWeight.Medium
-                        ),
-                        color = if (oneSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            val liteSelected = selectedTab == ApplianceHardwareTab.NETNEST_LITE
-            Surface(
-                onClick = { onSelectTab(ApplianceHardwareTab.NETNEST_LITE) },
-                shape = NetNestPillShape,
-                color = if (liteSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(R.string.connect_box_tab_lite),
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontWeight = if (liteSelected) FontWeight.Bold else FontWeight.Medium
-                        ),
-                        color = if (liteSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-    }
-}
-
 /**
  * First-run hardware steps before mDNS search.
  */
 @Composable
 private fun HardwareSetupGuideSection(
-    selectedHardwareTab: ApplianceHardwareTab,
-    onSelectHardwareTab: (ApplianceHardwareTab) -> Unit,
-    onOpenLiteSetup: () -> Unit,
     showPermissionRationale: Boolean,
     onStartDiscovery: () -> Unit,
     onGrantPermission: () -> Unit,
     onDismissPermissionRationale: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isOne = selectedHardwareTab == ApplianceHardwareTab.NETNEST_ONE
-    val steps = if (isOne) {
-        listOf(
-            Triple(
-                com.vibedevs3.netnest.core.ui.R.drawable.ic_power,
-                stringResource(R.string.connect_box_step_power_title),
-                stringResource(R.string.connect_box_step_power_desc)
-            ),
-            Triple(
-                com.vibedevs3.netnest.core.ui.R.drawable.ic_ethernet,
-                stringResource(R.string.connect_box_step_lan_title),
-                stringResource(R.string.connect_box_step_lan_desc)
-            ),
-            Triple(
-                com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi,
-                stringResource(R.string.connect_box_step_wifi_title),
-                stringResource(R.string.connect_box_step_wifi_desc)
-            )
+    val steps = listOf(
+        Triple(
+            com.vibedevs3.netnest.core.ui.R.drawable.ic_power,
+            stringResource(R.string.connect_box_step_power_title),
+            stringResource(R.string.connect_box_step_power_desc)
+        ),
+        Triple(
+            com.vibedevs3.netnest.core.ui.R.drawable.ic_ethernet,
+            stringResource(R.string.connect_box_step_lan_title),
+            stringResource(R.string.connect_box_step_lan_desc)
+        ),
+        Triple(
+            com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi,
+            stringResource(R.string.connect_box_step_wifi_title),
+            stringResource(R.string.connect_box_step_wifi_desc)
         )
-    } else {
-        listOf(
-            Triple(
-                com.vibedevs3.netnest.core.ui.R.drawable.ic_power,
-                stringResource(R.string.connect_box_lite_step_power_title),
-                stringResource(R.string.connect_box_lite_step_power_desc)
-            ),
-            Triple(
-                com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi,
-                stringResource(R.string.connect_box_lite_step_ap_title),
-                stringResource(R.string.connect_box_lite_step_ap_desc)
-            ),
-            Triple(
-                com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box,
-                stringResource(R.string.connect_box_lite_step_setup_title),
-                stringResource(R.string.connect_box_lite_step_setup_desc)
-            )
-        )
-    }
+    )
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        ApplianceSelector(
-            selectedTab = selectedHardwareTab,
-            onSelectTab = onSelectHardwareTab
-        )
-
         ConnectBoxHeroCard(
-            title = if (isOne) stringResource(R.string.connect_box_device_name) else stringResource(R.string.connect_box_lite_model_name),
-            subtitle = if (isOne) stringResource(R.string.connect_box_guide_header_subtitle) else stringResource(R.string.connect_box_lite_guide_header_subtitle)
+            title = stringResource(R.string.connect_box_model_name),
+            subtitle = stringResource(R.string.connect_box_guide_header_subtitle)
         ) {
             NetNestBoxHeroIcon()
         }
@@ -708,7 +610,7 @@ private fun HardwareSetupGuideSection(
             }
         }
 
-        if (showPermissionRationale && isOne) {
+        if (showPermissionRationale) {
             NetNestAttentionBanner(
                 title = stringResource(R.string.connect_box_permission_title),
                 detail = stringResource(R.string.connect_box_permission_desc),
@@ -727,31 +629,17 @@ private fun HardwareSetupGuideSection(
             }
         }
 
-        if (isOne) {
-            ConnectBoxPillButton(
-                text = stringResource(R.string.connect_box_guide_start_scan),
-                onClick = onStartDiscovery,
-                icon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            )
-        } else {
-            ConnectBoxPillButton(
-                text = stringResource(R.string.connect_box_lite_start_setup),
-                onClick = onOpenLiteSetup,
-                icon = {
-                    Icon(
-                        painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            )
-        }
+        ConnectBoxPillButton(
+            text = stringResource(R.string.connect_box_guide_start_scan),
+            onClick = onStartDiscovery,
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        )
     }
 }
 
