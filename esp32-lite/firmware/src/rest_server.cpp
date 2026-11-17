@@ -1,5 +1,6 @@
 #include "rest_server.h"
 #include "device_registry.h"
+#include "web_setup_page.h"
 #include <ArduinoJson.h>
 #include <LittleFS.h>
 #include <WiFi.h>
@@ -164,6 +165,35 @@ void RestServer::setupRoutes() {
         ESP.restart();
     });
 
+    _server.on("/api/v1/system/wifi/scan", HTTP_GET, [](AsyncWebServerRequest *request) {
+        int n = WiFi.scanComplete();
+        if (n == -2) {
+            WiFi.scanNetworks(true);
+            request->send(202, "application/json", "{\"status\":\"scanning\"}");
+            return;
+        }
+        if (n == -1) {
+            request->send(202, "application/json", "{\"status\":\"scanning\"}");
+            return;
+        }
+
+        JsonDocument doc;
+        JsonArray arr = doc.to<JsonArray>();
+        for (int i = 0; i < n && i < 20; ++i) {
+            String ssid = WiFi.SSID(i);
+            if (ssid.length() == 0) continue;
+            JsonObject obj = arr.add<JsonObject>();
+            obj["ssid"] = ssid;
+            obj["rssi"] = WiFi.RSSI(i);
+            obj["secure"] = (WiFi.encryptionType(i) != WIFI_AUTH_OPEN);
+        }
+        WiFi.scanDelete();
+        WiFi.scanNetworks(true); // queue next scan
+        String res;
+        serializeJson(doc, res);
+        request->send(200, "application/json", res);
+    });
+
     _server.on("/api/v1/system/wifi", HTTP_POST,
         [](AsyncWebServerRequest *request) {}, nullptr,
         [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
@@ -183,8 +213,11 @@ void RestServer::setupRoutes() {
                         serializeJson(wDoc, f);
                         f.close();
                         request->send(200, "application/json", "{\"status\":\"saved\",\"message\":\"Wi-Fi credentials saved, restarting...\"}");
-                        delay(500);
-                        ESP.restart();
+                        xTaskCreate([](void*) {
+                            vTaskDelay(pdMS_TO_TICKS(1200));
+                            ESP.restart();
+                            vTaskDelete(NULL);
+                        }, "RebootTask", 2048, NULL, 1, NULL);
                         return;
                     }
                 }
@@ -406,5 +439,44 @@ void RestServer::setupRoutes() {
 
     _server.on("/api/v1/activity/timeseries", HTTP_GET, [](AsyncWebServerRequest *request) {
         request->send(200, "application/json", "{\"range\":\"24h\",\"bucket\":\"1h\",\"tz\":\"UTC\",\"generated_at\":\"2026-11-15T12:00:00Z\",\"totals\":{\"total\":0,\"blocked\":0,\"allowed\":0},\"buckets\":[]}");
+    });
+
+    // 11. Captive Portal & Web Setup Portal (0 bytes dynamic RAM, served from Flash PROGMEM)
+    _server.on("/", HTTP_GET, [](AsyncWebServerRequest *request) {
+        request->send(200, "text/html", SETUP_HTML);
+    });
+
+    _server.on("/setup", HTTP_GET, [](AsyncWebServerRequest *request) {
+        request->send(200, "text/html", SETUP_HTML);
+    });
+
+    // Android Captive Portal detection probes
+    _server.on("/generate_204", HTTP_GET, [](AsyncWebServerRequest *request) {
+        request->redirect("http://192.168.4.1/setup");
+    });
+    _server.on("/gen_204", HTTP_GET, [](AsyncWebServerRequest *request) {
+        request->redirect("http://192.168.4.1/setup");
+    });
+
+    // Apple iOS & macOS Captive Portal detection probe
+    _server.on("/hotspot-detect.html", HTTP_GET, [](AsyncWebServerRequest *request) {
+        request->send(200, "text/html", SETUP_HTML);
+    });
+
+    // Microsoft Windows Captive Portal detection probes
+    _server.on("/ncsi.txt", HTTP_GET, [](AsyncWebServerRequest *request) {
+        request->redirect("http://192.168.4.1/setup");
+    });
+    _server.on("/connecttest.txt", HTTP_GET, [](AsyncWebServerRequest *request) {
+        request->redirect("http://192.168.4.1/setup");
+    });
+
+    // Global Fallback: When in AP setup mode, route all unmapped browser requests to Setup Portal
+    _server.onNotFound([](AsyncWebServerRequest *request) {
+        if (WiFi.status() != WL_CONNECTED) {
+            request->redirect("http://192.168.4.1/setup");
+        } else {
+            request->send(404, "application/json", "{\"detail\":\"Not found\"}");
+        }
     });
 }

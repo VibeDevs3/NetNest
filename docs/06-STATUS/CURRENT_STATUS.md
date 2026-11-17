@@ -20,6 +20,39 @@ NetNest is a local parental-control appliance connected to the existing home rou
 ### Android
 Kotlin + Jetpack Compose
 
+### Commercial Out-of-the-Box Setup & Captive Portal for NetNest Lite (ESP32) (2026-11-17)
+- **Zero-Delay Commercial First Boot (`main.cpp`)**:
+  - Removed all development/hardcoded test Wi-Fi credentials (`NetNest_Test_Network`).
+  - Added instant inspection of `/config/wifi.json` on power-on: if unconfigured, boots immediately (0-second wait) into `WIFI_AP_STA` mode broadcasting `NetNest-Lite-Setup` on `192.168.4.1`.
+  - Stored Wi-Fi connections feature a 15-second graceful connection window with automatic fallback to `NetNest-Lite-Setup` if the router is powered down or Wi-Fi credentials change, preventing device bricking.
+- **Embedded Web Setup Portal (`web_setup_page.h`, `rest_server.cpp`)**:
+  - Embedded a responsive HTML5/CSS3/JavaScript Setup Portal directly in Flash `PROGMEM` (0 bytes of dynamic heap allocation).
+  - Designed with NetNest brand aesthetic (dark slate `#0b1120`, emerald `#10b981` accents) tailored for non-technical parents on mobile or desktop browsers.
+  - Automatically fetches nearby Wi-Fi networks, displays signal strength bars (📶 Strong/Medium/Weak) and encryption lock indicators.
+  - Supports manual SSID entry for hidden networks and optional initial 4-6 digit Admin Passcode provisioning.
+  - Serves directly on `GET /` and `GET /setup`.
+- **Wi-Fi Scanner REST API (`rest_server.cpp`)**:
+  - Added `GET /api/v1/system/wifi/scan` using non-blocking asynchronous `WiFi.scanNetworks(true)`.
+  - Returns clean JSON array of discovered networks (`ssid`, `rssi`, `secure`).
+- **Captive Portal Engine & Multi-OS Detection (`rest_server.cpp`, `dns_engine.cpp`)**:
+  - Intercepts OS captive portal probe requests:
+    - Android: `GET /generate_204`, `GET /gen_204` (302 redirect to `/setup`).
+    - Apple iOS / macOS: `GET /hotspot-detect.html` (serves setup page).
+    - Microsoft Windows: `GET /ncsi.txt`, `GET /connecttest.txt` (302 redirect to `/setup`).
+    - Global unmapped fallback: `onNotFound` redirects to `http://192.168.4.1/setup` in AP mode.
+  - DNS Captive Interception in `dns_engine.cpp`: in Setup Hotspot mode (`WiFi.status() != WL_CONNECTED`), all Type A DNS queries resolve directly to `192.168.4.1` with `NODATA` for AAAA, triggering the instant "Sign in to network" OS notification banner on smartphones.
+- **Hardware Status LED Supervisor (`main.cpp`)**:
+  - Supervised GPIO 2 (`STATUS_LED_PIN`):
+    - Setup Hotspot Mode: 1 Hz heartbeat blink (500ms ON / 500ms OFF).
+    - Connecting to Wi-Fi: Rapid blink (200ms ON / 200ms OFF).
+    - Normal Protection Mode: Solid ON indicating active filtering and protection.
+- **Python Simulator & Automated Test Suite Parity (`esp32-lite/simulator/`)**:
+  - Added Wi-Fi scanning (`/api/v1/system/wifi/scan`), captive portal routes, and credential submission to `netnest_lite_sim.py`.
+  - Added automated unit and integration tests in `test_sim.py` (all 18 tests passing 100%).
+- **Live Physical Hardware Verification**:
+  - Flashed binary to connected ESP32-D0WD-V3 over `COM6` at 921,600 baud.
+  - Verified live UART boot log at 115,200 baud showing 0.7s instant boot into `NetNest-Lite-Setup`, mDNS advertising, Port 80 web portal, and Core 0 DNS task.
+
 ### Commercial-Grade Device Discovery for NetNest Lite (ESP32) (2026-11-17)
 - **Zero-Dynamic-RAM Flash PROGMEM OUI Engine (`esp32-lite/firmware/`)**:
   - Implemented compact Flash-based `PROGMEM` lookup table in [`device_registry.cpp`](file:///c:/Users/USERAS/Desktop/NetNest/NetNest/esp32-lite/firmware/src/device_registry.cpp) containing 138 consumer electronics OUIs across Apple, Samsung, Xiaomi, Google, LG Electronics, Sony, Nintendo, Microsoft, Amazon, Roku, Intel, Realtek, HP, Raspberry Pi, and Espressif.

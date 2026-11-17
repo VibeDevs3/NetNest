@@ -9,10 +9,6 @@
 #include <ArduinoJson.h>
 #include <time.h>
 
-// Wi-Fi Credentials for testing / staging
-const char* WIFI_SSID = "NetNest_Test_Network";
-const char* WIFI_PASS = "12345678";
-
 // Task Handlers for Dual-Core FreeRTOS execution
 TaskHandle_t g_dns_task_handle = nullptr;
 
@@ -33,6 +29,10 @@ void setup() {
     Serial.println("  NetNest Lite Appliance Initializing ");
     Serial.println("======================================");
 
+    // 0. Hardware Status LED Initialization
+    pinMode(STATUS_LED_PIN, OUTPUT);
+    digitalWrite(STATUS_LED_PIN, HIGH); // Illuminate LED during boot
+
     // 1. Mount LittleFS with auto-format if corrupted
     if (!LittleFS.begin(true)) {
         Serial.println("[ERR] LittleFS Mount Failed");
@@ -47,9 +47,11 @@ void setup() {
     g_registry.init();
     Serial.println("[OK]  Device & Policy Registry Initialized");
 
-    // 3. Connect to Local Wi-Fi (Loaded from LittleFS or default)
-    String target_ssid = WIFI_SSID;
-    String target_pass = WIFI_PASS;
+    // 3. Connect to Home Wi-Fi (Loaded from LittleFS) or Launch Instant Setup AP
+    String target_ssid = "";
+    String target_pass = "";
+    bool has_saved_wifi = false;
+
     if (LittleFS.exists("/config/wifi.json")) {
         File wf = LittleFS.open("/config/wifi.json", "r");
         if (wf) {
@@ -60,34 +62,48 @@ void setup() {
                 if (strlen(s) > 0) {
                     target_ssid = String(s);
                     target_pass = String(p);
-                    Serial.printf("[INFO] Loaded stored Wi-Fi: %s\n", target_ssid.c_str());
+                    has_saved_wifi = true;
+                    Serial.printf("[INFO] Configured Wi-Fi found: %s\n", target_ssid.c_str());
                 }
             }
             wf.close();
         }
     }
 
-    WiFi.mode(WIFI_STA);
-    WiFi.begin(target_ssid.c_str(), target_pass.c_str());
-    Serial.printf("[INFO] Connecting to Wi-Fi '%s'", target_ssid.c_str());
-
-    uint32_t start_connect = millis();
-    while (WiFi.status() != WL_CONNECTED && millis() - start_connect < 12000) {
-        delay(500);
-        Serial.print(".");
-    }
-
-    if (WiFi.status() == WL_CONNECTED) {
-        Serial.println("\n[OK]  Connected to Wi-Fi!");
-        Serial.print("[INFO] Local IP: ");
-        Serial.println(WiFi.localIP());
-    } else {
-        Serial.println("\n[WARN] Wi-Fi connection timed out. Starting Setup Hotspot...");
+    if (!has_saved_wifi) {
+        // Zero-delay first boot into Setup AP mode
+        Serial.println("[INFO] No configured Wi-Fi. Launching Setup Hotspot immediately...");
         WiFi.disconnect();
-        WiFi.mode(WIFI_AP);
+        WiFi.mode(WIFI_AP_STA);
         WiFi.softAP("NetNest-Lite-Setup", "");
-        Serial.print("[INFO] Setup Hotspot IP: ");
-        Serial.println(WiFi.softAPIP());
+        Serial.print("[OK]  Setup Hotspot Active! Connect to 'NetNest-Lite-Setup' -> Web Setup: http://");
+        Serial.print(WiFi.softAPIP());
+        Serial.println("/setup");
+    } else {
+        WiFi.mode(WIFI_STA);
+        WiFi.begin(target_ssid.c_str(), target_pass.c_str());
+        Serial.printf("[INFO] Connecting to Wi-Fi '%s'", target_ssid.c_str());
+
+        uint32_t start_connect = millis();
+        while (WiFi.status() != WL_CONNECTED && millis() - start_connect < 15000) {
+            digitalWrite(STATUS_LED_PIN, !digitalRead(STATUS_LED_PIN)); // Fast blink while connecting
+            delay(200);
+            Serial.print(".");
+        }
+
+        if (WiFi.status() == WL_CONNECTED) {
+            digitalWrite(STATUS_LED_PIN, HIGH); // Solid ON when connected
+            Serial.println("\n[OK]  Connected to Home Wi-Fi!");
+            Serial.print("[INFO] Assigned Local IP: ");
+            Serial.println(WiFi.localIP());
+        } else {
+            Serial.println("\n[WARN] Connection timed out. Starting Setup Hotspot fallback...");
+            WiFi.disconnect();
+            WiFi.mode(WIFI_AP_STA);
+            WiFi.softAP("NetNest-Lite-Setup", "");
+            Serial.print("[INFO] Setup Hotspot IP: ");
+            Serial.println(WiFi.softAPIP());
+        }
     }
 
     // 4. Initialize SNTP for Bangladesh Standard Time (UTC+6)
@@ -127,6 +143,16 @@ void setup() {
 }
 
 void loop() {
-    // Core 1 loop: handles system maintenance and status blink
-    vTaskDelay(pdMS_TO_TICKS(1000));
+    // Core 1 loop: Hardware Status LED and system supervisor
+    if (WiFi.status() == WL_CONNECTED) {
+        // Normal Mode: Solid ON (actively filtering & protecting)
+        digitalWrite(STATUS_LED_PIN, HIGH);
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    } else {
+        // Setup Hotspot Mode: Heartbeat blink (1 Hz: 500ms ON / 500ms OFF)
+        digitalWrite(STATUS_LED_PIN, HIGH);
+        vTaskDelay(pdMS_TO_TICKS(500));
+        digitalWrite(STATUS_LED_PIN, LOW);
+        vTaskDelay(pdMS_TO_TICKS(500));
+    }
 }

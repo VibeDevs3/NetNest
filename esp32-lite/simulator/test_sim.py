@@ -414,5 +414,33 @@ class TestNetNestLiteEngine(unittest.TestCase):
         except urllib.error.HTTPError as e:
             self.assertEqual(e.code, 404)
 
+    def test_wifi_scan_and_setup_endpoints(self):
+        # 1. GET /api/v1/system/wifi/scan
+        url_scan = f"http://127.0.0.1:{TEST_HTTP_PORT}/api/v1/system/wifi/scan"
+        with urllib.request.urlopen(url_scan) as res:
+            self.assertEqual(res.status, 200)
+            networks = json.loads(res.read().decode())
+            self.assertIsInstance(networks, list)
+            self.assertGreater(len(networks), 0)
+            self.assertIn("ssid", networks[0])
+            self.assertIn("rssi", networks[0])
+            self.assertIn("secure", networks[0])
+
+        # 2. GET /setup
+        url_setup = f"http://127.0.0.1:{TEST_HTTP_PORT}/setup"
+        with urllib.request.urlopen(url_setup) as res:
+            self.assertEqual(res.status, 200)
+            content = res.read().decode()
+            self.assertIn("NetNest Lite Setup", content)
+
+        # 3. POST /api/v1/system/wifi
+        url_wifi = f"http://127.0.0.1:{TEST_HTTP_PORT}/api/v1/system/wifi"
+        payload = json.dumps({"ssid": "MyHomeWifi", "password": "SecretPassword"}).encode()
+        req_wifi = urllib.request.Request(url_wifi, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req_wifi) as res:
+            self.assertEqual(res.status, 200)
+            data = json.loads(res.read().decode())
+            self.assertEqual(data.get("status"), "saved")
+
 if __name__ == "__main__":
     unittest.main()

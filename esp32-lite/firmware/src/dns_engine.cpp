@@ -1,5 +1,6 @@
 #include "dns_engine.h"
 #include "device_registry.h"
+#include <WiFi.h>
 #include <time.h>
 #include <string.h>
 #include <ctype.h>
@@ -431,9 +432,29 @@ void DnsEngine::process() {
     int len = _server_udp.read(_packet_buffer, sizeof(_packet_buffer));
     if (len < 12) return; // Malformed packet
 
+    // 0. Captive Portal DNS Interception: In Setup Hotspot mode, resolve all A queries to SoftAP IP
+    if (WiFi.status() != WL_CONNECTED) {
+        size_t offset = 12;
+        char queried_domain[256];
+        uint16_t qtype = 0;
+        if (parseQNameAndType(_packet_buffer, len, offset, queried_domain, sizeof(queried_domain), qtype)) {
+            if (qtype == DNS_TYPE_A) {
+                IPAddress ap_ip = WiFi.softAPIP();
+                if (ap_ip[0] == 0) ap_ip = IPAddress(192, 168, 4, 1);
+                uint8_t ip_bytes[4] = { ap_ip[0], ap_ip[1], ap_ip[2], ap_ip[3] };
+                sendSafeSearchResponse(client_ip, client_port, _packet_buffer, len, offset, DNS_TYPE_A, ip_bytes, 4);
+                return;
+            } else {
+                sendNoDataResponse(client_ip, client_port, _packet_buffer, len, offset);
+                return;
+            }
+        }
+        return;
+    }
+
     g_registry.incrementTotalQueries();
 
-    // 0. Universal Filtering Gate: If global filtering is turned off or paused, bypass completely
+    // 1. Universal Filtering Gate: If global filtering is turned off or paused, bypass completely
     if (!g_registry.isGlobalFilteringActive()) {
         relayToUpstream(client_ip, client_port, _packet_buffer, len);
         return;

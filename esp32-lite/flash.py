@@ -23,8 +23,8 @@ BIN_DIR = os.path.join(SCRIPT_DIR, "bin")
 PIO_BIN_DIR = os.path.join(SCRIPT_DIR, "firmware", ".pio", "build", "esp32dev")
 
 def get_binary_paths():
-    """Locates pre-compiled ESP32 binaries from bin/ or .pio/build/esp32dev/."""
-    for d in [BIN_DIR, PIO_BIN_DIR]:
+    """Locates compiled ESP32 binaries from .pio/build/esp32dev/ or fallback to bin/."""
+    for d in [PIO_BIN_DIR, BIN_DIR]:
         b = os.path.join(d, "bootloader.bin")
         p = os.path.join(d, "partitions.bin")
         f = os.path.join(d, "firmware.bin")

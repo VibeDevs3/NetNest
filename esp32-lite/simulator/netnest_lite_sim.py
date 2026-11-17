@@ -915,6 +915,27 @@ class LiteRestHandler(BaseHTTPRequestHandler):
                     "paused_until": filtering_paused_until
                 })
 
+        # System Wi-Fi Scan & Captive Portal
+        elif url_path == "/api/v1/system/wifi/scan":
+            self._send_json(200, [
+                {"ssid": "Home-Network-5G", "rssi": -48, "secure": True},
+                {"ssid": "LivingRoom-2.4G", "rssi": -62, "secure": True},
+                {"ssid": "Guest-WiFi", "rssi": -78, "secure": False}
+            ])
+
+        elif url_path in ("/", "/setup", "/hotspot-detect.html"):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            html = "<!DOCTYPE html><html><head><title>NetNest Lite Setup</title></head><body><h1>NetNest Lite Setup</h1></body></html>"
+            self.wfile.write(html.encode("utf-8"))
+
+        elif url_path in ("/generate_204", "/gen_204", "/ncsi.txt", "/connecttest.txt"):
+            self.send_response(302)
+            self.send_header("Location", "http://192.168.4.1/setup")
+            self.end_headers()
+
         # 4. DeviceApi
         elif url_path == "/api/v1/devices":
             with state_lock:
@@ -1068,6 +1089,13 @@ class LiteRestHandler(BaseHTTPRequestHandler):
                 active_session_token = None
                 init_builtin_rules()
             self._send_json(200, {"success": True, "message": "Factory reset complete"})
+
+        elif url_path == "/api/v1/system/wifi":
+            ssid = payload.get("ssid", "")
+            if ssid:
+                self._send_json(200, {"status": "saved", "message": "Wi-Fi credentials saved, restarting..."})
+            else:
+                self._send_json(400, {"detail": "Invalid Wi-Fi credentials"})
 
         # Devices Discovery
         elif url_path in ("/api/v1/devices/discover", "/api/v1/devices/scan"):
