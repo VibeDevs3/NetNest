@@ -685,7 +685,7 @@ private fun HardwareSetupGuideSection(
         )
 
         ConnectBoxHeroCard(
-            title = if (isOne) stringResource(R.string.connect_box_model_name) else stringResource(R.string.connect_box_lite_model_name),
+            title = if (isOne) stringResource(R.string.connect_box_device_name) else stringResource(R.string.connect_box_lite_model_name),
             subtitle = if (isOne) stringResource(R.string.connect_box_guide_header_subtitle) else stringResource(R.string.connect_box_lite_guide_header_subtitle)
         ) {
             NetNestBoxHeroIcon()
@@ -925,7 +925,8 @@ private fun NoBoxFoundSection(
         stringResource(R.string.connect_box_troubleshoot_1),
         stringResource(R.string.connect_box_troubleshoot_2),
         stringResource(R.string.connect_box_troubleshoot_3),
-        stringResource(R.string.connect_box_troubleshoot_4)
+        stringResource(R.string.connect_box_troubleshoot_4),
+        stringResource(R.string.connect_box_troubleshoot_5)
     )
 
     Column(

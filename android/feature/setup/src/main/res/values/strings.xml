@@ -71,10 +71,11 @@
 
     <!-- Troubleshooting Checklist -->
     <string name="connect_box_troubleshoot_title">Troubleshooting Checklist</string>
-    <string name="connect_box_troubleshoot_1">Verify the power cable is firmly attached and the status LED is lit.</string>
-    <string name="connect_box_troubleshoot_2">Ensure the Ethernet cable is connected to a working LAN port on your router.</string>
-    <string name="connect_box_troubleshoot_3">Make sure your phone is connected to your primary home Wi-Fi, not mobile data or guest Wi-Fi.</string>
-    <string name="connect_box_troubleshoot_4">Check that Client/AP Isolation is disabled in your router settings.</string>
+    <string name="connect_box_troubleshoot_1">Verify the power cable is firmly attached and the status LED is lit (DC adapter for NetNest One, USB-C for NetNest Lite).</string>
+    <string name="connect_box_troubleshoot_2">For NetNest One: Ensure the Ethernet cable is connected to a working LAN port on your router.</string>
+    <string name="connect_box_troubleshoot_3">For NetNest Lite: Ensure it is connected to your 2.4 GHz home Wi-Fi (NetNest Lite does not use an Ethernet cable).</string>
+    <string name="connect_box_troubleshoot_4">Make sure your phone is connected to your primary home Wi-Fi, not mobile data or guest Wi-Fi.</string>
+    <string name="connect_box_troubleshoot_5">Check that Client/AP Isolation is disabled in your router settings.</string>
     <string name="connect_box_troubleshoot_back_to_guide">Review Hardware Guide</string>
 
     <!-- Candidates Found -->
@@ -125,9 +126,9 @@
 
     <!-- Unreachable Troubleshooting Guidance -->
     <string name="connect_box_unreachable_guide_title">Appliance Troubleshooting</string>
-    <string name="connect_box_unreachable_step_1">Check that your NetNest One is powered on with a steady indicator light.</string>
+    <string name="connect_box_unreachable_step_1">Check that your appliance is powered on with a steady indicator light (DC power for NetNest One; USB-C for NetNest Lite).</string>
     <string name="connect_box_unreachable_step_2">Ensure this phone is connected to the same home Wi-Fi network.</string>
-    <string name="connect_box_unreachable_step_3">If your NetNest One was moved or restarted, tap \'Pair Another Box\' to re-discover it.</string>
+    <string name="connect_box_unreachable_step_3">If your appliance was moved or restarted, tap \'Pair Another Box\' to re-discover it.</string>
 
     <!-- Manual Connection Screen -->
     <string name="connect_box_manual_hero_title">Direct LAN Connection</string>
@@ -150,15 +151,15 @@
     <string name="connect_box_manual_test_failed_desc">Cannot reach NetNest Box at this address. Check power and Wi-Fi connection.</string>
 
     <!-- Health status & Diagnostics -->
-    <string name="connect_box_status_healthy">Connected! NetNest One is healthy and ready.</string>
+    <string name="connect_box_status_healthy">Connected! NetNest is healthy and ready.</string>
     <string name="connect_box_status_degraded">Connected, but some services reported degraded status.</string>
     <string name="connect_box_error_unreachable">Unable to reach NetNest Box. Ensure it is powered on and on the same Wi-Fi/LAN.</string>
     <string name="connect_box_error_invalid_url">Please enter a valid local LAN IP address (e.g. 192.168.1.100) or local hostname.</string>
     <string name="connect_box_chip_api">API: %1$s</string>
     <string name="connect_box_chip_dns">DNS: %1$s</string>
     <string name="connect_box_chip_status">Status: %1$s</string>
-    <string name="connect_box_unreachable_title">NetNest One Unreachable</string>
-    <string name="connect_box_unreachable_desc">Cannot connect to your NetNest One. Please ensure the appliance is powered on and connected to your home Wi-Fi.</string>
+    <string name="connect_box_unreachable_title">Appliance Unreachable</string>
+    <string name="connect_box_unreachable_desc">Cannot connect to your NetNest appliance. Please ensure it is powered on and connected to your home network.</string>
     <string name="connect_box_retry_button">Retry Connection</string>
     <string name="connect_box_checking">Checking connection…</string>
     <string name="connect_box_cd_back">Go back</string>
@@ -231,7 +232,7 @@
     <string name="connect_box_change_passcode_row_desc">Update the security passcode for this Box</string>
     <!-- Connect Box Celebration & Reassurance -->
     <string name="connect_box_paired_celebration_title">Connected</string>
-    <string name="connect_box_paired_celebration_desc">NetNest One is online and protecting your home network.</string>
+    <string name="connect_box_paired_celebration_desc">Your NetNest appliance is online and protecting your home network.</string>
     <string name="connect_box_paired_next_step_router">Configure Router DNS</string>
     <string name="connect_box_paired_next_step_family">Set Up Family Profiles</string>
     <string name="connect_box_admin_reassurance_title">Hardware Security</string>

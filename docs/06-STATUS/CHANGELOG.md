@@ -1,5 +1,17 @@
 # NetNest — Changelog
 
+## 1.10.59 - Differentiate NetNest One vs NetNest Lite in Troubleshooting Checklist Copy
+
+### Changed
+- **Troubleshooting Checklist Text Disambiguation (`strings.xml`, `ConnectBoxScreen.kt`)**:
+  - Updated the troubleshooting bullet points on the "No NetNest Box Found" screen to explicitly state which instructions apply to NetNest One (Ethernet) and which apply to NetNest Lite (Wi-Fi):
+    - Power: Clarified DC adapter for NetNest One vs USB-C 5V for NetNest Lite.
+    - Ethernet: Explicitly labeled for NetNest One ("For NetNest One: Ensure the Ethernet cable is connected to a working LAN port on your router.").
+    - Wi-Fi: Added explicit item for NetNest Lite ("For NetNest Lite: Ensure it is connected to your 2.4 GHz home Wi-Fi (NetNest Lite does not use an Ethernet cable).").
+    - Preserved the exact clean layout with zero added controls or segmented buttons.
+- **Unified Appliance Strings for Unreachable & Empty States (`strings.xml`)**:
+  - Replaced hardcoded "NetNest One" references in `UnreachableConnectionCard`, health diagnostics, and connection celebrations with model-neutral wording covering both models.
+
 ## 1.10.58 - Commercial Unified In-App Wi-Fi Provisioning & Automatic Network Hand-Off Wizard for NetNest Lite
 
 ### Added

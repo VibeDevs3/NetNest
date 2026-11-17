@@ -20,6 +20,12 @@ NetNest is a local parental-control appliance connected to the existing home rou
 ### Android
 Kotlin + Jetpack Compose
 
+### Troubleshooting Checklist Text Disambiguation (2026-11-17)
+- **Appliance-Specific Text Clarification (`strings.xml`, `ConnectBoxScreen.kt`)**:
+  - Maintained the exact existing screen structure and layout on the "No NetNest Box Found" screen (zero extra UI controls or buttons).
+  - Updated the bullet items in the troubleshooting checklist text to explicitly specify which instructions apply to NetNest One (Ethernet) and which apply to NetNest Lite (Wi-Fi).
+  - Clarified that the Ethernet cable instruction is strictly for NetNest One, while NetNest Lite connects wirelessly over 2.4 GHz Wi-Fi and does not require an Ethernet cable.
+
 ### Commercial Unified In-App Wi-Fi Provisioning & Network Hand-Off Wizard for NetNest Lite (2026-11-17)
 - **Eliminated Hotspot Misidentification & Premature Passcode Flaw**:
   - Previously, connecting to the temporary setup hotspot (`192.168.4.1`) caused the app to treat the hotspot as a final connected box, prompting solely for an admin passcode without configuring home Wi-Fi credentials. When the phone returned to home Wi-Fi, the app had saved `192.168.4.1` to DataStore and broke.
