@@ -2,7 +2,10 @@
 Automated Unit & Integration Test for NetNest Lite Engine & Simulator
 """
 
+import os
 import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 import unittest
 import socket
 import struct
@@ -270,6 +273,146 @@ class TestNetNestLiteEngine(unittest.TestCase):
             self.assertEqual(res.status, 200)
 
         self.assertFalse(is_domain_blocked("example-block-test.com"))
+
+    def test_oui_device_classification(self):
+        from netnest_lite_sim import classify_device
+
+        # 1. Apple Device OUI
+        name, brand, model, cat, conf, is_infra = classify_device("192.168.0.105", "a4:c3:f0:12:34:56")
+        self.assertEqual(brand, "Apple")
+        self.assertEqual(cat, "smartphone")
+        self.assertAlmostEqual(conf, 0.70)
+        self.assertFalse(is_infra)
+
+        # 2. Samsung Galaxy OUI
+        name, brand, model, cat, conf, is_infra = classify_device("192.168.0.108", "d8:ec:5e:aa:bb:cc")
+        self.assertEqual(brand, "Samsung")
+        self.assertEqual(cat, "smartphone")
+        self.assertAlmostEqual(conf, 0.70)
+        self.assertFalse(is_infra)
+
+        # 3. LG webOS Smart TV OUI
+        name, brand, model, cat, conf, is_infra = classify_device("192.168.0.115", "4c:ba:d7:11:22:33")
+        self.assertEqual(brand, "LG Electronics")
+        self.assertEqual(cat, "smart_tv")
+        self.assertAlmostEqual(conf, 0.70)
+        self.assertFalse(is_infra)
+
+        # 4. Sony PlayStation Console OUI
+        name, brand, model, cat, conf, is_infra = classify_device("192.168.0.120", "00:04:1f:44:55:66")
+        self.assertEqual(brand, "Sony")
+        self.assertEqual(cat, "gaming_console")
+        self.assertAlmostEqual(conf, 0.70)
+        self.assertFalse(is_infra)
+
+        # 5. Realtek PC OUI
+        name, brand, model, cat, conf, is_infra = classify_device("192.168.0.150", "00:e0:4c:77:88:99")
+        self.assertEqual(brand, "Realtek")
+        self.assertEqual(cat, "computer")
+        self.assertAlmostEqual(conf, 0.70)
+        self.assertFalse(is_infra)
+
+    def test_randomized_mac_laa_detection(self):
+        from netnest_lite_sim import classify_device
+
+        # Modern iOS/Android Private Wi-Fi MACs have bit 1 of byte 0 set (e.g. da:..., 02:..., 7e:...)
+        name, brand, model, cat, conf, is_infra = classify_device("192.168.0.160", "da:a1:19:12:34:56")
+        self.assertEqual(brand, "Mobile")
+        self.assertEqual(cat, "smartphone")
+        self.assertIn("Mobile Device", model)
+        self.assertAlmostEqual(conf, 0.40)
+        self.assertFalse(is_infra)
+
+    def test_gateway_infrastructure_pruning(self):
+        from netnest_lite_sim import classify_device
+
+        # Router Gateway IP (e.g. .1)
+        name, brand, model, cat, conf, is_infra = classify_device("192.168.0.1", "00:11:22:33:44:55")
+        self.assertTrue(is_infra)
+        self.assertEqual(cat, "router")
+
+    def test_passive_dns_telemetry_enrichment(self):
+        from netnest_lite_sim import log_activity_event
+
+        client_ip = "192.168.0.210"
+        with state_lock:
+            # Register generic device
+            dev_id = 99
+            devices_by_id[dev_id] = {
+                "id": dev_id,
+                "name": "Device (.210)",
+                "custom_name": "Device (.210)",
+                "brand": "Generic",
+                "model": "Device (.210)",
+                "device_category": "iot_device",
+                "confidence_score": 0.20,
+                "ip_address": client_ip,
+                "network_identifier": "da:11:22:33:44:55",
+                "profile_id": None,
+                "override_policy_id": None,
+                "enabled": True,
+                "last_seen": "2026-11-17T00:00:00Z",
+                "is_online": True,
+                "presence_updated_at": "2026-11-17T00:00:00Z",
+                "created_at": "2026-11-17T00:00:00Z",
+                "updated_at": "2026-11-17T00:00:00Z"
+            }
+
+        # Device queries apple.com -> should be enriched to Apple
+        log_activity_event(client_ip, "gateway.icloud.com", "ALLOW")
+        with state_lock:
+            dev = devices_by_id[dev_id]
+            self.assertEqual(dev["brand"], "Apple")
+            self.assertEqual(dev["device_category"], "smartphone")
+            self.assertGreaterEqual(dev["confidence_score"], 0.85)
+
+    def test_rest_api_devices_discover_and_scan(self):
+        # 1. POST /api/v1/devices/discover
+        url = f"http://127.0.0.1:{TEST_HTTP_PORT}/api/v1/devices/discover"
+        req = urllib.request.Request(url, data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req) as res:
+            self.assertEqual(res.status, 200)
+            data = json.loads(res.read().decode())
+            self.assertIsInstance(data, list)
+            self.assertGreater(len(data), 0)
+
+            # Strict verification of full Android DeviceDto parity
+            dev0 = data[0]
+            self.assertIn("id", dev0)
+            self.assertIn("name", dev0)
+            self.assertIn("custom_name", dev0)
+            self.assertIn("brand", dev0)
+            self.assertIn("model", dev0)
+            self.assertIn("device_category", dev0)
+            self.assertIn("confidence_score", dev0)
+            self.assertIn("ip_address", dev0)
+            self.assertIn("network_identifier", dev0)
+            self.assertIn("enabled", dev0)
+            self.assertIn("is_online", dev0)
+            self.assertIn("created_at", dev0)
+            self.assertIn("updated_at", dev0)
+
+        # 2. POST /api/v1/devices/scan alias
+        url_scan = f"http://127.0.0.1:{TEST_HTTP_PORT}/api/v1/devices/scan"
+        req_scan = urllib.request.Request(url_scan, data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req_scan) as res:
+            self.assertEqual(res.status, 200)
+
+    def test_rest_api_single_device_lookup(self):
+        # GET existing device
+        url = f"http://127.0.0.1:{TEST_HTTP_PORT}/api/v1/devices/1"
+        with urllib.request.urlopen(url) as res:
+            self.assertEqual(res.status, 200)
+            dev = json.loads(res.read().decode())
+            self.assertEqual(dev["id"], 1)
+
+        # GET non-existent device -> 404
+        url_none = f"http://127.0.0.1:{TEST_HTTP_PORT}/api/v1/devices/9999"
+        try:
+            with urllib.request.urlopen(url_none) as res:
+                self.fail("Expected 404 HTTP error")
+        except urllib.error.HTTPError as e:
+            self.assertEqual(e.code, 404)
 
 if __name__ == "__main__":
     unittest.main()

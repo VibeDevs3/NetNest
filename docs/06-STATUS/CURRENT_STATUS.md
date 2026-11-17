@@ -20,6 +20,28 @@ NetNest is a local parental-control appliance connected to the existing home rou
 ### Android
 Kotlin + Jetpack Compose
 
+### Commercial-Grade Device Discovery for NetNest Lite (ESP32) (2026-11-17)
+- **Zero-Dynamic-RAM Flash PROGMEM OUI Engine (`esp32-lite/firmware/`)**:
+  - Implemented compact Flash-based `PROGMEM` lookup table in [`device_registry.cpp`](file:///c:/Users/USERAS/Desktop/NetNest/NetNest/esp32-lite/firmware/src/device_registry.cpp) containing 138 consumer electronics OUIs across Apple, Samsung, Xiaomi, Google, LG Electronics, Sony, Nintendo, Microsoft, Amazon, Roku, Intel, Realtek, HP, Raspberry Pi, and Espressif.
+  - Consumes ~2.2 KB of Flash with zero dynamic heap allocation, avoiding heap fragmentation on FreeRTOS.
+  - IEEE 802 Locally Administered Address (LAA) bit detection (`(first_byte & 0x02) != 0`) accurately identifies modern iOS Private Wi-Fi Address and Android 10+ randomized MACs as `Mobile Device` (`smartphone`, confidence 0.40).
+- **Active Subnet ARP Sweep & lwIP Integration (`esp32-lite/firmware/`)**:
+  - Implemented `sweepSubnetArp()` sending rapid non-blocking UDP discard probes (port 9) across `/24` subnet (`.1` to `.254`) with cooperative RTOS yields.
+  - Leverages lwIP's internal ARP cache via `etharp_find_addr()` and `etharp_get_entry()` (`lwip/etharp.h`) to extract real client hardware MAC addresses.
+  - Integrated `POST /api/v1/devices/discover` and `POST /api/v1/devices/scan` endpoints on the ESP32 AsyncWebServer to execute active sweeps and return populated device lists on demand.
+- **Dynamic Passive DNS Telemetry Fingerprinting**:
+  - Intercepts DNS queries in `dns_engine.cpp` across protected and unprotected devices; dynamically upgrades device brand, model, and category upon encountering ecosystem domains (e.g. `apple.com` -> Apple iPhone/iPad, `samsung.com` -> Samsung Galaxy, `lgtvcommon.com` -> LG webOS Smart TV, `playstation.net` -> Sony PlayStation, `windowsupdate.com` -> Windows PC).
+- **Infrastructure Pruning**:
+  - Automatically filters out router/gateway IP (`WiFi.gatewayIP()`), NetNest's own IP (`WiFi.localIP()`), broadcast (`.255`), and multicast ranges so infrastructure never appears as client devices in the companion app.
+- **Android `DeviceDto` & NetNest One Full Schema Parity**:
+  - Upgraded `/api/v1/devices` and `/api/v1/devices/{id}` to return the complete 16-field `DeviceDto` contract (`id`, `name`, `custom_name`, `brand`, `model`, `device_category`, `confidence_score`, `ip_address`, `network_identifier` [real MAC], `profile_id`, `override_policy_id`, `enabled`, `last_seen`, `is_online`, `created_at`, `updated_at`).
+  - Implemented single-device lookup (`GET /api/v1/devices/{id}`) and removal (`DELETE /api/v1/devices/{id}`).
+- **Simulator & Automated Test Parity (`esp32-lite/simulator/`)**:
+  - Synchronized `netnest_lite_sim.py` with discovery endpoints, classification, and DNS telemetry.
+  - Expanded `test_sim.py` with 7 new automated tests (17/17 passed in 1.27s).
+- **Turnkey Flash Binary (`esp32-lite/bin/`)**:
+  - Recompiled via PlatformIO (`esp32dev`) with zero warnings. RAM: 31.1% (101,884 bytes), Flash: 91.2% (1,195,729 bytes). Fresh `firmware.bin` staged in `esp32-lite/bin/`.
+
 ### Commercial-Grade Anti-Bypass & DNS Parity (NetNest Lite & NetNest One) (2026-11-17)
 - **NetNest One (AdGuard Home + Linux SBC) Parity (`backend/`)**:
   - Expanded `ANTI_CIRCUMVENTION_DOMAINS` in [`policy_reconciliation_service.py`](file:///c:/Users/USERAS/Desktop/NetNest/NetNest/backend/app/services/policy_reconciliation_service.py) with:

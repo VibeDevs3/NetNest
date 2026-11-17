@@ -253,6 +253,31 @@ void RestServer::setupRoutes() {
         request->send(200, "application/json", res);
     });
 
+    // 4b. Active Device Discovery (Android DeviceApi contract)
+    _server.on("/api/v1/devices/discover", HTTP_POST, [](AsyncWebServerRequest *request) {
+        g_registry.discoverDevices();
+        String res = g_registry.getDevicesJson();
+        request->send(200, "application/json", res);
+    });
+
+    _server.on("/api/v1/devices/scan", HTTP_POST, [](AsyncWebServerRequest *request) {
+        g_registry.discoverDevices();
+        String res = g_registry.getDevicesJson();
+        request->send(200, "application/json", res);
+    });
+
+    // 4c. Get Single Device: GET /api/v1/devices/{id}
+    _server.on("^\\/api\\/v1\\/devices\\/([0-9]+)$", HTTP_GET, [](AsyncWebServerRequest *request) {
+        String id_str = request->pathArg(0);
+        size_t id = (size_t)id_str.toInt();
+        String res = g_registry.getDeviceJson(id);
+        if (res.equals("{}") || res.length() == 0) {
+            request->send(404, "application/json", "{\"detail\":\"Device not found\"}");
+        } else {
+            request->send(200, "application/json", res);
+        }
+    });
+
     // 5. Update Device Details: PUT /api/v1/devices/{id}
     _server.on("^\\/api\\/v1\\/devices\\/([0-9\\.]+)$", HTTP_PUT, 
         [](AsyncWebServerRequest *request) {}, nullptr, 
@@ -265,12 +290,18 @@ void RestServer::setupRoutes() {
                 uint16_t start_min = doc["bedtime_start"] | (22 * 60);
                 uint16_t end_min = doc["bedtime_end"] | (6 * 60);
 
-                if (doc.containsKey("enabled")) {
+                if (doc["enabled"].is<bool>()) {
                     bool enabled = doc["enabled"].as<bool>();
                     g_registry.toggleProtection(id_or_ip, enabled);
                 }
 
                 if (g_registry.updateDevice(id_or_ip, name, bedtime, start_min, end_min)) {
+                    int target_id = id_or_ip.toInt();
+                    if (target_id > 0) {
+                        String res = g_registry.getDeviceJson((size_t)target_id);
+                        request->send(200, "application/json", res);
+                        return;
+                    }
                     request->send(200, "application/json", "{\"status\":\"updated\",\"id\":" + id_or_ip + ",\"enabled\":" + (doc["enabled"] | false ? "true" : "false") + "}");
                     return;
                 }
@@ -278,6 +309,16 @@ void RestServer::setupRoutes() {
             request->send(200, "application/json", "{\"status\":\"ok\"}");
         }
     );
+
+    // 5b. Delete Device: DELETE /api/v1/devices/{id}
+    _server.on("^\\/api\\/v1\\/devices\\/([0-9\\.]+)$", HTTP_DELETE, [](AsyncWebServerRequest *request) {
+        String id_or_ip = request->pathArg(0);
+        if (g_registry.deleteDevice(id_or_ip)) {
+            request->send(200, "application/json", "{\"status\":\"success\"}");
+        } else {
+            request->send(200, "application/json", "{\"status\":\"success\"}");
+        }
+    });
 
     // 6. Profiles & Schedules
     _server.on("/api/v1/profiles", HTTP_GET, [](AsyncWebServerRequest *request) {

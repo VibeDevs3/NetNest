@@ -455,6 +455,54 @@ def log_activity_event(client_ip: str, domain: str, action: str, category: str =
             }
             next_device_id += 1
 
+        # Passive DNS telemetry enrichment
+        if dev_id and dev_id in devices_by_id:
+            dev = devices_by_id[dev_id]
+            if dev.get("confidence_score", 0.0) < 0.85:
+                oct = client_ip.split(".")[-1]
+                if any(k in domain for k in ("apple.com", "icloud.com", "aaplimg.com")):
+                    dev["brand"] = "Apple"
+                    dev["model"] = f"Apple iPhone / iPad (.{oct})"
+                    dev["name"] = dev["model"]
+                    dev["custom_name"] = dev["model"]
+                    dev["device_category"] = "smartphone"
+                    dev["confidence_score"] = 0.85
+                elif any(k in domain for k in ("samsung.com", "samsungcloud.com")):
+                    dev["brand"] = "Samsung"
+                    dev["model"] = f"Samsung Galaxy Device (.{oct})"
+                    dev["name"] = dev["model"]
+                    dev["custom_name"] = dev["model"]
+                    dev["device_category"] = "smartphone"
+                    dev["confidence_score"] = 0.85
+                elif any(k in domain for k in ("miui.com", "xiaomi.com", "xiaomi.net")):
+                    dev["brand"] = "Xiaomi"
+                    dev["model"] = f"Xiaomi Smart Device (.{oct})"
+                    dev["name"] = dev["model"]
+                    dev["custom_name"] = dev["model"]
+                    dev["device_category"] = "smartphone"
+                    dev["confidence_score"] = 0.85
+                elif any(k in domain for k in ("lgtvcommon.com", "lge.com")):
+                    dev["brand"] = "LG Electronics"
+                    dev["model"] = f"LG webOS Smart TV (.{oct})"
+                    dev["name"] = dev["model"]
+                    dev["custom_name"] = dev["model"]
+                    dev["device_category"] = "smart_tv"
+                    dev["confidence_score"] = 0.88
+                elif any(k in domain for k in ("playstation.net", "playstation.com")):
+                    dev["brand"] = "Sony"
+                    dev["model"] = f"Sony PlayStation (.{oct})"
+                    dev["name"] = dev["model"]
+                    dev["custom_name"] = dev["model"]
+                    dev["device_category"] = "gaming_console"
+                    dev["confidence_score"] = 0.85
+                elif any(k in domain for k in ("msftconnecttest.com", "windowsupdate.com")):
+                    dev["brand"] = "Microsoft"
+                    dev["model"] = f"Windows PC (.{oct})"
+                    dev["name"] = dev["model"]
+                    dev["custom_name"] = dev["model"]
+                    dev["device_category"] = "computer"
+                    dev["confidence_score"] = 0.85
+
         event = {
             "id": next_event_id,
             "timestamp": now_str,
@@ -1022,7 +1070,7 @@ class LiteRestHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"success": True, "message": "Factory reset complete"})
 
         # Devices Discovery
-        elif url_path == "/api/v1/devices/discover":
+        elif url_path in ("/api/v1/devices/discover", "/api/v1/devices/scan"):
             with state_lock:
                 new_devs, _ = scan_real_devices()
                 for d in new_devs.values():

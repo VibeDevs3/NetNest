@@ -1,5 +1,30 @@
 # NetNest — Changelog
 
+## 1.10.55 - Commercial-Grade Device Discovery for NetNest Lite (ESP32)
+
+### Added
+- **Flash-Optimized PROGMEM OUI Engine (`esp32-lite/firmware/`)**:
+  - Implemented zero-dynamic-RAM lookup table in Flash memory (`PROGMEM_OUIS`) in [`device_registry.cpp`](file:///c:/Users/USERAS/Desktop/NetNest/NetNest/esp32-lite/firmware/src/device_registry.cpp) containing 138 consumer electronics OUIs across Apple, Samsung, Xiaomi, Google, LG Electronics, Sony, Nintendo, Microsoft, Amazon, Roku, Intel, Realtek, HP, Raspberry Pi, and Espressif.
+  - Hardware-disciplined design consumes ~2.2 KB of Flash with zero dynamic heap allocation on FreeRTOS.
+  - IEEE 802 Locally Administered Address (LAA) bit detection (`(first_byte & 0x02) != 0`) accurately classifies modern iOS Private Wi-Fi Address and Android 10+ randomized MACs as `Mobile Device` (`smartphone`, confidence 0.40).
+- **Active Subnet ARP Sweep & lwIP Integration (`esp32-lite/firmware/`)**:
+  - Implemented `sweepSubnetArp()` dispatching rapid non-blocking UDP discard probes (port 9) across the local `/24` subnet (`.1` to `.254`) with cooperative RTOS task yields.
+  - Queries lwIP's internal ARP table using `etharp_find_addr()` and `etharp_get_entry()` (`lwip/etharp.h`) to resolve real physical hardware MAC addresses.
+  - Registered `POST /api/v1/devices/discover` and `POST /api/v1/devices/scan` endpoints in [`rest_server.cpp`](file:///c:/Users/USERAS/Desktop/NetNest/NetNest/esp32-lite/firmware/src/rest_server.cpp) to trigger active discovery sweeps on demand when requested by the Android companion app.
+- **Dynamic Passive DNS Telemetry Fingerprinting**:
+  - Intercepts DNS queries in [`dns_engine.cpp`](file:///c:/Users/USERAS/Desktop/NetNest/NetNest/esp32-lite/firmware/src/dns_engine.cpp) across protected and unprotected devices.
+  - Automatically enriches device brand, model, and category upon encountering ecosystem domain queries (e.g. `apple.com` -> Apple iPhone/iPad, `samsung.com` -> Samsung Galaxy, `lgtvcommon.com` -> LG webOS Smart TV, `playstation.net` -> Sony PlayStation, `windowsupdate.com` -> Windows PC).
+- **Infrastructure Pruning**:
+  - Automatically prunes router/gateway IP (`WiFi.gatewayIP()`), NetNest appliance self IP (`WiFi.localIP()`), broadcast (`.255`), and multicast ranges so infrastructure never appears as manageable client devices.
+- **Full Android `DeviceDto` Parity**:
+  - Upgraded `/api/v1/devices` and `/api/v1/devices/{id}` to return the complete 16-field `DeviceDto` schema (`id`, `name`, `custom_name`, `brand`, `model`, `device_category`, `confidence_score`, `ip_address`, `network_identifier` [real MAC], `profile_id`, `override_policy_id`, `enabled`, `last_seen`, `is_online`, `created_at`, `updated_at`).
+  - Added single-device lookup (`GET /api/v1/devices/{id}`) and removal (`DELETE /api/v1/devices/{id}`).
+- **Simulator & Automated Tests (`esp32-lite/simulator/`)**:
+  - Synchronized [`netnest_lite_sim.py`](file:///c:/Users/USERAS/Desktop/NetNest/NetNest/esp32-lite/simulator/netnest_lite_sim.py) with discovery endpoints and classification.
+  - Expanded [`test_sim.py`](file:///c:/Users/USERAS/Desktop/NetNest/NetNest/esp32-lite/simulator/test_sim.py) with 7 new automated tests covering OUI classification, randomized MAC detection, infrastructure pruning, and discovery endpoints (all 17 tests passing).
+- **Production Hardware Binary**:
+  - Recompiled firmware with PlatformIO (`esp32dev`) with zero compilation warnings. RAM: 31.1% (101,884 bytes), Flash: 91.2% (1,195,729 bytes). Fresh `firmware.bin` staged in [`esp32-lite/bin/`](file:///c:/Users/USERAS/Desktop/NetNest/NetNest/esp32-lite/bin/firmware.bin).
+
 ## 1.10.54 - Commercial-Grade Anti-Bypass & DNS Parity (NetNest Lite & NetNest One)
 
 ### Added

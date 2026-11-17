@@ -439,22 +439,27 @@ void DnsEngine::process() {
         return;
     }
 
-    // 1. Device Registration & Protection Evaluation
+    // 1. Device Registration & Telemetry
     uint32_t raw_ip = (uint32_t)client_ip;
     DeviceEntry* dev = g_registry.getOrCreateDevice(raw_ip);
-    bool is_protected = g_registry.isDeviceProtected(raw_ip);
-
-    // 2. Default Bypass: If device is UNPROTECTED (Parent / Guest), bypass filtering completely
-    if (!is_protected) {
-        relayToUpstream(client_ip, client_port, _packet_buffer, len);
-        return;
-    }
 
     // Parse QNAME and QTYPE
     size_t offset = 12;
     char queried_domain[256];
     uint16_t qtype = 0;
-    if (!parseQNameAndType(_packet_buffer, len, offset, queried_domain, sizeof(queried_domain), qtype)) {
+    bool parsed = parseQNameAndType(_packet_buffer, len, offset, queried_domain, sizeof(queried_domain), qtype);
+    if (parsed) {
+        g_registry.recordDnsTelemetry(raw_ip, queried_domain);
+    }
+
+    // 2. Default Bypass: If device is UNPROTECTED (Parent / Guest), bypass filtering completely
+    bool is_protected = g_registry.isDeviceProtected(raw_ip);
+    if (!is_protected) {
+        relayToUpstream(client_ip, client_port, _packet_buffer, len);
+        return;
+    }
+
+    if (!parsed) {
         relayToUpstream(client_ip, client_port, _packet_buffer, len);
         return;
     }
