@@ -1046,6 +1046,9 @@ void DeviceRegistry::loadFromStorage() {
 }
 
 void DeviceRegistry::saveDevicesToStorage() {
+    if (!LittleFS.exists("/config")) {
+        LittleFS.mkdir("/config");
+    }
     JsonDocument doc;
     JsonArray arr = doc["devices"].to<JsonArray>();
 
@@ -1077,6 +1080,9 @@ void DeviceRegistry::saveDevicesToStorage() {
 }
 
 void DeviceRegistry::savePoliciesToStorage() {
+    if (!LittleFS.exists("/config")) {
+        LittleFS.mkdir("/config");
+    }
     JsonDocument doc;
     JsonArray arr = doc["blocked_domains"].to<JsonArray>();
 

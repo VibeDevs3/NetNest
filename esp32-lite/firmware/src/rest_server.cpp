@@ -58,6 +58,9 @@ void RestServer::setupRoutes() {
                 String pass = doc["password"] | doc["passcode"] | "";
                 String user = doc["username"] | "admin";
                 if (pass.length() >= 4) {
+                    if (!LittleFS.exists("/config")) {
+                        LittleFS.mkdir("/config");
+                    }
                     JsonDocument authDoc;
                     authDoc["username"] = user;
                     authDoc["passcode"] = pass;
@@ -119,6 +122,9 @@ void RestServer::setupRoutes() {
                     }
                 }
                 if (curr == storedPass && next.length() >= 4) {
+                    if (!LittleFS.exists("/config")) {
+                        LittleFS.mkdir("/config");
+                    }
                     JsonDocument authDoc;
                     authDoc["username"] = "admin";
                     authDoc["passcode"] = next;
@@ -157,6 +163,35 @@ void RestServer::setupRoutes() {
         delay(500);
         ESP.restart();
     });
+
+    _server.on("/api/v1/system/wifi", HTTP_POST,
+        [](AsyncWebServerRequest *request) {}, nullptr,
+        [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
+            JsonDocument doc;
+            if (deserializeJson(doc, data, len) == DeserializationError::Ok) {
+                String ssid = doc["ssid"] | "";
+                String pass = doc["password"] | "";
+                if (ssid.length() > 0) {
+                    if (!LittleFS.exists("/config")) {
+                        LittleFS.mkdir("/config");
+                    }
+                    JsonDocument wDoc;
+                    wDoc["ssid"] = ssid;
+                    wDoc["password"] = pass;
+                    File f = LittleFS.open("/config/wifi.json", "w");
+                    if (f) {
+                        serializeJson(wDoc, f);
+                        f.close();
+                        request->send(200, "application/json", "{\"status\":\"saved\",\"message\":\"Wi-Fi credentials saved, restarting...\"}");
+                        delay(500);
+                        ESP.restart();
+                        return;
+                    }
+                }
+            }
+            request->send(400, "application/json", "{\"detail\":\"Invalid Wi-Fi credentials\"}");
+        }
+    );
 
     // 3. System Metadata (For Android SystemApi & Flavor detection)
     _server.on("/api/v1/system/info", HTTP_GET, [](AsyncWebServerRequest *request) {

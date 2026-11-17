@@ -38,6 +38,9 @@ void setup() {
         Serial.println("[ERR] LittleFS Mount Failed");
     } else {
         Serial.println("[OK]  LittleFS Mounted Successfully");
+        if (!LittleFS.exists("/config")) {
+            LittleFS.mkdir("/config");
+        }
     }
 
     // 2. Initialize In-Memory Device & Domain Registry
@@ -80,7 +83,8 @@ void setup() {
         Serial.println(WiFi.localIP());
     } else {
         Serial.println("\n[WARN] Wi-Fi connection timed out. Starting Setup Hotspot...");
-        WiFi.mode(WIFI_AP_STA);
+        WiFi.disconnect();
+        WiFi.mode(WIFI_AP);
         WiFi.softAP("NetNest-Lite-Setup", "");
         Serial.print("[INFO] Setup Hotspot IP: ");
         Serial.println(WiFi.softAPIP());
