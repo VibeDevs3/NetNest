@@ -262,4 +262,10 @@
     <string name="connect_box_lite_handoff_troubleshoot_3">Ensure your router broadcasts 2.4 GHz Wi-Fi.</string>
     <string name="connect_box_lite_btn_try_again">Try Setup Again</string>
     <string name="connect_box_lite_btn_radar_scan">Search Network Radar</string>
+    <string name="connect_box_lite_setup_cta">Set Up NetNest Lite</string>
+    <string name="connect_box_lite_joining_title">Connecting to NetNest Lite</string>
+    <string name="connect_box_lite_joining_desc">Accept the system prompt to join \'NetNest-Lite-Setup\'. Keep the appliance powered on and close to your phone.</string>
+    <string name="connect_box_lite_retry_join">Connect to NetNest Lite</string>
+    <string name="connect_box_lite_error_setup_network">Could not reach the NetNest Lite setup network. Make sure the box is powered on with its LED blinking, then accept the \'NetNest-Lite-Setup\' prompt. If your phone cannot join automatically, connect to \'NetNest-Lite-Setup\' in Wi-Fi settings and try again.</string>
+    <string name="connect_box_lite_handoff_no_home_wifi">Your phone did not reconnect to home Wi-Fi. Open Wi-Fi settings, join your home network, then retry.</string>
 </resources>

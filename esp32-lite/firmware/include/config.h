@@ -12,7 +12,7 @@
 // Network Configuration
 #define NETNEST_DNS_PORT 53
 #define NETNEST_HTTP_PORT 80
-#define NETNEST_MDNS_SERVICE "netnest"
+#define NETNEST_MDNS_SERVICE "netnest-lite"
 #define NETNEST_DEFAULT_UPSTREAM_DNS "1.1.1.1"
 #define NETNEST_FALLBACK_UPSTREAM_DNS "8.8.8.8"
 

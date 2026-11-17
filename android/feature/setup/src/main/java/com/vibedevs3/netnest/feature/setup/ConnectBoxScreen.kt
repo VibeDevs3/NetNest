@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
@@ -219,7 +220,7 @@ fun ConnectBoxScreen(
         onNewPasswordConfirmChanged = viewModel::onNewPasswordConfirmChanged,
         onSubmitChangePasscode = viewModel::submitChangePasscode,
         onSelectHardwareTab = viewModel::setHardwareTab,
-        onOpenLiteSetup = viewModel::openLiteWifiSetupModal,
+        onOpenLiteSetup = viewModel::startLiteSetup,
         onDismissLiteSetup = viewModel::dismissLiteWifiSetupModal,
         onScanWifi = viewModel::fetchAvailableWifiNetworks,
         onSelectedWifiSsidChanged = viewModel::onSelectedWifiSsidChanged,
@@ -335,14 +336,17 @@ fun ConnectBoxContent(
                         selectedBox = uiState.selectedBox,
                         isSaving = uiState.isSaving,
                         onConnectBox = onConnectToDiscoveredBox,
-                        onScanAgain = onStartDiscovery
+                        onScanAgain = onStartDiscovery,
+                        onSetUpLite = onOpenLiteSetup
                     )
                 }
 
                 SetupWizardStep.NO_BOX_FOUND -> {
                     NoBoxFoundSection(
                         onScanAgain = onStartDiscovery,
-                        onOpenWifiSettings = onOpenWifiSettings
+                        onOpenWifiSettings = onOpenWifiSettings,
+                        onSetUpLite = onOpenLiteSetup,
+                        discoveryErrorMessage = uiState.discoveryErrorMessage
                     )
                 }
 
@@ -383,7 +387,8 @@ fun ConnectBoxContent(
                         onLiteAdminPasscodeChanged = onLiteAdminPasscodeChanged,
                         onLiteAdminPasscodeConfirmChanged = onLiteAdminPasscodeConfirmChanged,
                         onSubmit = onSubmitProvisionWifi,
-                        onBack = onBackToHardwareGuide
+                        onBack = onBackToHardwareGuide,
+                        onRetryConnect = onOpenLiteSetup
                     )
                 }
 
@@ -750,6 +755,7 @@ private fun DiscoveredCandidatesSection(
     isSaving: Boolean,
     onConnectBox: (DiscoveredBoxUiModel) -> Unit,
     onScanAgain: () -> Unit,
+    onSetUpLite: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -821,6 +827,27 @@ private fun DiscoveredCandidatesSection(
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
             )
         }
+
+        OutlinedButton(
+            onClick = onSetUpLite,
+            enabled = !isSaving,
+            shape = NetNestPillShape,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("set_up_netnest_lite_button")
+        ) {
+            Icon(
+                imageVector = Icons.Default.Wifi,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.connect_box_lite_setup_cta),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+            )
+        }
     }
 }
 
@@ -828,6 +855,8 @@ private fun DiscoveredCandidatesSection(
 private fun NoBoxFoundSection(
     onScanAgain: () -> Unit,
     onOpenWifiSettings: () -> Unit,
+    onSetUpLite: () -> Unit,
+    discoveryErrorMessage: UiText?,
     modifier: Modifier = Modifier
 ) {
     val steps = listOf(
@@ -850,7 +879,8 @@ private fun NoBoxFoundSection(
 
         NetNestAttentionBanner(
             title = stringResource(R.string.connect_box_auto_empty_title),
-            detail = stringResource(R.string.connect_box_troubleshoot_title),
+            detail = discoveryErrorMessage?.asString()
+                ?: stringResource(R.string.connect_box_troubleshoot_title),
             level = NetNestStatusLevel.WARNING
         )
 
@@ -880,6 +910,26 @@ private fun NoBoxFoundSection(
                 )
             }
         )
+
+        OutlinedButton(
+            onClick = onSetUpLite,
+            shape = NetNestPillShape,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("set_up_netnest_lite_button")
+        ) {
+            Icon(
+                imageVector = Icons.Default.Wifi,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.connect_box_lite_setup_cta),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+            )
+        }
 
         OutlinedButton(
             onClick = onOpenWifiSettings,
@@ -1541,6 +1591,7 @@ internal fun LiteProvisioningSection(
     onLiteAdminPasscodeConfirmChanged: (String) -> Unit,
     onSubmit: () -> Unit,
     onBack: () -> Unit,
+    onRetryConnect: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var wifiPasswordVisible by remember { mutableStateOf(false) }
@@ -1565,6 +1616,22 @@ internal fun LiteProvisioningSection(
                 title = stringResource(R.string.connect_box_unreachable_guide_title),
                 detail = uiState.wifiProvisioningError.asString(),
                 level = NetNestStatusLevel.WARNING
+            )
+        }
+
+        if (uiState.isJoiningSetupAccessPoint) {
+            NetNestAttentionBanner(
+                title = stringResource(R.string.connect_box_lite_joining_title),
+                detail = stringResource(R.string.connect_box_lite_joining_desc),
+                level = NetNestStatusLevel.NEUTRAL
+            )
+        }
+
+        if (!uiState.isJoiningSetupAccessPoint && !uiState.isSetupAccessPointJoined) {
+            ConnectBoxPillButton(
+                text = stringResource(R.string.connect_box_lite_retry_join),
+                onClick = onRetryConnect,
+                isLoading = uiState.isJoiningSetupAccessPoint
             )
         }
 
@@ -1787,7 +1854,11 @@ internal fun LiteProvisioningSection(
                         keyboardController?.hide()
                         onSubmit()
                     },
-                    enabled = !uiState.isProvisioningWifi && uiState.selectedWifiSsid.isNotBlank() && uiState.liteAdminPasscode.length >= 8,
+                    enabled = !uiState.isProvisioningWifi &&
+                        !uiState.isJoiningSetupAccessPoint &&
+                        uiState.isSetupAccessPointJoined &&
+                        uiState.selectedWifiSsid.isNotBlank() &&
+                        uiState.liteAdminPasscode.length >= 8,
                     isLoading = uiState.isProvisioningWifi
                 )
 

@@ -13,7 +13,12 @@ data class HealthResponseDto(
     @SerialName("database") val directDatabase: String? = null,
     @SerialName("dns_engine") val directDnsEngine: String? = null,
     @SerialName("activity_sync") val directActivitySync: String? = null,
-    @SerialName("filtering_enabled") val filteringEnabled: Boolean? = null
+    @SerialName("filtering_enabled") val filteringEnabled: Boolean? = null,
+    @SerialName("name") val name: String? = null,
+    @SerialName("model") val model: String? = null,
+    @SerialName("flavor") val flavor: String? = null,
+    @SerialName("is_setup_mode") val isSetupMode: Boolean? = null,
+    @SerialName("wifi_connected") val wifiConnected: Boolean? = null
 ) {
     fun toDomain(): BoxHealth {
         return BoxHealth(
@@ -22,7 +27,10 @@ data class HealthResponseDto(
             database = directDatabase ?: services?.database ?: "unknown",
             dnsEngine = directDnsEngine ?: services?.dnsEngine ?: "unknown",
             activitySync = directActivitySync ?: services?.activitySync ?: "unknown",
-            filteringEnabled = filteringEnabled ?: true
+            filteringEnabled = filteringEnabled ?: true,
+            model = model ?: name,
+            flavor = flavor,
+            isSetupMode = isSetupMode ?: (wifiConnected == false)
         )
     }
 }

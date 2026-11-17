@@ -47,7 +47,30 @@ class HealthRepositoryImpl internal constructor(
         .readTimeout(5, TimeUnit.SECONDS)
         .build()
 
-    override suspend fun probeHealth(candidateBaseUrl: String): Result<BoxHealth> = withContext(Dispatchers.IO) {
+    /** Short-timeout clients used by LAN sweeps, keyed by timeout so sweeps stay fast. */
+    private val fastClients = java.util.concurrent.ConcurrentHashMap<Long, OkHttpClient>()
+
+    private fun fastClient(timeoutMs: Long): OkHttpClient =
+        fastClients.getOrPut(timeoutMs) {
+            OkHttpClient.Builder()
+                .connectTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+                .readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
+                .retryOnConnectionFailure(false)
+                .build()
+        }
+
+    override suspend fun probeHealth(candidateBaseUrl: String): Result<BoxHealth> =
+        probeWith(candidateBaseUrl, httpClient)
+
+    override suspend fun probeHealthFast(
+        candidateBaseUrl: String,
+        timeoutMs: Long
+    ): Result<BoxHealth> = probeWith(candidateBaseUrl, fastClient(timeoutMs))
+
+    private suspend fun probeWith(
+        candidateBaseUrl: String,
+        client: OkHttpClient
+    ): Result<BoxHealth> = withContext(Dispatchers.IO) {
         val validation = BoxUrlValidator.normalizeAndValidate(candidateBaseUrl)
         val normalizedBaseUrl = validation.getOrElse { return@withContext Result.failure(it) }
 
@@ -58,7 +81,7 @@ class HealthRepositoryImpl internal constructor(
             .build()
 
         try {
-            httpClient.newCall(request).execute().use { response ->
+            client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     return@withContext Result.failure(
                         IOException("Health probe failed with HTTP status ${response.code}")

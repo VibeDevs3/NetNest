@@ -22,6 +22,8 @@ import com.vibedevs3.netnest.domain.health.model.DiscoveredBox
 import com.vibedevs3.netnest.domain.health.repository.BoxDiscoveryRepository
 import com.vibedevs3.netnest.domain.health.repository.DiscoveryState
 import com.vibedevs3.netnest.domain.health.repository.HealthRepository
+import com.vibedevs3.netnest.domain.health.repository.LiteBoxLocator
+import com.vibedevs3.netnest.domain.health.repository.LiteSetupNetworkController
 import com.vibedevs3.netnest.domain.health.usecase.DiscoverBoxesUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import kotlinx.coroutines.Dispatchers
@@ -147,6 +149,52 @@ class ConnectBoxViewModelTest {
         override fun discoverBoxes(): Flow<DiscoveryState> = stateFlow
     }
 
+    private class FakeLiteSetupNetworkController : LiteSetupNetworkController {
+        var joinResult: Result<Unit> = Result.success(Unit)
+        var joined = false
+        val suggestedNetworks = mutableListOf<Pair<String, String>>()
+        var homeNetworkAvailable = true
+
+        override suspend fun joinSetupAccessPoint(timeoutMs: Long): Result<Unit> =
+            joinResult.also { if (it.isSuccess) joined = true }
+
+        override fun releaseSetupAccessPoint() {
+            joined = false
+        }
+
+        override fun isBoundToSetupAccessPoint(): Boolean = joined
+
+        override fun currentWifiSsid(): String? = "HomeWifi"
+
+        override fun setupAccessPointBaseUrl(): String = "http://192.168.4.1:80/api/v1/"
+
+        override fun suggestHomeNetwork(ssid: String, password: String) {
+            suggestedNetworks += ssid to password
+        }
+
+        override suspend fun awaitHomeNetwork(timeoutMs: Long): Boolean = homeNetworkAvailable
+
+        override fun lanHosts(): List<String> = listOf("192.168.0.171")
+    }
+
+    private class FakeLiteBoxLocator : LiteBoxLocator {
+        var result: Result<DiscoveredBox> = Result.success(
+            DiscoveredBox(
+                serviceName = "NetNest Lite",
+                hostAddress = "netnest-lite.local",
+                port = 80,
+                baseUrl = "http://netnest-lite.local:80/api/v1/",
+                isVerified = true,
+                model = "NetNest Lite"
+            )
+        )
+
+        override suspend fun locateProvisionedLite(
+            excludeBaseUrls: Set<String>,
+            timeoutMs: Long
+        ): Result<DiscoveredBox> = result
+    }
+
     private class FakeAuthRepository : AuthRepository {
         val statusFlow = MutableStateFlow<LocalAdminSessionStatus>(LocalAdminSessionStatus.Unauthenticated)
         var setupResult: Result<LocalAdminUser> = Result.success(LocalAdminUser(1, "admin"))
@@ -211,6 +259,8 @@ class ConnectBoxViewModelTest {
     private lateinit var logoutLocalAdminUseCase: LogoutLocalAdminUseCase
     private lateinit var checkBoxInitializedUseCase: CheckBoxInitializedUseCase
     private lateinit var changeLocalAdminPasswordUseCase: ChangeLocalAdminPasswordUseCase
+    private lateinit var liteSetupNetworkController: FakeLiteSetupNetworkController
+    private lateinit var liteBoxLocator: FakeLiteBoxLocator
 
     @BeforeEach
     fun setUp() {
@@ -219,6 +269,8 @@ class ConnectBoxViewModelTest {
         healthRepository = FakeHealthRepository()
         boxDiscoveryRepository = FakeBoxDiscoveryRepository()
         authRepository = FakeAuthRepository()
+        liteSetupNetworkController = FakeLiteSetupNetworkController()
+        liteBoxLocator = FakeLiteBoxLocator()
         probeBoxHealthUseCase = ProbeBoxHealthUseCase(healthRepository)
         discoverBoxesUseCase = DiscoverBoxesUseCase(boxDiscoveryRepository)
         getLocalAdminSessionUseCase = GetLocalAdminSessionUseCase(authRepository)
@@ -246,7 +298,9 @@ class ConnectBoxViewModelTest {
             checkBoxInitializedUseCase = checkBoxInitializedUseCase,
             changeLocalAdminPasswordUseCase = changeLocalAdminPasswordUseCase,
             scanWifiUseCase = com.vibedevs3.netnest.domain.health.usecase.ScanWifiUseCase(healthRepository),
-            configureWifiUseCase = com.vibedevs3.netnest.domain.health.usecase.ConfigureWifiUseCase(healthRepository)
+            configureWifiUseCase = com.vibedevs3.netnest.domain.health.usecase.ConfigureWifiUseCase(healthRepository),
+            liteSetupNetworkController = liteSetupNetworkController,
+            liteBoxLocator = liteBoxLocator
         )
     }
 
@@ -1267,17 +1321,21 @@ class ConnectBoxViewModelTest {
     }
 
     @Test
-    fun `openLiteWifiSetupModal sets wizardStep to PROVISION_LITE_WIFI and candidate to 192_168_4_1`() = runTest {
+    fun `startLiteSetup joins the setup access point and opens provisioning with port 80`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        viewModel.openLiteWifiSetupModal()
+        viewModel.startLiteSetup()
         advanceUntilIdle()
 
-        assertEquals(SetupWizardStep.PROVISION_LITE_WIFI, viewModel.uiState.value.wizardStep)
-        assertEquals("http://192.168.4.1/api/v1/", appSettingsRepository.candidateUrl)
-        assertEquals(1, viewModel.uiState.value.availableWifiNetworks.size)
-        assertEquals("HomeWifi", viewModel.uiState.value.availableWifiNetworks.first().ssid)
+        val state = viewModel.uiState.value
+        assertEquals(SetupWizardStep.PROVISION_LITE_WIFI, state.wizardStep)
+        assertTrue(state.isSetupAccessPointJoined)
+        assertFalse(state.isJoiningSetupAccessPoint)
+        assertTrue(liteSetupNetworkController.joined)
+        assertEquals("http://192.168.4.1:80/api/v1/", appSettingsRepository.candidateUrl)
+        assertEquals(1, state.availableWifiNetworks.size)
+        assertEquals("HomeWifi", state.availableWifiNetworks.first().ssid)
 
         viewModel.onWifiPasswordChanged("wifipass123")
         viewModel.onLiteAdminPasscodeChanged("adminpass123")
@@ -1287,17 +1345,53 @@ class ConnectBoxViewModelTest {
 
         assertTrue(viewModel.uiState.value.wifiProvisioningSuccess)
         assertEquals(SetupWizardStep.ACTIVE_CONNECTED, viewModel.uiState.value.wizardStep)
-        assertEquals("http://netnest-lite.local/api/v1/", appSettingsRepository.storedUrl.value)
+        assertEquals("http://netnest-lite.local:80/api/v1/", appSettingsRepository.storedUrl.value)
+        assertEquals("esp32", appSettingsRepository.lastFlavor)
+        assertTrue(liteSetupNetworkController.suggestedNetworks.contains("HomeWifi" to "wifipass123"))
+        assertFalse(liteSetupNetworkController.joined)
     }
 
     @Test
-    fun `connectToDiscoveredBox with 192_168_4_1 routes to PROVISION_LITE_WIFI instead of SECURE_NEW_BOX`() = runTest {
+    fun `startLiteSetup surfaces an error when the setup access point cannot be joined`() = runTest {
+        liteSetupNetworkController.joinResult = Result.failure(IllegalStateException("AP not found"))
+
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.startLiteSetup()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(SetupWizardStep.PROVISION_LITE_WIFI, state.wizardStep)
+        assertFalse(state.isSetupAccessPointJoined)
+        assertFalse(state.isJoiningSetupAccessPoint)
+        assertNotNull(state.wifiProvisioningError)
+    }
+
+    @Test
+    fun `provisionLiteWifiAndPasscode is rejected while the setup network is not joined`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onWifiPasswordChanged("wifipass123")
+        viewModel.onLiteAdminPasscodeChanged("adminpass123")
+        viewModel.onLiteAdminPasscodeConfirmChanged("adminpass123")
+        viewModel.provisionLiteWifiAndPasscode()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.wifiProvisioningSuccess)
+        assertNotNull(viewModel.uiState.value.wifiProvisioningError)
+        assertNull(appSettingsRepository.storedUrl.value)
+    }
+
+    @Test
+    fun `connectToDiscoveredBox with the setup hotspot routes to PROVISION_LITE_WIFI`() = runTest {
         val candidate = DiscoveredBoxUiModel(
             serviceName = "NetNest Lite",
             hostAddress = "192.168.4.1",
             port = 80,
-            baseUrl = "http://192.168.4.1/api/v1/",
-            isVerified = true,
+            baseUrl = "http://192.168.4.1:80/api/v1/",
+            isVerified = false,
             model = "NetNest Lite"
         )
         val viewModel = createViewModel()
@@ -1307,6 +1401,7 @@ class ConnectBoxViewModelTest {
         advanceUntilIdle()
 
         assertEquals(SetupWizardStep.PROVISION_LITE_WIFI, viewModel.uiState.value.wizardStep)
+        assertTrue(liteSetupNetworkController.joined)
         assertNull(appSettingsRepository.storedUrl.value)
     }
 
@@ -1315,7 +1410,7 @@ class ConnectBoxViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        viewModel.openLiteWifiSetupModal()
+        viewModel.startLiteSetup()
         advanceUntilIdle()
 
         viewModel.onWifiPasswordChanged("wifipass123")

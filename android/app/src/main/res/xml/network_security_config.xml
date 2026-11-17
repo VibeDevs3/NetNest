@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  NetNest is a local-first appliance controller. Both hardware flavours are
+  addressed over the home LAN only:
+
+    * NetNest One  -> http://<lan-ip>:8000
+    * NetNest Lite -> http://<lan-ip>:80 (and http://192.168.4.1 while in setup mode)
+
+  Discovered addresses are arbitrary RFC1918 IPs handed out by the parent's
+  router, so a domain allow-list cannot enumerate them. Cleartext is therefore
+  permitted at the base level, while the trust anchors stay on the system store
+  so any HTTPS traffic (NetNest Cloud identity/pairing) is still fully verified.
+  No certificate pinning is relaxed and `trustUserAddedCAs` stays disabled.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

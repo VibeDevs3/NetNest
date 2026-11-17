@@ -15,10 +15,43 @@ class BoxUrlValidatorTest {
     }
 
     @Test
-    fun `normalizeAndValidate defaults to port 8000 when port omitted`() {
-        val result = BoxUrlValidator.normalizeAndValidate("192.168.0.171")
-        assertTrue(result.isSuccess)
-        assertEquals("http://192.168.0.171:8000/api/v1/", result.getOrNull())
+    fun `normalizeAndValidate uses scheme default port when port omitted`() {
+        val httpNoPort = BoxUrlValidator.normalizeAndValidate("192.168.0.171")
+        assertTrue(httpNoPort.isSuccess)
+        assertEquals("http://192.168.0.171:80/api/v1/", httpNoPort.getOrNull())
+
+        val httpsNoPort = BoxUrlValidator.normalizeAndValidate("https://192.168.0.171")
+        assertTrue(httpsNoPort.isSuccess)
+        assertEquals("https://192.168.0.171:443/api/v1/", httpsNoPort.getOrNull())
+    }
+
+    @Test
+    fun `normalizeAndValidate uses caller supplied default port when port omitted`() {
+        val oneResult = BoxUrlValidator.normalizeAndValidate(
+            "192.168.0.171",
+            defaultPort = BoxUrlValidator.NETNEST_ONE_PORT
+        )
+        assertTrue(oneResult.isSuccess)
+        assertEquals("http://192.168.0.171:8000/api/v1/", oneResult.getOrNull())
+
+        // An explicit port always wins over the caller supplied default.
+        val explicit = BoxUrlValidator.normalizeAndValidate(
+            "http://192.168.0.171:8000/api/v1/",
+            defaultPort = BoxUrlValidator.NETNEST_LITE_PORT
+        )
+        assertTrue(explicit.isSuccess)
+        assertEquals("http://192.168.0.171:8000/api/v1/", explicit.getOrNull())
+    }
+
+    @Test
+    fun `normalizeAndValidate keeps NetNest Lite port 80 intact`() {
+        val softAp = BoxUrlValidator.normalizeAndValidate("http://192.168.4.1/api/v1/")
+        assertTrue(softAp.isSuccess)
+        assertEquals("http://192.168.4.1:80/api/v1/", softAp.getOrNull())
+
+        val mdns = BoxUrlValidator.normalizeAndValidate("http://netnest-lite.local/api/v1/")
+        assertTrue(mdns.isSuccess)
+        assertEquals("http://netnest-lite.local:80/api/v1/", mdns.getOrNull())
     }
 
     @Test

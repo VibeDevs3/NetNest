@@ -18,11 +18,25 @@ void RestServer::setupRoutes() {
     // 1. Health Status
     _server.on("/api/v1/health", HTTP_GET, [](AsyncWebServerRequest *request) {
         JsonDocument doc;
+        bool wifi_connected = (WiFi.status() == WL_CONNECTED);
+        // The appliance is alive in both modes: setup-mode is signalled explicitly
+        // by `is_setup_mode` so a health probe still succeeds over the setup hotspot.
         doc["status"] = "healthy";
+        doc["api"] = "healthy";
+        doc["database"] = "healthy";
+        doc["activity_sync"] = "healthy";
         doc["dns_engine"] = "active";
         doc["dns_port"] = NETNEST_DNS_PORT;
         doc["uptime_seconds"] = millis() / 1000;
         doc["free_heap_bytes"] = ESP.getFreeHeap();
+        // Identity + mode so the companion app can tell Lite apart from
+        // NetNest One and decide "provision" vs "log in" from the payload.
+        doc["name"] = NETNEST_MODEL_NAME;
+        doc["model"] = NETNEST_MODEL_NAME;
+        doc["flavor"] = NETNEST_FLAVOR;
+        doc["wifi_connected"] = wifi_connected;
+        doc["is_setup_mode"] = !wifi_connected;
+        doc["filtering_enabled"] = g_registry.isGlobalFilteringActive();
 
         String res;
         serializeJson(doc, res);

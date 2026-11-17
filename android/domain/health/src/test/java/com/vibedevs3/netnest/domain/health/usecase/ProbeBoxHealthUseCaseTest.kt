@@ -1,5 +1,6 @@
 package com.vibedevs3.netnest.domain.health.usecase
 
+import com.vibedevs3.netnest.domain.health.model.AvailableWifiNetwork
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
 import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
 import com.vibedevs3.netnest.domain.health.model.FilteringState
@@ -37,6 +38,10 @@ class ProbeBoxHealthUseCaseTest {
             override suspend fun getSystemInfo(): Result<BoxSystemInfo> =
                 Result.failure(UnsupportedOperationException("Not used in this test"))
             override suspend fun factoryReset(): Result<Unit> = Result.success(Unit)
+            override suspend fun scanWifi(): Result<List<AvailableWifiNetwork>> =
+                Result.success(emptyList())
+            override suspend fun configureWifi(ssid: String, password: String): Result<Unit> =
+                Result.success(Unit)
         }
         val useCase = ProbeBoxHealthUseCase(fakeRepo)
         val result = useCase("http://192.168.0.171:8000/api/v1/")
@@ -65,6 +70,10 @@ class ProbeBoxHealthUseCaseTest {
                 Result.failure(java.net.ConnectException("Connection refused"))
             override suspend fun factoryReset(): Result<Unit> =
                 Result.failure(java.net.ConnectException("Connection refused"))
+            override suspend fun scanWifi(): Result<List<AvailableWifiNetwork>> =
+                Result.success(emptyList())
+            override suspend fun configureWifi(ssid: String, password: String): Result<Unit> =
+                Result.success(Unit)
         }
         val useCase = ProbeBoxHealthUseCase(fakeRepo)
         val result = useCase("http://192.168.0.171:8000/api/v1/")

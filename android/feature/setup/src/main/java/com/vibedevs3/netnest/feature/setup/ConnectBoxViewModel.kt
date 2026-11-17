@@ -16,8 +16,10 @@ import com.vibedevs3.netnest.domain.auth.usecase.LoginLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SetupLocalAdminUseCase
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
-import com.vibedevs3.netnest.domain.health.model.DiscoveredBox
 import com.vibedevs3.netnest.domain.health.repository.DiscoveryState
+import com.vibedevs3.netnest.domain.health.repository.LiteBoxLocator
+import com.vibedevs3.netnest.domain.health.repository.LiteSetupNetworkController
+import com.vibedevs3.netnest.domain.health.repository.isLiteSetupAccessPointUrl
 import com.vibedevs3.netnest.domain.health.usecase.ConfigureWifiUseCase
 import com.vibedevs3.netnest.domain.health.usecase.DiscoverBoxesUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
@@ -47,7 +49,9 @@ class ConnectBoxViewModel @Inject constructor(
     private val checkBoxInitializedUseCase: com.vibedevs3.netnest.domain.auth.usecase.CheckBoxInitializedUseCase,
     private val changeLocalAdminPasswordUseCase: com.vibedevs3.netnest.domain.auth.usecase.ChangeLocalAdminPasswordUseCase,
     private val scanWifiUseCase: ScanWifiUseCase,
-    private val configureWifiUseCase: ConfigureWifiUseCase
+    private val configureWifiUseCase: ConfigureWifiUseCase,
+    private val liteSetupNetworkController: LiteSetupNetworkController,
+    private val liteBoxLocator: LiteBoxLocator
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ConnectBoxUiState())
@@ -229,7 +233,14 @@ class ConnectBoxViewModel @Inject constructor(
 
     fun backToHardwareGuide() {
         stopDiscovery()
-        _uiState.update { it.copy(wizardStep = SetupWizardStep.RADAR_SCANNING) }
+        liteSetupNetworkController.releaseSetupAccessPoint()
+        _uiState.update {
+            it.copy(
+                wizardStep = SetupWizardStep.HARDWARE_GUIDE,
+                isSetupAccessPointJoined = false,
+                isJoiningSetupAccessPoint = false
+            )
+        }
     }
 
     fun startDiscovery() {
@@ -245,6 +256,10 @@ class ConnectBoxViewModel @Inject constructor(
                     errorMessage = null
                 )
             }
+            // Give the previous NSD session a moment to tear down; starting a new
+            // discovery while the old one is still stopping fails with
+            // FAILURE_ALREADY_ACTIVE on many devices.
+            delay(350)
             discoverBoxesUseCase().collect { state ->
                 when (state) {
                     is DiscoveryState.Idle -> {
@@ -371,6 +386,13 @@ class ConnectBoxViewModel @Inject constructor(
     fun onPortChanged(newPort: String) = onPortInputChanged(newPort)
 
     fun connectToDiscoveredBox(box: DiscoveredBoxUiModel) {
+        // A Lite box that is still broadcasting its own setup hotspot is unreachable
+        // from the home network: join that hotspot first, then provision.
+        if (box.baseUrl.isLiteSetupAccessPointUrl()) {
+            stopDiscovery()
+            startLiteSetup()
+            return
+        }
         val candidateUrl = box.baseUrl
         stopDiscovery()
         viewModelScope.launch {
@@ -382,15 +404,14 @@ class ConnectBoxViewModel @Inject constructor(
                     successMessage = null
                 )
             }
-            val isLite = box.model?.contains("Lite", ignoreCase = true) == true ||
+            val isLiteHint = box.model?.contains("Lite", ignoreCase = true) == true ||
                 box.serviceName.contains("Lite", ignoreCase = true) ||
-                candidateUrl.contains("192.168.4.1")
-            val flavor = if (isLite) "esp32" else "linux"
+                candidateUrl.isLiteSetupAccessPointUrl()
 
             // Real health probe before persisting connection
             val probeResult = probeBoxHealthUseCase(box.baseUrl)
             if (probeResult.isFailure || !(probeResult.getOrThrow().isHealthy)) {
-                val errorMsg = if (isLite && candidateUrl.contains("192.168.4.1")) {
+                val errorMsg = if (isLiteHint && candidateUrl.isLiteSetupAccessPointUrl()) {
                     UiText.StringResource(R.string.connect_box_lite_connect_wifi_prompt)
                 } else {
                     UiText.StringResource(R.string.connect_box_error_unreachable)
@@ -406,6 +427,8 @@ class ConnectBoxViewModel @Inject constructor(
             }
 
             val health = probeResult.getOrThrow()
+            val isLite = isLiteHint || health.isLiteAppliance
+            val flavor = if (isLite) "esp32" else "linux"
 
             // Set candidate base URL for Retrofit so subsequent init/auth calls reach this box
             appSettingsRepository.setCandidateBaseUrl(box.baseUrl)
@@ -424,9 +447,7 @@ class ConnectBoxViewModel @Inject constructor(
                 return@launch
             }
             val isInitialized = initResult.getOrThrow()
-            val isLiteHotspot = candidateUrl.contains("192.168.4.1") ||
-                health.status.contains("setup", ignoreCase = true) ||
-                health.status.contains("ap", ignoreCase = true)
+            val isLiteHotspot = candidateUrl.isLiteSetupAccessPointUrl() || health.isSetupMode
 
             if (isLiteHotspot) {
                 // NetNest Lite in SoftAP setup mode -> Must provision Home Wi-Fi & Passcode!
@@ -605,8 +626,7 @@ class ConnectBoxViewModel @Inject constructor(
             }
 
             val health = probeResult.getOrThrow()
-            val isLite = candidateUrl.contains("192.168.4.1") ||
-                health.status.contains("Lite", ignoreCase = true)
+            val isLite = candidateUrl.isLiteSetupAccessPointUrl() || health.isLiteAppliance
             val flavor = if (isLite) "esp32" else "linux"
 
             appSettingsRepository.setCandidateBaseUrl(candidateUrl)
@@ -624,9 +644,7 @@ class ConnectBoxViewModel @Inject constructor(
                 return@launch
             }
             val isInitialized = initResult.getOrThrow()
-            val isLiteHotspot = candidateUrl.contains("192.168.4.1") ||
-                health.status.contains("setup", ignoreCase = true) ||
-                health.status.contains("ap", ignoreCase = true)
+            val isLiteHotspot = candidateUrl.isLiteSetupAccessPointUrl() || health.isSetupMode
 
             if (isLiteHotspot) {
                 // NetNest Lite in SoftAP setup mode -> Must provision Home Wi-Fi & Passcode!
@@ -1249,9 +1267,18 @@ class ConnectBoxViewModel @Inject constructor(
         _uiState.update { it.copy(selectedHardwareTab = tab) }
     }
 
-    fun openLiteWifiSetupModal() {
-        val apBaseUrl = "http://192.168.4.1/api/v1/"
-        appSettingsRepository.setCandidateBaseUrl(apBaseUrl)
+    /**
+     * Starts the NetNest Lite setup flow: joins the appliance's setup hotspot,
+     * verifies the box answers there, then presents the home Wi-Fi + parent
+     * passcode form.
+     *
+     * Joining the hotspot in-app is what makes the Lite reachable at all — a
+     * box that has never been provisioned only exists as an isolated access
+     * point that is invisible from the home network.
+     */
+    fun startLiteSetup() {
+        stopDiscovery()
+        val apBaseUrl = liteSetupNetworkController.setupAccessPointBaseUrl()
         _uiState.update {
             it.copy(
                 wizardStep = SetupWizardStep.PROVISION_LITE_WIFI,
@@ -1268,16 +1295,55 @@ class ConnectBoxViewModel @Inject constructor(
                 wifiProvisioningSuccess = false,
                 liteHandOffError = null,
                 liteHandOffStep = 1,
-                liteHandOffElapsedSec = 0
+                liteHandOffElapsedSec = 0,
+                isJoiningSetupAccessPoint = true,
+                isSetupAccessPointJoined = false
             )
         }
-        fetchAvailableWifiNetworks()
+
+        viewModelScope.launch {
+            val joinResult = liteSetupNetworkController.joinSetupAccessPoint()
+            if (joinResult.isFailure) {
+                _uiState.update {
+                    it.copy(
+                        isJoiningSetupAccessPoint = false,
+                        isSetupAccessPointJoined = false,
+                        wifiProvisioningError = UiText.StringResource(R.string.connect_box_lite_error_setup_network)
+                    )
+                }
+                return@launch
+            }
+
+            appSettingsRepository.setCandidateBaseUrl(apBaseUrl)
+            val probe = probeBoxHealthUseCase(apBaseUrl)
+            _uiState.update {
+                it.copy(
+                    isJoiningSetupAccessPoint = false,
+                    isSetupAccessPointJoined = probe.isSuccess,
+                    wifiProvisioningError = if (probe.isSuccess) {
+                        null
+                    } else {
+                        UiText.StringResource(R.string.connect_box_lite_error_setup_network)
+                    },
+                    connectionState = if (probe.isSuccess) {
+                        BoxConnectionState.REACHABLE
+                    } else {
+                        BoxConnectionState.UNREACHABLE
+                    },
+                    probeResult = probe.getOrNull()?.toUiModel()
+                )
+            }
+            if (probe.isSuccess) {
+                fetchAvailableWifiNetworks()
+            }
+        }
     }
 
     fun dismissLiteWifiSetupModal() {
         handOffJob?.cancel()
         handOffJob = null
         if (!_uiState.value.isProvisioningWifi) {
+            liteSetupNetworkController.releaseSetupAccessPoint()
             appSettingsRepository.setCandidateBaseUrl(null)
             _uiState.update {
                 it.copy(
@@ -1285,6 +1351,8 @@ class ConnectBoxViewModel @Inject constructor(
                     showLiteWifiModal = false,
                     candidateBaseUrl = null,
                     candidateFlavor = null,
+                    isJoiningSetupAccessPoint = false,
+                    isSetupAccessPointJoined = false,
                     wifiProvisioningError = null,
                     liteHandOffError = null
                 )
@@ -1340,6 +1408,13 @@ class ConnectBoxViewModel @Inject constructor(
         val passcode = currentState.liteAdminPasscode.trim()
         val passcodeConfirm = currentState.liteAdminPasscodeConfirm.trim()
 
+        if (!currentState.isSetupAccessPointJoined) {
+            // The appliance is only reachable through its own hotspot.
+            _uiState.update {
+                it.copy(wifiProvisioningError = UiText.StringResource(R.string.connect_box_lite_error_setup_network))
+            }
+            return
+        }
         if (ssid.isBlank()) {
             _uiState.update {
                 it.copy(wifiProvisioningError = UiText.StringResource(R.string.connect_box_lite_error_select_wifi))
@@ -1388,10 +1463,14 @@ class ConnectBoxViewModel @Inject constructor(
                 return@launch
             }
 
-            // 3. Clear candidate setup IP so subsequent calls don't point to 192.168.4.1
+            // 3. The appliance now reboots onto the home network. Hand the phone
+            //    back as well, and remember the home network so Android re-joins it
+            //    automatically instead of stranding the parent on the setup hotspot.
+            liteSetupNetworkController.suggestHomeNetwork(ssid, wifiPassword)
             appSettingsRepository.setCandidateBaseUrl(null)
+            liteSetupNetworkController.releaseSetupAccessPoint()
 
-            // 4. Launch Network Hand-Off to discover NetNest Lite on the home LAN
+            // 4. Launch Network Hand-Off to find NetNest Lite on the home LAN
             startLiteHandOff(targetSsid = ssid, passcode = passcode)
         }
     }
@@ -1419,84 +1498,129 @@ class ConnectBoxViewModel @Inject constructor(
         }
 
         handOffJob = viewModelScope.launch {
-            // Give ESP32 time to save, restart, and negotiate with the home router
-            delay(3000)
-            _uiState.update { it.copy(liteHandOffStep = 2) }
-
-            val maxWaitSeconds = 45
-            var foundBoxUrl: String? = null
-
-            for (sec in 3..maxWaitSeconds) {
-                delay(1000)
-                _uiState.update { it.copy(liteHandOffElapsedSec = sec) }
-
-                // Check mDNS hostname
-                val mDnsUrl = "http://netnest-lite.local/api/v1/"
-                val probeResult = probeBoxHealthUseCase(mDnsUrl)
-                if (probeResult.isSuccess && probeResult.getOrThrow().isHealthy) {
-                    foundBoxUrl = mDnsUrl
-                    break
-                }
-
-                // Check discovered boxes from radar
-                val currentDiscovered = _uiState.value.discoveredBoxes.firstOrNull { box ->
-                    !box.baseUrl.contains("192.168.4.1") &&
-                        (box.model?.contains("Lite", ignoreCase = true) == true ||
-                         box.serviceName.contains("Lite", ignoreCase = true))
-                }
-                if (currentDiscovered != null) {
-                    foundBoxUrl = currentDiscovered.baseUrl
-                    break
-                }
-
-                // Periodic radar sweep
-                if (sec % 7 == 0) {
-                    discoverBoxesUseCase().collect { state ->
-                        if (state is DiscoveryState.Results) {
-                            val candidate = state.boxes.firstOrNull { b: DiscoveredBox ->
-                                !b.baseUrl.contains("192.168.4.1") &&
-                                    (b.model?.contains("Lite", ignoreCase = true) == true ||
-                                     b.serviceName.contains("Lite", ignoreCase = true))
-                            }
-                            if (candidate != null) {
-                                foundBoxUrl = candidate.baseUrl
-                            }
-                        }
-                    }
-                    if (foundBoxUrl != null) break
+            val ticker = launch {
+                for (second in 1..MAX_HANDOFF_TICK_SECONDS) {
+                    delay(1_000)
+                    _uiState.update { it.copy(liteHandOffElapsedSec = second) }
                 }
             }
 
-            if (foundBoxUrl != null) {
-                _uiState.update { it.copy(liteHandOffStep = 3) }
-                appSettingsRepository.setCandidateBaseUrl(foundBoxUrl)
-                val loginResult = loginLocalAdminUseCase(LocalAdminCredentials(password = passcode))
-                if (loginResult.isSuccess) {
-                    val saveResult = appSettingsRepository.setBoxBaseUrl(foundBoxUrl)
-                    if (saveResult.isSuccess) {
-                        appSettingsRepository.setBoxFlavor("esp32")
-                        appSettingsRepository.setCandidateBaseUrl(null)
-                        _uiState.update { current ->
-                            current.copy(
-                                configuredBoxUrl = foundBoxUrl,
-                                candidateBaseUrl = null,
-                                candidateFlavor = null,
-                                connectionState = BoxConnectionState.REACHABLE,
-                                wizardStep = SetupWizardStep.ACTIVE_CONNECTED,
-                                successMessage = UiText.StringResource(R.string.connect_box_passcode_setup_success)
+            try {
+                // Step 1: the phone has to leave the setup hotspot and return home.
+                _uiState.update { it.copy(liteHandOffStep = 1) }
+                val onHomeNetwork = liteSetupNetworkController.awaitHomeNetwork(HOME_NETWORK_WAIT_MS)
+                if (!onHomeNetwork) {
+                    _uiState.update {
+                        it.copy(
+                            liteHandOffError = UiText.StringResource(
+                                R.string.connect_box_lite_handoff_no_home_wifi
                             )
-                        }
-                        _events.send(ConnectBoxEvent.ConnectionSaved)
-                        _events.send(ConnectBoxEvent.ShowMessage(UiText.StringResource(R.string.connect_box_passcode_setup_success)))
-                        return@launch
+                        )
                     }
+                    return@launch
                 }
-            }
 
-            _uiState.update {
-                it.copy(
-                    liteHandOffError = UiText.StringResource(R.string.connect_box_lite_handoff_timeout)
+                // Step 2: the appliance is rebooting onto the home network.
+                _uiState.update { it.copy(liteHandOffStep = 2) }
+                delay(3_000)
+
+                // Step 3: locate the freshly provisioned box on the LAN. This does
+                // not trust mDNS alone: the locator verifies /system/info reports an
+                // ESP32 appliance that is no longer in setup mode.
+                val excluded = _uiState.value.configuredBoxUrl?.let { setOf(it) } ?: emptySet()
+                val located = liteBoxLocator.locateProvisionedLite(
+                    excludeBaseUrls = excluded,
+                    timeoutMs = LITE_HANDOFF_TIMEOUT_MS
                 )
+                val box = located.getOrNull()
+                if (box == null) {
+                    _uiState.update {
+                        it.copy(
+                            liteHandOffError = UiText.StringResource(
+                                R.string.connect_box_lite_handoff_timeout
+                            )
+                        )
+                    }
+                    return@launch
+                }
+
+                _uiState.update { it.copy(liteHandOffStep = 3, liteHandOffError = null) }
+                appSettingsRepository.setCandidateBaseUrl(box.baseUrl)
+
+                // The box may still be settling; retry the login a few times.
+                var loginResult = loginLocalAdminUseCase(LocalAdminCredentials(password = passcode))
+                var attempts = 1
+                while (loginResult.isFailure && attempts < LOGIN_RETRY_ATTEMPTS) {
+                    delay(LOGIN_RETRY_DELAY_MS)
+                    attempts += 1
+                    loginResult = loginLocalAdminUseCase(LocalAdminCredentials(password = passcode))
+                }
+
+                if (loginResult.isFailure) {
+                    // The box is reachable but the passcode was rejected. Let the
+                    // parent enter it manually rather than failing the whole setup.
+                    val error = loginResult.exceptionOrNull()
+                    _uiState.update { current ->
+                        current.copy(
+                            candidateBaseUrl = box.baseUrl,
+                            candidateServiceName = box.serviceName,
+                            candidateModel = box.model,
+                            candidateFlavor = "esp32",
+                            connectionState = BoxConnectionState.REACHABLE,
+                            wizardStep = SetupWizardStep.ENTER_BOX_PASSCODE,
+                            adminPasswordInput = "",
+                            adminPasswordConfirmInput = "",
+                            adminAuthError = when (error) {
+                                is InvalidCredentialsException -> UiText.StringResource(
+                                    R.string.connect_box_admin_error_invalid_credentials
+                                )
+                                is RateLimitedException -> UiText.StringResource(
+                                    R.string.connect_box_admin_error_rate_limited
+                                )
+                                is BoxUnreachableException -> UiText.StringResource(
+                                    R.string.connect_box_admin_error_unreachable
+                                )
+                                else -> UiText.StringResource(R.string.connect_box_lite_handoff_timeout)
+                            }
+                        )
+                    }
+                    return@launch
+                }
+
+                val saveResult = appSettingsRepository.setBoxBaseUrl(box.baseUrl)
+                if (saveResult.isFailure) {
+                    _uiState.update {
+                        it.copy(
+                            liteHandOffError = UiText.DynamicString(
+                                saveResult.exceptionOrNull()?.message
+                                    ?: "Failed to save the NetNest Lite connection"
+                            )
+                        )
+                    }
+                    return@launch
+                }
+
+                appSettingsRepository.setBoxFlavor("esp32")
+                appSettingsRepository.setCandidateBaseUrl(null)
+                _uiState.update { current ->
+                    current.copy(
+                        configuredBoxUrl = box.baseUrl,
+                        candidateBaseUrl = null,
+                        candidateFlavor = null,
+                        isSetupAccessPointJoined = false,
+                        connectionState = BoxConnectionState.REACHABLE,
+                        wizardStep = SetupWizardStep.ACTIVE_CONNECTED,
+                        successMessage = UiText.StringResource(R.string.connect_box_passcode_setup_success)
+                    )
+                }
+                _events.send(ConnectBoxEvent.ConnectionSaved)
+                _events.send(
+                    ConnectBoxEvent.ShowMessage(
+                        UiText.StringResource(R.string.connect_box_passcode_setup_success)
+                    )
+                )
+            } finally {
+                ticker.cancel()
             }
         }
     }
@@ -1504,8 +1628,17 @@ class ConnectBoxViewModel @Inject constructor(
     override fun onCleared() {
         super.onCleared()
         appSettingsRepository.setCandidateBaseUrl(null)
+        liteSetupNetworkController.releaseSetupAccessPoint()
         discoveryJob?.cancel()
         probeJob?.cancel()
         handOffJob?.cancel()
+    }
+
+    private companion object {
+        const val HOME_NETWORK_WAIT_MS = 30_000L
+        const val LITE_HANDOFF_TIMEOUT_MS = 60_000L
+        const val LOGIN_RETRY_ATTEMPTS = 3
+        const val LOGIN_RETRY_DELAY_MS = 2_000L
+        const val MAX_HANDOFF_TICK_SECONDS = 95
     }
 }

@@ -8,7 +8,19 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  */
 object BoxUrlValidator {
 
-    private const val DEFAULT_PORT = 8000
+    /**
+     * Default port used by the NetNest One (Debian/Avahi) appliance. Pass it as
+     * [normalizeAndValidate]'s `defaultPort` when the user typed a bare hostname
+     * for a NetNest One box.
+     */
+    const val NETNEST_ONE_PORT = 8000
+
+    /**
+     * Default port used by the NetNest Lite (ESP32) appliance. Lite serves plain
+     * HTTP on port 80, so it must never be silently rewritten to 8000.
+     */
+    const val NETNEST_LITE_PORT = 80
+
     private const val API_V1_PATH = "/api/v1/"
     private val IPV4_REGEX = Regex("""^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$""")
     private val SINGLE_LABEL_REGEX = Regex("""^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?$""")
@@ -29,8 +41,13 @@ object BoxUrlValidator {
      * - Unsupported schemes (ftp, ws, etc.)
      *
      * Returns normalized URL ending with "/api/v1/".
+     *
+     * @param defaultPort Port to use when the input omits one. When null the
+     *   scheme default is used (80 for http, 443 for https). Passing
+     *   [NETNEST_ONE_PORT] keeps the historical NetNest One behaviour for manual
+     *   entry, while leaving NetNest Lite (port 80) untouched.
      */
-    fun normalizeAndValidate(rawUrl: String): Result<String> {
+    fun normalizeAndValidate(rawUrl: String, defaultPort: Int? = null): Result<String> {
         val trimmed = rawUrl.trim()
         if (trimmed.isBlank()) {
             return Result.failure(IllegalArgumentException("Box URL cannot be empty"))
@@ -64,10 +81,11 @@ object BoxUrlValidator {
             )
         }
 
-        val port = if (EXPLICIT_PORT_REGEX.containsMatchIn(candidate)) {
-            parsed.port
-        } else {
-            DEFAULT_PORT
+        val port = when {
+            EXPLICIT_PORT_REGEX.containsMatchIn(candidate) -> parsed.port
+            defaultPort != null -> defaultPort
+            scheme == "https" -> 443
+            else -> 80
         }
 
         if (port !in 1..65535) {

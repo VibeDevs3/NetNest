@@ -112,14 +112,17 @@ void setup() {
     Serial.println("[OK]  SNTP Synchronizing with bd.pool.ntp.org");
 
     // 5. Start mDNS Responder
+    //    A distinct hostname is mandatory: NetNest One publishes `netnest.local`
+    //    on the same LAN, so the Lite must never claim that name.
     if (MDNS.begin(NETNEST_MDNS_SERVICE)) {
+        MDNS.setInstanceName("NetNest Lite");
         MDNS.addService("netnest", "tcp", NETNEST_HTTP_PORT);
         MDNS.addServiceTxt("netnest", "tcp", "name", NETNEST_MODEL_NAME);
         MDNS.addServiceTxt("netnest", "tcp", "model", NETNEST_MODEL_NAME);
         MDNS.addServiceTxt("netnest", "tcp", "flavor", NETNEST_FLAVOR);
         MDNS.addServiceTxt("netnest", "tcp", "api", "/api/v1");
         MDNS.addServiceTxt("netnest", "tcp", "fw", NETNEST_FIRMWARE_VERSION);
-        Serial.println("[OK]  mDNS Active: _netnest._tcp.local");
+        Serial.printf("[OK]  mDNS Active: _netnest._tcp.local at %s.local\n", NETNEST_MDNS_SERVICE);
     }
 
     // 6. Start Asynchronous HTTP REST Server on Core 1

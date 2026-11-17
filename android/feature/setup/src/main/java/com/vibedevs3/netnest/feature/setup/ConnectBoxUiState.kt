@@ -162,6 +162,8 @@ data class ConnectBoxUiState(
 
     // In-App Wi-Fi Provisioning Flow for NetNest Lite
     val showLiteWifiModal: Boolean = false,
+    val isJoiningSetupAccessPoint: Boolean = false,
+    val isSetupAccessPointJoined: Boolean = false,
     val isScanningWifi: Boolean = false,
     val availableWifiNetworks: List<AvailableWifiNetwork> = emptyList(),
     val selectedWifiSsid: String = "",

@@ -16,6 +16,18 @@ interface HealthRepository {
     suspend fun probeHealth(candidateBaseUrl: String): Result<BoxHealth>
 
     /**
+     * Latency-tolerant health probe used for LAN sweeping and setup-hotspot
+     * polling, where dozens of endpoints are probed in parallel and a slow
+     * non-Box host must not consume the whole discovery budget.
+     *
+     * Defaults to [probeHealth] so test fakes keep working unchanged.
+     */
+    suspend fun probeHealthFast(
+        candidateBaseUrl: String,
+        timeoutMs: Long = 900L
+    ): Result<BoxHealth> = probeHealth(candidateBaseUrl)
+
+    /**
      * Retrieves the live global DNS filtering protection status from the Box.
      */
     suspend fun getFilteringStatus(): Result<Boolean>

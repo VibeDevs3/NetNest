@@ -24,6 +24,9 @@ class DynamicHostInterceptorTest {
         mockWebServer.start()
 
         boxHostProvider = mockk()
+        // The interceptor checks the in-memory pairing URL first; default it to
+        // null so individual tests can drive the persistent base URL below.
+        every { boxHostProvider.getCandidateBaseUrl() } returns null
 
         val dynamicHostInterceptor = DynamicHostInterceptor(boxHostProvider)
         okHttpClient = OkHttpClient.Builder()

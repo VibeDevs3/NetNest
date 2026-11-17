@@ -1,4 +1,26 @@
-# NetNest — Changelog
+# NetNest - Changelog
+
+## 1.10.60 - End-to-End NetNest Lite Discovery, Pairing & Wi-Fi Provisioning
+
+### Fixed
+- **Port contract (`BoxUrlValidator.kt`)**: port-less LAN URLs were always rewritten to `:8000`, so the NetNest Lite ESP32 (plain HTTP on `:80`) could never be reached. Added `NETNEST_ONE_PORT`/`NETNEST_LITE_PORT`, scheme-based defaults (80/443), and an explicit `defaultPort` parameter for manual NetNest One entry.
+- **Hung network hand-off (`ConnectBoxViewModel.kt`)**: replaced the unbounded `collect()` loop and unreliable `netnest-lite.local` probe with a bounded, verified `LiteBoxLocator` that also sweeps the phone's `/24` and validates `/system/info` before accepting a box.
+- **mDNS hostname collision (`config.h`, `main.cpp`)**: the ESP32 no longer claims `netnest.local` (already used by NetNest One); it advertises `netnest-lite.local` with instance name `NetNest Lite` and `flavor` TXT.
+- **Unreachable Lite setup entry (`ConnectBoxScreen.kt`)**: the "Set Up NetNest Lite" action is now always available on both no-box-found and candidates-discovered states, and detected setup hotspots route straight into provisioning.
+- **Pre-existing stale tests**: repaired MockK/fake implementations in `DynamicHostInterceptorTest`, `FilteringStatusUseCasesTest` and `ProbeBoxHealthUseCaseTest` so every affected module compiles and passes.
+
+### Added
+- **In-app setup access point join (`LiteSetupNetworkController.kt` / `LiteSetupNetworkControllerImpl.kt`)**: joins `NetNest-Lite-Setup` via `WifiNetworkSpecifier`, binds process traffic to it (preventing cellular hijack of `192.168.4.1`), suggests the home network back to Android, and releases cleanly on every exit path.
+- **Verified post-provision discovery (`LiteBoxLocator.kt` / `LiteBoxLocatorImpl.kt`)**: mDNS + `/24` sweep + `flavor=esp32` / `is_setup_mode=false` verification, excluding the already-configured NetNest One.
+- **Fast health probing (`HealthRepository.probeHealthFast`)**: cached short-timeout clients for parallel sweeps and setup-hotspot polling.
+- **Health identity/mode fields (`BoxHealth.kt`, `HealthResponseDto.kt`, `rest_server.cpp`)**: `model`, `flavor`, `isSetupMode`; `/health` stays `healthy` in AP mode so setup probes succeed.
+- **LAN cleartext security config (`network_security_config.xml`, `AndroidManifest.xml`)**: explicit LAN HTTP allowance with system trust anchors only; added `CHANGE_WIFI_STATE` / `CHANGE_NETWORK_STATE`.
+- **Physical-device acceptance checklist** for the complete Lite pairing flow (documented in the session handoff).
+
+### Changed
+- Discovery now retries NSD `FAILURE_ALREADY_ACTIVE`, closes on timeout, probes only `:80` with 700 ms timeouts, and emits an unverified setup-hotspot card only from an exact `NetNest-Lite-Setup` SSID scan.
+- Hand-off awaits home Wi-Fi, retries passcode login 3 times, and falls back to the passcode entry screen rather than failing.
+- Verification: `:core:network:test`, `:domain:health:test`, `:data:health:test`, `:feature:setup:test` (53/53) all pass; `assembleDebug` and PlatformIO firmware build succeed. Physical ESP32 acceptance pending.
 
 ## 1.10.59 - Differentiate NetNest One vs NetNest Lite in Troubleshooting Checklist Copy
 

@@ -1,5 +1,6 @@
 package com.vibedevs3.netnest.domain.health.usecase
 
+import com.vibedevs3.netnest.domain.health.model.AvailableWifiNetwork
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
 import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
 import com.vibedevs3.netnest.domain.health.model.FilteringState
@@ -67,6 +68,12 @@ class FilteringStatusUseCasesTest {
             factoryResetCalled = true
             return factoryResetResult
         }
+
+        override suspend fun scanWifi(): Result<List<AvailableWifiNetwork>> =
+            Result.success(emptyList())
+
+        override suspend fun configureWifi(ssid: String, password: String): Result<Unit> =
+            Result.success(Unit)
     }
 
     @Test

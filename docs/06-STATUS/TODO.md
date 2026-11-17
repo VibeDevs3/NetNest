@@ -4,6 +4,19 @@ This file tracks verified outstanding work.
 
 ## Commercial Setup & Appliance Disambiguation
 
+- [x] End-to-End NetNest Lite Discovery, Pairing & Wi-Fi Provisioning (2026-11-17):
+  - [x] Corrected the `:8000` port contract so Lite URLs stay on `:80`; added explicit `NETNEST_ONE_PORT` / `NETNEST_LITE_PORT` and scheme defaults.
+  - [x] Added `probeHealthFast()` short-timeout health probing for sweeps and setup-hotspot polling.
+  - [x] Added `LiteSetupNetworkController` / `LiteSetupNetworkControllerImpl`: in-app `WifiNetworkSpecifier` join of `NetNest-Lite-Setup`, process binding, home-network suggestion and release.
+  - [x] Added `LiteBoxLocator` / `LiteBoxLocatorImpl`: verified post-provision discovery via mDNS + `/24` sweep + `/system/info` flavor/setup-mode checks.
+  - [x] Reworked discovery to retry NSD `FAILURE_ALREADY_ACTIVE`, close on timeout, probe only `:80`, and surface an exact-SSID setup-hotspot card.
+  - [x] Added an always-visible "Set Up NetNest Lite" CTA on both no-box and candidates states, with joining/retry UI and gated submit.
+  - [x] Rewrote hand-off with bounded ticker, home-Wi-Fi wait, login retries and passcode-screen fallback.
+  - [x] Firmware: unique `netnest-lite.local` mDNS identity, health identity/mode fields, `status: healthy` in AP mode.
+  - [x] Manifest permissions + LAN cleartext network security config (system trust anchors only).
+  - [x] Repaired pre-existing stale test mocks/fakes; all four modules green (setup 53/53), `assembleDebug` and PlatformIO build clean.
+  - [ ] Physical-device acceptance of the full Lite flow (pending ESP32 hardware / serial port).
+
 - [x] Commercial Unified In-App Wi-Fi Provisioning & Automatic Network Hand-Off Wizard for NetNest Lite (2026-11-17):
   - [x] Dedicated `PROVISION_LITE_WIFI` and `LITE_CONNECTING_WAIT` wizard steps in `ConnectBoxUiState.kt` and `ConnectBoxViewModel.kt`.
   - [x] Automatic Wi-Fi scanning and M3 Expressive `LiteProvisioningSection` with SSID picker, signal chips, password visibility, and admin passcode confirmation.

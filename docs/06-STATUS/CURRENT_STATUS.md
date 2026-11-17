@@ -20,6 +20,33 @@ NetNest is a local parental-control appliance connected to the existing home rou
 ### Android
 Kotlin + Jetpack Compose
 
+### End-to-End NetNest Lite Discovery, Pairing & Wi-Fi Provisioning (2026-11-17)
+- **Port Contract Corrected (`BoxUrlValidator.kt`, `HealthRepositoryImpl.kt`)**:
+  - Removed the hardcoded `:8000` fallback that rewrote every port-less LAN URL and made the ESP32 (plain HTTP on `:80`) permanently unreachable.
+  - `normalizeAndValidate(rawUrl, defaultPort)` now uses the scheme default (80/443) unless a caller explicitly supplies `NETNEST_ONE_PORT` (8000) for manual NetNest One entry; all Lite URLs keep explicit `:80`.
+  - Added `probeHealthFast(baseUrl, timeoutMs)` with cached short-timeout OkHttp clients so setup-hotspot polling and `/24` sweeps stay inside their discovery budgets.
+- **Real Setup Access Point Join & Return Home (`LiteSetupNetworkController.kt`, `LiteSetupNetworkControllerImpl.kt`)**:
+  - New domain/data contract that joins `NetNest-Lite-Setup` through `WifiNetworkSpecifier` (Android 10+), binds process traffic to that `Network` so cellular cannot hijack `192.168.4.1`, and releases it cleanly on dismiss/back/`onCleared`.
+  - Registers the provisioned home network via `WifiNetworkSuggestion` and awaits a validated Wi-Fi connection before hand-off, with a clear manual fallback message.
+  - `lanHosts()` enumerates the phone's `/24` for post-provision discovery.
+- **Verified Post-Provision Hand-Off (`LiteBoxLocator.kt`, `LiteBoxLocatorImpl.kt`, `ConnectBoxViewModel.kt`)**:
+  - Replaced the hung, mDNS-only `collect` loop with a bounded locator that combines the `netnest-lite.local` hostname, a batched `/24` sweep, and `/api/v1/system/info` verification (`flavor=esp32`, `is_setup_mode=false`, not the already-configured One box).
+  - Hand-off now has a bounded ticker (95 s), awaits home Wi-Fi, retries the passcode login 3 times, and falls back to `ENTER_BOX_PASSCODE` instead of silently failing.
+  - Passcode setup is deliberately kept before Wi-Fi commit so `/config/auth.json` persists before the ESP32 reboots.
+- **Discovery & UI (`NsdBoxDiscoveryRepositoryImpl.kt`, `ConnectBoxScreen.kt`, `ConnectBoxUiState.kt`, `strings.xml`)**:
+  - NSD start retries `FAILURE_ALREADY_ACTIVE` (code 3) twice; the flow now closes on timeout so collectors always finish; SoftAP probes use `:80` only with 700 ms timeouts across 4 rounds and the DHCP gateway as a second candidate.
+  - An unverified `NetNest Lite` setup-hotspot card is published only from an exact `NetNest-Lite-Setup` SSID scan hit, and an always-visible **Set Up NetNest Lite** CTA is present on both `NO_BOX_FOUND` and `CANDIDATES_DISCOVERED`. Tapping it or the setup card joins the AP before provisioning.
+  - Added joining banner, retry button, submit gating on `isSetupAccessPointJoined`, and clean English-only strings.
+- **Firmware Identity & LAN Cleartext (`config.h`, `main.cpp`, `rest_server.cpp`, `AndroidManifest.xml`, `network_security_config.xml`)**:
+  - ESP32 now advertises `netnest-lite.local` with instance name `NetNest Lite` (previously collided with NetNest One's `netnest.local`), publishes `flavor` TXT, and reports `name`/`model`/`flavor`/`wifi_connected`/`is_setup_mode` in both `/health` and `/system/info`.
+  - `/health` keeps `status: "healthy"` in AP mode (explicit `is_setup_mode` signals setup) so setup-AP probes still succeed.
+  - Added `CHANGE_WIFI_STATE`/`CHANGE_NETWORK_STATE` and a LAN cleartext base config with system trust anchors only — no TLS/pinning relaxation.
+- **Verification**:
+  - `:core:network:test` (27/27), `:domain:health:test`, `:data:health:test`, `:feature:setup:test` (53/53, including 6 new Lite flow tests) all pass.
+  - Full `assembleDebug` succeeds with no errors or new warnings; PlatformIO firmware build succeeds (Flash 92.8%, RAM 31.1%).
+  - Stale pre-existing test mocks/fakes in `DynamicHostInterceptorTest`, `FilteringStatusUseCasesTest` and `ProbeBoxHealthUseCaseTest` were repaired so the whole suite is green.
+  - **Pending**: physical ESP32 + Android acceptance (no COM device attached in this environment).
+
 ### Troubleshooting Checklist Text Disambiguation (2026-11-17)
 - **Appliance-Specific Text Clarification (`strings.xml`, `ConnectBoxScreen.kt`)**:
   - Maintained the exact existing screen structure and layout on the "No NetNest Box Found" screen (zero extra UI controls or buttons).
