@@ -125,7 +125,7 @@ fun BoxProfileScreen(
     Scaffold(
         topBar = {
             NetNestSecondaryTopAppBar(
-                title = stringResource(R.string.box_profile_title),
+                title = uiState.boxName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.box_profile_title),
                 onNavigateBack = onNavigateBack
             )
         },

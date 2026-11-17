@@ -1,5 +1,33 @@
 # NetNest — Changelog
 
+## 1.10.57 - Commercial In-App Setup, Appliance Disambiguation & Hardened Lifecycle for NetNest Lite and NetNest One
+
+### Added
+- **Native In-App Wi-Fi Provisioning Flow for NetNest Lite (`ConnectBoxScreen.kt`, `ConnectBoxViewModel.kt`)**:
+  - Implemented `LiteWifiProvisioningBottomSheet` allowing non-technical parents to scan, select 2.4 GHz home Wi-Fi, enter Wi-Fi password, and establish initial Admin Passcode directly inside the Android companion app.
+  - Added `ScanWifiUseCase` and `ConfigureWifiUseCase` in `:domain:health` with automatic retry on asynchronous HTTP 202 scan responses.
+  - Added bilingual/English string resources in `values/strings.xml` for seamless setup.
+- **Appliance Disambiguation in First-Run Hardware Guide (`ConnectBoxScreen.kt`)**:
+  - Added Material 3 Expressive `ApplianceSelector` segmented control on first-run wizard: `[NetNest One (LAN)]` vs `[NetNest Lite (Wi-Fi)]`.
+  - NetNest One guides users through DC power and Router LAN Ethernet connection; NetNest Lite guides users through USB-C 5V power, `NetNest-Lite-Setup` SoftAP hotspot, and direct In-App Wi-Fi setup.
+
+### Fixed
+- **Premature Box Pairing in DataStore (Issue 1)**:
+  - Scoped candidate box URL and flavor to transient runtime/UI state (`candidateBaseUrl`, `candidateFlavor`) during discovery and manual connection.
+  - Routed intermediate probe and initialization checks via `BoxHostProvider.setCandidateBaseUrl()` without touching persistent DataStore.
+  - Commits `setBoxBaseUrl()` and `setBoxFlavor()` to DataStore **only** after Admin Passcode authentication succeeds, preventing unauthenticated boxes from rendering the Home and More dashboard tabs on app back navigation.
+- **Passcode Login HTTP 501 Not Implemented on ESP32 (Issue 2)**:
+  - Updated `POST /api/v1/auth/login` in `esp32-lite/firmware/src/rest_server.cpp` to support `application/x-www-form-urlencoded` inside `onRequest` using `request->getParam("password", true)`. This accommodates Retrofit's `@FormUrlEncoded` contract and fixes the false "Incorrect passcode" error banner.
+- **Dynamic Box Profile Title (Issue 4)**:
+  - Bound top app bar in `BoxProfileScreen.kt` dynamically to `uiState.boxName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.box_profile_title)`, accurately reflecting "NetNest Lite" or "NetNest One".
+- **Incomplete Factory Reset & Wi-Fi Persistence on NetNest Lite (Issue 5)**:
+  - Updated `POST /api/v1/system/factory-reset` in `rest_server.cpp` to remove `/config/wifi.json` alongside auth, policies, and device tables.
+  - Converted reboot to an asynchronous FreeRTOS deferred task (`vTaskDelay(pdMS_TO_TICKS(1200)); ESP.restart();`), guaranteeing the HTTP 200 response flushes to the client before restarting into setup AP mode.
+
+### Changed
+- Refreshed PlatformIO compiled firmware binaries and staged to `esp32-lite/bin/` (Flash: 92.7%, RAM: 31.1%).
+- Verified firmware on physical ESP32 board over `COM6`.
+
 ## 1.10.56 - Commercial Out-of-the-Box First-Time Setup & Captive Portal for NetNest Lite (ESP32)
 
 ### Added

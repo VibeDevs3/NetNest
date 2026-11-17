@@ -157,6 +157,15 @@ class DataStoreAppSettingsRepository @Inject constructor(
         }
     }
 
+    @Volatile
+    private var candidateBaseUrl: String? = null
+
+    override fun setCandidateBaseUrl(url: String?) {
+        candidateBaseUrl = url?.let { BoxUrlValidator.normalizeAndValidate(it).getOrNull() }
+    }
+
+    override fun getCandidateBaseUrl(): String? = candidateBaseUrl
+
     override fun getBaseUrl(): String? {
         return runBlocking {
             try {

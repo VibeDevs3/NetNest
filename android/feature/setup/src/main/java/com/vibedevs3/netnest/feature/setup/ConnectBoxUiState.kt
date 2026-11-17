@@ -1,6 +1,15 @@
 package com.vibedevs3.netnest.feature.setup
 
 import com.vibedevs3.netnest.core.ui.text.UiText
+import com.vibedevs3.netnest.domain.health.model.AvailableWifiNetwork
+
+/**
+ * Appliance hardware type for the setup guide.
+ */
+enum class ApplianceHardwareTab {
+    NETNEST_ONE,
+    NETNEST_LITE
+}
 
 /**
  * Connection state of the configured NetNest Box.
@@ -110,6 +119,8 @@ data class ConnectBoxUiState(
     val candidateBaseUrl: String? = null,
     val candidateServiceName: String? = null,
     val candidateModel: String? = null,
+    val candidateFlavor: String? = null,
+    val selectedHardwareTab: ApplianceHardwareTab = ApplianceHardwareTab.NETNEST_ONE,
     val connectionState: BoxConnectionState = BoxConnectionState.NOT_CONFIGURED,
     val discoveryStatus: BoxDiscoveryStatus = BoxDiscoveryStatus.IDLE,
     val hostInput: String = "",
@@ -145,7 +156,18 @@ data class ConnectBoxUiState(
     val newPasswordInput: String = "",
     val newPasswordConfirmInput: String = "",
     val isChangingPasscode: Boolean = false,
-    val changePasscodeError: UiText? = null
+    val changePasscodeError: UiText? = null,
+
+    // In-App Wi-Fi Provisioning Flow for NetNest Lite
+    val showLiteWifiModal: Boolean = false,
+    val isScanningWifi: Boolean = false,
+    val availableWifiNetworks: List<AvailableWifiNetwork> = emptyList(),
+    val selectedWifiSsid: String = "",
+    val wifiPasswordInput: String = "",
+    val liteAdminPasscode: String = "",
+    val isProvisioningWifi: Boolean = false,
+    val wifiProvisioningError: UiText? = null,
+    val wifiProvisioningSuccess: Boolean = false
 )
 
 /**

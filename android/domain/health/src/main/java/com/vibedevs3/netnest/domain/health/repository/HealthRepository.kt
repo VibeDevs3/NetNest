@@ -1,5 +1,6 @@
 package com.vibedevs3.netnest.domain.health.repository
 
+import com.vibedevs3.netnest.domain.health.model.AvailableWifiNetwork
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
 import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
 import com.vibedevs3.netnest.domain.health.model.FilteringState
@@ -50,4 +51,14 @@ interface HealthRepository {
      * child profiles, rules, schedules, and admin credentials.
      */
     suspend fun factoryReset(): Result<Unit>
+
+    /**
+     * Scans for available 2.4 GHz Wi-Fi networks in vicinity (NetNest Lite).
+     */
+    suspend fun scanWifi(): Result<List<AvailableWifiNetwork>>
+
+    /**
+     * Provisions Wi-Fi credentials to the appliance (NetNest Lite).
+     */
+    suspend fun configureWifi(ssid: String, password: String): Result<Unit>
 }

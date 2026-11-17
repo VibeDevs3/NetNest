@@ -20,6 +20,35 @@
     <string name="connect_box_step_wifi_desc">Ensure your phone is connected to the same home Wi-Fi network (not mobile data).</string>
     <string name="connect_box_guide_start_scan">Search for NetNest Box</string>
 
+    <!-- Appliance Selector Tabs & NetNest Lite Guide -->
+    <string name="connect_box_tab_one">NetNest One (LAN)</string>
+    <string name="connect_box_tab_lite">NetNest Lite (Wi-Fi)</string>
+    <string name="connect_box_lite_model_name">NetNest Lite</string>
+    <string name="connect_box_lite_guide_header_subtitle">Follow these quick steps to set up your wireless NetNest Lite appliance.</string>
+    <string name="connect_box_lite_step_power_title">1. Power On with USB</string>
+    <string name="connect_box_lite_step_power_desc">Plug your NetNest Lite into any standard USB-C 5V power adapter. The blue status LED will blink.</string>
+    <string name="connect_box_lite_step_ap_title">2. Connect to Setup Wi-Fi</string>
+    <string name="connect_box_lite_step_ap_desc">On this phone, connect to the Wi-Fi network named \'NetNest-Lite-Setup\' (no password required).</string>
+    <string name="connect_box_lite_step_setup_title">3. Set Up in App</string>
+    <string name="connect_box_lite_step_setup_desc">Tap below to connect NetNest Lite to your home Wi-Fi and set your parent passcode.</string>
+    <string name="connect_box_lite_start_setup">Set Up NetNest Lite</string>
+
+    <!-- In-App Wi-Fi Provisioning Flow (NetNest Lite) -->
+    <string name="connect_box_wifi_modal_title">Connect NetNest Lite to Wi-Fi</string>
+    <string name="connect_box_wifi_modal_subtitle">Select your home Wi-Fi network and choose an 8+ character passcode to secure your appliance.</string>
+    <string name="connect_box_wifi_select_network">Home Wi-Fi Network</string>
+    <string name="connect_box_wifi_scanning">Scanning for Wi-Fi networks…</string>
+    <string name="connect_box_wifi_no_networks">No Wi-Fi networks found. Tap refresh to scan again.</string>
+    <string name="connect_box_wifi_password_label">Wi-Fi Password</string>
+    <string name="connect_box_wifi_password_placeholder">Enter Wi-Fi password</string>
+    <string name="connect_box_wifi_admin_passcode_label">Parent Passcode (8+ characters)</string>
+    <string name="connect_box_wifi_admin_passcode_placeholder">Create parent passcode</string>
+    <string name="connect_box_wifi_btn_connect">Connect &amp; Protect</string>
+    <string name="connect_box_wifi_saving">Connecting NetNest Lite to your home Wi-Fi…</string>
+    <string name="connect_box_wifi_success_title">NetNest Lite Connected!</string>
+    <string name="connect_box_wifi_success_desc">NetNest Lite has joined your home Wi-Fi and restarted. Please reconnect your phone to your home Wi-Fi, then return to search for your box.</string>
+    <string name="connect_box_wifi_btn_done">Return to Search</string>
+
     <!-- Android Nearby Devices Permission Flow -->
     <string name="connect_box_permission_title">Nearby Devices Permission</string>
     <string name="connect_box_permission_desc">Android requires nearby device access to discover and pair with your NetNest Box over local Wi-Fi multicast without tracking your location.</string>

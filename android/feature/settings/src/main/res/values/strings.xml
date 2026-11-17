@@ -67,7 +67,7 @@
     <string name="router_guide_detected_router">Detected Router: %1$s</string>
 
     <!-- NetNest Box Profile -->
-    <string name="box_profile_title">NetNest One</string>
+    <string name="box_profile_title">NetNest Box</string>
     <string name="box_profile_device_header">Hardware Details</string>
     <string name="box_profile_name_label">Name</string>
     <string name="box_profile_name_value">NetNest One</string>

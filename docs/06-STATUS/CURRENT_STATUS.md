@@ -20,6 +20,33 @@ NetNest is a local parental-control appliance connected to the existing home rou
 ### Android
 Kotlin + Jetpack Compose
 
+### Commercial In-App Setup, Appliance Disambiguation & Hardened Lifecycle for NetNest Lite and NetNest One (2026-11-17)
+- **Resolved Premature Box Pairing State (Issue 1)**:
+  - In `ConnectBoxViewModel.kt`, candidate box discovery selection and manual connection now maintain `candidateBaseUrl` and `candidateFlavor` as transient UI and runtime state, completely removing premature calls to `appSettingsRepository.setBoxBaseUrl` and `setBoxFlavor`.
+  - `AppSettingsRepository` and `BoxHostProvider` route intermediate requests (such as `checkBoxInitializedUseCase()`) to the candidate box via `setCandidateBaseUrl(url)` without writing to persistent DataStore.
+  - Box Base URL and Flavor are committed to DataStore **only** after `setupLocalAdminUseCase()` / `loginLocalAdminUseCase()` successfully authenticates the Parent Passcode.
+  - Backing out from the passcode dialog via `backFromPasscodeSetup()` or navigating away immediately clears `candidateBaseUrl`, leaving DataStore empty so `MainScreen` never renders unauthenticated Home/More dashboard tabs.
+- **Fixed Passcode Login HTTP 501 Not Implemented (Issue 2)**:
+  - In `esp32-lite/firmware/src/rest_server.cpp`, updated `POST /api/v1/auth/login` to handle `application/x-www-form-urlencoded` inside `onRequest` using `request->getParam("password", true)`. This accommodates Retrofit's form-urlencoded login contract alongside JSON payloads in `onBody`, eliminating the ESPAsyncWebServer 501 handler fallback.
+  - Mirrored form-urlencoded support in `esp32-lite/simulator/netnest_lite_sim.py` and validated with dedicated test cases in `test_sim.py`.
+- **Appliance Disambiguation in Hardware Setup Guide (Issue 3)**:
+  - Added an M3 Expressive `ApplianceSelector` in `ConnectBoxScreen.kt` allowing parents to toggle between `[NetNest One (LAN)]` and `[NetNest Lite (Wi-Fi)]`.
+  - NetNest One presents Ethernet cable steps to home router LAN; NetNest Lite presents USB-C 5V power and `NetNest-Lite-Setup` Wi-Fi instructions.
+  - Added clean English string resources across `values/strings.xml`.
+- **Dynamic Box Profile Title (Issue 4)**:
+  - Updated `BoxProfileScreen.kt` top app bar title to bind dynamically to `uiState.boxName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.box_profile_title)`, displaying "NetNest Lite" or "NetNest One" appropriately instead of hardcoding "NetNest One".
+- **Hardened Factory Reset on NetNest Lite (Issue 5)**:
+  - Updated `POST /api/v1/system/factory-reset` in `rest_server.cpp` to delete `/config/wifi.json` alongside `auth.json`, `policies.json`, and `devices.json`.
+  - Replaced synchronous `delay(500); ESP.restart();` with a deferred FreeRTOS reboot task (`vTaskDelay(pdMS_TO_TICKS(1200)); ESP.restart();`), guaranteeing the HTTP 200 JSON response flushes over the TCP socket before rebooting into the out-of-the-box `NetNest-Lite-Setup` SoftAP.
+- **Native In-App Wi-Fi Provisioning Flow (Strategic UX Upgrade)**:
+  - Implemented `ScanWifiUseCase` and `ConfigureWifiUseCase` in `:domain:health` and wired them to `SystemApi` in `:data:health` with automatic retry on HTTP 202 scanning status.
+  - Added `LiteWifiProvisioningBottomSheet` in `ConnectBoxScreen.kt` enabling non-technical parents to scan, pick home Wi-Fi, enter Wi-Fi password, and create their Admin Passcode directly within the app without ever needing a browser.
+- **Verification & Testing**:
+  - Python simulator unit tests passed (19/19 tests, 100%).
+  - Android unit tests passed: `:feature:setup:testDebugUnitTest` (50/50 tests passed, 100%) and `:feature:settings:testDebugUnitTest`.
+  - Full Android Gradle compilation (`assembleDebug`) succeeded with 0 errors.
+  - ESP32 firmware recompiled and flashed to physical hardware on `COM6`.
+
 ### Commercial Out-of-the-Box Setup & Captive Portal for NetNest Lite (ESP32) (2026-11-17)
 - **Zero-Delay Commercial First Boot (`main.cpp`)**:
   - Removed all development/hardcoded test Wi-Fi credentials (`NetNest_Test_Network`).

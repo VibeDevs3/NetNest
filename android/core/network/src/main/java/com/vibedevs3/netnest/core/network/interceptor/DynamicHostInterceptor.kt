@@ -16,7 +16,8 @@ class DynamicHostInterceptor @Inject constructor(
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
-        val configuredUrlString = boxHostProvider.getBaseUrl()
+        val candidateUrlString = boxHostProvider.getCandidateBaseUrl()
+        val configuredUrlString = if (!candidateUrlString.isNullOrBlank()) candidateUrlString else boxHostProvider.getBaseUrl()
 
         if (configuredUrlString.isNullOrBlank()) {
             return chain.proceed(originalRequest)

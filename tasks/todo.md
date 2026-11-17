@@ -1,16 +1,23 @@
-# Task Checklist: Commercial-Grade Device Discovery for NetNest Lite (ESP32)
+# TODO & Progress
 
-- [x] Task 1.1: Expand `DeviceEntry` in `device_registry.h` (MAC, brand, model, category, confidence, timestamps)
-- [x] Task 1.2: Implement Flash-based `PROGMEM` OUI table in `device_registry.cpp` (Apple, Samsung, Xiaomi, Google, LG, Sony, etc.)
-- [x] Task 1.3: Implement `classifyDevice()` (OUI, randomized MAC LAA bit, infrastructure filtering)
-- [x] Task 2.1: Implement non-blocking subnet ARP sweep (`sweepSubnetArp()`) via UDP discard probes
-- [x] Task 2.2: Implement `lookupMac()` and `syncFromLwipArp()` using `lwip/etharp.h` APIs
-- [x] Task 2.3: Implement `discoverDevices()` orchestrating sweep, ARP ingestion, and device registration
-- [x] Task 2.4: Integrate passive DNS telemetry enrichment (`recordDnsTelemetry()`)
-- [x] Task 3.1: Implement `POST /api/v1/devices/discover` and `GET /api/v1/devices/{id}` in `rest_server.cpp`
-- [x] Task 3.2: Upgrade `getDevicesJson()` to emit complete `DeviceDto` attributes with real MAC
-- [x] Task 4.1: Synchronize `esp32-lite/simulator/netnest_lite_sim.py` with discovery endpoints and classification
-- [x] Task 4.2: Add unit tests in `esp32-lite/simulator/test_sim.py` and execute test suite (17/17 passed)
-- [x] Task 5.1: Compile ESP32 firmware via PlatformIO (`python -m platformio run -d esp32-lite/firmware`)
-- [x] Task 5.2: Refresh `esp32-lite/bin/firmware.bin`
-- [x] Task 6.1: Update `CURRENT_STATUS.md` and `CHANGELOG.md`
+- [x] Phase 1: ESP32 Firmware Fixes & Simulator Parity
+  - [x] Support `application/x-www-form-urlencoded` in `POST /api/v1/auth/login`
+  - [x] Wipe `/config/wifi.json` + deferred FreeRTOS reboot in `POST /api/v1/system/factory-reset`
+  - [x] Mirror in Python simulator and verify all 19 tests pass
+- [x] Phase 2: Android Candidate Base URL Scoping
+  - [x] Transient candidate scoping in `ConnectBoxViewModel.kt`
+  - [x] Commit to DataStore only upon successful admin passcode login
+  - [x] Clean transient state on back/cancel to prevent premature dashboard pairing
+- [x] Phase 3: Android Presentation Layer Updates
+  - [x] Dynamic Box Profile topbar title in `BoxProfileScreen.kt`
+  - [x] String resources in `values/strings.xml`
+  - [x] Dual hardware selector in `ConnectBoxScreen.kt` (`[NetNest One (LAN)]` vs `[NetNest Lite (Wi-Fi)]`)
+- [x] Phase 4: In-App NetNest Lite Wi-Fi Setup Flow
+  - [x] `ScanWifiUseCase` & `ConfigureWifiUseCase` in domain/data layer
+  - [x] `LiteWifiProvisioningBottomSheet` in `ConnectBoxScreen.kt`
+- [x] Phase 5: Verification & Hardware Flash
+  - [x] Simulator test suite (19/19 passing)
+  - [x] Android unit tests (50/50 passing in setup, settings passing)
+  - [x] PlatformIO firmware compile & flash on `COM6`
+  - [x] Android Gradle compile (`./gradlew assembleDebug` SUCCESSFUL)
+  - [x] Documentation updated (`CURRENT_STATUS.md`, `TODO.md`, `CHANGELOG.md`)

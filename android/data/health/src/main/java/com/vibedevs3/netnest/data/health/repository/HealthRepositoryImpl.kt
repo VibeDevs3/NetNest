@@ -4,13 +4,17 @@ import com.vibedevs3.netnest.core.network.BoxUrlValidator
 import com.vibedevs3.netnest.data.health.remote.FilteringPauseRequestDto
 import com.vibedevs3.netnest.data.health.remote.FilteringUpdateDto
 import com.vibedevs3.netnest.data.health.remote.SystemApi
+import com.vibedevs3.netnest.data.health.remote.WifiConfigRequestDto
+import com.vibedevs3.netnest.data.health.remote.WifiNetworkDto
 import com.vibedevs3.netnest.data.health.remote.dto.HealthResponseDto
+import com.vibedevs3.netnest.domain.health.model.AvailableWifiNetwork
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
 import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
 import com.vibedevs3.netnest.domain.health.model.FilteringState
 import com.vibedevs3.netnest.domain.health.repository.HealthRepository
 import dagger.Lazy
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
@@ -144,6 +148,48 @@ class HealthRepositoryImpl internal constructor(
                 ?: return@withContext Result.failure(IllegalStateException("SystemApi not available"))
             api.factoryReset()
             Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun scanWifi(): Result<List<AvailableWifiNetwork>> = withContext(Dispatchers.IO) {
+        try {
+            val api = systemApiLazy?.get()
+                ?: return@withContext Result.failure(IllegalStateException("SystemApi not available"))
+
+            var attempts = 0
+            while (attempts < 3) {
+                attempts++
+                val response = api.scanWifi()
+                if (response.code() == 200) {
+                    val bodyString = response.body()?.string().orEmpty()
+                    val dtoList = json.decodeFromString<List<WifiNetworkDto>>(bodyString)
+                    return@withContext Result.success(dtoList.map { it.toDomain() })
+                } else if (response.code() == 202) {
+                    if (attempts < 3) {
+                        delay(1500)
+                    }
+                } else {
+                    return@withContext Result.failure(IOException("Wi-Fi scan failed with status ${response.code()}"))
+                }
+            }
+            Result.success(emptyList())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun configureWifi(ssid: String, password: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val api = systemApiLazy?.get()
+                ?: return@withContext Result.failure(IllegalStateException("SystemApi not available"))
+            val response = api.configureWifi(WifiConfigRequestDto(ssid = ssid, password = password))
+            if (response.status == "saved") {
+                Result.success(Unit)
+            } else {
+                Result.failure(IOException("Failed to configure Wi-Fi: ${response.message}"))
+            }
         } catch (e: Exception) {
             Result.failure(e)
         }

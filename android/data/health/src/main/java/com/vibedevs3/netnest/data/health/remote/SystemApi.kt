@@ -1,9 +1,12 @@
 package com.vibedevs3.netnest.data.health.remote
 
+import com.vibedevs3.netnest.domain.health.model.AvailableWifiNetwork
 import com.vibedevs3.netnest.domain.health.model.BoxSystemInfo
 import com.vibedevs3.netnest.domain.health.model.FilteringState
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import okhttp3.ResponseBody
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -81,7 +84,40 @@ interface SystemApi {
 
     @POST("system/factory-reset")
     suspend fun factoryReset(): FactoryResetResponseDto
+
+    @GET("system/wifi/scan")
+    suspend fun scanWifi(): Response<ResponseBody>
+
+    @POST("system/wifi")
+    suspend fun configureWifi(
+        @Body request: WifiConfigRequestDto
+    ): WifiConfigResponseDto
 }
+
+@Serializable
+data class WifiNetworkDto(
+    @SerialName("ssid") val ssid: String,
+    @SerialName("rssi") val rssi: Int = 0,
+    @SerialName("secure") val secure: Boolean = true
+) {
+    fun toDomain(): AvailableWifiNetwork = AvailableWifiNetwork(
+        ssid = ssid,
+        rssi = rssi,
+        secure = secure
+    )
+}
+
+@Serializable
+data class WifiConfigRequestDto(
+    @SerialName("ssid") val ssid: String,
+    @SerialName("password") val password: String
+)
+
+@Serializable
+data class WifiConfigResponseDto(
+    @SerialName("status") val status: String,
+    @SerialName("message") val message: String = ""
+)
 
 @Serializable
 data class FactoryResetResponseDto(

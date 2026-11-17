@@ -17,8 +17,10 @@ import com.vibedevs3.netnest.domain.auth.usecase.LogoutLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SetupLocalAdminUseCase
 import com.vibedevs3.netnest.domain.health.model.BoxHealth
 import com.vibedevs3.netnest.domain.health.repository.DiscoveryState
+import com.vibedevs3.netnest.domain.health.usecase.ConfigureWifiUseCase
 import com.vibedevs3.netnest.domain.health.usecase.DiscoverBoxesUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
+import com.vibedevs3.netnest.domain.health.usecase.ScanWifiUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -41,7 +43,9 @@ class ConnectBoxViewModel @Inject constructor(
     private val setupLocalAdminUseCase: SetupLocalAdminUseCase,
     private val logoutLocalAdminUseCase: LogoutLocalAdminUseCase,
     private val checkBoxInitializedUseCase: com.vibedevs3.netnest.domain.auth.usecase.CheckBoxInitializedUseCase,
-    private val changeLocalAdminPasswordUseCase: com.vibedevs3.netnest.domain.auth.usecase.ChangeLocalAdminPasswordUseCase
+    private val changeLocalAdminPasswordUseCase: com.vibedevs3.netnest.domain.auth.usecase.ChangeLocalAdminPasswordUseCase,
+    private val scanWifiUseCase: ScanWifiUseCase,
+    private val configureWifiUseCase: ConfigureWifiUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ConnectBoxUiState())
@@ -384,32 +388,17 @@ class ConnectBoxViewModel @Inject constructor(
             }
 
             val health = probeResult.getOrThrow()
-            val saveResult = appSettingsRepository.setBoxBaseUrl(box.baseUrl)
-            if (!saveResult.isSuccess) {
-                _uiState.update {
-                    it.copy(
-                        isSaving = false,
-                        selectedBox = null,
-                        errorMessage = UiText.DynamicString(
-                            saveResult.exceptionOrNull()?.message ?: "Failed to save Box connection"
-                        )
-                    )
-                }
-                return@launch
-            }
-
             val isLite = box.model?.contains("Lite", ignoreCase = true) == true ||
                 box.serviceName.contains("Lite", ignoreCase = true)
+            val flavor = if (isLite) "esp32" else "linux"
 
-            if (isLite) {
-                appSettingsRepository.setBoxFlavor("esp32")
-            } else {
-                appSettingsRepository.setBoxFlavor("linux")
-            }
+            // Set candidate base URL for Retrofit so subsequent init/auth calls reach this box
+            appSettingsRepository.setCandidateBaseUrl(box.baseUrl)
 
             // Check if box is initialized FIRST
             val initResult = checkBoxInitializedUseCase()
             if (initResult.isFailure) {
+                appSettingsRepository.setCandidateBaseUrl(null)
                 _uiState.update {
                     it.copy(
                         isSaving = false,
@@ -429,7 +418,7 @@ class ConnectBoxViewModel @Inject constructor(
                         candidateBaseUrl = box.baseUrl,
                         candidateServiceName = box.serviceName,
                         candidateModel = box.model,
-                        configuredBoxUrl = box.baseUrl,
+                        candidateFlavor = flavor,
                         connectionState = BoxConnectionState.REACHABLE,
                         probeResult = health.toUiModel(),
                         wizardStep = SetupWizardStep.SECURE_NEW_BOX,
@@ -444,6 +433,21 @@ class ConnectBoxViewModel @Inject constructor(
             // Box IS initialized -> Check if this device already holds a valid session
             val isSessionValid = getLocalAdminSessionUseCase.validateSession().isSuccess
             if (isSessionValid) {
+                val saveResult = appSettingsRepository.setBoxBaseUrl(box.baseUrl)
+                if (!saveResult.isSuccess) {
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            selectedBox = null,
+                            errorMessage = UiText.DynamicString(
+                                saveResult.exceptionOrNull()?.message ?: "Failed to save Box connection"
+                            )
+                        )
+                    }
+                    return@launch
+                }
+                appSettingsRepository.setBoxFlavor(flavor)
+                appSettingsRepository.setCandidateBaseUrl(null)
                 _uiState.update { current ->
                     current.copy(
                         isSaving = false,
@@ -468,7 +472,7 @@ class ConnectBoxViewModel @Inject constructor(
                     candidateBaseUrl = box.baseUrl,
                     candidateServiceName = box.serviceName,
                     candidateModel = box.model,
-                    configuredBoxUrl = box.baseUrl,
+                    candidateFlavor = flavor,
                     connectionState = BoxConnectionState.REACHABLE,
                     probeResult = health.toUiModel(),
                     wizardStep = SetupWizardStep.ENTER_BOX_PASSCODE,
@@ -557,22 +561,16 @@ class ConnectBoxViewModel @Inject constructor(
             }
 
             val health = probeResult.getOrThrow()
-            val saveResult = appSettingsRepository.setBoxBaseUrl(candidateUrl)
-            if (!saveResult.isSuccess) {
-                _uiState.update {
-                    it.copy(
-                        isSaving = false,
-                        errorMessage = UiText.DynamicString(
-                            saveResult.exceptionOrNull()?.message ?: "Failed to save Box connection"
-                        )
-                    )
-                }
-                return@launch
-            }
+            val isLite = candidateUrl.contains("192.168.4.1") ||
+                health.status.contains("Lite", ignoreCase = true)
+            val flavor = if (isLite) "esp32" else "linux"
+
+            appSettingsRepository.setCandidateBaseUrl(candidateUrl)
 
             // Check if box is initialized FIRST
             val initResult = checkBoxInitializedUseCase()
             if (initResult.isFailure) {
+                appSettingsRepository.setCandidateBaseUrl(null)
                 _uiState.update {
                     it.copy(
                         isSaving = false,
@@ -588,13 +586,13 @@ class ConnectBoxViewModel @Inject constructor(
                     current.copy(
                         isSaving = false,
                         candidateBaseUrl = candidateUrl,
+                        candidateFlavor = flavor,
                         candidateServiceName = current.selectedBox?.serviceName
                             ?: current.discoveredBoxes.firstOrNull { isSameEndpoint(it.baseUrl, candidateUrl) }?.serviceName
                             ?: current.candidateServiceName,
                         candidateModel = current.selectedBox?.model
                             ?: current.discoveredBoxes.firstOrNull { isSameEndpoint(it.baseUrl, candidateUrl) }?.model
                             ?: current.candidateModel,
-                        configuredBoxUrl = candidateUrl,
                         connectionState = BoxConnectionState.REACHABLE,
                         probeResult = health.toUiModel(),
                         wizardStep = SetupWizardStep.SECURE_NEW_BOX,
@@ -609,6 +607,20 @@ class ConnectBoxViewModel @Inject constructor(
             // Box IS initialized -> Check if this device already holds a valid session
             val isSessionValid = getLocalAdminSessionUseCase.validateSession().isSuccess
             if (isSessionValid) {
+                val saveResult = appSettingsRepository.setBoxBaseUrl(candidateUrl)
+                if (!saveResult.isSuccess) {
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            errorMessage = UiText.DynamicString(
+                                saveResult.exceptionOrNull()?.message ?: "Failed to save Box connection"
+                            )
+                        )
+                    }
+                    return@launch
+                }
+                appSettingsRepository.setBoxFlavor(flavor)
+                appSettingsRepository.setCandidateBaseUrl(null)
                 _uiState.update { current ->
                     current.copy(
                         isSaving = false,
@@ -629,13 +641,13 @@ class ConnectBoxViewModel @Inject constructor(
                 current.copy(
                     isSaving = false,
                     candidateBaseUrl = candidateUrl,
+                    candidateFlavor = flavor,
                     candidateServiceName = current.selectedBox?.serviceName
                         ?: current.discoveredBoxes.firstOrNull { isSameEndpoint(it.baseUrl, candidateUrl) }?.serviceName
                         ?: current.candidateServiceName,
                     candidateModel = current.selectedBox?.model
                         ?: current.discoveredBoxes.firstOrNull { isSameEndpoint(it.baseUrl, candidateUrl) }?.model
                         ?: current.candidateModel,
-                    configuredBoxUrl = candidateUrl,
                     connectionState = BoxConnectionState.REACHABLE,
                     probeResult = health.toUiModel(),
                     wizardStep = SetupWizardStep.ENTER_BOX_PASSCODE,
@@ -720,6 +732,17 @@ class ConnectBoxViewModel @Inject constructor(
                 return@launch
             }
 
+            // Commit candidate URL and flavor to DataStore now that authentication succeeded!
+            val candidateUrl = _uiState.value.candidateBaseUrl
+            if (candidateUrl != null) {
+                appSettingsRepository.setBoxBaseUrl(candidateUrl)
+                val flavor = _uiState.value.candidateFlavor
+                    ?: if (_uiState.value.candidateModel?.contains("Lite", ignoreCase = true) == true ||
+                        _uiState.value.candidateServiceName?.contains("Lite", ignoreCase = true) == true) "esp32" else "linux"
+                appSettingsRepository.setBoxFlavor(flavor)
+                appSettingsRepository.setCandidateBaseUrl(null)
+            }
+
             _uiState.update { current ->
                 current.copy(
                     isAdminAuthenticating = false,
@@ -728,10 +751,14 @@ class ConnectBoxViewModel @Inject constructor(
                     adminPasswordInput = "",
                     adminPasswordConfirmInput = "",
                     adminAuthError = null,
+                    configuredBoxUrl = candidateUrl ?: current.configuredBoxUrl,
+                    candidateBaseUrl = null,
+                    candidateFlavor = null,
                     wizardStep = SetupWizardStep.ACTIVE_CONNECTED,
                     successMessage = UiText.StringResource(R.string.connect_box_passcode_setup_success)
                 )
             }
+            _events.send(ConnectBoxEvent.ConnectionSaved)
             _events.send(ConnectBoxEvent.ShowMessage(UiText.StringResource(R.string.connect_box_passcode_setup_success)))
         }
     }
@@ -749,6 +776,17 @@ class ConnectBoxViewModel @Inject constructor(
             _uiState.update { it.copy(isAdminAuthenticating = true, adminAuthError = null) }
             val result = loginLocalAdminUseCase(LocalAdminCredentials(password = password))
             result.onSuccess {
+                // Commit candidate URL and flavor to DataStore now that authentication succeeded!
+                val candidateUrl = _uiState.value.candidateBaseUrl
+                if (candidateUrl != null) {
+                    appSettingsRepository.setBoxBaseUrl(candidateUrl)
+                    val flavor = _uiState.value.candidateFlavor
+                        ?: if (_uiState.value.candidateModel?.contains("Lite", ignoreCase = true) == true ||
+                            _uiState.value.candidateServiceName?.contains("Lite", ignoreCase = true) == true) "esp32" else "linux"
+                    appSettingsRepository.setBoxFlavor(flavor)
+                    appSettingsRepository.setCandidateBaseUrl(null)
+                }
+
                 _uiState.update { current ->
                     current.copy(
                         isAdminAuthenticating = false,
@@ -757,10 +795,14 @@ class ConnectBoxViewModel @Inject constructor(
                         adminPasswordInput = "",
                         adminPasswordConfirmInput = "",
                         adminAuthError = null,
+                        configuredBoxUrl = candidateUrl ?: current.configuredBoxUrl,
+                        candidateBaseUrl = null,
+                        candidateFlavor = null,
                         wizardStep = SetupWizardStep.ACTIVE_CONNECTED,
                         successMessage = UiText.StringResource(R.string.connect_box_passcode_login_success)
                     )
                 }
+                _events.send(ConnectBoxEvent.ConnectionSaved)
                 _events.send(ConnectBoxEvent.ShowMessage(UiText.StringResource(R.string.connect_box_passcode_login_success)))
             }.onFailure { error ->
                 val errorUiText = when (error) {
@@ -780,13 +822,20 @@ class ConnectBoxViewModel @Inject constructor(
     }
 
     fun backFromPasscodeSetup() {
+        appSettingsRepository.setCandidateBaseUrl(null)
         _uiState.update {
             it.copy(
+                candidateBaseUrl = null,
+                candidateServiceName = null,
+                candidateModel = null,
+                candidateFlavor = null,
                 adminPasswordInput = "",
                 adminPasswordConfirmInput = "",
                 adminAuthError = null,
                 wizardStep = if (it.discoveredBoxes.isNotEmpty()) {
                     SetupWizardStep.CANDIDATES_DISCOVERED
+                } else if (it.configuredBoxUrl != null) {
+                    SetupWizardStep.ACTIVE_CONNECTED
                 } else {
                     SetupWizardStep.HARDWARE_GUIDE
                 }
@@ -1121,5 +1170,143 @@ class ConnectBoxViewModel @Inject constructor(
             apiStatus = if (isApiUp) "Operational" else "Unreachable",
             dnsEngineStatus = if (isDnsUp) "Filtering Active" else "Engine Offline"
         )
+    }
+
+    fun setHardwareTab(tab: ApplianceHardwareTab) {
+        _uiState.update { it.copy(selectedHardwareTab = tab) }
+    }
+
+    fun openLiteWifiSetupModal() {
+        val apBaseUrl = "http://192.168.4.1/api/v1/"
+        appSettingsRepository.setCandidateBaseUrl(apBaseUrl)
+        _uiState.update {
+            it.copy(
+                showLiteWifiModal = true,
+                candidateBaseUrl = apBaseUrl,
+                candidateFlavor = "esp32",
+                candidateServiceName = "NetNest Lite",
+                candidateModel = "NetNest Lite",
+                selectedWifiSsid = "",
+                wifiPasswordInput = "",
+                liteAdminPasscode = "",
+                wifiProvisioningError = null,
+                wifiProvisioningSuccess = false
+            )
+        }
+        fetchAvailableWifiNetworks()
+    }
+
+    fun dismissLiteWifiSetupModal() {
+        if (!_uiState.value.isProvisioningWifi) {
+            appSettingsRepository.setCandidateBaseUrl(null)
+            _uiState.update {
+                it.copy(
+                    showLiteWifiModal = false,
+                    candidateBaseUrl = null,
+                    candidateFlavor = null,
+                    wifiProvisioningError = null
+                )
+            }
+        }
+    }
+
+    fun fetchAvailableWifiNetworks() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isScanningWifi = true, wifiProvisioningError = null) }
+            val result = scanWifiUseCase()
+            result.onSuccess { networks ->
+                _uiState.update {
+                    it.copy(
+                        isScanningWifi = false,
+                        availableWifiNetworks = networks,
+                        selectedWifiSsid = it.selectedWifiSsid.ifBlank { networks.firstOrNull()?.ssid.orEmpty() }
+                    )
+                }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isScanningWifi = false,
+                        wifiProvisioningError = UiText.DynamicString(error.message ?: "Failed to scan Wi-Fi")
+                    )
+                }
+            }
+        }
+    }
+
+    fun onSelectedWifiSsidChanged(ssid: String) {
+        _uiState.update { it.copy(selectedWifiSsid = ssid, wifiProvisioningError = null) }
+    }
+
+    fun onWifiPasswordChanged(password: String) {
+        _uiState.update { it.copy(wifiPasswordInput = password, wifiProvisioningError = null) }
+    }
+
+    fun onLiteAdminPasscodeChanged(passcode: String) {
+        _uiState.update { it.copy(liteAdminPasscode = passcode, wifiProvisioningError = null) }
+    }
+
+    fun provisionLiteWifiAndPasscode() {
+        val currentState = _uiState.value
+        val ssid = currentState.selectedWifiSsid.trim()
+        val wifiPassword = currentState.wifiPasswordInput
+        val passcode = currentState.liteAdminPasscode.trim()
+
+        if (ssid.isBlank()) {
+            _uiState.update {
+                it.copy(wifiProvisioningError = UiText.DynamicString("Please select a Wi-Fi network"))
+            }
+            return
+        }
+        if (passcode.length < 8) {
+            _uiState.update {
+                it.copy(wifiProvisioningError = UiText.StringResource(R.string.connect_box_admin_error_password_length))
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isProvisioningWifi = true, wifiProvisioningError = null) }
+
+            // 1. Setup local admin passcode on the appliance
+            val setupResult = setupLocalAdminUseCase(LocalAdminCredentials(password = passcode))
+            if (setupResult.isFailure && setupResult.exceptionOrNull() !is AdminAlreadyExistsException) {
+                val error = setupResult.exceptionOrNull()
+                _uiState.update {
+                    it.copy(
+                        isProvisioningWifi = false,
+                        wifiProvisioningError = UiText.DynamicString(error?.message ?: "Failed to secure appliance")
+                    )
+                }
+                return@launch
+            }
+
+            // 2. Provision target Wi-Fi credentials to ESP32
+            val wifiResult = configureWifiUseCase(ssid, wifiPassword)
+            if (wifiResult.isFailure) {
+                val error = wifiResult.exceptionOrNull()
+                _uiState.update {
+                    it.copy(
+                        isProvisioningWifi = false,
+                        wifiProvisioningError = UiText.DynamicString(error?.message ?: "Failed to save Wi-Fi credentials")
+                    )
+                }
+                return@launch
+            }
+
+            // 3. Mark success
+            _uiState.update {
+                it.copy(
+                    isProvisioningWifi = false,
+                    wifiProvisioningSuccess = true
+                )
+            }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        appSettingsRepository.setCandidateBaseUrl(null)
+        discoveryJob?.cancel()
+        probeJob?.cancel()
     }
 }

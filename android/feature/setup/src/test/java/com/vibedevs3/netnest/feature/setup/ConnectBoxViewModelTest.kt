@@ -82,6 +82,12 @@ class ConnectBoxViewModelTest {
             lastFlavor = flavor
             return Result.success(Unit)
         }
+
+        var candidateUrl: String? = null
+        override fun setCandidateBaseUrl(url: String?) {
+            candidateUrl = url
+        }
+        override fun getCandidateBaseUrl(): String? = candidateUrl
     }
 
     private class FakeHealthRepository : HealthRepository {
@@ -127,6 +133,12 @@ class ConnectBoxViewModelTest {
 
         override suspend fun factoryReset(): Result<Unit> =
             Result.failure(UnsupportedOperationException("Not used in this test"))
+
+        override suspend fun scanWifi(): Result<List<com.vibedevs3.netnest.domain.health.model.AvailableWifiNetwork>> =
+            Result.success(listOf(com.vibedevs3.netnest.domain.health.model.AvailableWifiNetwork("HomeWifi", -60, true)))
+
+        override suspend fun configureWifi(ssid: String, password: String): Result<Unit> =
+            Result.success(Unit)
     }
 
     private class FakeBoxDiscoveryRepository : BoxDiscoveryRepository {
@@ -232,7 +244,9 @@ class ConnectBoxViewModelTest {
             setupLocalAdminUseCase = setupLocalAdminUseCase,
             logoutLocalAdminUseCase = logoutLocalAdminUseCase,
             checkBoxInitializedUseCase = checkBoxInitializedUseCase,
-            changeLocalAdminPasswordUseCase = changeLocalAdminPasswordUseCase
+            changeLocalAdminPasswordUseCase = changeLocalAdminPasswordUseCase,
+            scanWifiUseCase = com.vibedevs3.netnest.domain.health.usecase.ScanWifiUseCase(healthRepository),
+            configureWifiUseCase = com.vibedevs3.netnest.domain.health.usecase.ConfigureWifiUseCase(healthRepository)
         )
     }
 
@@ -317,6 +331,9 @@ class ConnectBoxViewModelTest {
     @Test
     fun `connectToDiscoveredBox when repository save fails sets error and does not update configuredBoxUrl`() = runTest {
         appSettingsRepository.failSetBoxBaseUrl = true
+        authRepository.isInitializedResult = Result.success(true)
+        authRepository.statusFlow.value = LocalAdminSessionStatus.Authenticated(LocalAdminUser(1, "admin"))
+        authRepository.getCurrentAdminResult = Result.success(LocalAdminUser(1, "admin"))
         val viewModel = createViewModel()
         advanceUntilIdle()
 
@@ -1170,10 +1187,20 @@ class ConnectBoxViewModelTest {
         viewModel.connectToDiscoveredBox(liteCandidate)
         advanceUntilIdle()
 
-        assertEquals("http://192.168.0.147:8000/api/v1/", appSettingsRepository.storedUrl.value)
-        assertEquals("esp32", appSettingsRepository.lastFlavor)
+        assertNull(appSettingsRepository.storedUrl.value)
+        assertEquals("http://192.168.0.147:8000/api/v1/", appSettingsRepository.candidateUrl)
+        assertEquals("esp32", viewModel.uiState.value.candidateFlavor)
         assertEquals(SetupWizardStep.ENTER_BOX_PASSCODE, viewModel.uiState.value.wizardStep)
         assertEquals(BoxConnectionState.REACHABLE, viewModel.uiState.value.connectionState)
+
+        viewModel.onAdminPasswordChanged("correctPasscode123")
+        viewModel.submitEnterPasscode()
+        advanceUntilIdle()
+
+        assertEquals("http://192.168.0.147:8000/api/v1/", appSettingsRepository.storedUrl.value)
+        assertEquals("esp32", appSettingsRepository.lastFlavor)
+        assertNull(appSettingsRepository.candidateUrl)
+        assertEquals(SetupWizardStep.ACTIVE_CONNECTED, viewModel.uiState.value.wizardStep)
     }
 
     @Test
@@ -1193,10 +1220,71 @@ class ConnectBoxViewModelTest {
         viewModel.connectToDiscoveredBox(liteCandidate)
         advanceUntilIdle()
 
-        assertEquals("http://192.168.0.147:8000/api/v1/", appSettingsRepository.storedUrl.value)
-        assertEquals("esp32", appSettingsRepository.lastFlavor)
+        assertNull(appSettingsRepository.storedUrl.value)
+        assertEquals("http://192.168.0.147:8000/api/v1/", appSettingsRepository.candidateUrl)
+        assertEquals("esp32", viewModel.uiState.value.candidateFlavor)
         assertEquals(SetupWizardStep.SECURE_NEW_BOX, viewModel.uiState.value.wizardStep)
         assertEquals(BoxConnectionState.REACHABLE, viewModel.uiState.value.connectionState)
+
+        viewModel.onAdminPasswordChanged("newSecurePasscode123")
+        viewModel.onAdminPasswordConfirmChanged("newSecurePasscode123")
+        viewModel.submitCreatePasscode()
+        advanceUntilIdle()
+
+        assertEquals("http://192.168.0.147:8000/api/v1/", appSettingsRepository.storedUrl.value)
+        assertEquals("esp32", appSettingsRepository.lastFlavor)
+        assertNull(appSettingsRepository.candidateUrl)
+        assertEquals(SetupWizardStep.ACTIVE_CONNECTED, viewModel.uiState.value.wizardStep)
+    }
+
+    @Test
+    fun `backing out from passcode setup clears candidate and leaves DataStore unpolluted`() = runTest {
+        authRepository.isInitializedResult = Result.success(true)
+        val candidate = DiscoveredBoxUiModel(
+            serviceName = "NetNest Lite",
+            hostAddress = "192.168.0.147",
+            port = 8000,
+            baseUrl = "http://192.168.0.147:8000/api/v1/",
+            isVerified = true,
+            model = "NetNest Lite"
+        )
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.connectToDiscoveredBox(candidate)
+        advanceUntilIdle()
+
+        assertEquals(SetupWizardStep.ENTER_BOX_PASSCODE, viewModel.uiState.value.wizardStep)
+        assertNull(appSettingsRepository.storedUrl.value)
+        assertNotNull(appSettingsRepository.candidateUrl)
+
+        viewModel.backFromPasscodeSetup()
+        advanceUntilIdle()
+
+        assertNull(appSettingsRepository.storedUrl.value)
+        assertNull(appSettingsRepository.candidateUrl)
+        assertNull(viewModel.uiState.value.candidateBaseUrl)
+    }
+
+    @Test
+    fun `openLiteWifiSetupModal sets candidate to 192_168_4_1 and scans wifi`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.openLiteWifiSetupModal()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.showLiteWifiModal)
+        assertEquals("http://192.168.4.1/api/v1/", appSettingsRepository.candidateUrl)
+        assertEquals(1, viewModel.uiState.value.availableWifiNetworks.size)
+        assertEquals("HomeWifi", viewModel.uiState.value.availableWifiNetworks.first().ssid)
+
+        viewModel.onWifiPasswordChanged("wifipass123")
+        viewModel.onLiteAdminPasscodeChanged("adminpass123")
+        viewModel.provisionLiteWifiAndPasscode()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.wifiProvisioningSuccess)
     }
 }
 

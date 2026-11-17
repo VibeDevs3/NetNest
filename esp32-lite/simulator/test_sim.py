@@ -442,5 +442,40 @@ class TestNetNestLiteEngine(unittest.TestCase):
             data = json.loads(res.read().decode())
             self.assertEqual(data.get("status"), "saved")
 
+    def test_auth_login_form_urlencoded_and_factory_reset(self):
+        # 1. Setup admin passcode
+        url_setup = f"http://127.0.0.1:{TEST_HTTP_PORT}/api/v1/auth/setup"
+        req_setup = urllib.request.Request(
+            url_setup,
+            data=json.dumps({"password": "testpasscode123"}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST"
+        )
+        with urllib.request.urlopen(req_setup) as res:
+            self.assertEqual(res.status, 201)
+
+        # 2. Login via application/x-www-form-urlencoded (exact Retrofit AuthApi format)
+        url_login = f"http://127.0.0.1:{TEST_HTTP_PORT}/api/v1/auth/login"
+        form_data = urllib.parse.urlencode({"username": "admin", "password": "testpasscode123"}).encode()
+        req_login = urllib.request.Request(
+            url_login,
+            data=form_data,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            method="POST"
+        )
+        with urllib.request.urlopen(req_login) as res:
+            self.assertEqual(res.status, 200)
+            token_resp = json.loads(res.read().decode())
+            self.assertIn("access_token", token_resp)
+            self.assertEqual(token_resp.get("token_type"), "bearer")
+
+        # 3. Trigger Factory Reset
+        url_reset = f"http://127.0.0.1:{TEST_HTTP_PORT}/api/v1/system/factory-reset"
+        req_reset = urllib.request.Request(url_reset, data=b"{}", headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req_reset) as res:
+            self.assertEqual(res.status, 200)
+            reset_resp = json.loads(res.read().decode())
+            self.assertTrue(reset_resp.get("success"))
+
 if __name__ == "__main__":
     unittest.main()

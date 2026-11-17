@@ -79,8 +79,33 @@ void RestServer::setupRoutes() {
     );
 
     _server.on("/api/v1/auth/login", HTTP_POST, 
-        [](AsyncWebServerRequest *request) {}, nullptr,
+        [](AsyncWebServerRequest *request) {
+            // 1. Handles application/x-www-form-urlencoded (Retrofit / OAuth2 password grant)
+            if (request->hasParam("password", true) || request->hasParam("passcode", true)) {
+                String pass = request->hasParam("password", true) 
+                    ? request->getParam("password", true)->value() 
+                    : request->getParam("passcode", true)->value();
+                String storedPass = "";
+                if (LittleFS.exists("/config/auth.json")) {
+                    File f = LittleFS.open("/config/auth.json", "r");
+                    if (f) {
+                        JsonDocument authDoc;
+                        if (deserializeJson(authDoc, f) == DeserializationError::Ok) {
+                            storedPass = authDoc["passcode"].as<String>();
+                        }
+                        f.close();
+                    }
+                }
+                if (pass.length() > 0 && pass == storedPass) {
+                    request->send(200, "application/json", "{\"access_token\":\"netnest_lite_session_token\",\"token_type\":\"bearer\"}");
+                    return;
+                }
+                request->send(401, "application/json", "{\"detail\":\"Invalid passcode credentials\"}");
+                return;
+            }
+        }, nullptr,
         [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
+            // 2. Handles application/json
             JsonDocument doc;
             if (deserializeJson(doc, data, len) == DeserializationError::Ok) {
                 String pass = doc["password"] | doc["passcode"] | "";
@@ -160,9 +185,15 @@ void RestServer::setupRoutes() {
         if (LittleFS.exists("/config/devices.json")) {
             LittleFS.remove("/config/devices.json");
         }
+        if (LittleFS.exists("/config/wifi.json")) {
+            LittleFS.remove("/config/wifi.json");
+        }
         request->send(200, "application/json", "{\"success\":true,\"message\":\"Factory reset complete\"}");
-        delay(500);
-        ESP.restart();
+        xTaskCreate([](void*) {
+            vTaskDelay(pdMS_TO_TICKS(1200));
+            ESP.restart();
+            vTaskDelete(NULL);
+        }, "ResetTask", 2048, NULL, 1, NULL);
     });
 
     _server.on("/api/v1/system/wifi/scan", HTTP_GET, [](AsyncWebServerRequest *request) {

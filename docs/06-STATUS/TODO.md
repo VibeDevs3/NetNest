@@ -2,6 +2,18 @@
 
 This file tracks verified outstanding work.
 
+## Commercial Setup & Appliance Disambiguation
+
+- [x] Commercial In-App Setup, Appliance Disambiguation & Hardened Lifecycle for NetNest Lite and NetNest One (2026-11-17):
+  - [x] Premature DataStore Commit resolution: transient candidate scoping in `ConnectBoxViewModel.kt` (leaves DataStore unpolluted until passcode authenticated).
+  - [x] Form-urlencoded login support on ESP32 in `rest_server.cpp` (eliminated HTTP 501 / false incorrect passcode error).
+  - [x] Dynamic Box Profile topbar title in `BoxProfileScreen.kt` (displays "NetNest Lite" or "NetNest One").
+  - [x] M3 Expressive Appliance Selector (`[NetNest One (LAN)]` vs `[NetNest Lite (Wi-Fi)]`) in `ConnectBoxScreen.kt`.
+  - [x] Native in-app Wi-Fi provisioning modal (`LiteWifiProvisioningBottomSheet`) with network scan, selection, and passcode creation.
+  - [x] Full factory reset on NetNest Lite: wipes `/config/wifi.json` + deferred FreeRTOS reboot task.
+  - [x] PlatformIO firmware compilation & flashing to physical ESP32 on `COM6`.
+  - [x] 100% automated test coverage across Python simulator (19/19) and Android unit tests (50/50 in setup, settings passed, clean assembleDebug).
+
 ## Built-in Protection
 
 - [x] Replace the NetNest Lite out-of-the-box blocklist with Facebook Reels, YouTube Reels, Instagram Reels, TikTok, 18+ Sites, Ads, and Virus Sites.

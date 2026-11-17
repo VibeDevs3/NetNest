@@ -17,5 +17,8 @@ interface AppSettingsRepository {
     suspend fun getBoxFlavor(): Result<String?> = Result.success(null)
     suspend fun setBoxFlavor(flavor: String): Result<Unit> = Result.success(Unit)
     suspend fun clearBoxFlavor(): Result<Unit> = Result.success(Unit)
+
+    fun setCandidateBaseUrl(url: String?) {}
+    fun getCandidateBaseUrl(): String? = null
 }
 

@@ -9,4 +9,15 @@ interface BoxHostProvider {
      * Returns the active base URL or null if not yet configured.
      */
     fun getBaseUrl(): String?
+
+    /**
+     * Sets an in-memory candidate base URL used during pairing/setup
+     * before credentials and pairing are confirmed in persistent storage.
+     */
+    fun setCandidateBaseUrl(url: String?)
+
+    /**
+     * Returns the candidate base URL, if any.
+     */
+    fun getCandidateBaseUrl(): String?
 }
