@@ -146,6 +146,77 @@ class NsdBoxDiscoveryRepositoryImpl @Inject constructor(
             return@callbackFlow
         }
 
+        // Parallel Worker 1: Direct SoftAP Gateway Probe (when phone is connected to NetNest-Lite-Setup)
+        val softApJob = launch(Dispatchers.IO) {
+            val startTime = System.currentTimeMillis()
+            val probeCandidates = listOf(
+                "http://192.168.4.1/api/v1/",
+                "http://192.168.4.1:80/api/v1/",
+                "http://192.168.4.1:8000/api/v1/"
+            )
+            while (System.currentTimeMillis() - startTime < DISCOVERY_TIMEOUT_MS) {
+                var found = false
+                for (url in probeCandidates) {
+                    try {
+                        val probeResult = healthRepository.probeHealth(url)
+                        if (probeResult.isSuccess && probeResult.getOrNull()?.isHealthy == true) {
+                            val discovered = DiscoveredBox(
+                                serviceName = "NetNest Lite",
+                                hostAddress = "192.168.4.1",
+                                port = 80,
+                                baseUrl = url,
+                                isVerified = true,
+                                model = "NetNest Lite"
+                            )
+                            discoveredMap[url] = discovered
+                            trySend(DiscoveryState.Results(discoveredMap.values.toList()))
+                            found = true
+                            break
+                        }
+                    } catch (_: Exception) {
+                        // SoftAP unreachable on this interface, continue polling
+                    }
+                }
+                if (found) break
+                delay(1500)
+            }
+        }
+
+        // Parallel Worker 2: Nearby Wi-Fi Hotspot Detection (checks if NetNest-Lite-Setup beacon is present)
+        val wifiScanJob = launch(Dispatchers.IO) {
+            try {
+                val currentSsid = wifiManager?.connectionInfo?.ssid?.trim('"') ?: ""
+                val isConnectedToSetupAp = currentSsid.contains("NetNest", ignoreCase = true)
+                val nearbyNetNestAp = try {
+                    wifiManager?.scanResults?.firstOrNull { scan ->
+                        val ssid = scan.SSID ?: ""
+                        ssid.startsWith("NetNest-Lite", ignoreCase = true) || ssid.contains("NetNest", ignoreCase = true)
+                    }
+                } catch (_: Exception) {
+                    null
+                }
+
+                if (nearbyNetNestAp != null || isConnectedToSetupAp) {
+                    val softApUrl = "http://192.168.4.1/api/v1/"
+                    val serviceName = if (isConnectedToSetupAp) "NetNest Lite" else (nearbyNetNestAp?.SSID ?: "NetNest Lite")
+                    if (!discoveredMap.containsKey(softApUrl)) {
+                        val discovered = DiscoveredBox(
+                            serviceName = serviceName,
+                            hostAddress = "192.168.4.1",
+                            port = 80,
+                            baseUrl = softApUrl,
+                            isVerified = isConnectedToSetupAp,
+                            model = "NetNest Lite"
+                        )
+                        discoveredMap[softApUrl] = discovered
+                        trySend(DiscoveryState.Results(discoveredMap.values.toList()))
+                    }
+                }
+            } catch (_: Exception) {
+                // Ignore Wi-Fi permission restrictions gracefully
+            }
+        }
+
         // Launch timeout to finalize scan and deliver completed results
         val timeoutJob = launch(Dispatchers.IO) {
             delay(DISCOVERY_TIMEOUT_MS)
@@ -154,6 +225,8 @@ class NsdBoxDiscoveryRepositoryImpl @Inject constructor(
 
         awaitClose {
             timeoutJob.cancel()
+            softApJob.cancel()
+            wifiScanJob.cancel()
             if (isDiscoveryActive) {
                 try {
                     nsdManager.stopServiceDiscovery(discoveryListener)

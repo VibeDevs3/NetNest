@@ -116,7 +116,7 @@ fun ConnectBoxUiState.candidateIsNetNestOne(oneName: String): Boolean =
  * UI State for the Connect Box screen.
  */
 data class ConnectBoxUiState(
-    val wizardStep: SetupWizardStep = SetupWizardStep.HARDWARE_GUIDE,
+    val wizardStep: SetupWizardStep = SetupWizardStep.RADAR_SCANNING,
     val configuredBoxUrl: String? = null,
     val candidateBaseUrl: String? = null,
     val candidateServiceName: String? = null,

@@ -1,8 +1,10 @@
 package com.vibedevs3.netnest.feature.setup
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
@@ -170,6 +173,22 @@ fun ConnectBoxScreen(
         }
     }
 
+    val onOpenWifiSettings: () -> Unit = {
+        try {
+            val intent = Intent(Settings.ACTION_WIFI_SETTINGS).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                val intent = Intent(Settings.ACTION_SETTINGS).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+                context.startActivity(intent)
+            } catch (_: Exception) {}
+        }
+    }
+
     ConnectBoxContent(
         uiState = uiState,
         snackbarHostState = snackbarHostState,
@@ -180,6 +199,7 @@ fun ConnectBoxScreen(
         onStartDiscoveryForAnotherBox = viewModel::startDiscoveryForAnotherBox,
         onStopDiscovery = viewModel::stopDiscovery,
         onBackToHardwareGuide = viewModel::backToHardwareGuide,
+        onOpenWifiSettings = onOpenWifiSettings,
         onRetryConfiguredBox = viewModel::retryConfiguredBoxConnection,
         onConnectToDiscoveredBox = viewModel::connectToDiscoveredBox,
         onDisconnect = viewModel::disconnectBox,
@@ -251,6 +271,7 @@ fun ConnectBoxContent(
     onLiteAdminPasscodeConfirmChanged: (String) -> Unit = {},
     onSubmitProvisionWifi: () -> Unit = {},
     onRetryLiteHandOff: () -> Unit = {},
+    onOpenWifiSettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -321,7 +342,7 @@ fun ConnectBoxContent(
                 SetupWizardStep.NO_BOX_FOUND -> {
                     NoBoxFoundSection(
                         onScanAgain = onStartDiscovery,
-                        onBackToHardwareGuide = onBackToHardwareGuide
+                        onOpenWifiSettings = onOpenWifiSettings
                     )
                 }
 
@@ -806,15 +827,14 @@ private fun DiscoveredCandidatesSection(
 @Composable
 private fun NoBoxFoundSection(
     onScanAgain: () -> Unit,
-    onBackToHardwareGuide: () -> Unit,
+    onOpenWifiSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val steps = listOf(
         stringResource(R.string.connect_box_troubleshoot_1),
         stringResource(R.string.connect_box_troubleshoot_2),
         stringResource(R.string.connect_box_troubleshoot_3),
-        stringResource(R.string.connect_box_troubleshoot_4),
-        stringResource(R.string.connect_box_troubleshoot_5)
+        stringResource(R.string.connect_box_troubleshoot_4)
     )
 
     Column(
@@ -861,15 +881,21 @@ private fun NoBoxFoundSection(
             }
         )
 
-        TextButton(
-            onClick = onBackToHardwareGuide,
+        OutlinedButton(
+            onClick = onOpenWifiSettings,
             shape = NetNestPillShape,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)
         ) {
+            Icon(
+                imageVector = Icons.Default.Settings,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = stringResource(R.string.connect_box_troubleshoot_back_to_guide),
+                text = stringResource(R.string.connect_box_open_wifi_settings),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
             )
         }

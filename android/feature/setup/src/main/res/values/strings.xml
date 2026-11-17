@@ -71,12 +71,12 @@
 
     <!-- Troubleshooting Checklist -->
     <string name="connect_box_troubleshoot_title">Troubleshooting Checklist</string>
-    <string name="connect_box_troubleshoot_1">Verify the power cable is firmly attached and the status LED is lit (DC adapter for NetNest One, USB-C for NetNest Lite).</string>
-    <string name="connect_box_troubleshoot_2">For NetNest One: Ensure the Ethernet cable is connected to a working LAN port on your router.</string>
-    <string name="connect_box_troubleshoot_3">For NetNest Lite: Ensure it is connected to your 2.4 GHz home Wi-Fi (NetNest Lite does not use an Ethernet cable).</string>
-    <string name="connect_box_troubleshoot_4">Make sure your phone is connected to your primary home Wi-Fi, not mobile data or guest Wi-Fi.</string>
-    <string name="connect_box_troubleshoot_5">Check that Client/AP Isolation is disabled in your router settings.</string>
-    <string name="connect_box_troubleshoot_back_to_guide">Review Hardware Guide</string>
+    <string name="connect_box_troubleshoot_1">Make sure your NetNest appliance is connected to power and the status LED is lit.</string>
+    <string name="connect_box_troubleshoot_2">NetNest Lite: In Wi-Fi Settings, connect to \"NetNest-Lite-Setup\", then tap Search Again.</string>
+    <string name="connect_box_troubleshoot_3">NetNest One: Ensure the Ethernet cable is connected to a LAN port on your home router.</string>
+    <string name="connect_box_troubleshoot_4">Ensure your phone is connected to your home Wi-Fi network (not mobile data).</string>
+    <string name="connect_box_open_wifi_settings">Open Wi-Fi Settings</string>
+    <string name="connect_box_lite_connect_wifi_prompt">To configure NetNest Lite, connect your phone to the \"NetNest-Lite-Setup\" Wi-Fi network in Settings.</string>
 
     <!-- Candidates Found -->
     <string name="connect_box_auto_found_title">NetNest Box Found</string>

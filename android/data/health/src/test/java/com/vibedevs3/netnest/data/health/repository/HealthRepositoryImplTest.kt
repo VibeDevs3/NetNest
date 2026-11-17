@@ -239,6 +239,17 @@ class HealthRepositoryImplTest {
             factoryResetCalled = true
             return com.vibedevs3.netnest.data.health.remote.FactoryResetResponseDto(success = true)
         }
+
+        override suspend fun scanWifi(): retrofit2.Response<okhttp3.ResponseBody> {
+            val body = okhttp3.ResponseBody.create(null, "[]")
+            return retrofit2.Response.success(body)
+        }
+
+        override suspend fun configureWifi(
+            request: com.vibedevs3.netnest.data.health.remote.WifiConfigRequestDto
+        ): com.vibedevs3.netnest.data.health.remote.WifiConfigResponseDto {
+            return com.vibedevs3.netnest.data.health.remote.WifiConfigResponseDto(status = "ok", message = "configured")
+        }
     }
 
     @Test

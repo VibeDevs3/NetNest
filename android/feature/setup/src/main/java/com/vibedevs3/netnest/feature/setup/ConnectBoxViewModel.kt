@@ -94,7 +94,7 @@ class ConnectBoxViewModel @Inject constructor(
                             SetupWizardStep.ACTIVE_CONNECTED
                         }
                     } else if (state.wizardStep == SetupWizardStep.ACTIVE_CONNECTED) {
-                        SetupWizardStep.HARDWARE_GUIDE
+                        SetupWizardStep.RADAR_SCANNING
                     } else {
                         state.wizardStep
                     }
@@ -229,7 +229,7 @@ class ConnectBoxViewModel @Inject constructor(
 
     fun backToHardwareGuide() {
         stopDiscovery()
-        _uiState.update { it.copy(wizardStep = SetupWizardStep.HARDWARE_GUIDE) }
+        _uiState.update { it.copy(wizardStep = SetupWizardStep.RADAR_SCANNING) }
     }
 
     fun startDiscovery() {
@@ -336,7 +336,7 @@ class ConnectBoxViewModel @Inject constructor(
                 it.configuredBoxUrl != null -> SetupWizardStep.ACTIVE_CONNECTED
                 it.discoveredBoxes.isNotEmpty() -> SetupWizardStep.CANDIDATES_DISCOVERED
                 it.hasScanned -> SetupWizardStep.NO_BOX_FOUND
-                else -> SetupWizardStep.HARDWARE_GUIDE
+                else -> SetupWizardStep.RADAR_SCANNING
             }
             it.copy(
                 isScanning = false,
@@ -382,23 +382,30 @@ class ConnectBoxViewModel @Inject constructor(
                     successMessage = null
                 )
             }
+            val isLite = box.model?.contains("Lite", ignoreCase = true) == true ||
+                box.serviceName.contains("Lite", ignoreCase = true) ||
+                candidateUrl.contains("192.168.4.1")
+            val flavor = if (isLite) "esp32" else "linux"
+
             // Real health probe before persisting connection
             val probeResult = probeBoxHealthUseCase(box.baseUrl)
             if (probeResult.isFailure || !(probeResult.getOrThrow().isHealthy)) {
+                val errorMsg = if (isLite && candidateUrl.contains("192.168.4.1")) {
+                    UiText.StringResource(R.string.connect_box_lite_connect_wifi_prompt)
+                } else {
+                    UiText.StringResource(R.string.connect_box_error_unreachable)
+                }
                 _uiState.update {
                     it.copy(
                         isSaving = false,
                         selectedBox = null,
-                        errorMessage = UiText.StringResource(R.string.connect_box_error_unreachable)
+                        errorMessage = errorMsg
                     )
                 }
                 return@launch
             }
 
             val health = probeResult.getOrThrow()
-            val isLite = box.model?.contains("Lite", ignoreCase = true) == true ||
-                box.serviceName.contains("Lite", ignoreCase = true)
-            val flavor = if (isLite) "esp32" else "linux"
 
             // Set candidate base URL for Retrofit so subsequent init/auth calls reach this box
             appSettingsRepository.setCandidateBaseUrl(box.baseUrl)
