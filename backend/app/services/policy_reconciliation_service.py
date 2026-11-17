@@ -113,8 +113,14 @@ SERVICE_DOMAINS["youtube_reels"] = SERVICE_DOMAINS["youtube"]
 SERVICE_DOMAINS["instagram_reels"] = SERVICE_DOMAINS["instagram"]
 
 # Anti-Circumvention Shields: Blocks Android Private DNS (DoT), Apple iCloud Private Relay,
-# and well-known DoH resolvers so devices cannot bypass local LAN DNS.
+# browser DoH canaries, and top mobile VPN endpoints so devices cannot bypass local LAN DNS.
 ANTI_CIRCUMVENTION_DOMAINS: List[str] = [
+    # Canary domains (disables Firefox/Chrome DoH & Apple Private Relay auto-upgrade)
+    "use-application-dns.net",
+    "mask.icloud.com",
+    "mask-h2.icloud.com",
+    "mask-api.icloud.com",
+
     # Android Private DNS & DoT bootstrap endpoints
     "dns.google",
     "dns.google.com",
@@ -123,12 +129,50 @@ ANTI_CIRCUMVENTION_DOMAINS: List[str] = [
     "1dot1dot1dot1.cloudflare-dns.com",
     "dns.quad9.net",
     "dns.adguard-dns.com",
+    "dns.adguard.com",
     "doh.cleanbrowsing.org",
     "doh.opendns.com",
-    # Apple iCloud Private Relay
-    "mask.icloud.com",
-    "mask-h2.icloud.com",
-    "mask-api.icloud.com",
+    "dns.nextdns.io",
+    "doh.mullvad.net",
+
+    # Cloudflare WARP (1.1.1.1 app bypass)
+    "cloudflareclient.com",
+    "warp.cloudflare.com",
+
+    # Top Mobile VPNs Popular in Bangladesh & South Asia
+    "turbovpn.co",
+    "turbovpn.com",
+    "innovativeconnecting.com",
+    "supervpn.top",
+    "supervpn.net",
+    "supervpn.org",
+    "thundervpn.net",
+    "thundervpn.com",
+    "signallab.org",
+    "protonvpn.com",
+    "protonvpn.ch",
+    "nordvpn.com",
+    "nordsec.com",
+    "expressvpn.com",
+    "expressapis.com",
+    "surfshark.com",
+    "surfshark.net",
+    "psiphon3.com",
+    "psiphon.ca",
+    "windscribe.com",
+    "cyberghostvpn.com",
+    "hotspotshield.com",
+    "anchorfree.com",
+    "speedify.com",
+    "tunnelbear.com",
+    "hideman.net",
+    "betternet.co",
+    "touchvpn.net",
+    "hola.org",
+    "purevpn.com",
+    "zenmate.com",
+    "browsec.com",
+    "urban-vpn.com",
 ]
 
 # Native AdGuard Home blocked services that map directly to NetNest service keys

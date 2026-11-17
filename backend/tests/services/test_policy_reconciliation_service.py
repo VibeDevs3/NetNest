@@ -489,6 +489,12 @@ def test_compile_rules_anti_circumvention_and_quic(db):
     assert "||cloudflare-dns.com^" in compiled
     assert "||mask.icloud.com^" in compiled
     assert "||mask-h2.icloud.com^" in compiled
+    assert "||use-application-dns.net^" in compiled
+    assert "||cloudflareclient.com^" in compiled
+    assert "||turbovpn.co^" in compiled
+    assert "||supervpn.net^" in compiled
+    assert "||thundervpn.com^" in compiled
+    assert "||protonvpn.com^" in compiled
 
 
 def test_sync_persistent_clients(db):

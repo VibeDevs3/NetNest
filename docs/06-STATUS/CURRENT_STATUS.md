@@ -20,7 +20,15 @@ NetNest is a local parental-control appliance connected to the existing home rou
 ### Android
 Kotlin + Jetpack Compose
 
-### NetNest Lite Commercial-Grade DNS Engine (2026-11-17)
+### Commercial-Grade Anti-Bypass & DNS Parity (NetNest Lite & NetNest One) (2026-11-17)
+- **NetNest One (AdGuard Home + Linux SBC) Parity (`backend/`)**:
+  - Expanded `ANTI_CIRCUMVENTION_DOMAINS` in [`policy_reconciliation_service.py`](file:///c:/Users/USERAS/Desktop/NetNest/NetNest/backend/app/services/policy_reconciliation_service.py) with:
+    - Firefox DoH canary: `use-application-dns.net`
+    - Encrypted DNS resolvers: `dns.google`, `cloudflare-dns.com`, `one.one.one.one`, `dns.quad9.net`, `dns.adguard.com`, `dns.nextdns.io`, `doh.mullvad.net`
+    - Cloudflare WARP: `cloudflareclient.com`, `warp.cloudflare.com`
+    - Top mobile VPN endpoints: TurboVPN, SuperVPN, Thunder VPN, ProtonVPN, NordVPN, ExpressVPN, Surfshark, Psiphon, Windscribe, CyberGhost, Hotspot Shield, Speedify, TunnelBear.
+  - Automatically compiles into AdGuard Home `||domain^` filter rules, ensuring parity with NetNest Lite.
+  - Zero added dependencies or tables; verified across all 167 backend unit/integration tests (100% passing).
 - **Physical ESP32 Firmware Implementation (`esp32-lite/firmware/`)**:
   - Upgraded bare-metal C++/lwIP DNS server (`dns_engine.h` and `dns_engine.cpp`) from basic IPv4 sinkholing to a leak-proof parental control DNS filter.
   - **Multi-Type Dual-Stack Sinkholing**:

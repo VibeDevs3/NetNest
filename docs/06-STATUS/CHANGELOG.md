@@ -1,8 +1,12 @@
 # NetNest — Changelog
 
-## 1.10.54 - NetNest Lite Commercial-Grade DNS Engine (ESP32)
+## 1.10.54 - Commercial-Grade Anti-Bypass & DNS Parity (NetNest Lite & NetNest One)
 
 ### Added
+- **NetNest One (AdGuard Home + Linux) Anti-Bypass Parity**:
+  - Expanded `ANTI_CIRCUMVENTION_DOMAINS` in [`policy_reconciliation_service.py`](file:///c:/Users/USERAS/Desktop/NetNest/NetNest/backend/app/services/policy_reconciliation_service.py) with Firefox DoH canary (`use-application-dns.net`), additional DoT/DoH resolvers, Cloudflare WARP, and top mobile VPN endpoints (TurboVPN, SuperVPN, Thunder VPN, Proton, Nord, ExpressVPN, Psiphon, Surfshark, etc.).
+  - Reconciled AdGuard Home filter rules now automatically block mobile VPN gateways and DoH auto-upgrades network-wide.
+  - Verified with 167/167 passing tests in backend test suite.
 - **Multi-Type Dual-Stack Sinkholing (`dns_engine.cpp`)**:
   - Full support for Type A (`0.0.0.0`), Type AAAA (`::` 16 bytes of zeros), and Type HTTPS (65) / Type SVCB (64) queries (`NODATA` NOERROR response).
   - Eliminates IPv6 bypasses and prevents browsers from discovering Encrypted Client Hello (ECH) or DNS-over-HTTPS (DoH) bootstrap endpoints.
