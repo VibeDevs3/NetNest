@@ -13,12 +13,22 @@ import time
 
 from netnest_lite_sim import (
     parse_qname,
+    parse_qname_and_type,
     make_sinkhole_response,
+    make_nxdomain_response,
+    make_nodata_response,
+    make_safesearch_response,
     is_domain_blocked,
+    is_canary_domain,
+    get_safesearch_vip,
     rules_by_id,
     devices_by_id,
     RestApiHandler,
-    state_lock
+    state_lock,
+    DNS_TYPE_A,
+    DNS_TYPE_AAAA,
+    DNS_TYPE_SVCB,
+    DNS_TYPE_HTTPS
 )
 from http.server import HTTPServer
 
@@ -63,6 +73,107 @@ class TestNetNestLiteEngine(unittest.TestCase):
         self.assertEqual(resp[2:4], b"\x81\x80")
         self.assertEqual(resp[6:8], b"\x00\x01")
         self.assertEqual(resp[-4:], b"\x00\x00\x00\x00")
+
+    def test_parse_qname_and_type(self):
+        # Type A (1)
+        pkt_a = b"\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x06google\x03com\x00\x00\x01\x00\x01"
+        domain, qtype, end_idx = parse_qname_and_type(pkt_a, 12)
+        self.assertEqual(domain, "google.com")
+        self.assertEqual(qtype, DNS_TYPE_A)
+
+        # Type AAAA (28)
+        pkt_aaaa = b"\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x06google\x03com\x00\x00\x1c\x00\x01"
+        domain, qtype, end_idx = parse_qname_and_type(pkt_aaaa, 12)
+        self.assertEqual(domain, "google.com")
+        self.assertEqual(qtype, DNS_TYPE_AAAA)
+
+        # Type HTTPS (65)
+        pkt_https = b"\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x06google\x03com\x00\x00\x41\x00\x01"
+        domain, qtype, end_idx = parse_qname_and_type(pkt_https, 12)
+        self.assertEqual(domain, "google.com")
+        self.assertEqual(qtype, DNS_TYPE_HTTPS)
+
+    def test_sinkhole_multi_type_dual_stack(self):
+        # 1. Type A sinkhole returns 0.0.0.0
+        pkt_a = b"\x01\x02\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x06tiktok\x03com\x00\x00\x01\x00\x01"
+        resp_a = make_sinkhole_response(pkt_a)
+        self.assertEqual(resp_a[:2], b"\x01\x02")
+        self.assertEqual(resp_a[2:4], b"\x81\x80")
+        self.assertEqual(resp_a[6:8], b"\x00\x01")  # ANCOUNT=1
+        self.assertEqual(resp_a[-4:], b"\x00\x00\x00\x00")
+
+        # 2. Type AAAA sinkhole returns :: (16 zero bytes)
+        pkt_aaaa = b"\x03\x04\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x06tiktok\x03com\x00\x00\x1c\x00\x01"
+        resp_aaaa = make_sinkhole_response(pkt_aaaa)
+        self.assertEqual(resp_aaaa[:2], b"\x03\x04")
+        self.assertEqual(resp_aaaa[2:4], b"\x81\x80")
+        self.assertEqual(resp_aaaa[6:8], b"\x00\x01")  # ANCOUNT=1
+        self.assertEqual(resp_aaaa[-16:], b"\x00" * 16)
+
+        # 3. Type HTTPS / SVCB sinkhole returns NODATA (ANCOUNT=0, NOERROR)
+        pkt_https = b"\x05\x06\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x06tiktok\x03com\x00\x00\x41\x00\x01"
+        resp_https = make_sinkhole_response(pkt_https)
+        self.assertEqual(resp_https[:2], b"\x05\x06")
+        self.assertEqual(resp_https[2:4], b"\x81\x80")  # NOERROR
+        self.assertEqual(resp_https[6:8], b"\x00\x00")  # ANCOUNT=0 (NODATA)
+
+    def test_canary_domains_anti_bypass_shield(self):
+        # Detection
+        self.assertTrue(is_canary_domain("use-application-dns.net"))
+        self.assertTrue(is_canary_domain("sub.use-application-dns.net"))
+        self.assertTrue(is_canary_domain("mask.icloud.com"))
+        self.assertTrue(is_canary_domain("mask-h2.icloud.com"))
+        self.assertTrue(is_canary_domain("prod.mask.icloud.com"))
+        self.assertFalse(is_canary_domain("apple.com"))
+        self.assertFalse(is_canary_domain("google.com"))
+
+        # NXDOMAIN packet generation
+        pkt = b"\x99\x88\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x17use-application-dns\x03net\x00\x00\x01\x00\x01"
+        resp = make_nxdomain_response(pkt)
+        self.assertEqual(resp[:2], b"\x99\x88")
+        self.assertEqual(resp[2:4], b"\x81\x83")  # QR=1, AA=1, RCODE=3 (NXDOMAIN)
+        self.assertEqual(resp[4:6], b"\x00\x01")  # QDCOUNT=1
+        self.assertEqual(resp[6:8], b"\x00\x00")  # ANCOUNT=0
+
+    def test_safesearch_vips_and_rewrite(self):
+        # 1. Google SafeSearch VIP (IPv4 & IPv6)
+        google_a = get_safesearch_vip("google.com", DNS_TYPE_A)
+        self.assertIsNotNone(google_a)
+        self.assertEqual(socket.inet_ntoa(google_a), "216.239.38.120")
+
+        google_aaaa = get_safesearch_vip("www.google.com", DNS_TYPE_AAAA)
+        self.assertIsNotNone(google_aaaa)
+        self.assertEqual(socket.inet_ntop(socket.AF_INET6, google_aaaa), "2001:4860:4806::78")
+
+        # 2. Bing SafeSearch VIP (IPv4 & IPv6)
+        bing_a = get_safesearch_vip("bing.com", DNS_TYPE_A)
+        self.assertIsNotNone(bing_a)
+        self.assertEqual(socket.inet_ntoa(bing_a), "204.79.197.220")
+
+        bing_aaaa = get_safesearch_vip("www.bing.com", DNS_TYPE_AAAA)
+        self.assertIsNotNone(bing_aaaa)
+        self.assertEqual(socket.inet_ntop(socket.AF_INET6, bing_aaaa), "2620:1ec:c11::200")
+
+        # 3. DuckDuckGo SafeSearch VIP
+        ddg_a = get_safesearch_vip("duckduckgo.com", DNS_TYPE_A)
+        self.assertIsNotNone(ddg_a)
+        self.assertEqual(socket.inet_ntoa(ddg_a), "52.142.124.215")
+
+        # 4. YouTube SafeSearch VIP
+        yt_a = get_safesearch_vip("youtube.com", DNS_TYPE_A)
+        self.assertIsNotNone(yt_a)
+        self.assertEqual(socket.inet_ntoa(yt_a), "216.239.38.119")
+
+        # 5. Non-search engine domain returns None
+        self.assertIsNone(get_safesearch_vip("example.com", DNS_TYPE_A))
+
+        # 6. Response packet verification
+        pkt_google = b"\x77\x66\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x06google\x03com\x00\x00\x01\x00\x01"
+        resp = make_safesearch_response(pkt_google, google_a, DNS_TYPE_A)
+        self.assertEqual(resp[:2], b"\x77\x66")
+        self.assertEqual(resp[2:4], b"\x81\x80")
+        self.assertEqual(resp[6:8], b"\x00\x01")  # ANCOUNT=1
+        self.assertEqual(resp[-4:], socket.inet_aton("216.239.38.120"))
 
     def test_rest_api_health(self):
         url = f"http://127.0.0.1:{TEST_HTTP_PORT}/api/v1/health"

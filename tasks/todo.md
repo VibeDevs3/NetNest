@@ -1,13 +1,13 @@
-# Task Checklist: NetNest Lite Empty States & Box Session Management Parity
+# Task Checklist: Commercial-Grade DNS Engine for NetNest Lite (ESP32)
 
-- [x] Task 1: Extract `HomeUnpairedCard` into `ui/components/HomeUnpairedCard.kt`
-- [x] Task 2: Extract `NetNestBoxUnreachableCard` into `ui/components/NetNestBoxUnreachableCard.kt`
-- [x] Task 3: Extract `BoxSessionExpiredBanner` into `ui/components/BoxSessionExpiredBanner.kt`
-- [x] Task 4: Refactor `DashboardScreen.kt` to use extracted components and verify compilation
-- [x] Task 5: Enhance `LiteDashboardUiState` with reachability, configuration, and session fields
-- [x] Task 6: Enhance `LiteDashboardViewModel` with reachability checking, session expiration listening, and re-authentication
-- [x] Task 7: Update `LiteDashboardViewModelTest` with comprehensive unit tests for reachability and session management
-- [x] Task 8: Update `LiteDashboardScreen.kt` to integrate `HomeUnpairedCard`, `NetNestBoxUnreachableCard`, `BoxSessionExpiredBanner`, and `BoxReauthBottomSheet`
-- [x] Task 9: Execute `:feature:dashboard:testDebugUnitTest` to verify 100% test pass
-- [x] Task 10: Execute `assembleDebug` to verify complete Android build
-- [x] Task 11: Update `docs/06-STATUS/CURRENT_STATUS.md` and documentation
+- [x] Task 1.1: Update `dns_engine.h` with QTYPE definitions, upstream failover IPs, and SafeSearch declarations
+- [x] Task 1.2: Implement multi-type sinkhole response (`sendSinkholeResponse`) for A (`0.0.0.0`), AAAA (`::`), and HTTPS/SVCB (`NODATA`)
+- [x] Task 1.3: Implement canary domain detection and `sendNxdomainResponse` (`use-application-dns.net`, `mask.icloud.com`)
+- [x] Task 1.4: Implement SafeSearch detection and rewrite (`sendSafeSearchResponse`) for Google, Bing, DuckDuckGo, and YouTube
+- [x] Task 1.5: Upgrade upstream relay (`relayToUpstream`) with dual upstream, 500ms timeout, and transaction ID matching
+- [x] Task 2.1: Compile ESP32 firmware via `python -m platformio run -d esp32-lite/firmware`
+- [x] Task 2.2: Refresh `esp32-lite/bin/firmware.bin`
+- [x] Task 3.1: Mirror improvements in `esp32-lite/simulator/netnest_lite_sim.py`
+- [x] Task 3.2: Add automated tests in `esp32-lite/simulator/test_sim.py` and execute test suite
+- [x] Task 4.1: Update `CURRENT_STATUS.md` and `CHANGELOG.md`
+- [x] Task 4.2: Present physical hardware flashing instructions

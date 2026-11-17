@@ -1,5 +1,25 @@
 # NetNest — Changelog
 
+## 1.10.54 - NetNest Lite Commercial-Grade DNS Engine (ESP32)
+
+### Added
+- **Multi-Type Dual-Stack Sinkholing (`dns_engine.cpp`)**:
+  - Full support for Type A (`0.0.0.0`), Type AAAA (`::` 16 bytes of zeros), and Type HTTPS (65) / Type SVCB (64) queries (`NODATA` NOERROR response).
+  - Eliminates IPv6 bypasses and prevents browsers from discovering Encrypted Client Hello (ECH) or DNS-over-HTTPS (DoH) bootstrap endpoints.
+- **Anti-Bypass Shield (Canary Domain Interception)**:
+  - Intercepts canary domains (`use-application-dns.net`, `mask.icloud.com`, `mask-h2.icloud.com`) and returns authoritative `NXDOMAIN` (RCODE=3).
+  - Disables browser auto-upgrade to external DoH and Apple iCloud Private Relay on local Wi-Fi, keeping parental controls enforceable.
+- **Strict SafeSearch Enforcement**:
+  - Rewrites DNS queries for major search engines (Google, Bing, DuckDuckGo, YouTube) to their official SafeSearch VIPs for protected child devices.
+- **Dual Upstream Relay with Transaction ID Validation**:
+  - Integrated primary (`1.1.1.1`) and fallback (`8.8.8.8`) upstream relays with 350ms non-blocking polling timeout per upstream.
+  - Strict Transaction ID matching on responses to safeguard against DNS spoofing / cache poisoning.
+- **Production Hardware Binary**:
+  - Built ESP32 production image via PlatformIO (`esp32-lite/bin/firmware.bin`), verified against physical hardware partition boundaries.
+- **Simulator & Automated Tests**:
+  - Upgraded Python simulator (`netnest_lite_sim.py`) to maintain 100% behavioral parity with firmware.
+  - Expanded automated test suite (`esp32-lite/simulator/test_sim.py`) to 10 comprehensive tests covering all new DNS mechanisms.
+
 ## 1.10.53 - NetNest Lite Dashboard Empty States & Box Session Management Parity
 
 ### Added

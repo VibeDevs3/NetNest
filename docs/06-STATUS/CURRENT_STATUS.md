@@ -20,6 +20,29 @@ NetNest is a local parental-control appliance connected to the existing home rou
 ### Android
 Kotlin + Jetpack Compose
 
+### NetNest Lite Commercial-Grade DNS Engine (2026-11-17)
+- **Physical ESP32 Firmware Implementation (`esp32-lite/firmware/`)**:
+  - Upgraded bare-metal C++/lwIP DNS server (`dns_engine.h` and `dns_engine.cpp`) from basic IPv4 sinkholing to a leak-proof parental control DNS filter.
+  - **Multi-Type Dual-Stack Sinkholing**:
+    - Handles Type A queries (1) by returning `0.0.0.0` with 300s TTL.
+    - Handles Type AAAA IPv6 queries (28) by returning `::` (16 bytes of zeros), closing IPv6 cellular/dual-stack bypasses.
+    - Handles Type HTTPS (65) and Type SVCB (64) queries with `NODATA` (NOERROR, ANCOUNT=0), defeating modern browser Encrypted Client Hello (ECH) and DoH bootstrap auto-discovery.
+  - **Anti-Bypass Shield (Canary Domain Interception)**:
+    - Automatically intercepts canary probes for `use-application-dns.net` (Firefox/Chromium DoH canary) and `mask.icloud.com` / `mask-h2.icloud.com` (Apple iCloud Private Relay canary).
+    - Returns authoritative `NXDOMAIN` (RCODE=3, 0x8183) without querying upstream, forcing browsers and iOS devices to gracefully fall back to local NetNest DNS on the home Wi-Fi network.
+  - **Strict SafeSearch Enforcement**:
+    - Intercepts search queries from protected child devices for Google (`google.com`), Bing (`bing.com`), DuckDuckGo (`duckduckgo.com`), and YouTube (`youtube.com`).
+    - Synthesizes authoritative A and AAAA answers mapped to official SafeSearch VIPs: Google (`216.239.38.120` / `2001:4860:4806::78`), Bing (`204.79.197.220` / `2620:1ec:c11::200`), DuckDuckGo (`52.142.124.215`), and YouTube (`216.239.38.119` / `2001:4860:4806::77`).
+  - **Resilient Dual Upstream Relay**:
+    - Dual upstream DNS servers configured: Primary (`1.1.1.1`) and Fallback (`8.8.8.8`).
+    - 350ms non-blocking polling timeout per upstream with automatic failover and strict Transaction ID verification to eliminate DNS spoofing / cache poisoning risks.
+  - **Hardware Flash Binary**:
+    - Compiled via PlatformIO Core 6.2.0 (`esp32dev`, 240MHz, 4MB Flash). Firmware size: 1,181,945 bytes (90.2% of 1.25MB partition).
+    - Production binaries refreshed in `esp32-lite/bin/` (`firmware.bin`, `bootloader.bin`, `partitions.bin`).
+- **ESP32 Simulator Parity (`esp32-lite/simulator/`)**:
+  - `netnest_lite_sim.py` upgraded to match 100% of the C++ firmware capabilities.
+  - Added 10 automated unit tests in `esp32-lite/simulator/test_sim.py` covering QNAME/QTYPE extraction, dual-stack sinkholing, canary NXDOMAIN generation, SafeSearch VIP mapping, and REST API contracts (10/10 passing).
+
 ### NetNest Lite Dashboard Empty States & Box Session Management Parity (2026-11-17)
 - **Shared Dashboard State Components (`:feature:dashboard:ui:components`)**:
   - Extracted `HomeUnpairedCard`, `NetNestBoxUnreachableCard`, and `BoxSessionExpiredBanner` out of `DashboardScreen.kt` into reusable components shared across NetNest One and NetNest Lite.

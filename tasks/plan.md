@@ -1,35 +1,43 @@
-# Implementation Plan: NetNest Lite Empty States & Box Session Management Parity
+# Implementation Plan: Commercial-Grade DNS Engine for NetNest Lite (ESP32 Firmware)
 
 ## Overview
-Achieve 100% exact parity between NetNest One and NetNest Lite on the Home Dashboard for:
-1. **Unpaired / Unconfigured Box Empty State (`!uiState.isBoxConfigured`)**: Render `HomeUnpairedCard` using `NetNestEmptyState` with `ic_netnest_box`, title, subtitle, and "Pair NetNest Box" CTA.
-2. **Unreachable Box Empty/Error State (`!uiState.isBoxReachable`)**: Render `NetNestBoxUnreachableCard` with connected box graphic, OFFLINE status pill, 3-step troubleshooting checklist (Power, Cable, Wi-Fi), Retry Connection button (with progress spinner while checking reachability), and Manage Box action.
-3. **Box Session Management & Expiration Parity (`uiState.isBoxSessionExpired`)**: Observe `GetLocalAdminSessionUseCase.sessionExpiredEvents`, display `BoxSessionExpiredBanner` on the dashboard, present `BoxReauthBottomSheet` for 6-digit passcode authentication, handle `LoginLocalAdminUseCase` re-authentication with error mapping (`InvalidCredentialsException`, `RateLimitedException`, `BoxUnreachableException`), and revalidate on `Lifecycle.Event.ON_RESUME`.
+Elevate NetNest Lite's DNS blocking engine from a basic UDP port 53 suffix matcher into a commercial-grade, leak-proof parental control DNS filter running on bare-metal ESP32 FreeRTOS/lwIP. The implementation targets the user's real physical ESP32 board and mirrors all behavior in the test simulator.
 
-## Ponytail Audit & Architectural Reuse Decisions
-- `reuse:` Extract `HomeUnpairedCard` from `DashboardScreen.kt` into `com.vibedevs3.netnest.feature.dashboard.ui.components.HomeUnpairedCard.kt` and reuse in both `DashboardScreen` and `LiteDashboardScreen`.
-- `reuse:` Extract `NetNestBoxUnreachableCard` from `DashboardScreen.kt` into `com.vibedevs3.netnest.feature.dashboard.ui.components.NetNestBoxUnreachableCard.kt` and reuse in both `DashboardScreen` and `LiteDashboardScreen`.
-- `reuse:` Extract `BoxSessionExpiredBanner` from `DashboardScreen.kt` into `com.vibedevs3.netnest.feature.dashboard.ui.components.BoxSessionExpiredBanner.kt` and reuse in both `DashboardScreen` and `LiteDashboardScreen`.
-- `reuse:` Directly reuse existing `BoxReauthBottomSheet` in `LiteDashboardScreen`.
-- `shrink:` Reuse domain use cases (`AppSettingsRepository`, `ProbeBoxHealthUseCase`, `GetLocalAdminSessionUseCase`, `LoginLocalAdminUseCase`) across both view models.
+## Key Deficiencies Resolved
+1. **Dual-Stack IPv6 & HTTPS/SVCB Leakage**: Previously returned a 4-byte `A` record for all query types. Now returns `0.0.0.0` for Type A (1), `::` (16 bytes) for Type AAAA (28), and `NODATA (NOERROR)` for Type HTTPS (65)/SVCB (64).
+2. **Encrypted DNS & Private Relay Bypass**: Hardcodes RFC-compliant canary domain triggers:
+   - `use-application-dns.net` -> NXDOMAIN (Forces Firefox & Chromium to disable DoH and use network DNS).
+   - `mask.icloud.com` & `mask-h2.icloud.com` -> NXDOMAIN (Forces iOS/macOS Safari to disable iCloud Private Relay on local Wi-Fi).
+   - Blocks known public DoH resolver domains (`cloudflare-dns.com`, `dns.google`, etc.) on child devices.
+3. **Strict SafeSearch Enforcement**: Automatically intercepts search engine queries from protected child devices and rewrites A/AAAA records to official SafeSearch VIPs:
+   - Google (`*.google.*`) -> `216.239.38.120` / `2001:4860:4806::78`
+   - Bing (`bing.com`, `www.bing.com`) -> `204.79.197.220` / `2620:1ec:c11::200`
+   - DuckDuckGo (`duckduckgo.com`) -> `52.142.124.215`
+   - YouTube (`youtube.com`, `m.youtube.com`) -> `216.239.38.119` (when not globally blocked)
+4. **Resilient Dual Upstream with Transaction ID Matching**: Replaces the single 80ms timeout with primary (`1.1.1.1`) and secondary (`1.0.0.1` / `8.8.8.8`) upstream servers, 500ms non-blocking timeout, and strict transaction ID verification to prevent query cross-talk.
+5. **Turnkey Binary Generation**: Automatically builds and stages `esp32-lite/bin/firmware.bin` so the user can flash their physical board in 1 click.
 
-## Task List
+---
 
-### Phase 1: Shared Dashboard Component Extraction
-- [x] Task 1: Extract `HomeUnpairedCard` into `ui/components/HomeUnpairedCard.kt`
-- [x] Task 2: Extract `NetNestBoxUnreachableCard` into `ui/components/NetNestBoxUnreachableCard.kt`
-- [x] Task 3: Extract `BoxSessionExpiredBanner` into `ui/components/BoxSessionExpiredBanner.kt`
-- [x] Task 4: Update `DashboardScreen.kt` to import and use the extracted components and verify no regressions
+## Task Breakdown
 
-### Phase 2: Lite Dashboard State & ViewModel Parity
-- [x] Task 5: Enhance `LiteDashboardUiState` with box configuration, reachability, and session expiration properties
-- [x] Task 6: Enhance `LiteDashboardViewModel` with `AppSettingsRepository`, `ProbeBoxHealthUseCase`, `GetLocalAdminSessionUseCase`, and `LoginLocalAdminUseCase`
-- [x] Task 7: Update and expand `LiteDashboardViewModelTest` to cover unconfigured state, unreachable state, session expiration, and re-authentication
+### Phase 1: ESP32 Firmware Core Engine Overhaul (`esp32-lite/firmware/`)
+- [ ] Task 1.1: Update `dns_engine.h` with QTYPE constants (`A`, `AAAA`, `HTTPS`, `SVCB`), upstream failover endpoints, and SafeSearch helper declarations.
+- [ ] Task 1.2: Implement multi-type sinkhole response (`sendSinkholeResponse`) supporting `A` (`0.0.0.0`), `AAAA` (`::`), and `HTTPS/SVCB` (`NODATA/NOERROR`).
+- [ ] Task 1.3: Implement canary domain detection and `sendNxdomainResponse` for `use-application-dns.net`, `mask.icloud.com`, and `mask-h2.icloud.com`.
+- [ ] Task 1.4: Implement SafeSearch detection and IP rewrite response (`sendSafeSearchResponse`) for Google, Bing, DuckDuckGo, and YouTube.
+- [ ] Task 1.5: Upgrade upstream relay (`relayToUpstream`) with dual upstream IPs (`1.1.1.1`, `1.0.0.1`), 500ms non-blocking timeout, and transaction ID matching.
 
-### Phase 3: Lite Dashboard UI Parity
-- [x] Task 8: Update `LiteDashboardScreen.kt` with full-screen loading, `HomeUnpairedCard`, `NetNestBoxUnreachableCard`, `BoxSessionExpiredBanner`, `BoxReauthBottomSheet`, and `ON_RESUME` lifecycle revalidation
-- [x] Task 9: Verify `MainScreen.kt` wiring and tab behavior
+### Phase 2: PlatformIO Compilation & Production Binary Refresh
+- [ ] Task 2.1: Compile ESP32 firmware using `python -m platformio run -d esp32-lite/firmware`.
+- [ ] Task 2.2: Copy newly generated `firmware.bin` to `esp32-lite/bin/firmware.bin`.
+- [ ] Task 2.3: Verify flash readiness with `python esp32-lite/flash.py --help`.
 
-### Phase 4: Automated Verification & Documentation
-- [x] Task 10: Run full test suite `:feature:dashboard:testDebugUnitTest` and `:app:assembleDebug`
-- [x] Task 11: Update `docs/06-STATUS/CURRENT_STATUS.md` and changelog
+### Phase 3: Simulator Parity & Automated Verification
+- [ ] Task 3.1: Update `esp32-lite/simulator/netnest_lite_sim.py` with multi-type sinkholing, canary NXDOMAIN, SafeSearch rewrites, and dual upstream relay.
+- [ ] Task 3.2: Expand `esp32-lite/simulator/test_sim.py` with comprehensive test suite for multi-type sinkholing, canary domains, SafeSearch, and subdomain matching.
+- [ ] Task 3.3: Execute simulator tests to verify 100% pass rate.
+
+### Phase 4: Documentation & Status Updates
+- [ ] Task 4.1: Update `CURRENT_STATUS.md`, `CHANGELOG.md`, and `esp32-lite/README.md`.
+- [ ] Task 4.2: Supply step-by-step physical hardware flashing instructions for the user's ESP32 board.

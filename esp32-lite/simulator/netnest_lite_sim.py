@@ -25,6 +25,26 @@ import urllib.parse
 DNS_PORT = 53
 HTTP_PORT = 8000
 UPSTREAM_DNS = "1.1.1.1"
+UPSTREAM_DNS_PRIMARY = "1.1.1.1"
+UPSTREAM_DNS_SECONDARY = "8.8.8.8"
+
+DNS_TYPE_A = 1
+DNS_TYPE_AAAA = 28
+DNS_TYPE_SVCB = 64
+DNS_TYPE_HTTPS = 65
+
+CANARY_DOMAINS = [
+    "use-application-dns.net",   # Firefox DoH canary
+    "mask.icloud.com",           # Apple Private Relay canary
+    "mask-h2.icloud.com",        # Apple Private Relay HTTP/2 canary
+]
+
+SAFESEARCH_MAPPINGS = [
+    ("google.com", "216.239.38.120", "2001:4860:4806::78"),
+    ("bing.com", "204.79.197.220", "2620:1ec:c11::200"),
+    ("duckduckgo.com", "52.142.124.215", None),
+    ("youtube.com", "216.239.38.119", "2001:4860:4806::77"),
+]
 
 state_lock = threading.Lock()
 
@@ -463,7 +483,7 @@ def is_domain_blocked(domain: str) -> bool:
     return False
 
 # ---------------------------------------------------------------------------
-# DNS Engine (Port 53 UDP)
+# DNS Engine (Port 53 UDP) - Commercial-Grade Engine
 # ---------------------------------------------------------------------------
 def parse_qname(data: bytes, offset: int = 12) -> tuple[str, int]:
     labels = []
@@ -481,16 +501,90 @@ def parse_qname(data: bytes, offset: int = 12) -> tuple[str, int]:
         idx += length
     return ".".join(labels).lower(), idx
 
-def make_sinkhole_response(query_data: bytes) -> bytes:
+def parse_qname_and_type(data: bytes, offset: int = 12) -> tuple[str, int, int]:
+    domain, end_of_qname = parse_qname(data, offset)
+    qtype = 1
+    if len(data) >= end_of_qname + 2:
+        qtype = struct.unpack(">H", data[end_of_qname:end_of_qname + 2])[0]
+    return domain, qtype, end_of_qname
+
+def is_canary_domain(domain: str) -> bool:
+    d = domain.lower().strip()
+    return any(d == c or d.endswith("." + c) for c in CANARY_DOMAINS)
+
+def make_nxdomain_response(query_data: bytes) -> bytes:
+    if len(query_data) < 12:
+        return b""
+    q_id = query_data[:2]
+    # QR=1, AA=1, RD=1, RA=1, RCODE=3 (NXDOMAIN) -> 0x8183
+    flags = b"\x81\x83"
+    counts = b"\x00\x01\x00\x00\x00\x00\x00\x00"
+    _, end_of_qname = parse_qname(query_data, 12)
+    question_sec = query_data[12:end_of_qname + 4]
+    return q_id + flags + counts + question_sec
+
+def get_safesearch_vip(domain: str, qtype: int) -> bytes | None:
+    d = domain.lower().strip()
+    for s_domain, ipv4_str, ipv6_str in SAFESEARCH_MAPPINGS:
+        if d == s_domain or d.endswith("." + s_domain):
+            if qtype == DNS_TYPE_A and ipv4_str:
+                return socket.inet_aton(ipv4_str)
+            elif qtype == DNS_TYPE_AAAA and ipv6_str:
+                return socket.inet_pton(socket.AF_INET6, ipv6_str)
+    return None
+
+def make_safesearch_response(query_data: bytes, ip_bytes: bytes, qtype: int) -> bytes:
     if len(query_data) < 12:
         return b""
     q_id = query_data[:2]
     flags = b"\x81\x80"
     counts = b"\x00\x01\x00\x01\x00\x00\x00\x00"
-
-    domain, end_of_qname = parse_qname(query_data, 12)
+    _, end_of_qname = parse_qname(query_data, 12)
     question_sec = query_data[12:end_of_qname + 4]
 
+    ans_ptr = b"\xc0\x0c"
+    ans_type = struct.pack(">H", qtype)
+    ans_class = b"\x00\x01"
+    ans_ttl = struct.pack(">I", 300)
+    ans_len = struct.pack(">H", len(ip_bytes))
+    return q_id + flags + counts + question_sec + ans_ptr + ans_type + ans_class + ans_ttl + ans_len + ip_bytes
+
+def make_nodata_response(query_data: bytes) -> bytes:
+    if len(query_data) < 12:
+        return b""
+    q_id = query_data[:2]
+    flags = b"\x81\x80"
+    counts = b"\x00\x01\x00\x00\x00\x00\x00\x00"
+    _, end_of_qname = parse_qname(query_data, 12)
+    question_sec = query_data[12:end_of_qname + 4]
+    return q_id + flags + counts + question_sec
+
+def make_sinkhole_response(query_data: bytes) -> bytes:
+    if len(query_data) < 12:
+        return b""
+    domain, qtype, end_of_qname = parse_qname_and_type(query_data, 12)
+    question_sec = query_data[12:end_of_qname + 4]
+    q_id = query_data[:2]
+
+    # Type HTTPS (65) or SVCB (64): return NODATA to block DoH / ECH bootstrap
+    if qtype in (DNS_TYPE_HTTPS, DNS_TYPE_SVCB):
+        return make_nodata_response(query_data)
+
+    if qtype == DNS_TYPE_AAAA:
+        # IPv6 sinkhole: :: (16 zero bytes)
+        flags = b"\x81\x80"
+        counts = b"\x00\x01\x00\x01\x00\x00\x00\x00"
+        ans_ptr = b"\xc0\x0c"
+        ans_type = struct.pack(">H", DNS_TYPE_AAAA)
+        ans_class = b"\x00\x01"
+        ans_ttl = struct.pack(">I", 300)
+        ans_len = b"\x00\x10"
+        ans_ip = b"\x00" * 16
+        return q_id + flags + counts + question_sec + ans_ptr + ans_type + ans_class + ans_ttl + ans_len + ans_ip
+
+    # Default Type A: 0.0.0.0
+    flags = b"\x81\x80"
+    counts = b"\x00\x01\x00\x01\x00\x00\x00\x00"
     ans_ptr = b"\xc0\x0c"
     ans_type = b"\x00\x01"
     ans_class = b"\x00\x01"
@@ -501,15 +595,22 @@ def make_sinkhole_response(query_data: bytes) -> bytes:
     return q_id + flags + counts + question_sec + ans_ptr + ans_type + ans_class + ans_ttl + ans_len + ans_ip
 
 def forward_to_upstream(query_data: bytes) -> bytes:
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        sock.settimeout(1.5)
-        sock.sendto(query_data, (UPSTREAM_DNS, 53))
-        response, _ = sock.recvfrom(2048)
-        sock.close()
-        return response
-    except Exception:
+    if len(query_data) < 12:
         return b""
+    q_id = query_data[:2]
+    # Dual upstream relay with timeout and TID verification
+    for upstream in (UPSTREAM_DNS_PRIMARY, UPSTREAM_DNS_SECONDARY):
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sock.settimeout(0.5)
+            sock.sendto(query_data, (upstream, 53))
+            response, _ = sock.recvfrom(2048)
+            sock.close()
+            if len(response) >= 12 and response[:2] == q_id:
+                return response
+        except Exception:
+            continue
+    return b""
 
 def dns_worker():
     server_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -531,7 +632,19 @@ def dns_worker():
             with state_lock:
                 telemetry["total_queries"] += 1
 
-            # Check device protection status
+            # Parse QNAME and QTYPE
+            domain, qtype, _ = parse_qname_and_type(data, 12)
+
+            # 1. Anti-Bypass Shield (Canary Domains): always return NXDOMAIN
+            if is_canary_domain(domain):
+                resp = make_nxdomain_response(data)
+                server_sock.sendto(resp, client_addr)
+                with state_lock:
+                    telemetry["blocked_queries"] += 1
+                log_activity_event(client_ip, domain, "BLOCK", "Anti-Bypass Shield", "Canary Domain")
+                continue
+
+            # 2. Check device protection status
             is_protected = True
             with state_lock:
                 for dev in devices_by_id.values():
@@ -546,14 +659,21 @@ def dns_worker():
                     server_sock.sendto(ans, client_addr)
                 with state_lock:
                     telemetry["allowed_queries"] += 1
-                domain, _ = parse_qname(data, 12)
                 log_activity_event(client_ip, domain, "ALLOW", "Bypass")
                 continue
 
-            # Protected child: parse domain
-            domain, _ = parse_qname(data, 12)
+            # 3. Protected client: Strict SafeSearch Enforcement
+            safesearch_ip = get_safesearch_vip(domain, qtype)
+            if safesearch_ip:
+                resp = make_safesearch_response(data, safesearch_ip, qtype)
+                server_sock.sendto(resp, client_addr)
+                with state_lock:
+                    telemetry["allowed_queries"] += 1
+                log_activity_event(client_ip, domain, "ALLOW", "SafeSearch", "Enforced VIP")
+                continue
+
+            # 4. Protected client: Parental Policy Domain Blocking
             if is_domain_blocked(domain):
-                # Sinkhole block
                 resp = make_sinkhole_response(data)
                 server_sock.sendto(resp, client_addr)
                 with state_lock:
