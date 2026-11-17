@@ -20,6 +20,25 @@ NetNest is a local parental-control appliance connected to the existing home rou
 ### Android
 Kotlin + Jetpack Compose
 
+### NetNest Lite Dashboard Empty States & Box Session Management Parity (2026-11-17)
+- **Shared Dashboard State Components (`:feature:dashboard:ui:components`)**:
+  - Extracted `HomeUnpairedCard`, `NetNestBoxUnreachableCard`, and `BoxSessionExpiredBanner` out of `DashboardScreen.kt` into reusable components shared across NetNest One and NetNest Lite.
+  - Zero UI duplication; 100% token, text, and layout parity.
+- **Unpaired / First-Run Empty State**:
+  - `LiteDashboardScreen` renders `HomeUnpairedCard` (`NetNestEmptyState` with `ic_netnest_box`, title, subtitle, and "Pair NetNest Box" action) whenever `!uiState.isBoxConfigured`.
+- **Unreachable / Box Offline Empty State**:
+  - `LiteDashboardScreen` renders `NetNestBoxUnreachableCard` with connected box graphic, OFFLINE status pill, 3-step checklist (Power, Cable, Wi-Fi), Retry Connection button (with progress indicator during check), and Manage Box action whenever `!uiState.isBoxReachable`.
+- **Box Session Management Parity**:
+  - `LiteDashboardViewModel` observes `GetLocalAdminSessionUseCase.sessionExpiredEvents`.
+  - When session expires, `BoxSessionExpiredBanner` (`testTag("dashboard_session_expired_banner")`) is displayed at the top of the dashboard.
+  - Tapping the banner opens `BoxReauthBottomSheet` for entering the 6-digit passcode.
+  - `reauthenticateBox(passcode)` executes `LoginLocalAdminUseCase` with explicit error handling (`InvalidCredentialsException`, `RateLimitedException`, `BoxUnreachableException`).
+  - `Lifecycle.Event.ON_RESUME` triggers `viewModel.onResumeRevalidate()` to verify reachability and session status upon app foregrounding.
+- **Material 3 Expressive LoadingIndicator Parity**:
+  - Replaced legacy `CircularProgressIndicator` with Material 3 Expressive shape-morphing `LoadingIndicator` (`LoadingIndicatorDefaults.IndeterminateIndicatorPolygons`, 48dp) for initial screen loading across both `DashboardScreen` and `LiteDashboardScreen`.
+  - Configured `PullToRefreshDefaults.LoadingIndicator` (`containerColor = MaterialTheme.colorScheme.primary`, `color = MaterialTheme.colorScheme.onPrimary`) across both `DashboardScreen` and `LiteDashboardScreen`.
+- **Verification**: `:feature:dashboard:testDebugUnitTest` passes 100% (including 17 comprehensive test cases in `LiteDashboardViewModelTest`), `:app:assembleDebug` passes with zero Kotlin warnings, generating a verified `app-debug.apk`.
+
 ### Built-in Protection Blocklist Refresh (2026-11-16)
 - **Seven parent-facing built-in categories**: Facebook Reels, YouTube Reels, Instagram Reels, TikTok, 18+ Sites, Ads, and Virus Sites replace the previous TikTok/Roblox/Adult/Gambling/Ads seed.
 - **Canonical source of truth**: `LiteBuiltInBlocklist.kt` (now in the module's `model` package) defines `LITE_BUILT_IN_CATEGORIES` (label + domains) and derives `LITE_BUILT_IN_DOMAINS`. Both the Lite dashboard card and the Add Domain bottom sheet render the category chips from this list.

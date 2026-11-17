@@ -38,7 +38,11 @@ data class LiteDeviceUiModel(
  */
 data class LiteDashboardUiState(
     val user: UserUiModel? = null,
-    val isBoxReachable: Boolean = true,
+    val isBoxConfigured: Boolean = false,
+    val configuredBoxUrl: String? = null,
+    val isBoxReachable: Boolean = false,
+    val isCheckingReachability: Boolean = false,
+    val lastCheckedTimestamp: Long? = null,
     val boxName: String? = null,
     val boxModel: String? = null,
     val isFilteringEnabled: Boolean = true,
@@ -61,7 +65,12 @@ data class LiteDashboardUiState(
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val errorMessage: String? = null,
-    val userMessage: String? = null
+    val userMessage: String? = null,
+    // Box Session & Re-authentication State
+    val isBoxSessionExpired: Boolean = false,
+    val showReauthPasscodeSheet: Boolean = false,
+    val isReauthenticating: Boolean = false,
+    val reauthError: String? = null
 ) {
     val filteredDevices: List<LiteDeviceUiModel>
         get() = when (deviceFilter) {

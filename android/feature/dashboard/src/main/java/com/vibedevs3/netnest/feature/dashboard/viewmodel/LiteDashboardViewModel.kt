@@ -2,9 +2,15 @@ package com.vibedevs3.netnest.feature.dashboard.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.vibedevs3.netnest.domain.auth.exception.BoxUnreachableException
+import com.vibedevs3.netnest.domain.auth.exception.InvalidCredentialsException
+import com.vibedevs3.netnest.domain.auth.exception.RateLimitedException
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
+import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
+import com.vibedevs3.netnest.domain.auth.usecase.GetLocalAdminSessionUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.LoginLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.usecase.ObserveDevicesUseCase
@@ -13,6 +19,7 @@ import com.vibedevs3.netnest.domain.device.usecase.UpdateDeviceUseCase
 import com.vibedevs3.netnest.domain.health.usecase.GetFilteringStateUseCase
 import com.vibedevs3.netnest.domain.health.usecase.GetSystemInfoUseCase
 import com.vibedevs3.netnest.domain.health.usecase.PauseFilteringUseCase
+import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ResumeFilteringUseCase
 import com.vibedevs3.netnest.domain.health.usecase.SetFilteringStatusUseCase
 import com.vibedevs3.netnest.domain.policy.model.Policy
@@ -23,6 +30,7 @@ import com.vibedevs3.netnest.domain.policy.usecase.SyncPoliciesUseCase
 import com.vibedevs3.netnest.feature.dashboard.model.UserUiModel
 import com.vibedevs3.netnest.feature.dashboard.model.liteBuiltInCategoryFor
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +44,8 @@ import javax.inject.Inject
 @HiltViewModel
 class LiteDashboardViewModel @Inject constructor(
     private val cloudAuthRepository: CloudAuthRepository,
+    private val appSettingsRepository: AppSettingsRepository,
+    private val probeBoxHealthUseCase: ProbeBoxHealthUseCase,
     private val getUserProfileUseCase: GetUserProfileUseCase,
     private val syncUserProfileUseCase: SyncUserProfileUseCase,
     private val setFilteringStatusUseCase: SetFilteringStatusUseCase,
@@ -49,17 +59,22 @@ class LiteDashboardViewModel @Inject constructor(
     private val deletePolicyRuleUseCase: DeletePolicyRuleUseCase,
     private val observeDevicesUseCase: ObserveDevicesUseCase,
     private val syncDevicesUseCase: SyncDevicesUseCase,
-    private val updateDeviceUseCase: UpdateDeviceUseCase
+    private val updateDeviceUseCase: UpdateDeviceUseCase,
+    private val getLocalAdminSessionUseCase: GetLocalAdminSessionUseCase? = null,
+    private val loginLocalAdminUseCase: LoginLocalAdminUseCase? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LiteDashboardUiState())
     val uiState: StateFlow<LiteDashboardUiState> = _uiState.asStateFlow()
 
+    private var reachabilityJob: Job? = null
+
     init {
         observeCurrentUser()
+        observeConfiguredBox()
         observePolicies()
         observeDevices()
-        refreshDashboard(isPullToRefresh = false)
+        observeBoxSessionExpiration()
     }
 
     private fun observeCurrentUser() {
@@ -100,41 +115,141 @@ class LiteDashboardViewModel @Inject constructor(
         }
     }
 
-    private fun observePolicies() {
+    private fun observeConfiguredBox() {
         viewModelScope.launch {
-            observePoliciesUseCase()
-                .catch { /* keep existing on db error */ }
-                .collect { policies ->
-                    val defaultPolicy = policies.firstOrNull { it.id == 1 } ?: policies.firstOrNull()
-                    val blockedDomains = defaultPolicy?.rules
-                        ?.filter { it.type.equals("DOMAIN", ignoreCase = true) }
-                        ?.map { LiteBlockedDomain(id = it.id, domain = it.target) }
-                        ?: emptyList()
-
-                    _uiState.update { current ->
-                        current.copy(blockedDomains = blockedDomains)
-                    }
+            appSettingsRepository.boxBaseUrl.collect { result ->
+                val configuredUrl = result.getOrNull()
+                val isConfigured = !configuredUrl.isNullOrBlank()
+                _uiState.update { current ->
+                    current.copy(
+                        isBoxConfigured = isConfigured,
+                        configuredBoxUrl = configuredUrl,
+                        isBoxReachable = isConfigured && current.isBoxReachable
+                    )
                 }
+                if (!configuredUrl.isNullOrBlank()) {
+                    checkBoxReachability(configuredUrl)
+                }
+            }
         }
     }
 
-    private fun observeDevices() {
+    private fun observeBoxSessionExpiration() {
+        val sessionUseCase = getLocalAdminSessionUseCase ?: return
         viewModelScope.launch {
-            observeDevicesUseCase()
-                .catch { /* keep existing on db error */ }
-                .collect { devices ->
-                    val uiDevices = devices.map { it.toLiteUiModel() }
-                    _uiState.update { current ->
-                        current.copy(devices = uiDevices)
-                    }
+            sessionUseCase.sessionExpiredEvents.collect {
+                _uiState.update { current ->
+                    current.copy(
+                        isBoxSessionExpired = true,
+                        showReauthPasscodeSheet = true,
+                        reauthError = null
+                    )
                 }
+            }
         }
+    }
+
+    fun showReauthPasscodeSheet() {
+        _uiState.update { it.copy(showReauthPasscodeSheet = true, reauthError = null) }
+    }
+
+    fun dismissReauthPasscodeSheet() {
+        _uiState.update { it.copy(showReauthPasscodeSheet = false, reauthError = null) }
+    }
+
+    fun reauthenticateBox(passcode: String) {
+        if (_uiState.value.isReauthenticating) return
+        if (passcode.isBlank()) {
+            _uiState.update { it.copy(reauthError = "Passcode cannot be empty") }
+            return
+        }
+        _uiState.update { it.copy(isReauthenticating = true, reauthError = null) }
+        viewModelScope.launch {
+            val loginUseCase = loginLocalAdminUseCase
+            if (loginUseCase != null) {
+                val result = loginUseCase(passcode)
+                if (result.isSuccess) {
+                    _uiState.update {
+                        it.copy(
+                            isReauthenticating = false,
+                            isBoxSessionExpired = false,
+                            showReauthPasscodeSheet = false,
+                            reauthError = null,
+                            userMessage = "Re-authenticated with NetNest Box successfully"
+                        )
+                    }
+                    refreshDashboard(isPullToRefresh = false)
+                } else {
+                    val error = result.exceptionOrNull()
+                    val message = when (error) {
+                        is InvalidCredentialsException -> "Incorrect passcode"
+                        is RateLimitedException -> "Too many failed attempts. Please wait 5 minutes."
+                        is BoxUnreachableException -> "Cannot connect to NetNest Box"
+                        else -> error?.localizedMessage ?: "Authentication failed"
+                    }
+                    _uiState.update { it.copy(isReauthenticating = false, reauthError = message) }
+                }
+            } else {
+                _uiState.update { it.copy(isReauthenticating = false, reauthError = "Authentication service unavailable") }
+            }
+        }
+    }
+
+    fun retryBoxConnection() {
+        val url = _uiState.value.configuredBoxUrl ?: return
+        checkBoxReachability(url, isPullToRefresh = false)
     }
 
     fun refreshDashboard(isPullToRefresh: Boolean = false) {
-        _uiState.update {
-            if (isPullToRefresh) it.copy(isRefreshing = true) else it.copy(isLoading = true)
+        val url = _uiState.value.configuredBoxUrl
+        if (!url.isNullOrBlank()) {
+            checkBoxReachability(url, isPullToRefresh = isPullToRefresh)
+        } else {
+            if (isPullToRefresh) {
+                _uiState.update { it.copy(isRefreshing = false) }
+            }
         }
+    }
+
+    fun onResumeRevalidate() {
+        val url = _uiState.value.configuredBoxUrl ?: return
+        val lastChecked = _uiState.value.lastCheckedTimestamp
+        val now = System.currentTimeMillis()
+        if (lastChecked == null || (now - lastChecked) > 5_000L || !_uiState.value.isBoxReachable) {
+            checkBoxReachability(url, isPullToRefresh = false)
+        }
+    }
+
+    private fun checkBoxReachability(url: String, isPullToRefresh: Boolean = false) {
+        reachabilityJob?.cancel()
+        reachabilityJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isCheckingReachability = true,
+                    isRefreshing = isPullToRefresh || it.isRefreshing
+                )
+            }
+            val probeResult = probeBoxHealthUseCase(url)
+            val boxHealth = probeResult.getOrNull()
+            val isReachable = probeResult.isSuccess && (boxHealth?.isHealthy == true)
+            val isFiltering = boxHealth?.filteringEnabled ?: true
+            val now = System.currentTimeMillis()
+            _uiState.update {
+                it.copy(
+                    isBoxReachable = isReachable,
+                    isCheckingReachability = false,
+                    isRefreshing = false,
+                    lastCheckedTimestamp = now,
+                    isFilteringEnabled = if (isReachable) isFiltering else it.isFilteringEnabled
+                )
+            }
+            if (isReachable) {
+                fetchBoxData()
+            }
+        }
+    }
+
+    private fun fetchBoxData() {
         viewModelScope.launch {
             try {
                 coroutineScope {
@@ -166,19 +281,47 @@ class LiteDashboardViewModel @Inject constructor(
                                 isBoxReachable = true
                             )
                         }
-                    } else {
-                        _uiState.update { it.copy(isBoxReachable = false) }
                     }
                 }
             } catch (_: Exception) {
-                _uiState.update { it.copy(isBoxReachable = false) }
-            } finally {
-                _uiState.update { it.copy(isLoading = false, isRefreshing = false) }
+                // Keep local state on transient fetch error
             }
         }
     }
 
+    private fun observePolicies() {
+        viewModelScope.launch {
+            observePoliciesUseCase()
+                .catch { /* keep existing on db error */ }
+                .collect { policies ->
+                    val defaultPolicy = policies.firstOrNull { it.id == 1 } ?: policies.firstOrNull()
+                    val blockedDomains = defaultPolicy?.rules
+                        ?.filter { it.type.equals("DOMAIN", ignoreCase = true) }
+                        ?.map { LiteBlockedDomain(id = it.id, domain = it.target) }
+                        ?: emptyList()
+
+                    _uiState.update { current ->
+                        current.copy(blockedDomains = blockedDomains)
+                    }
+                }
+        }
+    }
+
+    private fun observeDevices() {
+        viewModelScope.launch {
+            observeDevicesUseCase()
+                .catch { /* keep existing on db error */ }
+                .collect { devices ->
+                    val uiDevices = devices.map { it.toLiteUiModel() }
+                    _uiState.update { current ->
+                        current.copy(devices = uiDevices)
+                    }
+                }
+        }
+    }
+
     fun toggleGlobalFiltering(enabled: Boolean) {
+        if (!_uiState.value.isBoxReachable) return
         val previous = _uiState.value.isFilteringEnabled
         _uiState.update { it.copy(isTogglingFiltering = true, isFilteringEnabled = enabled) }
         viewModelScope.launch {
@@ -204,6 +347,7 @@ class LiteDashboardViewModel @Inject constructor(
     }
 
     fun pauseProtection(durationMinutes: Int) {
+        if (!_uiState.value.isBoxReachable) return
         _uiState.update { it.copy(isPausingFiltering = true) }
         viewModelScope.launch {
             val result = pauseFilteringUseCase(durationMinutes)
@@ -228,6 +372,7 @@ class LiteDashboardViewModel @Inject constructor(
     }
 
     fun resumeProtection() {
+        if (!_uiState.value.isBoxReachable) return
         _uiState.update { it.copy(isPausingFiltering = true) }
         viewModelScope.launch {
             val result = resumeFilteringUseCase()

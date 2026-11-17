@@ -1,10 +1,20 @@
 package com.vibedevs3.netnest.feature.dashboard.viewmodel
 
+import com.vibedevs3.netnest.domain.auth.exception.BoxUnreachableException
+import com.vibedevs3.netnest.domain.auth.exception.InvalidCredentialsException
+import com.vibedevs3.netnest.domain.auth.exception.RateLimitedException
 import com.vibedevs3.netnest.domain.auth.model.CloudUser
+import com.vibedevs3.netnest.domain.auth.model.LocalAdminCredentials
+import com.vibedevs3.netnest.domain.auth.model.LocalAdminSessionStatus
+import com.vibedevs3.netnest.domain.auth.model.LocalAdminUser
 import com.vibedevs3.netnest.domain.auth.model.UserProfile
+import com.vibedevs3.netnest.domain.auth.repository.AppSettingsRepository
+import com.vibedevs3.netnest.domain.auth.repository.AuthRepository
 import com.vibedevs3.netnest.domain.auth.repository.CloudAuthRepository
 import com.vibedevs3.netnest.domain.auth.repository.UserProfileRepository
+import com.vibedevs3.netnest.domain.auth.usecase.GetLocalAdminSessionUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.GetUserProfileUseCase
+import com.vibedevs3.netnest.domain.auth.usecase.LoginLocalAdminUseCase
 import com.vibedevs3.netnest.domain.auth.usecase.SyncUserProfileUseCase
 import com.vibedevs3.netnest.domain.device.model.Device
 import com.vibedevs3.netnest.domain.device.repository.DeviceRepository
@@ -18,6 +28,7 @@ import com.vibedevs3.netnest.domain.health.repository.HealthRepository
 import com.vibedevs3.netnest.domain.health.usecase.GetFilteringStateUseCase
 import com.vibedevs3.netnest.domain.health.usecase.GetSystemInfoUseCase
 import com.vibedevs3.netnest.domain.health.usecase.PauseFilteringUseCase
+import com.vibedevs3.netnest.domain.health.usecase.ProbeBoxHealthUseCase
 import com.vibedevs3.netnest.domain.health.usecase.ResumeFilteringUseCase
 import com.vibedevs3.netnest.domain.health.usecase.SetFilteringStatusUseCase
 import com.vibedevs3.netnest.domain.policy.model.Policy
@@ -30,6 +41,7 @@ import com.vibedevs3.netnest.domain.policy.usecase.SyncPoliciesUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -51,6 +63,8 @@ class LiteDashboardViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var fakeAuthRepo: FakeCloudAuthRepo
+    private lateinit var fakeAppSettingsRepo: FakeAppSettingsRepo
+    private lateinit var fakeLocalAuthRepo: FakeLocalAuthRepo
     private lateinit var fakeProfileRepo: FakeUserProfileRepository
     private lateinit var fakeHealthRepo: FakeHealthRepo
     private lateinit var fakePolicyRepo: FakePolicyRepo
@@ -61,6 +75,8 @@ class LiteDashboardViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         fakeAuthRepo = FakeCloudAuthRepo()
+        fakeAppSettingsRepo = FakeAppSettingsRepo()
+        fakeLocalAuthRepo = FakeLocalAuthRepo()
         fakeProfileRepo = FakeUserProfileRepository()
         fakeProfileRepo.profiles["user1"] = UserProfile(
             id = "user1",
@@ -73,8 +89,14 @@ class LiteDashboardViewModelTest {
         fakePolicyRepo = FakePolicyRepo()
         fakeDeviceRepo = FakeDeviceRepo()
 
-        viewModel = LiteDashboardViewModel(
+        viewModel = createViewModel()
+    }
+
+    private fun createViewModel(): LiteDashboardViewModel {
+        return LiteDashboardViewModel(
             cloudAuthRepository = fakeAuthRepo,
+            appSettingsRepository = fakeAppSettingsRepo,
+            probeBoxHealthUseCase = ProbeBoxHealthUseCase(fakeHealthRepo),
             getUserProfileUseCase = GetUserProfileUseCase(fakeProfileRepo),
             syncUserProfileUseCase = SyncUserProfileUseCase(fakeProfileRepo),
             setFilteringStatusUseCase = SetFilteringStatusUseCase(fakeHealthRepo),
@@ -88,7 +110,9 @@ class LiteDashboardViewModelTest {
             deletePolicyRuleUseCase = DeletePolicyRuleUseCase(fakePolicyRepo),
             observeDevicesUseCase = ObserveDevicesUseCase(fakeDeviceRepo),
             syncDevicesUseCase = SyncDevicesUseCase(fakeDeviceRepo),
-            updateDeviceUseCase = UpdateDeviceUseCase(fakeDeviceRepo)
+            updateDeviceUseCase = UpdateDeviceUseCase(fakeDeviceRepo),
+            getLocalAdminSessionUseCase = GetLocalAdminSessionUseCase(fakeLocalAuthRepo),
+            loginLocalAdminUseCase = LoginLocalAdminUseCase(fakeLocalAuthRepo)
         )
     }
 
@@ -98,7 +122,7 @@ class LiteDashboardViewModelTest {
     }
 
     @Test
-    fun `initialization loads user, domains, devices, and filtering state`() = runTest {
+    fun `initialization loads user, domains, devices, and filtering state when box is configured and reachable`() = runTest {
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -106,12 +130,127 @@ class LiteDashboardViewModelTest {
         assertEquals("guardian", state.user?.role)
         assertEquals("NetNest Lite", state.boxTitle)
         assertEquals("ESP32-WROOM-32", state.boxModel)
+        assertTrue(state.isBoxConfigured)
+        assertTrue(state.isBoxReachable)
         assertTrue(state.isFilteringEnabled)
         assertEquals(2, state.blockedDomains.size)
         assertEquals("reddit.com", state.blockedDomains[0].domain)
         assertEquals(2, state.devices.size)
         assertEquals(1, state.activeDeviceCount)
         assertEquals(1, state.offlineDeviceCount)
+    }
+
+    @Test
+    fun `initialization with no configured box url sets isBoxConfigured to false and isBoxReachable to false`() = runTest {
+        fakeAppSettingsRepo.emitBoxBaseUrl(null)
+        viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isBoxConfigured)
+        assertFalse(state.isBoxReachable)
+        assertNull(state.configuredBoxUrl)
+    }
+
+    @Test
+    fun `box reachability failure marks isBoxReachable as false`() = runTest {
+        fakeHealthRepo.shouldProbeFail = true
+        fakeAppSettingsRepo.emitBoxBaseUrl("http://192.168.0.120")
+        viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isBoxConfigured)
+        assertFalse(state.isBoxReachable)
+    }
+
+    @Test
+    fun `retryBoxConnection triggers reachability check and succeeds when healthy`() = runTest {
+        fakeHealthRepo.shouldProbeFail = true
+        fakeAppSettingsRepo.emitBoxBaseUrl("http://192.168.0.120")
+        viewModel = createViewModel()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isBoxReachable)
+
+        fakeHealthRepo.shouldProbeFail = false
+        viewModel.retryBoxConnection()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isBoxReachable)
+    }
+
+    @Test
+    fun `observeBoxSessionExpiration triggers isBoxSessionExpired and shows reauth sheet`() = runTest {
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isBoxSessionExpired)
+        assertFalse(viewModel.uiState.value.showReauthPasscodeSheet)
+
+        fakeLocalAuthRepo.expiredEvents.tryEmit(Unit)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isBoxSessionExpired)
+        assertTrue(viewModel.uiState.value.showReauthPasscodeSheet)
+        assertNull(viewModel.uiState.value.reauthError)
+    }
+
+    @Test
+    fun `reauthenticateBox success clears isBoxSessionExpired and dismisses sheet`() = runTest {
+        advanceUntilIdle()
+        fakeLocalAuthRepo.expiredEvents.tryEmit(Unit)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isBoxSessionExpired)
+
+        viewModel.reauthenticateBox("123456")
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isBoxSessionExpired)
+        assertFalse(viewModel.uiState.value.showReauthPasscodeSheet)
+        assertNull(viewModel.uiState.value.reauthError)
+        assertEquals("Re-authenticated with NetNest Box successfully", viewModel.uiState.value.userMessage)
+    }
+
+    @Test
+    fun `reauthenticateBox invalid credentials sets error message`() = runTest {
+        fakeLocalAuthRepo.shouldLoginFail = true
+        fakeLocalAuthRepo.loginFailureException = InvalidCredentialsException()
+        advanceUntilIdle()
+        fakeLocalAuthRepo.expiredEvents.tryEmit(Unit)
+        advanceUntilIdle()
+
+        viewModel.reauthenticateBox("wrong_passcode")
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isBoxSessionExpired)
+        assertTrue(viewModel.uiState.value.showReauthPasscodeSheet)
+        assertEquals("Incorrect passcode", viewModel.uiState.value.reauthError)
+    }
+
+    @Test
+    fun `reauthenticateBox rate limit sets wait 5 minutes message`() = runTest {
+        fakeLocalAuthRepo.shouldLoginFail = true
+        fakeLocalAuthRepo.loginFailureException = RateLimitedException()
+        advanceUntilIdle()
+        fakeLocalAuthRepo.expiredEvents.tryEmit(Unit)
+        advanceUntilIdle()
+
+        viewModel.reauthenticateBox("wrong_passcode")
+        advanceUntilIdle()
+
+        assertEquals("Too many failed attempts. Please wait 5 minutes.", viewModel.uiState.value.reauthError)
+    }
+
+    @Test
+    fun `dismissReauthPasscodeSheet hides sheet while keeping expired flag true`() = runTest {
+        advanceUntilIdle()
+        fakeLocalAuthRepo.expiredEvents.tryEmit(Unit)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.showReauthPasscodeSheet)
+
+        viewModel.dismissReauthPasscodeSheet()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showReauthPasscodeSheet)
+        assertTrue(viewModel.uiState.value.isBoxSessionExpired)
     }
 
     @Test
@@ -259,6 +398,56 @@ class LiteDashboardViewModelTest {
 
     // --- Mocks / Fakes ---
 
+    private class FakeAppSettingsRepo : AppSettingsRepository {
+        private val _boxBaseUrlFlow = MutableStateFlow<Result<String?>>(Result.success("http://192.168.0.120"))
+        override val boxBaseUrl: Flow<Result<String?>> = _boxBaseUrlFlow.asStateFlow()
+        override val isOnboardingCompleted: Flow<Result<Boolean>> = MutableStateFlow(Result.success(true))
+
+        fun emitBoxBaseUrl(url: String?) {
+            _boxBaseUrlFlow.value = Result.success(url)
+        }
+
+        override suspend fun getBoxBaseUrl(): Result<String?> = _boxBaseUrlFlow.value
+        override suspend fun setBoxBaseUrl(url: String): Result<Unit> {
+            _boxBaseUrlFlow.value = Result.success(url)
+            return Result.success(Unit)
+        }
+        override suspend fun clearBoxBaseUrl(): Result<Unit> {
+            _boxBaseUrlFlow.value = Result.success(null)
+            return Result.success(Unit)
+        }
+        override suspend fun setOnboardingCompleted(completed: Boolean): Result<Unit> = Result.success(Unit)
+    }
+
+    private class FakeLocalAuthRepo : AuthRepository {
+        val expiredEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        override val sessionExpiredEvents: Flow<Unit> = expiredEvents
+        var shouldLoginFail: Boolean = false
+        var loginFailureException: Exception? = null
+
+        private val _sessionStatus = MutableStateFlow<LocalAdminSessionStatus>(
+            LocalAdminSessionStatus.Authenticated(LocalAdminUser(1, "admin"))
+        )
+        override val sessionStatus: Flow<LocalAdminSessionStatus> = _sessionStatus.asStateFlow()
+
+        override suspend fun setup(credentials: LocalAdminCredentials): Result<LocalAdminUser> =
+            Result.success(LocalAdminUser(id = 1, username = credentials.username))
+
+        override suspend fun login(credentials: LocalAdminCredentials): Result<Unit> {
+            if (shouldLoginFail) {
+                return Result.failure(loginFailureException ?: InvalidCredentialsException())
+            }
+            return Result.success(Unit)
+        }
+
+        override suspend fun isInitialized(): Result<Boolean> = Result.success(true)
+        override suspend fun changePassword(currentPassword: String, newPassword: String): Result<Unit> = Result.success(Unit)
+        override suspend fun getCurrentAdmin(): Result<LocalAdminUser> = Result.success(LocalAdminUser(1, "admin"))
+        override suspend fun logout() {
+            // Unit return
+        }
+    }
+
     private class FakeUserProfileRepository : UserProfileRepository {
         val profiles = mutableMapOf<String, UserProfile>()
 
@@ -291,8 +480,25 @@ class LiteDashboardViewModelTest {
     private class FakeHealthRepo : HealthRepository {
         var filteringEnabled = true
         var pausedUntil: String? = null
+        var shouldProbeFail: Boolean = false
 
-        override suspend fun probeHealth(candidateBaseUrl: String): Result<BoxHealth> = Result.failure(NotImplementedError())
+        override suspend fun probeHealth(candidateBaseUrl: String): Result<BoxHealth> {
+            return if (shouldProbeFail) {
+                Result.failure(BoxUnreachableException("Cannot reach box"))
+            } else {
+                Result.success(
+                    BoxHealth(
+                        status = "ok",
+                        api = "ok",
+                        database = "ok",
+                        dnsEngine = "ok",
+                        activitySync = "ok",
+                        filteringEnabled = filteringEnabled
+                    )
+                )
+            }
+        }
+
         override suspend fun getFilteringStatus(): Result<Boolean> = Result.success(filteringEnabled)
         override suspend fun setFilteringStatus(enabled: Boolean): Result<Boolean> {
             filteringEnabled = enabled

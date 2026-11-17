@@ -2,11 +2,11 @@ package com.vibedevs3.netnest.feature.dashboard.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LoadingIndicatorDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -31,7 +33,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,19 +44,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.model.LITE_BUILT_IN_CATEGORIES
 import com.vibedevs3.netnest.feature.dashboard.model.liteBuiltInCategoryFor
+import com.vibedevs3.netnest.feature.dashboard.ui.components.BoxReauthBottomSheet
+import com.vibedevs3.netnest.feature.dashboard.ui.components.BoxSessionExpiredBanner
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeBoxProtectionStrip
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeTopAppBar
+import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeUnpairedCard
 import com.vibedevs3.netnest.feature.dashboard.ui.components.LiteBlockedDomainsBottomSheet
+import com.vibedevs3.netnest.feature.dashboard.ui.components.NetNestBoxUnreachableCard
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.LiteBlockedDomain
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.LiteDashboardViewModel
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.LiteDeviceFilter
@@ -72,6 +83,20 @@ fun LiteDashboardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val pullToRefreshState = rememberPullToRefreshState()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.onResumeRevalidate()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     LaunchedEffect(uiState.errorMessage) {
         uiState.errorMessage?.let { message ->
@@ -98,59 +123,115 @@ fun LiteDashboardScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
-        PullToRefreshBox(
-            isRefreshing = uiState.isRefreshing,
-            onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            Column(
+        if (uiState.isLoading && uiState.user == null) {
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                    .padding(innerPadding),
+                contentAlignment = Alignment.Center
             ) {
-                HomeBoxProtectionStrip(
-                    boxTitle = uiState.boxTitle,
-                    isConnected = uiState.isBoxReachable,
-                    isFilteringEnabled = uiState.isFilteringEnabled,
-                    isTogglingFiltering = uiState.isTogglingFiltering,
-                    filteringPausedUntil = uiState.filteringPausedUntil,
-                    isPausingFiltering = uiState.isPausingFiltering,
-                    onManageBoxProfile = onManageBoxProfile,
-                    onToggleFiltering = { viewModel.toggleGlobalFiltering(it) },
-                    onPauseProtection = { viewModel.pauseProtection(it) },
-                    onResumeProtection = { viewModel.resumeProtection() },
-                    pauseDescription = stringResource(R.string.dashboard_pause_desc_devices)
+                LoadingIndicator(
+                    modifier = Modifier.size(48.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    polygons = LoadingIndicatorDefaults.IndeterminateIndicatorPolygons
                 )
+            }
+        } else {
+            PullToRefreshBox(
+                isRefreshing = uiState.isRefreshing,
+                onRefresh = { viewModel.refreshDashboard(isPullToRefresh = true) },
+                contentAlignment = Alignment.TopCenter,
+                state = pullToRefreshState,
+                indicator = {
+                    PullToRefreshDefaults.LoadingIndicator(
+                        state = pullToRefreshState,
+                        isRefreshing = uiState.isRefreshing,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                if (!uiState.isBoxConfigured) {
+                    HomeUnpairedCard(onConnectBox = onConnectBox)
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp)
+                    ) {
+                        when {
+                            !uiState.isBoxReachable -> NetNestBoxUnreachableCard(
+                                boxName = uiState.boxName,
+                                boxModel = uiState.boxModel,
+                                isCheckingReachability = uiState.isCheckingReachability,
+                                onRetryConnection = { viewModel.retryBoxConnection() },
+                                onManageBoxProfile = onManageBoxProfile
+                            )
+                            else -> {
+                                if (uiState.isBoxSessionExpired) {
+                                    BoxSessionExpiredBanner(
+                                        onClick = { viewModel.showReauthPasscodeSheet() }
+                                    )
+                                }
 
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    LiteBlockedDomainsCard(domains = uiState.blockedDomains)
-                    AddDomainRow(onClick = { viewModel.openBlockedDomainsSheet() })
+                                HomeBoxProtectionStrip(
+                                    boxTitle = uiState.boxTitle,
+                                    isConnected = uiState.isBoxReachable,
+                                    isFilteringEnabled = uiState.isFilteringEnabled,
+                                    isTogglingFiltering = uiState.isTogglingFiltering,
+                                    filteringPausedUntil = uiState.filteringPausedUntil,
+                                    isPausingFiltering = uiState.isPausingFiltering,
+                                    onManageBoxProfile = onManageBoxProfile,
+                                    onToggleFiltering = { viewModel.toggleGlobalFiltering(it) },
+                                    onPauseProtection = { viewModel.pauseProtection(it) },
+                                    onResumeProtection = { viewModel.resumeProtection() },
+                                    pauseDescription = stringResource(R.string.dashboard_pause_desc_devices)
+                                )
+
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    LiteBlockedDomainsCard(domains = uiState.blockedDomains)
+                                    AddDomainRow(onClick = { viewModel.openBlockedDomainsSheet() })
+                                }
+
+                                // 3. Dedicated Discovered LAN Devices Section
+                                LiteDevicesSection(
+                                    devices = uiState.filteredDevices,
+                                    activeCount = uiState.activeDeviceCount,
+                                    offlineCount = uiState.offlineDeviceCount,
+                                    selectedFilter = uiState.deviceFilter,
+                                    onFilterSelected = { viewModel.setDeviceFilter(it) },
+                                    onToggleDeviceProtection = { id, enabled -> viewModel.toggleDeviceProtection(id, enabled) },
+                                    onDeviceClick = { viewModel.openDeviceDetail(it) }
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(24.dp))
+                    }
                 }
-
-                // 3. Dedicated Discovered LAN Devices Section
-                LiteDevicesSection(
-                    devices = uiState.filteredDevices,
-                    activeCount = uiState.activeDeviceCount,
-                    offlineCount = uiState.offlineDeviceCount,
-                    selectedFilter = uiState.deviceFilter,
-                    onFilterSelected = { viewModel.setDeviceFilter(it) },
-                    onToggleDeviceProtection = { id, enabled -> viewModel.toggleDeviceProtection(id, enabled) },
-                    onDeviceClick = { viewModel.openDeviceDetail(it) }
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }
 
-    // Blocked Domains Bottom Sheet (Design pattern matching features.children AddDomainRuleBottomSheet)
+    // Box Reauth Passcode Bottom Sheet
+    if (uiState.showReauthPasscodeSheet) {
+        BoxReauthBottomSheet(
+            isSubmitting = uiState.isReauthenticating,
+            errorMessage = uiState.reauthError,
+            onReauthenticate = viewModel::reauthenticateBox,
+            onDismiss = viewModel::dismissReauthPasscodeSheet
+        )
+    }
+
+    // Blocked Domains Bottom Sheet
     if (uiState.showBlockedDomainsSheet) {
         LiteBlockedDomainsBottomSheet(
             domains = uiState.blockedDomains,

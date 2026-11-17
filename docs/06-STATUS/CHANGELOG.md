@@ -1,5 +1,32 @@
 # NetNest — Changelog
 
+## 1.10.53 - NetNest Lite Dashboard Empty States & Box Session Management Parity
+
+### Added
+- **Reusable Shared Dashboard Components (`ui.components`)**:
+  - `HomeUnpairedCard.kt`: Card-free empty state with NetNest box icon, headline, subtitle, and "Pair NetNest Box" primary action.
+  - `NetNestBoxUnreachableCard.kt`: Offline state card featuring connected box graphic, OFFLINE status pill badge, 3-step troubleshooting checklist (Power, Cable, Wi-Fi), animated "Retry Connection" button, and "Manage Box" action.
+  - `BoxSessionExpiredBanner.kt`: Warning banner (`testTag("dashboard_session_expired_banner")`) notifying parents of local admin session expiration with direct tap-to-reauthenticate.
+- **NetNest Lite Dashboard Parity**:
+  - `LiteDashboardScreen` now renders `HomeUnpairedCard` when no box is configured (`!uiState.isBoxConfigured`).
+  - `LiteDashboardScreen` renders `NetNestBoxUnreachableCard` when the configured box is unreachable (`!uiState.isBoxReachable`).
+  - `LiteDashboardScreen` displays `BoxSessionExpiredBanner` when local admin session expires and opens `BoxReauthBottomSheet` for 6-digit passcode re-authentication.
+  - Automatic reachability and session revalidation on `Lifecycle.Event.ON_RESUME`.
+- **LiteDashboardViewModel Enhancements**:
+  - Injected `AppSettingsRepository`, `ProbeBoxHealthUseCase`, optional `GetLocalAdminSessionUseCase`, and optional `LoginLocalAdminUseCase`.
+  - Added reachability check flow with debounced retry, exponential backoff handling, and error mapping (`InvalidCredentialsException`, `RateLimitedException`, `BoxUnreachableException`).
+
+### Refactor
+- Refactored `DashboardScreen.kt` (NetNest One) to reuse `HomeUnpairedCard`, `NetNestBoxUnreachableCard`, and `BoxSessionExpiredBanner`, eliminating duplicate code across the two dashboard screens.
+- **Material 3 Expressive LoadingIndicator Parity**:
+  - Replaced legacy `CircularProgressIndicator` with Material 3 Expressive shape-morphing `LoadingIndicator` (`LoadingIndicatorDefaults.IndeterminateIndicatorPolygons`, 48dp) for initial screen loading across both `DashboardScreen` and `LiteDashboardScreen`.
+  - Unified `PullToRefreshDefaults.LoadingIndicator` (`containerColor = MaterialTheme.colorScheme.primary`, `color = MaterialTheme.colorScheme.onPrimary`) across both `DashboardScreen` and `LiteDashboardScreen`.
+
+### Verification
+- `:feature:dashboard:testDebugUnitTest` passes 100% (including 17 unit tests in `LiteDashboardViewModelTest`).
+- `:app:assembleDebug` builds cleanly with zero warnings or errors.
+- Verified zero UI or behavioral regressions in NetNest One dashboard.
+
 ## 1.10.52 - NetNest Lite Add Domain Sheet Alignment
 
 ### Changed

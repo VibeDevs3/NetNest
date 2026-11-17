@@ -45,6 +45,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LoadingIndicatorDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -99,8 +101,11 @@ import com.vibedevs3.netnest.domain.health.model.shouldWatchRouterDns
 import com.vibedevs3.netnest.domain.health.model.DnsShieldStatus
 import com.vibedevs3.netnest.feature.dashboard.R
 import com.vibedevs3.netnest.feature.dashboard.ui.components.BoxReauthBottomSheet
+import com.vibedevs3.netnest.feature.dashboard.ui.components.BoxSessionExpiredBanner
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeBoxProtectionStrip
 import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeTopAppBar
+import com.vibedevs3.netnest.feature.dashboard.ui.components.HomeUnpairedCard
+import com.vibedevs3.netnest.feature.dashboard.ui.components.NetNestBoxUnreachableCard
 import com.vibedevs3.netnest.feature.dashboard.ui.components.RouterAssistantBottomSheet
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardNavigationEvent
 import com.vibedevs3.netnest.feature.dashboard.viewmodel.DashboardUiState
@@ -110,6 +115,7 @@ import java.text.NumberFormat
 import java.time.OffsetDateTime
 
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DashboardScreen(
     onSignOut: () -> Unit,
@@ -184,7 +190,11 @@ fun DashboardScreen(
                     .padding(innerPadding),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                LoadingIndicator(
+                    modifier = Modifier.size(48.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    polygons = LoadingIndicatorDefaults.IndeterminateIndicatorPolygons
+                )
             }
         } else {
             HomeTabContent(
@@ -306,40 +316,7 @@ private fun HomeTabContent(
                 )
                 else -> {
                     if (uiState.isBoxSessionExpired) {
-                        Card(
-                            onClick = onReauthBox,
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer
-                            ),
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("dashboard_session_expired_banner")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Warning,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.dashboard_reauth_banner_title),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.dashboard_reauth_banner_desc),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                            }
-                        }
+                        BoxSessionExpiredBanner(onClick = onReauthBox)
                     }
 
                     // DNS Health Diagnostic Card (Shield vs Leak Alert)
@@ -393,32 +370,6 @@ private fun HomeTabContent(
     }
 }
 
-/**
- * First-run state: no box paired yet.
- *
- * Rendered card-free on purpose: NetNestEmptyState is the one component that must
- * never sit inside a container, so the illustration leads the screen directly.
- */
-@Composable
-private fun HomeUnpairedCard(onConnectBox: () -> Unit) {
-    NetNestEmptyState(
-        iconResId = com.vibedevs3.netnest.core.ui.R.drawable.ic_netnest_box,
-        title = stringResource(R.string.dashboard_home_unpaired_headline),
-        subtitle = stringResource(R.string.dashboard_home_unpaired_description),
-        action = {
-            Button(onClick = onConnectBox) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.dashboard_home_pair_box_button))
-            }
-        },
-        modifier = Modifier.fillMaxSize()
-    )
-}
 
 @Composable
 private fun HomeFamilyProfilesSection(
@@ -1634,182 +1585,7 @@ private fun DnsTrafficBar(
 
 
 
-/**
- * Configured box is offline: original layout, surface / 24.dp card, pill actions.
- */
-@Composable
-private fun NetNestBoxUnreachableCard(
-    boxName: String?,
-    boxModel: String?,
-    isCheckingReachability: Boolean,
-    onRetryConnection: () -> Unit,
-    onManageBoxProfile: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val steps = listOf(
-        Icons.Rounded.PowerSettingsNew to
-            stringResource(R.string.dashboard_home_unreachable_check_power),
-        Icons.Rounded.SettingsEthernet to
-            stringResource(R.string.dashboard_home_unreachable_check_cable),
-        Icons.Rounded.Wifi to
-            stringResource(R.string.dashboard_home_unreachable_check_wifi)
-    )
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(
-                    painter = painterResource(com.vibedevs3.netnest.core.ui.R.drawable.img_netnest_box_connected),
-                    contentDescription = stringResource(R.string.dashboard_home_box_title),
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(width = 68.dp, height = 52.dp)
-                )
-
-                Spacer(modifier = Modifier.width(14.dp))
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = boxName?.takeIf { it.isNotBlank() }
-                            ?: boxModel?.takeIf { it.isNotBlank() }
-                            ?: stringResource(R.string.dashboard_home_box_title),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    NetNestStatusPill(
-                        level = NetNestStatusLevel.OFFLINE,
-                        label = stringResource(R.string.dashboard_status_offline)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                IconButton(
-                    onClick = onManageBoxProfile,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = stringResource(R.string.dashboard_home_manage_box),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-            )
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.dashboard_home_unreachable_checklist_title),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    steps.forEachIndexed { index, (icon, step) ->
-                        Surface(
-                            shape = groupedCornerShape(index = index, totalCount = steps.size),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primaryContainer),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(
-                                    text = step,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Button(
-                    onClick = onRetryConnection,
-                    enabled = !isCheckingReachability,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                    shape = NetNestPillShape
-                ) {
-                    if (isCheckingReachability) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(R.string.dashboard_home_unreachable_retry),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
-                        )
-                    }
-                }
-
-                OutlinedButton(
-                    onClick = onManageBoxProfile,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp),
-                    shape = NetNestPillShape
-                ) {
-                    Text(
-                        text = stringResource(R.string.dashboard_home_unreachable_manage),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                }
-            }
-        }
-    }
-}
 
 
 
