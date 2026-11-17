@@ -6,9 +6,10 @@
 - **Multi-Type Dual-Stack Sinkholing (`dns_engine.cpp`)**:
   - Full support for Type A (`0.0.0.0`), Type AAAA (`::` 16 bytes of zeros), and Type HTTPS (65) / Type SVCB (64) queries (`NODATA` NOERROR response).
   - Eliminates IPv6 bypasses and prevents browsers from discovering Encrypted Client Hello (ECH) or DNS-over-HTTPS (DoH) bootstrap endpoints.
-- **Anti-Bypass Shield (Canary Domain Interception)**:
+- **Anti-Bypass Shield (Canary, DoH Resolver & VPN Interception)**:
   - Intercepts canary domains (`use-application-dns.net`, `mask.icloud.com`, `mask-h2.icloud.com`) and returns authoritative `NXDOMAIN` (RCODE=3).
-  - Disables browser auto-upgrade to external DoH and Apple iCloud Private Relay on local Wi-Fi, keeping parental controls enforceable.
+  - Automatically sinkholes top encrypted DNS resolvers (`dns.google`, `cloudflare-dns.com`, `one.one.one.one`, `dns.quad9.net`, `dns.adguard.com`) and popular mobile VPN endpoints (Cloudflare WARP, TurboVPN, SuperVPN, Thunder VPN, ProtonVPN, NordVPN, ExpressVPN, Surfshark, Psiphon, Windscribe).
+  - Child devices tapping "Connect" in VPN apps fail to resolve server endpoints with a connection error, with zero router configuration required from non-technical parents.
 - **Strict SafeSearch Enforcement**:
   - Rewrites DNS queries for major search engines (Google, Bing, DuckDuckGo, YouTube) to their official SafeSearch VIPs for protected child devices.
 - **Dual Upstream Relay with Transaction ID Validation**:

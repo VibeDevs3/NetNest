@@ -70,14 +70,89 @@ bool DnsEngine::parseQNameAndType(const uint8_t* buffer, size_t len, size_t& off
     return true;
 }
 
+static bool domainMatches(const char* domain, const char* rule) {
+    size_t dlen = strlen(domain);
+    size_t rlen = strlen(rule);
+    if (dlen == rlen) {
+        return strcasecmp(domain, rule) == 0;
+    }
+    if (dlen > rlen && domain[dlen - rlen - 1] == '.') {
+        return strcasecmp(domain + (dlen - rlen), rule) == 0;
+    }
+    return false;
+}
+
 bool DnsEngine::isCanaryDomain(const char* domain) {
     // Mozilla Firefox DoH Canary (RFC requirement: NXDOMAIN forces Firefox to use network DNS)
-    if (strcasecmp(domain, "use-application-dns.net") == 0) return true;
+    if (domainMatches(domain, "use-application-dns.net")) return true;
 
     // Apple iCloud Private Relay Canaries (RFC/Apple: NXDOMAIN disables Private Relay on local Wi-Fi)
-    if (strcasecmp(domain, "mask.icloud.com") == 0) return true;
-    if (strcasecmp(domain, "mask-h2.icloud.com") == 0) return true;
+    if (domainMatches(domain, "mask.icloud.com")) return true;
+    if (domainMatches(domain, "mask-h2.icloud.com")) return true;
 
+    return false;
+}
+
+bool DnsEngine::isVpnOrResolverDomain(const char* domain) {
+    static const char* const VPN_AND_RESOLVER_RULES[] = {
+        // DoH & DoT Encrypted DNS Resolvers (Disables Android Private DNS & Browser DoH)
+        "dns.google",
+        "cloudflare-dns.com",
+        "one.one.one.one",
+        "1dot1dot1dot1.cloudflare-dns.com",
+        "dns.quad9.net",
+        "dns.adguard.com",
+        "doh.opendns.com",
+        "dns.nextdns.io",
+        "dns.cleanbrowsing.org",
+        "doh.mullvad.net",
+
+        // Cloudflare WARP (1.1.1.1 app bypass)
+        "cloudflareclient.com",
+        "warp.cloudflare.com",
+
+        // Top Mobile VPNs Popular in Bangladesh & South Asia
+        "turbovpn.co",
+        "turbovpn.com",
+        "innovativeconnecting.com",
+        "supervpn.top",
+        "supervpn.net",
+        "supervpn.org",
+        "thundervpn.net",
+        "thundervpn.com",
+        "signallab.org",
+        "protonvpn.com",
+        "protonvpn.ch",
+        "nordvpn.com",
+        "nordsec.com",
+        "expressvpn.com",
+        "expressapis.com",
+        "surfshark.com",
+        "surfshark.net",
+        "psiphon3.com",
+        "psiphon.ca",
+        "windscribe.com",
+        "cyberghostvpn.com",
+        "hotspotshield.com",
+        "anchorfree.com",
+        "speedify.com",
+        "tunnelbear.com",
+        "hideman.net",
+        "betternet.co",
+        "touchvpn.net",
+        "hola.org",
+        "purevpn.com",
+        "zenmate.com",
+        "browsec.com",
+        "urban-vpn.com"
+    };
+
+    const size_t count = sizeof(VPN_AND_RESOLVER_RULES) / sizeof(VPN_AND_RESOLVER_RULES[0]);
+    for (size_t i = 0; i < count; ++i) {
+        if (domainMatches(domain, VPN_AND_RESOLVER_RULES[i])) {
+            return true;
+        }
+    }
     return false;
 }
 
@@ -388,6 +463,12 @@ void DnsEngine::process() {
     // 3. Anti-Bypass Shield: Intercept Canary Domains (Firefox DoH, Apple Private Relay)
     if (isCanaryDomain(queried_domain)) {
         sendNxdomainResponse(client_ip, client_port, _packet_buffer, len, question_end);
+        return;
+    }
+
+    // 3b. Anti-Bypass Shield: Block VPN Endpoints & Encrypted DNS Resolvers (WARP, TurboVPN, Private DNS)
+    if (isVpnOrResolverDomain(queried_domain)) {
+        sendSinkholeResponse(client_ip, client_port, _packet_buffer, len, question_end, qtype);
         return;
     }
 

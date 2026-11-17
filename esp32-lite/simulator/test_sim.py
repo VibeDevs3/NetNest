@@ -20,6 +20,7 @@ from netnest_lite_sim import (
     make_safesearch_response,
     is_domain_blocked,
     is_canary_domain,
+    is_vpn_or_resolver_domain,
     get_safesearch_vip,
     rules_by_id,
     devices_by_id,
@@ -134,6 +135,36 @@ class TestNetNestLiteEngine(unittest.TestCase):
         self.assertEqual(resp[2:4], b"\x81\x83")  # QR=1, AA=1, RCODE=3 (NXDOMAIN)
         self.assertEqual(resp[4:6], b"\x00\x01")  # QDCOUNT=1
         self.assertEqual(resp[6:8], b"\x00\x00")  # ANCOUNT=0
+
+    def test_vpn_and_resolver_anti_bypass_shield(self):
+        # 1. DoH / DoT Resolvers (Private DNS block)
+        self.assertTrue(is_vpn_or_resolver_domain("dns.google"))
+        self.assertTrue(is_vpn_or_resolver_domain("cloudflare-dns.com"))
+        self.assertTrue(is_vpn_or_resolver_domain("one.one.one.one"))
+        self.assertTrue(is_vpn_or_resolver_domain("1dot1dot1dot1.cloudflare-dns.com"))
+        self.assertTrue(is_vpn_or_resolver_domain("sub.dns.nextdns.io"))
+
+        # 2. Cloudflare WARP App
+        self.assertTrue(is_vpn_or_resolver_domain("cloudflareclient.com"))
+        self.assertTrue(is_vpn_or_resolver_domain("api.cloudflareclient.com"))
+        self.assertTrue(is_vpn_or_resolver_domain("warp.cloudflare.com"))
+
+        # 3. Popular Free Mobile VPNs (Bangladesh & South Asia)
+        self.assertTrue(is_vpn_or_resolver_domain("turbovpn.co"))
+        self.assertTrue(is_vpn_or_resolver_domain("api.turbovpn.com"))
+        self.assertTrue(is_vpn_or_resolver_domain("supervpn.net"))
+        self.assertTrue(is_vpn_or_resolver_domain("thundervpn.com"))
+        self.assertTrue(is_vpn_or_resolver_domain("api.protonvpn.ch"))
+        self.assertTrue(is_vpn_or_resolver_domain("nordvpn.com"))
+        self.assertTrue(is_vpn_or_resolver_domain("expressvpn.com"))
+        self.assertTrue(is_vpn_or_resolver_domain("psiphon3.com"))
+        self.assertTrue(is_vpn_or_resolver_domain("surfshark.com"))
+
+        # 4. Legitimate non-VPN domains must NOT be blocked
+        self.assertFalse(is_vpn_or_resolver_domain("google.com"))
+        self.assertFalse(is_vpn_or_resolver_domain("youtube.com"))
+        self.assertFalse(is_vpn_or_resolver_domain("github.com"))
+        self.assertFalse(is_vpn_or_resolver_domain("notcloudflareclient.com"))
 
     def test_safesearch_vips_and_rewrite(self):
         # 1. Google SafeSearch VIP (IPv4 & IPv6)

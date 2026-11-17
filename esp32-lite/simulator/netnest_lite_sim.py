@@ -512,6 +512,63 @@ def is_canary_domain(domain: str) -> bool:
     d = domain.lower().strip()
     return any(d == c or d.endswith("." + c) for c in CANARY_DOMAINS)
 
+VPN_AND_RESOLVER_DOMAINS = [
+    # DoH & DoT Encrypted DNS Resolvers (Disables Android Private DNS & Browser DoH)
+    "dns.google",
+    "cloudflare-dns.com",
+    "one.one.one.one",
+    "1dot1dot1dot1.cloudflare-dns.com",
+    "dns.quad9.net",
+    "dns.adguard.com",
+    "doh.opendns.com",
+    "dns.nextdns.io",
+    "dns.cleanbrowsing.org",
+    "doh.mullvad.net",
+
+    # Cloudflare WARP (1.1.1.1 app bypass)
+    "cloudflareclient.com",
+    "warp.cloudflare.com",
+
+    # Top Mobile VPNs Popular in Bangladesh & South Asia
+    "turbovpn.co",
+    "turbovpn.com",
+    "innovativeconnecting.com",
+    "supervpn.top",
+    "supervpn.net",
+    "supervpn.org",
+    "thundervpn.net",
+    "thundervpn.com",
+    "signallab.org",
+    "protonvpn.com",
+    "protonvpn.ch",
+    "nordvpn.com",
+    "nordsec.com",
+    "expressvpn.com",
+    "expressapis.com",
+    "surfshark.com",
+    "surfshark.net",
+    "psiphon3.com",
+    "psiphon.ca",
+    "windscribe.com",
+    "cyberghostvpn.com",
+    "hotspotshield.com",
+    "anchorfree.com",
+    "speedify.com",
+    "tunnelbear.com",
+    "hideman.net",
+    "betternet.co",
+    "touchvpn.net",
+    "hola.org",
+    "purevpn.com",
+    "zenmate.com",
+    "browsec.com",
+    "urban-vpn.com"
+]
+
+def is_vpn_or_resolver_domain(domain: str) -> bool:
+    d = domain.lower().strip()
+    return any(d == v or d.endswith("." + v) for v in VPN_AND_RESOLVER_DOMAINS)
+
 def make_nxdomain_response(query_data: bytes) -> bytes:
     if len(query_data) < 12:
         return b""
@@ -660,6 +717,15 @@ def dns_worker():
                 with state_lock:
                     telemetry["allowed_queries"] += 1
                 log_activity_event(client_ip, domain, "ALLOW", "Bypass")
+                continue
+
+            # 2b. Anti-Bypass Shield: Sinkhole VPN Endpoints & DoH/DoT Bootstrap Resolvers
+            if is_vpn_or_resolver_domain(domain):
+                resp = make_sinkhole_response(data)
+                server_sock.sendto(resp, client_addr)
+                with state_lock:
+                    telemetry["blocked_queries"] += 1
+                log_activity_event(client_ip, domain, "BLOCK", "Anti-Bypass Shield", "VPN / DoH Resolver")
                 continue
 
             # 3. Protected client: Strict SafeSearch Enforcement

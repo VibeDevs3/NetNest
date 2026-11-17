@@ -34,6 +34,7 @@ private:
                            char* domain_out, size_t max_out, uint16_t& qtype_out);
 
     bool isCanaryDomain(const char* domain);
+    bool isVpnOrResolverDomain(const char* domain);
     bool getSafeSearchRecord(const char* domain, uint16_t qtype, uint8_t* rdata_out, size_t& rdata_len);
 
     void sendSinkholeResponse(IPAddress client_ip, uint16_t client_port, 

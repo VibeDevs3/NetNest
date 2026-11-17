@@ -27,9 +27,9 @@ Kotlin + Jetpack Compose
     - Handles Type A queries (1) by returning `0.0.0.0` with 300s TTL.
     - Handles Type AAAA IPv6 queries (28) by returning `::` (16 bytes of zeros), closing IPv6 cellular/dual-stack bypasses.
     - Handles Type HTTPS (65) and Type SVCB (64) queries with `NODATA` (NOERROR, ANCOUNT=0), defeating modern browser Encrypted Client Hello (ECH) and DoH bootstrap auto-discovery.
-  - **Anti-Bypass Shield (Canary Domain Interception)**:
-    - Automatically intercepts canary probes for `use-application-dns.net` (Firefox/Chromium DoH canary) and `mask.icloud.com` / `mask-h2.icloud.com` (Apple iCloud Private Relay canary).
-    - Returns authoritative `NXDOMAIN` (RCODE=3, 0x8183) without querying upstream, forcing browsers and iOS devices to gracefully fall back to local NetNest DNS on the home Wi-Fi network.
+  - **Anti-Bypass Shield (Canary, DoH Resolver & VPN Interception)**:
+    - Automatically intercepts canary probes for `use-application-dns.net` (Firefox/Chromium DoH canary) and `mask.icloud.com` / `mask-h2.icloud.com` (Apple iCloud Private Relay canary) returning authoritative `NXDOMAIN`.
+    - Automatically sinkholes encrypted DNS resolvers (`dns.google`, `cloudflare-dns.com`, `one.one.one.one`, `dns.quad9.net`, `dns.adguard.com`) and popular mobile VPN endpoints (Cloudflare WARP, TurboVPN, SuperVPN, Thunder VPN, ProtonVPN, NordVPN, ExpressVPN, Surfshark, Psiphon, Windscribe). Protected child devices cannot bypass DNS using VPN apps.
   - **Strict SafeSearch Enforcement**:
     - Intercepts search queries from protected child devices for Google (`google.com`), Bing (`bing.com`), DuckDuckGo (`duckduckgo.com`), and YouTube (`youtube.com`).
     - Synthesizes authoritative A and AAAA answers mapped to official SafeSearch VIPs: Google (`216.239.38.120` / `2001:4860:4806::78`), Bing (`204.79.197.220` / `2620:1ec:c11::200`), DuckDuckGo (`52.142.124.215`), and YouTube (`216.239.38.119` / `2001:4860:4806::77`).
