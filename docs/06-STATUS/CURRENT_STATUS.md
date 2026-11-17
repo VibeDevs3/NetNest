@@ -20,6 +20,24 @@ NetNest is a local parental-control appliance connected to the existing home rou
 ### Android
 Kotlin + Jetpack Compose
 
+### Commercial Unified In-App Wi-Fi Provisioning & Network Hand-Off Wizard for NetNest Lite (2026-11-17)
+- **Eliminated Hotspot Misidentification & Premature Passcode Flaw**:
+  - Previously, connecting to the temporary setup hotspot (`192.168.4.1`) caused the app to treat the hotspot as a final connected box, prompting solely for an admin passcode without configuring home Wi-Fi credentials. When the phone returned to home Wi-Fi, the app had saved `192.168.4.1` to DataStore and broke.
+  - Introduced dedicated `PROVISION_LITE_WIFI` and `LITE_CONNECTING_WAIT` wizard steps in `ConnectBoxUiState.kt` and `ConnectBoxViewModel.kt`.
+  - When connecting to `192.168.4.1` or any unconfigured NetNest Lite box, the app immediately launches the full-screen Wi-Fi provisioning section (`LiteProvisioningSection`), scans nearby 2.4 GHz SSIDs, and presents them in an M3 Expressive card with signal strength chips.
+  - Combines home Wi-Fi credential provisioning with initial Admin Passcode creation in a single atomic form with instant field validation.
+- **Zero-Friction Automatic Network Hand-Off (`LITE_CONNECTING_WAIT`)**:
+  - After dispatching Wi-Fi credentials to the ESP32, the app clears the transient candidate setup IP and transitions to the hand-off screen.
+  - Provides a 4-step checklist: "Credentials sent to NetNest Lite", "Reconnect your phone to Home Wi-Fi", "Discovering appliance on your network", and "Finalizing secure connection".
+  - Continuously polls the local LAN via mDNS (`netnest-lite.local`) and broadcast discovery (`discoverBoxesUseCase()`), automatically authenticates with the newly established passcode, commits the real LAN URL to DataStore, and navigates seamlessly to the dashboard.
+- **Persistent DataStore Hardening (`DataStoreAppSettingsRepository.kt`)**:
+  - Added strict guard rejecting any attempt to save `192.168.4.1` with `IllegalArgumentException`.
+  - Purges any legacy corrupted `192.168.4.1` entries from the `boxBaseUrl` flow and `getBoxBaseUrl()`.
+- **System Info Endpoint & Testing**:
+  - Enhanced `GET /api/v1/system/info` in `rest_server.cpp` and `netnest_lite_sim.py` to return `is_setup_mode`, `wifi_connected`, and softAP IP.
+  - Recompiled firmware and flashed to physical ESP32 on `COM7`.
+  - Verified 100% test passing: 19/19 Python simulator tests, 52/52 Android setup unit tests, and clean Gradle `assembleDebug`.
+
 ### Commercial In-App Setup, Appliance Disambiguation & Hardened Lifecycle for NetNest Lite and NetNest One (2026-11-17)
 - **Resolved Premature Box Pairing State (Issue 1)**:
   - In `ConnectBoxViewModel.kt`, candidate box discovery selection and manual connection now maintain `candidateBaseUrl` and `candidateFlavor` as transient UI and runtime state, completely removing premature calls to `appSettingsRepository.setBoxBaseUrl` and `setBoxFlavor`.

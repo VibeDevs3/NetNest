@@ -892,6 +892,8 @@ class LiteRestHandler(BaseHTTPRequestHandler):
                     "box_model": "ESP32-WROOM-32",
                     "firmware_version": "1.0.0",
                     "lan_ip": get_local_ip(),
+                    "is_setup_mode": False,
+                    "wifi_connected": True,
                     "dns_port": 53,
                     "dns_engine_version": "NetNest-Lite-1.0",
                     "dns_latency_ms": 2,

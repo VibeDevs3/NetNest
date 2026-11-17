@@ -1,5 +1,29 @@
 # NetNest — Changelog
 
+## 1.10.58 - Commercial Unified In-App Wi-Fi Provisioning & Automatic Network Hand-Off Wizard for NetNest Lite
+
+### Added
+- **Unified In-App Wi-Fi Provisioning & Network Hand-Off Wizard (`ConnectBoxScreen.kt`, `ConnectBoxViewModel.kt`, `ConnectBoxUiState.kt`)**:
+  - Implemented dedicated setup wizard steps `PROVISION_LITE_WIFI` and `LITE_CONNECTING_WAIT` providing an enterprise-grade out-of-the-box provisioning experience matching consumer Wi-Fi appliances (e.g. Google Nest, eero).
+  - Automatically triggers asynchronous Wi-Fi scanning on the ESP32 softAP gateway (`192.168.4.1`) upon connection, presenting available 2.4 GHz SSIDs with signal strength chips, custom SSID input, password visibility toggle, and admin passcode creation + confirmation fields.
+  - Combines admin passcode creation and Wi-Fi credential provisioning in a single atomic action: commits credentials to the hardware, triggers deferred network join, and transitions to the hand-off screen.
+  - Implemented animated 4-step hand-off sequence (`LITE_CONNECTING_WAIT`) with real-time feedback: prompts parent to reconnect phone to home Wi-Fi, monitors LAN connectivity, discovers the appliance on the home network via mDNS (`netnest-lite.local`) and broadcast discovery, auto-authenticates using the newly established passcode, and safely commits the real LAN URL to persistent DataStore.
+- **DataStore Architectural Safeguard against Hotspot Poisoning (`DataStoreAppSettingsRepository.kt`)**:
+  - Added strict guard in `setBoxBaseUrl()` rejecting any attempt to persist `192.168.4.1` with `IllegalArgumentException`.
+  - Added sanitization logic in `boxBaseUrl` flow and `getBoxBaseUrl()` that filters out any legacy corrupted `192.168.4.1` entries, guaranteeing persistent storage remains clean.
+- **System Info Setup State Enhancement (`rest_server.cpp`, `netnest_lite_sim.py`)**:
+  - Enhanced `GET /api/v1/system/info` endpoint on ESP32 firmware and simulator to include `is_setup_mode`, `wifi_connected`, and softAP IP address, allowing instant client-side state inspection.
+
+### Fixed
+- **Premature Hotspot Commit & Dashboard Disconnection**:
+  - Resolved issue where connecting to the temporary setup hotspot prompted only for an admin passcode, prematurely saved `192.168.4.1` to DataStore, and left the app broken when the phone returned to home Wi-Fi.
+- **Port Re-enumeration Support**:
+  - Updated firmware upload pipeline to handle USB port re-enumeration to `COM7`.
+
+### Changed
+- Refreshed PlatformIO firmware binaries staged to `esp32-lite/bin/` and flashed to physical ESP32 board over `COM7`.
+- Expanded automated unit test suite in `ConnectBoxViewModelTest.kt` to cover full provisioning and hand-off state lifecycle (52/52 tests passing).
+
 ## 1.10.57 - Commercial In-App Setup, Appliance Disambiguation & Hardened Lifecycle for NetNest Lite and NetNest One
 
 ### Added

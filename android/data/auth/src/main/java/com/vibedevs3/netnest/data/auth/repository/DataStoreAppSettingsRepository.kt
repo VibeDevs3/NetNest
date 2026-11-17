@@ -53,7 +53,13 @@ class DataStoreAppSettingsRepository @Inject constructor(
 
     override val boxBaseUrl: Flow<Result<String?>> = dataStore.data
         .map { preferences ->
-            Result.success(preferences[PreferencesKeys.BOX_BASE_URL])
+            val stored = preferences[PreferencesKeys.BOX_BASE_URL]
+            if (stored?.contains("192.168.4.1") == true) {
+                // Purge temporary setup hotspot gateway from permanent store
+                Result.success(null)
+            } else {
+                Result.success(stored)
+            }
         }
         .catch { exception ->
             emit(Result.failure(exception))
@@ -62,7 +68,13 @@ class DataStoreAppSettingsRepository @Inject constructor(
     override suspend fun getBoxBaseUrl(): Result<String?> {
         return try {
             val prefs = dataStore.data.firstOrNull()
-            Result.success(prefs?.get(PreferencesKeys.BOX_BASE_URL))
+            val stored = prefs?.get(PreferencesKeys.BOX_BASE_URL)
+            if (stored?.contains("192.168.4.1") == true) {
+                clearBoxBaseUrl()
+                Result.success(null)
+            } else {
+                Result.success(stored)
+            }
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -71,6 +83,12 @@ class DataStoreAppSettingsRepository @Inject constructor(
     override suspend fun setBoxBaseUrl(url: String): Result<Unit> {
         val validationResult = BoxUrlValidator.normalizeAndValidate(url)
         val normalizedUrl = validationResult.getOrElse { return Result.failure(it) }
+
+        if (normalizedUrl.contains("192.168.4.1")) {
+            return Result.failure(
+                IllegalArgumentException("192.168.4.1 is a temporary setup hotspot gateway and cannot be set as a permanent Box address")
+            )
+        }
 
         return try {
             val currentPrefs = dataStore.data.firstOrNull()

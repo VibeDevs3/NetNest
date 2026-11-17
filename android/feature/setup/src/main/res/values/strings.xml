@@ -236,4 +236,29 @@
     <string name="connect_box_paired_next_step_family">Set Up Family Profiles</string>
     <string name="connect_box_admin_reassurance_title">Hardware Security</string>
     <string name="connect_box_admin_reassurance_desc">Admin credentials protect your local appliance from unauthorized network changes.</string>
+
+    <!-- Commercial In-App Wi-Fi Provisioning & Network Hand-Off for NetNest Lite -->
+    <string name="connect_box_lite_setup_title">Set Up NetNest Lite</string>
+    <string name="connect_box_lite_setup_subtitle">Connect your appliance to your home Wi-Fi and choose an Admin Passcode.</string>
+    <string name="connect_box_lite_step1_title">1. Select Home Wi-Fi</string>
+    <string name="connect_box_lite_step2_title">2. Home Wi-Fi Password</string>
+    <string name="connect_box_lite_step3_title">3. Create Admin Passcode</string>
+    <string name="connect_box_lite_select_network_placeholder">Choose 2.4 GHz Wi-Fi</string>
+    <string name="connect_box_lite_refresh_networks">Refresh Networks</string>
+    <string name="connect_box_lite_scanning_networks">Scanning 2.4 GHz Wi-Fi networks…</string>
+    <string name="connect_box_lite_no_networks_found">No 2.4 GHz networks found. Tap refresh to scan again.</string>
+    <string name="connect_box_lite_btn_connect">Connect NetNest Lite</string>
+    <string name="connect_box_lite_error_select_wifi">Please select your home Wi-Fi network.</string>
+    <string name="connect_box_lite_handoff_title">Connecting to Home Wi-Fi…</string>
+    <string name="connect_box_lite_handoff_subtitle">NetNest Lite is joining %1$s and enabling parental protection.</string>
+    <string name="connect_box_lite_handoff_phone_notice">Make sure your phone is connected to %1$s.</string>
+    <string name="connect_box_lite_handoff_step1">Credentials sent to NetNest Lite</string>
+    <string name="connect_box_lite_handoff_step2">Joining your home Wi-Fi network</string>
+    <string name="connect_box_lite_handoff_step3">Securing &amp; connecting your companion app</string>
+    <string name="connect_box_lite_handoff_timeout">Could not find NetNest Lite on your home Wi-Fi yet.</string>
+    <string name="connect_box_lite_handoff_troubleshoot_1">Verify your phone is connected to %1$s, not cellular data.</string>
+    <string name="connect_box_lite_handoff_troubleshoot_2">Check that the home Wi-Fi password was entered correctly.</string>
+    <string name="connect_box_lite_handoff_troubleshoot_3">Ensure your router broadcasts 2.4 GHz Wi-Fi.</string>
+    <string name="connect_box_lite_btn_try_again">Try Setup Again</string>
+    <string name="connect_box_lite_btn_radar_scan">Search Network Radar</string>
 </resources>

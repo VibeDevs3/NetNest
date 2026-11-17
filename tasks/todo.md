@@ -1,23 +1,24 @@
-# TODO & Progress
+# TODO: Commercial-Grade In-App Setup & Network Hand-Off
 
-- [x] Phase 1: ESP32 Firmware Fixes & Simulator Parity
-  - [x] Support `application/x-www-form-urlencoded` in `POST /api/v1/auth/login`
-  - [x] Wipe `/config/wifi.json` + deferred FreeRTOS reboot in `POST /api/v1/system/factory-reset`
-  - [x] Mirror in Python simulator and verify all 19 tests pass
-- [x] Phase 2: Android Candidate Base URL Scoping
-  - [x] Transient candidate scoping in `ConnectBoxViewModel.kt`
-  - [x] Commit to DataStore only upon successful admin passcode login
-  - [x] Clean transient state on back/cancel to prevent premature dashboard pairing
-- [x] Phase 3: Android Presentation Layer Updates
-  - [x] Dynamic Box Profile topbar title in `BoxProfileScreen.kt`
-  - [x] String resources in `values/strings.xml`
-  - [x] Dual hardware selector in `ConnectBoxScreen.kt` (`[NetNest One (LAN)]` vs `[NetNest Lite (Wi-Fi)]`)
-- [x] Phase 4: In-App NetNest Lite Wi-Fi Setup Flow
-  - [x] `ScanWifiUseCase` & `ConfigureWifiUseCase` in domain/data layer
-  - [x] `LiteWifiProvisioningBottomSheet` in `ConnectBoxScreen.kt`
-- [x] Phase 5: Verification & Hardware Flash
-  - [x] Simulator test suite (19/19 passing)
-  - [x] Android unit tests (50/50 passing in setup, settings passing)
-  - [x] PlatformIO firmware compile & flash on `COM6`
-  - [x] Android Gradle compile (`./gradlew assembleDebug` SUCCESSFUL)
-  - [x] Documentation updated (`CURRENT_STATUS.md`, `TODO.md`, `CHANGELOG.md`)
+- [x] Phase 1: Hardening Firmware & APIs
+  - [x] `GET /api/v1/system/info` reports `is_setup_mode`, `wifi_connected`, and softAP IP when in AP mode in `rest_server.cpp`
+  - [x] Mirror in `netnest_lite_sim.py` and verify in `test_sim.py`
+- [x] Phase 2: DataStore & Host Provider Safeguards
+  - [x] Guard `DataStoreAppSettingsRepository.kt` against saving `192.168.4.1` as permanent `boxBaseUrl`
+  - [x] Filter out / clear any legacy `192.168.4.1` on read
+- [x] Phase 3: Domain & ViewModel Provisioning Engine
+  - [x] Add `SetupWizardStep.PROVISION_LITE_WIFI` and `SetupWizardStep.LITE_CONNECTING_WAIT` in `ConnectBoxUiState.kt`
+  - [x] Route `192.168.4.1` and setup mode boxes to `PROVISION_LITE_WIFI` (never to `SECURE_NEW_BOX`)
+  - [x] Add `submitLiteProvisioning()` (passcode + Wi-Fi credentials dispatch)
+  - [x] Add `startLiteHandOffDiscovery(targetSsid, passcode)` with LAN polling and auto-login
+- [x] Phase 4: M3 Expressive UI Implementation
+  - [x] Add `LiteProvisioningSection` in `ConnectBoxScreen.kt` (Wi-Fi network selector, password, admin passcode)
+  - [x] Add `LiteConnectingWaitSection` in `ConnectBoxScreen.kt` (reassuring hand-off progress + timeout recovery)
+  - [x] Add string resources in `values/strings.xml`
+- [x] Phase 5: Verification, Tests & Flashing
+  - [x] Python simulator unit tests (`pytest esp32-lite/simulator/test_sim.py` -> 19/19 passing)
+  - [x] Android unit tests (`ConnectBoxViewModelTest.kt` -> 52/52 passing)
+  - [x] PlatformIO firmware compile & flash on `COM7`
+  - [x] Android Gradle compile (`./gradlew assembleDebug` -> SUCCESSFUL)
+  - [x] Physical device acceptance checklist
+

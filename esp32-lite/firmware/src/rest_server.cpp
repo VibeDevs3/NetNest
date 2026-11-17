@@ -264,7 +264,10 @@ void RestServer::setupRoutes() {
         doc["box_name"] = NETNEST_MODEL_NAME;
         doc["box_model"] = NETNEST_HARDWARE_NAME;
         doc["firmware_version"] = NETNEST_FIRMWARE_VERSION;
-        doc["lan_ip"] = WiFi.localIP().toString();
+        bool isAp = (WiFi.status() != WL_CONNECTED);
+        doc["lan_ip"] = isAp ? WiFi.softAPIP().toString() : WiFi.localIP().toString();
+        doc["is_setup_mode"] = isAp;
+        doc["wifi_connected"] = !isAp;
         doc["dns_port"] = NETNEST_DNS_PORT;
         doc["dns_engine_version"] = "NetNest-Lite-1.0";
         doc["dns_latency_ms"] = 2;

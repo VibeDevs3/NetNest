@@ -4,6 +4,15 @@ This file tracks verified outstanding work.
 
 ## Commercial Setup & Appliance Disambiguation
 
+- [x] Commercial Unified In-App Wi-Fi Provisioning & Automatic Network Hand-Off Wizard for NetNest Lite (2026-11-17):
+  - [x] Dedicated `PROVISION_LITE_WIFI` and `LITE_CONNECTING_WAIT` wizard steps in `ConnectBoxUiState.kt` and `ConnectBoxViewModel.kt`.
+  - [x] Automatic Wi-Fi scanning and M3 Expressive `LiteProvisioningSection` with SSID picker, signal chips, password visibility, and admin passcode confirmation.
+  - [x] Atomic provisioning: dispatches Wi-Fi credentials and admin passcode setup in single action.
+  - [x] Automatic network hand-off supervisor (`startLiteHandOff()`): guides user back to home Wi-Fi, scans LAN via mDNS / broadcast, auto-authenticates, and commits valid LAN URL to DataStore.
+  - [x] DataStore hardening in `DataStoreAppSettingsRepository.kt`: blocks `192.168.4.1` persistence and purges legacy corrupted entries.
+  - [x] Physical ESP32 flashing on `COM7` and PlatformIO firmware build.
+  - [x] 100% test verification: 19/19 simulator tests, 52/52 Android setup unit tests, and clean assembleDebug.
+
 - [x] Commercial In-App Setup, Appliance Disambiguation & Hardened Lifecycle for NetNest Lite and NetNest One (2026-11-17):
   - [x] Premature DataStore Commit resolution: transient candidate scoping in `ConnectBoxViewModel.kt` (leaves DataStore unpolluted until passcode authenticated).
   - [x] Form-urlencoded login support on ESP32 in `rest_server.cpp` (eliminated HTTP 501 / false incorrect passcode error).

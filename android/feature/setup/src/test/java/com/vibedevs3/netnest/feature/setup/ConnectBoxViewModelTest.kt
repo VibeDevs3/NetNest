@@ -1267,24 +1267,66 @@ class ConnectBoxViewModelTest {
     }
 
     @Test
-    fun `openLiteWifiSetupModal sets candidate to 192_168_4_1 and scans wifi`() = runTest {
+    fun `openLiteWifiSetupModal sets wizardStep to PROVISION_LITE_WIFI and candidate to 192_168_4_1`() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
         viewModel.openLiteWifiSetupModal()
         advanceUntilIdle()
 
-        assertTrue(viewModel.uiState.value.showLiteWifiModal)
+        assertEquals(SetupWizardStep.PROVISION_LITE_WIFI, viewModel.uiState.value.wizardStep)
         assertEquals("http://192.168.4.1/api/v1/", appSettingsRepository.candidateUrl)
         assertEquals(1, viewModel.uiState.value.availableWifiNetworks.size)
         assertEquals("HomeWifi", viewModel.uiState.value.availableWifiNetworks.first().ssid)
 
         viewModel.onWifiPasswordChanged("wifipass123")
         viewModel.onLiteAdminPasscodeChanged("adminpass123")
+        viewModel.onLiteAdminPasscodeConfirmChanged("adminpass123")
         viewModel.provisionLiteWifiAndPasscode()
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.wifiProvisioningSuccess)
+        assertEquals(SetupWizardStep.ACTIVE_CONNECTED, viewModel.uiState.value.wizardStep)
+        assertEquals("http://netnest-lite.local/api/v1/", appSettingsRepository.storedUrl.value)
+    }
+
+    @Test
+    fun `connectToDiscoveredBox with 192_168_4_1 routes to PROVISION_LITE_WIFI instead of SECURE_NEW_BOX`() = runTest {
+        val candidate = DiscoveredBoxUiModel(
+            serviceName = "NetNest Lite",
+            hostAddress = "192.168.4.1",
+            port = 80,
+            baseUrl = "http://192.168.4.1/api/v1/",
+            isVerified = true,
+            model = "NetNest Lite"
+        )
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.connectToDiscoveredBox(candidate)
+        advanceUntilIdle()
+
+        assertEquals(SetupWizardStep.PROVISION_LITE_WIFI, viewModel.uiState.value.wizardStep)
+        assertNull(appSettingsRepository.storedUrl.value)
+    }
+
+    @Test
+    fun `provisionLiteWifiAndPasscode with password mismatch shows error and does not transition`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.openLiteWifiSetupModal()
+        advanceUntilIdle()
+
+        viewModel.onWifiPasswordChanged("wifipass123")
+        viewModel.onLiteAdminPasscodeChanged("adminpass123")
+        viewModel.onLiteAdminPasscodeConfirmChanged("different_passcode")
+        viewModel.provisionLiteWifiAndPasscode()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.wifiProvisioningSuccess)
+        assertEquals(SetupWizardStep.PROVISION_LITE_WIFI, viewModel.uiState.value.wizardStep)
+        assertNotNull(viewModel.uiState.value.wifiProvisioningError)
     }
 }
 

@@ -27,10 +27,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
 import com.vibedevs3.netnest.core.ui.components.NetNestAttentionBanner
 import com.vibedevs3.netnest.core.ui.components.NetNestModalBottomSheet
 import com.vibedevs3.netnest.core.ui.components.NetNestStatusLevel
@@ -202,7 +205,9 @@ fun ConnectBoxScreen(
         onSelectedWifiSsidChanged = viewModel::onSelectedWifiSsidChanged,
         onWifiPasswordChanged = viewModel::onWifiPasswordChanged,
         onLiteAdminPasscodeChanged = viewModel::onLiteAdminPasscodeChanged,
+        onLiteAdminPasscodeConfirmChanged = viewModel::onLiteAdminPasscodeConfirmChanged,
         onSubmitProvisionWifi = viewModel::provisionLiteWifiAndPasscode,
+        onRetryLiteHandOff = viewModel::retryLiteHandOff,
         modifier = modifier
     )
 }
@@ -243,7 +248,9 @@ fun ConnectBoxContent(
     onSelectedWifiSsidChanged: (String) -> Unit = {},
     onWifiPasswordChanged: (String) -> Unit = {},
     onLiteAdminPasscodeChanged: (String) -> Unit = {},
+    onLiteAdminPasscodeConfirmChanged: (String) -> Unit = {},
     onSubmitProvisionWifi: () -> Unit = {},
+    onRetryLiteHandOff: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -349,6 +356,28 @@ fun ConnectBoxContent(
                     )
                 }
 
+                SetupWizardStep.PROVISION_LITE_WIFI -> {
+                    LiteProvisioningSection(
+                        uiState = uiState,
+                        onScanWifi = onScanWifi,
+                        onSelectedWifiSsidChanged = onSelectedWifiSsidChanged,
+                        onWifiPasswordChanged = onWifiPasswordChanged,
+                        onLiteAdminPasscodeChanged = onLiteAdminPasscodeChanged,
+                        onLiteAdminPasscodeConfirmChanged = onLiteAdminPasscodeConfirmChanged,
+                        onSubmit = onSubmitProvisionWifi,
+                        onBack = onBackToHardwareGuide
+                    )
+                }
+
+                SetupWizardStep.LITE_CONNECTING_WAIT -> {
+                    LiteConnectingWaitSection(
+                        uiState = uiState,
+                        onRetry = onRetryLiteHandOff,
+                        onStartDiscovery = onStartDiscovery,
+                        onBackToHardwareGuide = onBackToHardwareGuide
+                    )
+                }
+
                 SetupWizardStep.ACTIVE_CONNECTED -> {
                     if (uiState.configuredBoxUrl != null) {
                         when (uiState.connectionState) {
@@ -421,18 +450,6 @@ fun ConnectBoxContent(
                 onNewPasswordConfirmChanged = onNewPasswordConfirmChanged,
                 onSubmit = onSubmitChangePasscode,
                 onDismiss = onDismissChangePasscode
-            )
-        }
-
-        if (uiState.showLiteWifiModal) {
-            LiteWifiProvisioningBottomSheet(
-                uiState = uiState,
-                onDismiss = onDismissLiteSetup,
-                onScanWifi = onScanWifi,
-                onSelectedWifiSsidChanged = onSelectedWifiSsidChanged,
-                onWifiPasswordChanged = onWifiPasswordChanged,
-                onLiteAdminPasscodeChanged = onLiteAdminPasscodeChanged,
-                onSubmitProvisionWifi = onSubmitProvisionWifi
             )
         }
     }
@@ -1599,134 +1616,90 @@ private fun ChangePasscodeBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LiteWifiProvisioningBottomSheet(
+internal fun LiteProvisioningSection(
     uiState: ConnectBoxUiState,
-    onDismiss: () -> Unit,
     onScanWifi: () -> Unit,
     onSelectedWifiSsidChanged: (String) -> Unit,
     onWifiPasswordChanged: (String) -> Unit,
     onLiteAdminPasscodeChanged: (String) -> Unit,
-    onSubmitProvisionWifi: () -> Unit,
+    onLiteAdminPasscodeConfirmChanged: (String) -> Unit,
+    onSubmit: () -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var wifiPasswordVisible by remember { mutableStateOf(false) }
     var passcodeVisible by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var confirmPasscodeVisible by remember { mutableStateOf(false) }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    NetNestModalBottomSheet(
-        onDismissRequest = {
-            if (!uiState.isProvisioningWifi) {
-                keyboardController?.hide()
-                onDismiss()
-            }
-        },
-        sheetState = sheetState,
-        modifier = modifier
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ConnectBoxHeroCard(
+            title = stringResource(R.string.connect_box_lite_setup_title),
+            subtitle = stringResource(R.string.connect_box_lite_setup_subtitle)
         ) {
-            if (uiState.wifiProvisioningSuccess) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.connect_box_wifi_success_title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.connect_box_wifi_success_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    ConnectBoxPillButton(
-                        text = stringResource(R.string.connect_box_wifi_btn_done),
-                        onClick = onDismiss
-                    )
-                }
-            } else {
+            ConnectBoxIdentityArt(showOne = false)
+        }
+
+        if (uiState.wifiProvisioningError != null) {
+            NetNestAttentionBanner(
+                title = stringResource(R.string.connect_box_unreachable_guide_title),
+                detail = uiState.wifiProvisioningError.asString(),
+                level = NetNestStatusLevel.WARNING
+            )
+        }
+
+        Surface(
+            shape = NetNestHeroShape,
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Section 1: Home Wi-Fi Network
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier.padding(top = 4.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.connect_box_wifi_modal_title),
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = stringResource(R.string.connect_box_wifi_modal_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(onClick = onScanWifi, enabled = !uiState.isScanningWifi) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Scan Wi-Fi",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-
-                if (uiState.isScanningWifi) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     Text(
-                        text = stringResource(R.string.connect_box_wifi_scanning),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = stringResource(R.string.connect_box_lite_step1_title),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
+                    IconButton(
+                        onClick = onScanWifi,
+                        enabled = !uiState.isScanningWifi,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        if (uiState.isScanningWifi) {
+                            CircularProgressIndicator(
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(18.dp),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = stringResource(R.string.connect_box_lite_refresh_networks),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
                 }
 
                 OutlinedTextField(
                     value = uiState.selectedWifiSsid,
                     onValueChange = onSelectedWifiSsidChanged,
-                    label = { Text(stringResource(R.string.connect_box_wifi_select_network)) },
-                    placeholder = { Text("e.g. MyHomeNetwork") },
+                    label = { Text(stringResource(R.string.connect_box_lite_select_network_placeholder)) },
+                    placeholder = { Text("e.g. Home_Network_2.4G") },
                     leadingIcon = {
                         Icon(
                             painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi),
@@ -1737,7 +1710,9 @@ private fun LiteWifiProvisioningBottomSheet(
                     },
                     singleLine = true,
                     shape = NetNestHeroShape,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("lite_wifi_ssid_input")
                 )
 
                 if (uiState.availableWifiNetworks.isNotEmpty()) {
@@ -1747,25 +1722,37 @@ private fun LiteWifiProvisioningBottomSheet(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        uiState.availableWifiNetworks.take(6).forEach { network ->
-                            val isSelected = uiState.selectedWifiSsid == network.ssid
-                            Surface(
+                        uiState.availableWifiNetworks.take(8).forEach { network ->
+                            val isSelected = network.ssid == uiState.selectedWifiSsid
+                            FilterChip(
+                                selected = isSelected,
                                 onClick = { onSelectedWifiSsidChanged(network.ssid) },
-                                shape = NetNestPillShape,
-                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                            ) {
-                                Text(
-                                    text = network.ssid,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                                    ),
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                )
-                            }
+                                label = {
+                                    Text(
+                                        text = network.ssid,
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_wifi),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                },
+                                shape = NetNestPillShape
+                            )
                         }
                     }
                 }
+
+                // Section 2: Wi-Fi Password
+                Text(
+                    text = stringResource(R.string.connect_box_lite_step2_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
 
                 OutlinedTextField(
                     value = uiState.wifiPasswordInput,
@@ -1787,22 +1774,31 @@ private fun LiteWifiProvisioningBottomSheet(
                                     id = if (wifiPasswordVisible) com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility_off
                                     else com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility
                                 ),
-                                contentDescription = if (wifiPasswordVisible) "Hide password" else "Show password"
+                                contentDescription = null
                             )
                         }
                     },
                     visualTransformation = if (wifiPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     singleLine = true,
                     shape = NetNestHeroShape,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("lite_wifi_password_input")
+                )
+
+                // Section 3: Admin Passcode
+                Text(
+                    text = stringResource(R.string.connect_box_lite_step3_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = 4.dp)
                 )
 
                 OutlinedTextField(
                     value = uiState.liteAdminPasscode,
                     onValueChange = onLiteAdminPasscodeChanged,
-                    label = { Text(stringResource(R.string.connect_box_wifi_admin_passcode_label)) },
-                    placeholder = { Text(stringResource(R.string.connect_box_wifi_admin_passcode_placeholder)) },
+                    label = { Text(stringResource(R.string.connect_box_passcode_label)) },
+                    placeholder = { Text(stringResource(R.string.connect_box_passcode_placeholder)) },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Lock,
@@ -1818,44 +1814,289 @@ private fun LiteWifiProvisioningBottomSheet(
                                     id = if (passcodeVisible) com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility_off
                                     else com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility
                                 ),
-                                contentDescription = if (passcodeVisible) "Hide passcode" else "Show passcode"
+                                contentDescription = null
                             )
                         }
                     },
                     visualTransformation = if (passcodeVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     singleLine = true,
                     shape = NetNestHeroShape,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("lite_passcode_input")
+                )
+
+                OutlinedTextField(
+                    value = uiState.liteAdminPasscodeConfirm,
+                    onValueChange = onLiteAdminPasscodeConfirmChanged,
+                    label = { Text(stringResource(R.string.connect_box_passcode_confirm_label)) },
+                    placeholder = { Text(stringResource(R.string.connect_box_passcode_confirm_placeholder)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = { confirmPasscodeVisible = !confirmPasscodeVisible }) {
+                            Icon(
+                                painter = painterResource(
+                                    id = if (confirmPasscodeVisible) com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility_off
+                                    else com.vibedevs3.netnest.core.ui.R.drawable.ic_visibility
+                                ),
+                                contentDescription = null
+                            )
+                        }
+                    },
+                    visualTransformation = if (confirmPasscodeVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    singleLine = true,
+                    shape = NetNestHeroShape,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = {
                         keyboardController?.hide()
-                        onSubmitProvisionWifi()
+                        onSubmit()
                     }),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("lite_passcode_confirm_input")
                 )
 
-                if (uiState.wifiProvisioningError != null) {
-                    NetNestAttentionBanner(
-                        title = "Wi-Fi Setup Issue",
-                        detail = uiState.wifiProvisioningError.asString(),
-                        level = NetNestStatusLevel.OFFLINE
-                    )
-                }
+                Spacer(modifier = Modifier.height(4.dp))
 
                 ConnectBoxPillButton(
-                    text = if (uiState.isProvisioningWifi) {
-                        stringResource(R.string.connect_box_wifi_saving)
-                    } else {
-                        stringResource(R.string.connect_box_wifi_btn_connect)
-                    },
+                    text = stringResource(R.string.connect_box_lite_btn_connect),
                     onClick = {
                         keyboardController?.hide()
-                        onSubmitProvisionWifi()
+                        onSubmit()
                     },
-                    enabled = uiState.selectedWifiSsid.isNotBlank() && uiState.liteAdminPasscode.length >= 8 && !uiState.isProvisioningWifi,
-                    isLoading = uiState.isProvisioningWifi,
-                    modifier = Modifier.fillMaxWidth()
+                    enabled = !uiState.isProvisioningWifi && uiState.selectedWifiSsid.isNotBlank() && uiState.liteAdminPasscode.length >= 8,
+                    isLoading = uiState.isProvisioningWifi
+                )
+
+                TextButton(
+                    onClick = onBack,
+                    enabled = !uiState.isProvisioningWifi,
+                    shape = NetNestPillShape,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.connect_box_btn_cancel),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun LiteConnectingWaitSection(
+    uiState: ConnectBoxUiState,
+    onRetry: () -> Unit,
+    onStartDiscovery: () -> Unit,
+    onBackToHardwareGuide: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val targetSsid = uiState.selectedWifiSsid.ifBlank { "Home Wi-Fi" }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        ConnectBoxHeroCard(
+            title = stringResource(R.string.connect_box_lite_handoff_title),
+            subtitle = stringResource(R.string.connect_box_lite_handoff_subtitle, targetSsid)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(96.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = com.vibedevs3.netnest.core.ui.R.drawable.ic_shield_check),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(48.dp)
                 )
             }
         }
+
+        NetNestAttentionBanner(
+            title = "Action Required",
+            detail = stringResource(R.string.connect_box_lite_handoff_phone_notice, targetSsid),
+            level = NetNestStatusLevel.WARNING
+        )
+
+        Surface(
+            shape = NetNestHeroShape,
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                HandoffStepRow(
+                    stepNumber = 1,
+                    title = stringResource(R.string.connect_box_lite_handoff_step1),
+                    isDone = true,
+                    isInProgress = false
+                )
+
+                HandoffStepRow(
+                    stepNumber = 2,
+                    title = stringResource(R.string.connect_box_lite_handoff_step2),
+                    isDone = uiState.liteHandOffStep > 2,
+                    isInProgress = uiState.liteHandOffStep == 2 && uiState.liteHandOffError == null
+                )
+
+                HandoffStepRow(
+                    stepNumber = 3,
+                    title = stringResource(R.string.connect_box_lite_handoff_step3),
+                    isDone = uiState.liteHandOffStep > 3,
+                    isInProgress = uiState.liteHandOffStep >= 3 && uiState.liteHandOffError == null
+                )
+
+                if (uiState.liteHandOffError == null) {
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                    )
+                    Text(
+                        text = "Searching your home network (${uiState.liteHandOffElapsedSec}s / 45s)…",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+
+        if (uiState.liteHandOffError != null) {
+            NetNestAttentionBanner(
+                title = stringResource(R.string.connect_box_lite_handoff_timeout),
+                detail = stringResource(R.string.connect_box_troubleshoot_title),
+                level = NetNestStatusLevel.OFFLINE
+            )
+
+            val troubleshootItems = listOf(
+                stringResource(R.string.connect_box_lite_handoff_troubleshoot_1, targetSsid),
+                stringResource(R.string.connect_box_lite_handoff_troubleshoot_2),
+                stringResource(R.string.connect_box_lite_handoff_troubleshoot_3)
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                troubleshootItems.forEachIndexed { index, item ->
+                    Surface(
+                        shape = groupedCornerShape(index = index, totalCount = troubleshootItems.size),
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        TroubleshootItem(
+                            text = item,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                        )
+                    }
+                }
+            }
+
+            ConnectBoxPillButton(
+                text = stringResource(R.string.connect_box_lite_btn_try_again),
+                onClick = onRetry
+            )
+
+            OutlinedButton(
+                onClick = onStartDiscovery,
+                shape = NetNestPillShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.connect_box_lite_btn_radar_scan),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                )
+            }
+
+            TextButton(
+                onClick = onBackToHardwareGuide,
+                shape = NetNestPillShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.connect_box_btn_cancel),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HandoffStepRow(
+    stepNumber: Int,
+    title: String,
+    isDone: Boolean,
+    isInProgress: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(
+                    when {
+                        isDone -> MaterialTheme.colorScheme.primary
+                        isInProgress -> MaterialTheme.colorScheme.primaryContainer
+                        else -> MaterialTheme.colorScheme.surfaceVariant
+                    }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            when {
+                isDone -> Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(18.dp)
+                )
+                isInProgress -> CircularProgressIndicator(
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(14.dp)
+                )
+                else -> Text(
+                    text = stepNumber.toString(),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = if (isInProgress || isDone) FontWeight.SemiBold else FontWeight.Normal
+            ),
+            color = if (isInProgress || isDone) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
     }
 }

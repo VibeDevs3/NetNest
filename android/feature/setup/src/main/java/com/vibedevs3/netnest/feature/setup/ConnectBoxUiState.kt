@@ -51,6 +51,8 @@ enum class SetupWizardStep {
     NO_BOX_FOUND,
     SECURE_NEW_BOX,
     ENTER_BOX_PASSCODE,
+    PROVISION_LITE_WIFI,
+    LITE_CONNECTING_WAIT,
     ACTIVE_CONNECTED
 }
 
@@ -165,9 +167,15 @@ data class ConnectBoxUiState(
     val selectedWifiSsid: String = "",
     val wifiPasswordInput: String = "",
     val liteAdminPasscode: String = "",
+    val liteAdminPasscodeConfirm: String = "",
     val isProvisioningWifi: Boolean = false,
     val wifiProvisioningError: UiText? = null,
-    val wifiProvisioningSuccess: Boolean = false
+    val wifiProvisioningSuccess: Boolean = false,
+
+    // Commercial Wi-Fi Network Hand-Off State
+    val liteHandOffElapsedSec: Int = 0,
+    val liteHandOffStep: Int = 1,
+    val liteHandOffError: UiText? = null
 )
 
 /**
