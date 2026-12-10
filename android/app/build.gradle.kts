@@ -22,19 +22,20 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        val localProperties = Properties()
-        val localPropertiesFile = rootProject.file("local.properties")
-        if (localPropertiesFile.exists()) {
-            FileInputStream(localPropertiesFile).use { localProperties.load(it) }
-        }
-        val testUser = localProperties.getProperty("TEST_USERNAME") ?: "\"testadmin\""
-        val testPass = localProperties.getProperty("TEST_PASSWORD") ?: "\"TestPassword123!\""
-        buildConfigField("String", "TEST_USERNAME", testUser)
-        buildConfigField("String", "TEST_PASSWORD", testPass)
     }
 
     buildTypes {
+        debug {
+            val localProperties = Properties()
+            val localPropertiesFile = rootProject.file("local.properties")
+            if (localPropertiesFile.exists()) {
+                FileInputStream(localPropertiesFile).use { localProperties.load(it) }
+            }
+            val testUser = localProperties.getProperty("TEST_USERNAME") ?: "\"testadmin\""
+            val testPass = localProperties.getProperty("TEST_PASSWORD") ?: "\"TestPassword123!\""
+            buildConfigField("String", "TEST_USERNAME", testUser)
+            buildConfigField("String", "TEST_PASSWORD", testPass)
+        }
         release {
             optimization {
                 enable = false

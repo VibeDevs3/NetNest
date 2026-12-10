@@ -1,5 +1,6 @@
 package com.vibedevs3.netnest.core.network.di
 
+import com.vibedevs3.netnest.core.network.BuildConfig
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -34,7 +35,11 @@ object NetworkModule {
         dynamicHostInterceptor: com.vibedevs3.netnest.core.network.interceptor.DynamicHostInterceptor
     ): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
+            level = if (BuildConfig.DEBUG) {
+                HttpLoggingInterceptor.Level.BODY
+            } else {
+                HttpLoggingInterceptor.Level.NONE
+            }
             redactHeader("Authorization")
         }
         return OkHttpClient.Builder()
